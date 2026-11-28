@@ -804,6 +804,29 @@ function viewportState(transform: string): { x: number; y: number; scale: number
 }
 
 /**
+ * Measures the map's content size, in map pixels.
+ *
+ * @remarks
+ * The union of the node boxes, read while the page is still at the identity:
+ * `transform` is what moves them, so at `none` a box's viewport rectangle is
+ * its map rectangle. The size is the test's, not the page's - a host that
+ * needed it would have to measure the layout the view is drawing, which is the
+ * fork `syncPanTouchAction` exists to avoid.
+ *
+ * @param harness - Browser to read from.
+ * @returns The content's extent, in map pixels.
+ */
+async function contentSize(harness: BrowserHarness): Promise<{ width: number; height: number }> {
+    const boxes = await paintedNodes(harness);
+    assert.ok(boxes.length > 0, 'the page should have nodes to measure');
+    const left = Math.min(...boxes.map(box => box.left));
+    const top = Math.min(...boxes.map(box => box.top));
+    const right = Math.max(...boxes.map(box => box.right));
+    const bottom = Math.max(...boxes.map(box => box.bottom));
+    return { width: right - left, height: bottom - top };
+}
+
+/**
  * Where a control's middle is, in viewport pixels.
  *
  * @param harness - Browser to read from.
@@ -952,6 +975,30 @@ test('ui - the toolbar zooms in steps, back again, and stops at the ends', async
         try {
             await harness.setViewport(1200, 800);
             await harness.navigate(pathToFileURL(output).href);
+
+            // Where a step returns to is the origin the page opened on, and
+            // that only holds while both axes overflow the box: on an axis that
+            // fits at 1x the library recentres the origin instead of keeping
+            // the anchor (`settleZoomAxis`), so the last step out would land on
+            // the middle rather than where it started. How wide the map is
+            // depends on the fonts the machine has - a narrower font makes the
+            // nodes narrower and the map smaller - so the window keeps its
+            // nominal size only while the content is measured to overflow both
+            // axes; otherwise it is sized from that measurement.
+            const content = await contentSize(harness);
+            const nominal = { width: 1200, height: 800 };
+            const frame =
+                content.width > nominal.width && content.height > nominal.height
+                    ? nominal
+                    : { width: Math.floor(content.width * 0.8), height: Math.floor(content.height * 0.8) };
+            await harness.setViewport(frame.width, frame.height);
+            await harness.settle();
+            const measured = await contentSize(harness);
+            assert.ok(
+                measured.width > frame.width && measured.height > frame.height,
+                'both axes have to overflow to have an origin to return to: content ' +
+                    `${measured.width.toFixed(1)}x${measured.height.toFixed(1)} in a ${frame.width}x${frame.height} window`
+            );
 
             const opened = viewportState(await innerTransform(harness));
             assert.strictEqual(opened.scale, 1, 'the page opens at the map\'s natural size');
