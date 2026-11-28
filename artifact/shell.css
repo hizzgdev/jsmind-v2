@@ -42,3 +42,84 @@ body {
     line-height: 1.5;
     white-space: pre-wrap;
 }
+
+/*
+ * The toolbar: the gestures the page already has, plus the one thing a
+ * gesture cannot ask for.
+ *
+ * Fixed rather than in the flow on purpose. The map's host is the whole
+ * window, and a toolbar that took height from it would crop the very map it
+ * is there to move - the host's height is what the map is measured against.
+ * Floating also keeps the buttons out of the box the drag handler listens on,
+ * so a press on a button cannot start a pan.
+ *
+ * The z-index has to clear the map's own layers, not merely sit above the
+ * page's: `:host` does not create a stacking context, so the node layer's
+ * `z-index: 2` and the edge layer's `z-index: 1` (both in
+ * `src/view/shadow.ts`) compete here rather than inside the shadow root. At
+ * `z-index: 1` the nodes paint over the buttons and every press lands on the
+ * map - measured, which is why the number is 3 and not 1.
+ */
+#jsmind-toolbar {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 3;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid #cfd8dc;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+/*
+ * Real buttons, so the keyboard reaches them for free: a `<button>` is
+ * focusable, Enter and Space press it, and a `disabled` one is skipped by
+ * `Tab` and refused by the browser without any handler of ours.
+ */
+#jsmind-toolbar button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background-color: transparent;
+    color: #263238;
+    cursor: pointer;
+}
+
+#jsmind-toolbar button:hover {
+    background-color: #eceff1;
+}
+
+#jsmind-toolbar button:focus-visible {
+    outline: 2px solid #1e88e5;
+    outline-offset: 1px;
+}
+
+/*
+ * The end of the zoom range. Dimmed and unpressed-looking rather than hidden:
+ * a reader who clicked the last step and got nothing needs to see that the
+ * button is the reason, not the map.
+ */
+#jsmind-toolbar button:disabled {
+    color: #b0bec5;
+    background-color: transparent;
+    cursor: default;
+}
+
+#jsmind-toolbar svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}

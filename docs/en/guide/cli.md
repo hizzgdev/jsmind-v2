@@ -183,7 +183,7 @@ The output path is optional. Without it the page takes the input's name with an 
 
 The map is kept in the page as text, in a `<script type="application/json">` block, so anything that can read the file can read the map back out of it — an agent does not need a browser to see what the page contains. Nothing in the file points anywhere else: no stylesheet, no script, no image, no CDN.
 
-A map larger than the window opens at the size its text was written for, so part of it is off the edge; the page itself never scrolls. Dragging, the wheel and a double-click on the canvas move the map's own viewport, and the double-click also fits the whole map into the window. A toolbar comes with a later step.
+A map larger than the window opens at the size its text was written for, so part of it is off the edge; the page itself never scrolls. Dragging, the wheel and a double-click on the canvas move the map's own viewport, and the double-click also fits the whole map into the window. A toolbar in the corner repeats the fit and the zoom with buttons, and exports the whole map - not just the part on screen - as a PNG.
 
 | Option | Meaning | Version |
 | --- | --- | --- |

@@ -26,6 +26,33 @@
     /** Element that carries a failure message. */
     const ERROR_ID = 'jsmind-error';
 
+    /** The toolbar's controls. */
+    const FIT_ID = 'jsmind-fit';
+    const ZOOM_IN_ID = 'jsmind-zoom-in';
+    const ZOOM_OUT_ID = 'jsmind-zoom-out';
+    const EXPORT_ID = 'jsmind-export';
+
+    /**
+     * How much one press of a zoom button changes the factor.
+     *
+     * A multiplication, not an addition, so the steps are reversible: pressing
+     * in and then out by the same number of steps returns the factor it
+     * started from, whatever that was. 1.25 is exact in binary, so a round
+     * trip of any number of steps lands on the same number rather than nearly.
+     */
+    const ZOOM_STEP = 1.25;
+
+    /**
+     * The zoom range the library clamps to.
+     *
+     * @remarks
+     * Mirrors `JmViewportScaleRange` in `src/view/viewport.ts`, which this page
+     * cannot import - the bundle is one global. Only the buttons' end state
+     * comes from here; the clamping itself stays the library's.
+     */
+    const ZOOM_MIN = 0.1;
+    const ZOOM_MAX = 4;
+
     /**
      * How hard the wheel zooms, per pixel of reported scroll.
      *
@@ -128,7 +155,7 @@
                 });
                 // The zoom is what opens and closes the band a pan needs, so
                 // what a finger on the map means is re-decided here.
-                syncPanTouchAction(container, commands);
+                syncViewportUi(container, commands);
             },
             { passive: false }
         );
@@ -230,8 +257,147 @@
             commands.fitToView('shrink');
             // A fit is a zoom change, so what a finger on the map means is
             // re-decided here exactly as it is after a wheel turn.
-            syncPanTouchAction(container, commands);
+            syncViewportUi(container, commands);
         });
+    }
+
+    /**
+     * Says which end of the zoom range the buttons have reached.
+     *
+     * @remarks
+     * The scale is read back from `commands.getViewport()` - the number the
+     * library clamped the last command to - rather than counted here, because
+     * the wheel and the double-click move the same factor and a counter would
+     * be wrong the moment either of them ran.
+     *
+     * The button at the end of its direction is `disabled`: a reader who
+     * pressed the last step and saw nothing move can see the reason, and the
+     * browser refuses the press instead of a handler quietly doing nothing.
+     * Only one side is ever off, and only at the very end of the range.
+     *
+     * @param commands - The library's command surface.
+     */
+    function syncZoomButtons(commands) {
+        const scale = commands.getViewport().scale;
+        const zoomIn = document.getElementById(ZOOM_IN_ID);
+        const zoomOut = document.getElementById(ZOOM_OUT_ID);
+        if (zoomIn !== null) {
+            zoomIn.disabled = scale >= ZOOM_MAX;
+        }
+        if (zoomOut !== null) {
+            zoomOut.disabled = scale <= ZOOM_MIN;
+        }
+    }
+
+    /**
+     * Brings the page's controls up to date with the view.
+     *
+     * @remarks
+     * Every path that changes the zoom ends here: the wheel, the double-click
+     * and the toolbar buttons all move the same factor, and a control that
+     * showed a stale state would be describing a view the reader is not
+     * looking at.
+     *
+     * @param container - Element to listen on.
+     * @param commands - The library's command surface.
+     */
+    function syncViewportUi(container, commands) {
+        syncPanTouchAction(container, commands);
+        syncZoomButtons(commands);
+    }
+
+    /**
+     * Saves the whole map as a PNG.
+     *
+     * @remarks
+     * `exportImage` draws the map's content at its own size, not the part of it
+     * the window happens to show, so what a reader saves is the whole map - and
+     * a fit or a zoom changes nothing about the file.
+     *
+     * The object URL is looked up when the button is pressed rather than
+     * captured here, so a page that has replaced `URL.createObjectURL` (a test,
+     * an embedder) is the one that runs.
+     *
+     * @param jm - The jsMind instance showing the map.
+     */
+    async function savePng(jm) {
+        let url = null;
+        try {
+            const result = await jm.exportImage();
+            url = URL.createObjectURL(result.blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = (document.title || 'jsmind') + '.png';
+            link.click();
+        } catch (error) {
+            console.error('This page could not export the mind map as a PNG:', error);
+        } finally {
+            // Revoked on a later task, not here: the download reads the URL
+            // after the click that started it has returned.
+            if (url !== null) {
+                const started = url;
+                setTimeout(() => URL.revokeObjectURL(started), 0);
+            }
+        }
+    }
+
+    /**
+     * Wires the toolbar's four controls.
+     *
+     * @remarks
+     * Same rule as the gestures: each control reports what the reader asked
+     * for and the library decides what it means. Fit is the double-click's own
+     * call, so a button and a gesture cannot drift apart; a zoom step is a
+     * multiplication about the middle of the view, which is what a control
+     * without a pointer position has.
+     *
+     * A control that is missing is skipped rather than fatal: the page ships
+     * all four, and this keeps the shell usable from a page that laid out its
+     * own.
+     *
+     * @param container - Element the map is rendered into.
+     * @param jm - The jsMind instance showing the map.
+     */
+    function installToolbar(container, jm) {
+        const { commands } = jm;
+        const buttons = [
+            [
+                FIT_ID,
+                () => {
+                    commands.fitToView('shrink');
+                },
+            ],
+            [
+                ZOOM_IN_ID,
+                () => {
+                    commands.zoomTo(commands.getViewport().scale * ZOOM_STEP);
+                },
+            ],
+            [
+                ZOOM_OUT_ID,
+                () => {
+                    commands.zoomTo(commands.getViewport().scale / ZOOM_STEP);
+                },
+            ],
+        ];
+
+        for (const [id, command] of buttons) {
+            const element = document.getElementById(id);
+            if (element === null) {
+                continue;
+            }
+            element.addEventListener('click', () => {
+                command();
+                syncViewportUi(container, commands);
+            });
+        }
+
+        const exportButton = document.getElementById(EXPORT_ID);
+        if (exportButton !== null) {
+            exportButton.addEventListener('click', () => {
+                void savePng(jm);
+            });
+        }
     }
 
     /**
@@ -262,10 +428,13 @@
         // The touch rule still has to be decided up front, from the state the
         // map opens in: the box does not scroll any more, so without it the
         // browser keeps a finger drag for itself and the map never sees it.
-        syncPanTouchAction(container, jm.commands);
+        syncViewportUi(container, jm.commands);
         installWheel(container, jm.commands);
         installPan(container, jm.commands);
         installDoubleClick(container, jm.commands);
+        // Last, so the buttons read the state decided above rather than an
+        // empty one.
+        installToolbar(container, jm);
         return jm;
     }
 
