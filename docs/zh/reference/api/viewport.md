@@ -147,7 +147,7 @@ panTo(x: number, y: number): void
 zoomTo(scale: number, anchor?: JmViewportAnchor): void
 ```
 
-改变缩放系数，让一个点保持不动。
+改变缩放系数：导图仍然溢出的轴上保持一个点不动，放得下的那一轴改为居中。
 
 **异常**
 
@@ -310,7 +310,7 @@ panTo(x: number, y: number): void
 zoomTo(scale: number, anchor?: JmViewportAnchor): void
 ```
 
-改变缩放系数，让一个点保持不动。
+改变缩放系数：导图仍然溢出的轴上保持一个点不动，放得下的那一轴改为居中。
 
 **说明**
 
@@ -333,7 +333,7 @@ zoomTo(scale: number, anchor?: JmViewportAnchor): void
 
 *接口*
 
-一个以 CSS 像素表示、相对于容器左上角的矩形。
+视图当前看向哪里、把导图放多大，以及盒子能看见多少。
 
 **属性**
 
@@ -377,8 +377,8 @@ zoomTo(scale: number, anchor?: JmViewportAnchor): void
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `x` | number |  |
-| `y` | number |  |
+| `x` | number | 在视图自身盒子里的水平位置，单位像素。 |
+| `y` | number | 在视图自身盒子里的垂直位置，单位像素。 |
 
 ## JmFitToViewMode {#JmFitToViewMode}
 

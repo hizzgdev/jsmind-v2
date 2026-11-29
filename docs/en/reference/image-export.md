@@ -45,6 +45,8 @@ const { blob, width, height, cssWidth, cssHeight } = await jm.exportImage({
 const url = URL.createObjectURL(blob);
 ```
 
+The view here also runs in the default viewport mode, which this page wires no gestures for. `exportImage` does not depend on the mode, but a page that also shows a map larger than its box needs `{ view: { viewportMode: 'native' } }` or its own gestures.
+
 The four size fields in the return value:
 
 | Field | Meaning |

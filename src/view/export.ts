@@ -26,8 +26,11 @@ import { collectHostVariables, escapeAttribute, escapeText } from './export-svg.
 
 /** Image formats a caller may ask for. */
 export const JmImageType = {
+    /** Lossless PNG. */
     Png: 'image/png',
+    /** Lossy JPEG; it has no alpha channel. */
     Jpeg: 'image/jpeg',
+    /** Lossy WebP. */
     Webp: 'image/webp',
 } as const;
 
@@ -60,6 +63,7 @@ export interface JmExportImageOptions {
 
 /** The encoded image returned by {@link JsMind.exportImage}, plus its dimensions. */
 export interface JmExportImageResult {
+    /** The encoded image itself. */
     blob: Blob;
     /** Pixel width of the image, i.e. the content width times `scale`. */
     width: number;

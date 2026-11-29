@@ -37,7 +37,7 @@ The encoded image returned by [JsMind.exportImage](/en/reference/api/jsmind#JsMi
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `blob` | `Blob` |  |
+| `blob` | `Blob` | The encoded image itself. |
 | `cssHeight` | number | Content height in CSS pixels, before scaling. |
 | `cssWidth` | number | Content width in CSS pixels, before scaling. |
 | `height` | number | Pixel height of the image. |
@@ -53,6 +53,6 @@ Image formats a caller may ask for.
 
 | Name | Value | Description |
 | --- | --- | --- |
-| `Jpeg` | `"image/jpeg"` |  |
-| `Png` | `"image/png"` |  |
-| `Webp` | `"image/webp"` |  |
+| `Jpeg` | `"image/jpeg"` | Lossy JPEG; it has no alpha channel. |
+| `Png` | `"image/png"` | Lossless PNG. |
+| `Webp` | `"image/webp"` | Lossy WebP. |

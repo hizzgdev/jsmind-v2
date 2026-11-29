@@ -46,7 +46,7 @@ export type { JmViewportMode };
 export type JmFitToViewMode = 'shrink' | 'expand';
 
 /**
- * A rectangle in CSS pixels, relative to the container's top-left corner.
+ * Where the view is looking, how large it renders the map, and how much of it the box shows.
  *
  * @public
  */
@@ -114,7 +114,9 @@ export interface JmViewport {
  * @public
  */
 export interface JmViewportAnchor {
+    /** Horizontal position in the view's own box, in pixels. */
     x: number;
+    /** Vertical position in the view's own box, in pixels. */
     y: number;
 }
 
@@ -133,7 +135,7 @@ export interface JmViewHandle {
     capture(options?: JmExportImageOptions): Promise<JmExportImageResult>;
 
     /**
-     * Changes the zoom factor, holding one point still.
+     * Changes the zoom factor: a point stays put on an axis the map overflows, and an axis the map fits is centred.
      *
      * @remarks
      * The anchor is explicit because a zoom has to keep something fixed, and

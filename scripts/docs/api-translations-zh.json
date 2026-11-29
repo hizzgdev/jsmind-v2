@@ -28,7 +28,7 @@
     }
   },
   "JmCommander.zoomTo": {
-    "summary": "改变缩放系数，让一个点保持不动。",
+    "summary": "改变缩放系数：导图仍然溢出的轴上保持一个点不动，放得下的那一轴改为居中。",
     "params": {
       "scale": "请求的系数，由视图夹取。",
       "anchor": "要保持不动的点，用视图自身像素表示。默认是视口中心。"
@@ -135,6 +135,9 @@
   "JmExportImageResult": {
     "summary": "{@link JsMind.exportImage} 返回的已编码图片及其尺寸。"
   },
+  "JmExportImageResult.blob": {
+    "summary": "编码后的图片本身。"
+  },
   "JmExportImageResult.cssHeight": {
     "summary": "缩放前，内容以 CSS 像素计的高度。"
   },
@@ -149,6 +152,15 @@
   },
   "JmImageType": {
     "summary": "调用方可请求的图片格式。"
+  },
+  "JmImageType.Jpeg": {
+    "summary": "有损 JPEG，没有 alpha 通道。"
+  },
+  "JmImageType.Png": {
+    "summary": "无损 PNG。"
+  },
+  "JmImageType.Webp": {
+    "summary": "有损 WebP。"
   },
   "JmFitToViewMode": {
     "summary": "适配时纠正导图与盒子之间的哪一种不匹配。",
@@ -731,7 +743,7 @@
     }
   },
   "JmViewHandle.zoomTo": {
-    "summary": "改变缩放系数，让一个点保持不动。",
+    "summary": "改变缩放系数：导图仍然溢出的轴上保持一个点不动，放得下的那一轴改为居中。",
     "remarks": "锚点由调用方给出：缩放总要固定住某个东西，而固定哪一个决定了手势的手感——滚轮围绕指针缩放，没有指针位置的空间围绕盒子中心缩放。把锚点传进来，两种做法就不会被意外混用，屏幕点到导图点的换算也仍然留在视图内部。\n\n那个被固定的点只在导图仍然溢出这一轴时才被遵守——这是滚轮手势的承诺。在内容放得下的轴上，平移没有可用的区间，于是改为居中：否则锚点会除以新的系数，把一张本可放下的导图推出盒子，落到任何平移都拉不回来的状态。缩放到已经生效的系数时什么都不改变，原点也一样：每个点本来就不动，没有新的系数需要落点。",
     "params": {
       "scale": "请求的系数，会被夹到视图接受的范围。",
@@ -785,7 +797,7 @@
     }
   },
   "JmViewport": {
-    "summary": "一个以 CSS 像素表示、相对于容器左上角的矩形。"
+    "summary": "视图当前看向哪里、把导图放多大，以及盒子能看见多少。"
   },
   "JmViewport.x": {
     "summary": "在视口左边缘显示的导图空间 x 坐标。",
@@ -815,9 +827,30 @@
     "summary": "视图自身盒子内的一个点，从盒子左上角量起。",
     "remarks": "这既不是导图坐标，也不是页面坐标：它是指针事件在减去盒子自身原点之后携带的值，而这正是握着指针的调用方必须自己换算的那一步。把它变成导图位置是视图的职责，{@link JmViewHandle.zoomTo} 是唯一把它交回去的地方。"
   },
+  "JmViewportAnchor.x": {
+    "summary": "在视图自身盒子里的水平位置，单位像素。"
+  },
+  "JmViewportAnchor.y": {
+    "summary": "在视图自身盒子里的垂直位置，单位像素。"
+  },
   "JmViewportMode": {
     "summary": "谁掌管容器内部的那个盒子。",
     "remarks": "有两种机制会移动导图，而同一个盒子上只能有一个说了算：浏览器在盒子里滚动它（`'native'`），或者库写入一个 `transform`（`'viewport'`）。`transform` 移动内容却不扩展可滚动区域，所以两者不可能同时存在。\n\n`'viewport'` 是默认：v2 默认用 transform 移动导图，除非调用方另有要求。`'native'` 必须显式点名——库不接管浏览器的输入事件，只调 `create()` 和 `open()`、又展示比盒子大的导图的宿主，会拿到一块浏览器不能滚、库也移不动的画布；这种宿主得自己接手势，或者传 `'native'` 留着滚动条。\n\n模式是构造选项，之后永不改变。接管会把手上的滚动偏移折进视口原点并替换 `overflow`，所以退回去会移动画面、也会丢掉手势的位置；而在读者手下往前切，是同一个跳动换了个方向。\n\n在 `'native'` 模式下库完全不移动导图：{@link JmViewHandle} 上的五条命令会抛错，而不是悄悄什么都不做；`getViewport()` 报恒等值。"
+  },
+  "LayoutOptions": {
+    "summary": "布局中各节点之间的间距。"
+  },
+  "LayoutOptions.cousinSpace": {
+    "summary": "堂兄弟（不同父）节点之间的垂直间隙。"
+  },
+  "LayoutOptions.expanderSize": {
+    "summary": "折叠控件的宽度。"
+  },
+  "LayoutOptions.parentChildSpace": {
+    "summary": "父节点边缘到子节点边缘的水平距离。"
+  },
+  "LayoutOptions.siblingSpace": {
+    "summary": "兄弟节点之间的垂直间隙，按整棵子树块来量。"
   },
   "JsMind": {
     "summary": "jsMind 思维导图操作的主类。"
@@ -885,6 +918,15 @@
   "JsMindOptions": {
     "summary": "JsMind 的选项。"
   },
+  "JsMindOptions.layout": {
+    "summary": "布局选项，即四个间距值。"
+  },
+  "JsMindOptions.mind": {
+    "summary": "思维导图层面的选项：从哪个节点起。"
+  },
+  "JsMindOptions.view": {
+    "summary": "视图配置：padding、expander 和视口模式。"
+  },
   "JsMindOptionsInput": {
     "summary": "创建实例时接受的选项。",
     "remarks": "每个分组都是可选的，分组里的每个字段也是可选的：调用方可以只传 `{ view: { viewportMode: 'native' } }`，padding 与 expander 沿用默认值——运行时的合并本来就是这样。`Partial<JsMindOptions>` 表达不了这一点：它只把分组变成可选，分组一旦出现就必须完整。\n\n{@link JsMindOptions} 是解析后的形状，每个字段都在。"
@@ -912,6 +954,9 @@
   },
   "MindOptions": {
     "summary": "思维导图的配置选项。"
+  },
+  "MindOptions.rootNodeId": {
+    "summary": "创建导图时给根节点的 id，默认 `'root'`。"
   },
   "NodeCreationOptions": {
     "summary": "创建新节点时的选项。"
@@ -943,8 +988,44 @@
   "NodeDestinationOptions.side": {
     "summary": "节点的方向（若不提供，则保持当前方向）。"
   },
+  "ViewExpanderOptions": {
+    "summary": "节点旁折叠控件的画法。"
+  },
+  "ViewExpanderOptions.style": {
+    "summary": "两种画法二选一。"
+  },
+  "ViewExpanderStyle.Char": {
+    "summary": "按折叠状态切换 class，符号本身由样式表画。"
+  },
+  "ViewExpanderStyle.Number": {
+    "summary": "显示该节点的子节点个数。"
+  },
+  "ViewOptions": {
+    "summary": "视图配置：padding、expander 和视口模式。"
+  },
+  "ViewOptions.expander": {
+    "summary": "节点旁折叠控件的画法。"
+  },
+  "ViewOptions.padding": {
+    "summary": "导图四周保留的空隙，会加进最小画布尺寸。"
+  },
   "ViewOptions.viewportMode": {
     "summary": "容器内部那个盒子由哪种机制移动导图。",
     "remarks": "`'viewport'`（默认）把容器的内部盒子交给 transform 视口：`overflow` 变成 `visible`，缩放和平移写入 `transform`。此后命令掌管导图的每一次移动，浏览器不再滚动它——所以接管了盒子的宿主，也是要自己驱动手势的那一方。产物页的壳这么做；库本身不听浏览器的输入事件。\n\n默认带来的代价必须一起认：只做 `create()` 和 `open()`、又遇到比盒子大的导图的宿主，会拿到一块浏览器不能滚、库也移不动的画布。用 `getViewport()` 读 `mode` 自检、接上自己的手势，或者显式要 `'native'`。\n\n`'native'` 保留原生滚动：比盒子大的导图溢出盒子，由浏览器自己的滚动条够到其余部分。此时那五条视口命令不可用，会抛错。\n\n模式在这里定一次，之后永不改变：以后再切，会在读者手下移动画面。也不能「退回来」——接管把滚动偏移折进了原点、替换了 `overflow`，回退得把这两样都还原。"
+  },
+  "ViewPadding": {
+    "summary": "导图四周保留的空隙，每侧一个值。"
+  },
+  "ViewPadding.bottom": {
+    "summary": "下方保留的空隙。"
+  },
+  "ViewPadding.left": {
+    "summary": "左侧保留的空隙。"
+  },
+  "ViewPadding.right": {
+    "summary": "右侧保留的空隙。"
+  },
+  "ViewPadding.top": {
+    "summary": "上方保留的空隙。"
   }
 }
