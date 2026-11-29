@@ -5,7 +5,8 @@ import { JmNodeContent } from './data/node-content.ts';
 import { type MindMetadata, type MindOptions, DEFAULT_METADATA, DEFAULT_OPTIONS } from '../common/option.ts';
 import { mergeObjects } from '../common/object.ts';
 import { SimpleIdGenerator } from '../generation/index.ts';
-import type { JmStyle } from './data/style.ts';
+import type { JmNodeStyle, JmStyle } from './data/style.ts';
+import { NodeStyleManager } from './data/style-manager.ts';
 
 import { JmMindEvent } from './event/data.ts';
 import { JsMindError } from '../common/error.ts';
@@ -496,6 +497,9 @@ class JmNodeManager {
     /** Set of unsafe array method names. */
     unsafeArrayMethods: Set<string>;
 
+    /** Per-node managers that wrap the node's style object. */
+    private _styleManagers = new WeakMap<JmNode, NodeStyleManager>();
+
     /**
      * Creates a new JmNodeManager instance.
      *
@@ -529,6 +533,13 @@ class JmNodeManager {
      */
     getterTrap(node: JmNode, prop: string | symbol): unknown {
         const ori = (node as unknown as Record<string | symbol, unknown>)[prop];
+        if(prop === 'style') {
+            // A whole-object assignment already reaches the setter trap; the
+            // wrapper is what makes `node.style.background = x` observable too.
+            // Normalising null to undefined happens in the manager, so the
+            // setter stays the single place that decides "this changed".
+            return this._styleManagerFor(node).manage(ori as JmNodeStyle | undefined);
+        }
         if(prop === 'children') {
             const itemManagedArray = (ori as JmNode[]).map((n: JmNode)=>this.manage(n));
             return new Proxy(itemManagedArray, {
@@ -546,6 +557,31 @@ class JmNodeManager {
             return !!ori ? this.manage(ori as JmNode) : null;
         }
         return ori;
+    }
+
+    /**
+     * Returns the style manager for a node, creating it on first use.
+     *
+     * @remarks
+     * One manager per node, because the wrapper reports the owning node in its
+     * callback and because caching the created proxies only makes sense within
+     * one node's style history.
+     *
+     * @param node - The node whose style is being read.
+     * @returns The node's style manager.
+     *
+     * @private
+     */
+    private _styleManagerFor(node: JmNode): NodeStyleManager {
+        let manager = this._styleManagers.get(node);
+        if (!manager) {
+            manager = new NodeStyleManager(
+                (n, p, o, v) => this.mind._onNodeUpdated(n, p, o, v),
+                node
+            );
+            this._styleManagers.set(node, manager);
+        }
+        return manager;
     }
 
     /**

@@ -15,6 +15,7 @@ import type { JmNode } from '../model/data/node.ts';
 import type { JmNodeStyle } from '../model/data/style.ts';
 import type { JmMindJsonSerializer, SerializedMindMap } from '../serialization/json.ts';
 import { JsMindError } from '../common/error.ts';
+import { copyPlain } from '../common/object.ts';
 import type { JmValidationIssue } from '../serialization/validation.ts';
 import { formatIssues } from './format.ts';
 import { dataError, usageError } from './exit.ts';
@@ -155,9 +156,13 @@ export function report(asJson: boolean, prose: string, payload: Record<string, u
  * carried through unchanged: a field the caller never set is absent here too.
  * Reporting defaults would make every described node longer for information the
  * theme already implies, and this output is read on every discovery step.
+ *
+ * The copy is made by reading the fields rather than with `structuredClone`:
+ * a node's style is wrapped so a sub-field write is observable, and
+ * `structuredClone` refuses a Proxy. See {@link copyPlain}.
  */
 export function describeStyle(style: JmNodeStyle | undefined): Record<string, unknown> | null {
-    return style === undefined ? null : (structuredClone(style) as Record<string, unknown>);
+    return style === undefined ? null : (copyPlain(style) as Record<string, unknown>);
 }
 
 /**
