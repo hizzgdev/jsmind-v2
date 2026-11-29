@@ -77,7 +77,7 @@ JmCommander.exportImage() → JmViewHandle.capture()
 
 | 层 | 核心文件 |
 |---|---|
-| model | `src/model/mind.ts`, `src/model/data/node.ts`, `src/model/data/edge.ts`, `src/model/data/node-content.ts`, `src/model/data/style.ts` |
+| model | `src/model/mind.ts`, `src/model/data/node.ts`, `src/model/data/edge.ts`, `src/model/data/node-content.ts`, `src/model/data/style.ts`, `src/model/manager/node-manager.ts`, `src/model/manager/style-manager.ts` |
 | serialization | `src/serialization/json.ts`, `src/serialization/freemind.ts`, `src/serialization/serializer.ts`, `src/serialization/validation.ts`, `src/serialization/serializer-factory.ts` |
 | arranger | `src/arranger/mindmap.ts` |
 | view | `src/view/index.ts`, `src/view/node.ts`, `src/view/edge.ts`, `src/view/shadow.ts`, `src/view/export.ts`, `src/view/handle.ts` |

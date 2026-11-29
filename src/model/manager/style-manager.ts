@@ -1,27 +1,6 @@
-import type { JmNode } from './node.ts';
-import type { JmLineStyle, JmNodeStyle } from './style.ts';
-
-/**
- * Callback invoked when a style field changes through a managed proxy.
- *
- * @remarks
- * The manager reports every sub-field write as a change of the `style`
- * property itself. Callers that only care whether a node needs repainting do
- * not have to know which field moved, and the event shape stays the one the
- * node setter already produces for a whole-object assignment.
- *
- * A callback rather than a reference to {@link JmMind} keeps this module free
- * of `model/mind.ts` - `mind.ts` imports it, so importing back would be a
- * cycle.
- *
- * @internal
- */
-export type StyleChangeHandler = (
-    node: JmNode,
-    property: string,
-    oldValue: unknown,
-    newValue: unknown
-) => void;
+import type { JmNode } from '../data/node.ts';
+import type { JmLineStyle, JmNodeStyle } from '../data/style.ts';
+import type { NodeChangeHandler } from './types.ts';
 
 /**
  * Wraps a node's style so that writes to its fields are observable.
@@ -44,9 +23,9 @@ export type StyleChangeHandler = (
  *
  * @internal
  */
-export class NodeStyleManager {
+export class JmNodeStyleManager {
     /** Callback invoked for every observed field change. */
-    private readonly _onStyleChange: StyleChangeHandler;
+    private readonly _onStyleChange: NodeChangeHandler;
 
     /** The node whose style this manager wraps. */
     private readonly _node: JmNode;
@@ -69,7 +48,7 @@ export class NodeStyleManager {
      * @param onStyleChange - Callback invoked when a field changes.
      * @param node - The node the style belongs to.
      */
-    constructor(onStyleChange: StyleChangeHandler, node: JmNode) {
+    constructor(onStyleChange: NodeChangeHandler, node: JmNode) {
         this._onStyleChange = onStyleChange;
         this._node = node;
     }
