@@ -704,8 +704,8 @@ if (mind) {
     const tone = 'primary';
     let count = 0;
     const applyTone = (node) => {
-        // Reassign the style object, don't mutate it: the model watches the
-        // property, so a whole-object assignment is what repaints the node.
+        // Both forms repaint the node on the next frame: assigning a style
+        // object, or writing one of its fields directly.
         node.style = Object.assign({}, node.style, { tone: tone });
         count++;
         node.children.forEach(applyTone);
@@ -722,8 +722,8 @@ const tone = 'danger';
 if (mind) {
     const node = mind.findNodeById(nodeId);
     if (node) {
-        // Reassign the style object, don't mutate it: the model watches the
-        // property, so a whole-object assignment is what repaints the node.
+        // Both forms repaint the node on the next frame: assigning a style
+        // object, or writing one of its fields directly.
         node.style = Object.assign({}, node.style, { tone: tone });
         console.log('Node ' + nodeId + ' is now ' + tone);
     } else {

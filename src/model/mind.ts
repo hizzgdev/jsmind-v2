@@ -6,6 +6,7 @@ import { type MindMetadata, type MindOptions, DEFAULT_METADATA, DEFAULT_OPTIONS 
 import { mergeObjects } from '../common/object.ts';
 import { SimpleIdGenerator } from '../generation/index.ts';
 import type { JmStyle } from './data/style.ts';
+import { JmNodeManager } from './manager/node-manager.ts';
 
 import { JmMindEvent } from './event/data.ts';
 import { JsMindError } from '../common/error.ts';
@@ -61,7 +62,9 @@ export class JmMind {
         this.meta = mergeObjects(DEFAULT_METADATA, metadata) as MindMetadata;
         this.options = mergeObjects(DEFAULT_OPTIONS.mind, options) as MindOptions;
         this.observerManager = new JmObserverManager<JmMind>(this);
-        this.nodeManager = new JmNodeManager(this);
+        this.nodeManager = new JmNodeManager((node, property, originValue, newValue) =>
+            this._onNodeUpdated(node, property, originValue, newValue)
+        );
         this._idGenerator = new SimpleIdGenerator('jm-');
         this._nodes = {};
         this._edges = {};
@@ -480,94 +483,3 @@ export class JmMind {
         return this.nodeManager.manage(node);
     }
 }
-
-/**
- * Manager for node operations with proxy-based access control.
- *
- * @internal
- */
-class JmNodeManager {
-    /** The mind map instance. */
-    mind: JmMind;
-
-    /** Set of readonly field names. */
-    readonlyFields: Set<string>;
-
-    /** Set of unsafe array method names. */
-    unsafeArrayMethods: Set<string>;
-
-    /**
-     * Creates a new JmNodeManager instance.
-     *
-     * @param mind - The mind map instance.
-     */
-    constructor(mind: JmMind) {
-        this.mind = mind;
-        this.readonlyFields = new Set(['id', 'parent', 'children', 'data']);
-        this.unsafeArrayMethods = new Set(['fill', 'pop', 'push', 'shift', 'unshift', 'reverse', 'sort', 'splice']);
-    }
-
-    /**
-     * Manages a node with proxy-based access control.
-     *
-     * @param node - The node to manage.
-     * @returns The managed node with proxy.
-     */
-    manage(node: JmNode): JmNode {
-        return new Proxy(node, {
-            get: this.getterTrap.bind(this),
-            set: this.setterTrap.bind(this)
-        }) as JmNode;
-    }
-
-    /**
-     * Getter trap for the proxy.
-     *
-     * @param node - The node.
-     * @param prop - The property name.
-     * @returns The property value.
-     */
-    getterTrap(node: JmNode, prop: string | symbol): unknown {
-        const ori = (node as unknown as Record<string | symbol, unknown>)[prop];
-        if(prop === 'children') {
-            const itemManagedArray = (ori as JmNode[]).map((n: JmNode)=>this.manage(n));
-            return new Proxy(itemManagedArray, {
-                get: (arr: JmNode[], prop: string | symbol) =>{
-                    if(this.unsafeArrayMethods.has(prop as string)) {
-                        return function() {
-                            throw new JsMindError(`unsupported method ${String(prop)} on node.children, please follow the document to operate the mindmap.`);
-                        };
-                    }
-                    return arr[prop as keyof typeof arr];
-                }
-            });
-        }
-        if(prop === 'parent') {
-            return !!ori ? this.manage(ori as JmNode) : null;
-        }
-        return ori;
-    }
-
-    /**
-     * Setter trap for the proxy.
-     *
-     * @param node - The node.
-     * @param prop - The property name.
-     * @param value - The new value.
-     * @returns True if the operation succeeded.
-     * @throws {@link JsMindError} If trying to set a readonly property.
-     */
-    setterTrap(node: JmNode, prop: string | symbol, value: unknown): boolean {
-        if(this.readonlyFields.has(prop as string)) {
-            throw new JsMindError(`the property[${String(prop)}] is readonly`);
-        }
-        const ori = (node as unknown as Record<string | symbol, unknown>)[prop];
-        if(ori !== value) {
-            (node as unknown as Record<string | symbol, unknown>)[prop] = value;
-            this.mind._onNodeUpdated(node, prop as string, ori, value);
-        }
-        return true;
-    }
-
-}
-

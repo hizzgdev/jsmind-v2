@@ -20,6 +20,7 @@ import {
     JmTone,
     type JmNodeStyle,
 } from '../../model/data/style.ts';
+import { copyPlain } from '../../common/object.ts';
 import { runMutation } from '../mutate.ts';
 import {
     enumOption,
@@ -240,6 +241,9 @@ function parseStyleArgs(values: Record<string, unknown>): StylePatch {
  * against theme values - only against the node's own overrides. An empty result
  * becomes `undefined` rather than `{}`: both resolve identically, but only the
  * former serialises to nothing.
+ *
+ * The copy reads the fields instead of using `structuredClone`, which refuses
+ * the Proxy a node hands out for its style. See {@link copyPlain}.
  */
 function applyStyle(current: JmNodeStyle | undefined, patch: StylePatch): JmNodeStyle | undefined {
     if (patch.reset) {
@@ -247,7 +251,7 @@ function applyStyle(current: JmNodeStyle | undefined, patch: StylePatch): JmNode
     }
 
     const style: Record<string, unknown> =
-        current === undefined ? {} : (structuredClone(current) as Record<string, unknown>);
+        current === undefined ? {} : (copyPlain(current) as Record<string, unknown>);
 
     for (const flag of patch.clear) {
         deleteAtPath(style, flagToPath(flag));
