@@ -110,3 +110,23 @@ test('reading the style twice returns the same reference', () => {
     assert.strictEqual(node.style, node.style);
     assert.strictEqual(node.style!.incoming, node.style!.incoming);
 });
+
+test('copy-and-overwrite keeps one event per field write', () => {
+    const { node, notify } = createFixture();
+
+    node.style = { incoming: { color: '#0f0' } };
+    // The pattern example/playground.html teaches: the read hands out proxies,
+    // and the assign hands them back inside a fresh style object.
+    for (let i = 0; i < 6; i++) {
+        node.style = Object.assign({}, node.style, { tone: 'primary' }) as unknown as JmNodeStyle;
+    }
+
+    assert.strictEqual(node.style, node.style);
+    assert.strictEqual(node.style!.incoming, node.style!.incoming);
+
+    const baseline = notify.mock.callCount();
+    node.style!.incoming!.color = '#123456';
+
+    assert.strictEqual(notify.mock.callCount(), baseline + 1);
+    assert.strictEqual(node.style!.incoming!.color, '#123456');
+});

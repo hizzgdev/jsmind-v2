@@ -37,7 +37,10 @@ export type StyleChangeHandler = (
  * values the model actually holds.
  *
  * Proxies are cached per raw object, so reading `node.style` twice hands back
- * the same reference and `node.style === node.style` holds.
+ * the same reference and `node.style === node.style` holds. A proxy handed back
+ * in - `node.style = Object.assign({}, node.style, {...})` copies
+ * `style.incoming` into the new object - resolves to its raw object first, so
+ * the wrapper never stacks: one field write stays one event.
  *
  * @internal
  */
@@ -53,6 +56,12 @@ export class NodeStyleManager {
 
     /** Proxies created for raw `incoming` line style objects. */
     private readonly _incomingProxies = new WeakMap<object, JmLineStyle>();
+
+    /** Raw style objects behind the style proxies this manager handed out. */
+    private readonly _rawStyles = new WeakMap<object, JmNodeStyle>();
+
+    /** Raw `incoming` objects behind the line style proxies this manager handed out. */
+    private readonly _rawIncoming = new WeakMap<object, JmLineStyle>();
 
     /**
      * Creates a manager for one node.
@@ -80,12 +89,19 @@ export class NodeStyleManager {
         if (style === undefined || style === null) {
             return undefined;
         }
-        const raw = style as unknown as object;
+        // A caller can hand back a proxy this manager produced: the usual
+        // `node.style = Object.assign({}, node.style, {...})` pattern copies
+        // `style.incoming` - a proxy - into a new style and assigns it back.
+        // Resolving it to the raw object first turns that into a cache hit, so
+        // the wrapper is never stacked on top of itself. A stack would emit one
+        // more event per layer for the same field write.
+        const raw = (this._rawStyles.get(style as unknown as object) ?? style) as unknown as object;
         const cached = this._styleProxies.get(raw);
         if (cached) {
             return cached;
         }
-        const proxy = new Proxy(style, {
+        const target = raw as unknown as JmNodeStyle;
+        const proxy = new Proxy(target, {
             get: (target: JmNodeStyle, prop: string | symbol): unknown => {
                 const value = (target as unknown as Record<string | symbol, unknown>)[prop];
                 if (prop === 'incoming' && value !== null && typeof value === 'object') {
@@ -114,6 +130,7 @@ export class NodeStyleManager {
             }
         });
         this._styleProxies.set(raw, proxy);
+        this._rawStyles.set(proxy, target);
         return proxy;
     }
 
@@ -126,12 +143,15 @@ export class NodeStyleManager {
      * @private
      */
     private _manageIncoming(incoming: JmLineStyle): JmLineStyle {
-        const raw = incoming as unknown as object;
+        // Same idempotency rule as `manage`: an `incoming` copied into a new
+        // style object arrives here as one of our own proxies.
+        const raw = (this._rawIncoming.get(incoming as unknown as object) ?? incoming) as unknown as object;
         const cached = this._incomingProxies.get(raw);
         if (cached) {
             return cached;
         }
-        const proxy = new Proxy(incoming, {
+        const target = raw as unknown as JmLineStyle;
+        const proxy = new Proxy(target, {
             set: (target: JmLineStyle, prop: string | symbol, value: unknown): boolean => {
                 const record = target as unknown as Record<string | symbol, unknown>;
                 const old = record[prop];
@@ -153,6 +173,7 @@ export class NodeStyleManager {
             }
         });
         this._incomingProxies.set(raw, proxy);
+        this._rawIncoming.set(proxy, target);
         return proxy;
     }
 }
