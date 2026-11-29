@@ -56,10 +56,10 @@
  * exported page itself, which are measured in `export-html.test.ts`.
  */
 
-import { test, before, after, type TestContext } from 'node:test';
+import { before, after, type TestContext } from 'node:test';
 import assert from 'node:assert';
 
-import { BrowserHarness } from './helpers.ts';
+import { BrowserHarness, testWithShot } from './helpers.ts';
 
 /** One node in a fixture document. */
 interface FixtureNode {
@@ -466,7 +466,7 @@ after(async () => {
     await browser.close();
 });
 
-test('ui viewport - an instance created without options takes the box over by default', async () => {
+testWithShot('ui viewport - an instance created without options takes the box over by default', async () => {
     // No second argument to `create`: the library's own default. It is the
     // viewport mode, which is the difference between v2 and v1 - a page gets
     // the transform viewport unless it asks for scrollbars.
@@ -482,7 +482,7 @@ test('ui viewport - an instance created without options takes the box over by de
     assert.strictEqual(state.viewport.canPan, true, 'the library can pan a box it owns');
 });
 
-test('ui viewport - an instance created with viewportMode native keeps native scrolling', async () => {
+testWithShot('ui viewport - an instance created with viewportMode native keeps native scrolling', async () => {
     // Native has to be asked for now. The playground, the demo and every other
     // caller without its own gesture code passes this literal and keeps the
     // layout it had before the viewport existed.
@@ -607,7 +607,7 @@ const VIEWPORT_COMMANDS = [
 ];
 
 for (const { action, call } of VIEWPORT_COMMANDS) {
-    test(`ui viewport - ${action} is refused on an instance that scrolls natively`, async () => {
+    testWithShot(`ui viewport - ${action} is refused on an instance that scrolls natively`, async () => {
         // A box smaller than the fixture, so the reader really could scroll it
         // and "the command changed nothing" is measured against a live offset.
         await open(fixture(10, 6), SMALL, { view: { viewportMode: 'native' } });
@@ -633,7 +633,7 @@ for (const { action, call } of VIEWPORT_COMMANDS) {
     });
 }
 
-test('ui viewport - a viewport instance takes the box over when the map is opened', async () => {
+testWithShot('ui viewport - a viewport instance takes the box over when the map is opened', async () => {
     await open(fixture(10, 6), SMALL);
     const opened = await snapshot();
 
@@ -656,7 +656,7 @@ test('ui viewport - a viewport instance takes the box over when the map is opene
     assert.match((await snapshot()).inner.transform, /scale\(2\)/, 'a zoom is written as a transform');
 });
 
-test('ui viewport - opening a second map keeps the mode and starts the map at the identity', async () => {
+testWithShot('ui viewport - opening a second map keeps the mode and starts the map at the identity', async () => {
     // One instance, two maps: the mode belongs to the instance, and the origin
     // to the open call. Leaving the first map's corner behind would show the
     // second one from somewhere the reader never chose - the defect that made
@@ -690,7 +690,7 @@ test('ui viewport - opening a second map keeps the mode and starts the map at th
     assertPaintMatchesViewport(second);
 });
 
-test('ui viewport - getViewport describes the painted map', async () => {
+testWithShot('ui viewport - getViewport describes the painted map', async () => {
     await open(fixture());
 
     // At rest the origin is zero, so the general formula reduces to
@@ -733,7 +733,7 @@ test('ui viewport - getViewport describes the painted map', async () => {
     assertPaintMatchesViewport(general);
 });
 
-test('ui viewport - a zoom holds the map point under its anchor still', async () => {
+testWithShot('ui viewport - a zoom holds the map point under its anchor still', async () => {
     await open(fixture());
     const before_ = await snapshot();
 
@@ -779,7 +779,7 @@ test('ui viewport - a zoom holds the map point under its anchor still', async ()
     assertPaintMatchesViewport(after_);
 });
 
-test('ui viewport - a zoom without an anchor keeps the middle of the view still', async () => {
+testWithShot('ui viewport - a zoom without an anchor keeps the middle of the view still', async () => {
     await open(fixture());
     const before_ = await snapshot();
 
@@ -804,7 +804,7 @@ test('ui viewport - a zoom without an anchor keeps the middle of the view still'
     assertPaintMatchesViewport(after_);
 });
 
-test('ui viewport - the zoom factor stops at the range limits', async () => {
+testWithShot('ui viewport - the zoom factor stops at the range limits', async () => {
     await open(fixture());
 
     await command('jm.commands.zoomTo(99)');
@@ -818,7 +818,7 @@ test('ui viewport - the zoom factor stops at the range limits', async () => {
     assertPaintMatchesViewport(await snapshot());
 });
 
-test('ui viewport - a zoomed-out map is painted whole', async () => {
+testWithShot('ui viewport - a zoomed-out map is painted whole', async () => {
     // The box the transform is written on is only as big as the view, and an
     // `overflow` that clips cuts in the element's own coordinate space - so a
     // clipping value there would keep showing the same screenful of the map,
@@ -890,7 +890,7 @@ test('ui viewport - a zoomed-out map is painted whole', async () => {
     );
 });
 
-test('ui viewport - capture does not depend on the zoom', async () => {
+testWithShot('ui viewport - capture does not depend on the zoom', async () => {
     await open(fixture());
 
     const capture = async (): Promise<{ css: [number, number]; bytes: number }> =>
@@ -917,7 +917,7 @@ test('ui viewport - capture does not depend on the zoom', async () => {
     assert.strictEqual(zoomed.bytes, atOne.bytes, 'the same pixels, so the same encoded size');
 });
 
-test('ui viewport - a node added while zoomed is laid out at its layout size', async () => {
+testWithShot('ui viewport - a node added while zoomed is laid out at its layout size', async () => {
     // Same document, same box, twice: one view zoomed before the edit and one
     // not. Measuring a node reads a rect, and a rect includes the transform, so
     // the zoomed view would record twice the size and lay the map out around it.
@@ -986,7 +986,7 @@ test('ui viewport - a node added while zoomed is laid out at its layout size', a
     }
 });
 
-test('ui viewport - a pan writes the origin it was given, and the map follows it', async () => {
+testWithShot('ui viewport - a pan writes the origin it was given, and the map follows it', async () => {
     await open(fixture(10, 6), TIGHT);
     const limits = await panLimits();
 
@@ -1020,7 +1020,7 @@ test('ui viewport - a pan writes the origin it was given, and the map follows it
     assertPaintMatchesViewport(zoomed);
 });
 
-test('ui viewport - a drag moves the view by exactly the pointer travel', async () => {
+testWithShot('ui viewport - a drag moves the view by exactly the pointer travel', async () => {
     await open(fixture(10, 6), TIGHT);
     await installDragCaller();
 
@@ -1072,7 +1072,7 @@ test('ui viewport - a drag moves the view by exactly the pointer travel', async 
     await checkDrag(2);
 });
 
-test('ui viewport - a zoomed map can be dragged into every corner and stops at the content', async () => {
+testWithShot('ui viewport - a zoomed map can be dragged into every corner and stops at the content', async () => {
     await open(fixture(10, 6), SMALL);
     await installDragCaller();
     await command('jm.commands.zoomTo(2, { x: 210, y: 150 })');
@@ -1150,7 +1150,7 @@ test('ui viewport - a zoomed map can be dragged into every corner and stops at t
     assert.deepStrictEqual(origin(roundTrip), origin(topLeft), 'a round trip must land on the origin it started from');
 });
 
-test('ui viewport - a map that already fits the box cannot be dragged', async () => {
+testWithShot('ui viewport - a map that already fits the box cannot be dragged', async () => {
     await open(fixture(), TIGHT);
     await installDragCaller();
 
@@ -1187,7 +1187,7 @@ test('ui viewport - a map that already fits the box cannot be dragged', async ()
     assert.deepStrictEqual(paintedExtent(after_), extent, 'and every node stays where it was, none of them dragged off the box');
 });
 
-test('ui viewport - centerOn of a map that fits the box moves nothing', async () => {
+testWithShot('ui viewport - centerOn of a map that fits the box moves nothing', async () => {
     await open(fixture(), TIGHT);
 
     // The same state the drag above is a no-op in: the content brought inside
@@ -1231,7 +1231,7 @@ test('ui viewport - centerOn of a map that fits the box moves nothing', async ()
     assertPaintMatchesViewport(after_);
 });
 
-test('ui viewport - zoom and pan alternate without overwriting each other', async () => {
+testWithShot('ui viewport - zoom and pan alternate without overwriting each other', async () => {
     await open(fixture(10, 6), TIGHT);
     const limits = await panLimits();
     // The anchored zoom moves the origin by 125 - 125/2.4 and the pan by 50
@@ -1277,7 +1277,7 @@ test('ui viewport - zoom and pan alternate without overwriting each other', asyn
     assertPaintMatchesViewport(await snapshot());
 });
 
-test('ui viewport - capture does not depend on the pan', async () => {
+testWithShot('ui viewport - capture does not depend on the pan', async () => {
     await open(fixture(10, 6), SMALL);
 
     const capture = async (): Promise<{ css: [number, number]; bytes: number }> =>
@@ -1398,7 +1398,7 @@ function assertCentred(state: Snapshot, text: string): { centre: { x: number; y:
     return { centre, middle };
 }
 
-test('ui viewport - centerOn puts a node in the middle of the box, at 1x and at 2x', async (t: TestContext) => {
+testWithShot('ui viewport - centerOn puts a node in the middle of the box, at 1x and at 2x', async (t: TestContext) => {
     // A box much smaller than the map on both axes, so the origin has room to
     // move on both. With the map inside the box there would be nothing to move
     // and the assertions below would pass on a no-op.
@@ -1447,7 +1447,7 @@ test('ui viewport - centerOn puts a node in the middle of the box, at 1x and at 
     );
 });
 
-test('ui viewport - centerOn answers the same wherever the view was left', async () => {
+testWithShot('ui viewport - centerOn answers the same wherever the view was left', async () => {
     const document_ = fixture(10, 6);
 
     // The reference: the same page, the same zoom, the same command, run from
@@ -1477,7 +1477,7 @@ test('ui viewport - centerOn answers the same wherever the view was left', async
     assertPaintMatchesViewport(after_);
 });
 
-test('ui viewport - centerOn of a node at the edge stops at the content', async () => {
+testWithShot('ui viewport - centerOn of a node at the edge stops at the content', async () => {
     await open(fixture(10, 6), SMALL);
     const initial = await snapshot();
     const middle = middleOfBox(initial);
@@ -1502,7 +1502,7 @@ test('ui viewport - centerOn of a node at the edge stops at the content', async 
     assertPaintMatchesViewport(after_);
 });
 
-test('ui viewport - centerOn refuses an id that is not a node of the map', async () => {
+testWithShot('ui viewport - centerOn refuses an id that is not a node of the map', async () => {
     await open(fixture(10, 6), SMALL);
 
     // `constructor`, `__proto__` and `toString` all exist on `Object.prototype`
@@ -1563,7 +1563,7 @@ test('ui viewport - centerOn refuses an id that is not a node of the map', async
     assert.strictEqual(state.inner.overflow, 'visible', 'and leaves the box with the viewport it was opened in');
 });
 
-test('ui viewport - fitToView shows the whole map, centred, in one command', async () => {
+testWithShot('ui viewport - fitToView shows the whole map, centred, in one command', async () => {
     // A box far smaller than the map on both axes, so a fit has to shrink it -
     // and so "everything inside" cannot pass by accident.
     await open(fixture(10, 6), SMALL);
@@ -1636,7 +1636,7 @@ test('ui viewport - fitToView shows the whole map, centred, in one command', asy
     );
 });
 
-test('ui viewport - a fit with no mode corrects both mismatches, one map at a time', async () => {
+testWithShot('ui viewport - a fit with no mode corrects both mismatches, one map at a time', async () => {
     // The mode-less call has to be the answer of whichever direction each map
     // needs, not a third arithmetic that happens to land nearby. Measured in the
     // browser because "which direction" is decided from the layout the view
@@ -1671,7 +1671,7 @@ test('ui viewport - a fit with no mode corrects both mismatches, one map at a ti
     assertPaintMatchesViewport(filled);
 });
 
-test('ui viewport - expanding is what fits a map smaller than the box, and shrinking leaves it alone', async () => {
+testWithShot('ui viewport - expanding is what fits a map smaller than the box, and shrinking leaves it alone', async () => {
     // The state the other mode exists for. The default host holds this fixture
     // whole, so at 1x there is nothing to shrink - and `'shrink'` must not
     // answer by blowing the map up to the box, which is the case a fit that
@@ -1739,7 +1739,7 @@ test('ui viewport - expanding is what fits a map smaller than the box, and shrin
     assert.deepStrictEqual((await snapshot()).viewport, expanded.viewport, 'expanding twice gives the same viewport');
 });
 
-test('ui viewport - a zoom leaves a map that fits centred, never in a corner', async () => {
+testWithShot('ui viewport - a zoom leaves a map that fits centred, never in a corner', async () => {
     // The reported sequence ended in a map that fitted the box at 0.1x, sat
     // entirely outside it, and could not be dragged back: the pan band is empty
     // at that zoom, so neither a drag nor a centring had anywhere to go. This is
@@ -1795,7 +1795,7 @@ test('ui viewport - a zoom leaves a map that fits centred, never in a corner', a
     assertPaintMatchesViewport(whole);
 });
 
-test('ui viewport - fitToView is the way back from a corner the clamp cannot leave', async () => {
+testWithShot('ui viewport - fitToView is the way back from a corner the clamp cannot leave', async () => {
     // The state this closes: an origin at a far corner, in a box the map now
     // fits. A zoom cannot build it (#279 centres a fitting axis), but the box
     // can grow around a map that was panned while it overflowed. The band the
@@ -1842,7 +1842,7 @@ test('ui viewport - fitToView is the way back from a corner the clamp cannot lea
     assertPaintMatchesViewport(fitted);
 });
 
-test('ui viewport - fitting twice gives the same viewport, and canPan follows the zoom', async () => {
+testWithShot('ui viewport - fitting twice gives the same viewport, and canPan follows the zoom', async () => {
     await open(fixture(10, 6), SMALL);
 
     // From somewhere other than the opening view, so the first fit has work to
@@ -1882,7 +1882,7 @@ test('ui viewport - fitting twice gives the same viewport, and canPan follows th
     assertPaintMatchesViewport(out);
 });
 
-test('ui viewport - fitToView refuses before a map has been shown', async () => {
+testWithShot('ui viewport - fitToView refuses before a map has been shown', async () => {
     await browser.setContent('<div id="empty" style="width:200px;height:150px"></div>');
     await browser.loadBundle();
 
@@ -1941,7 +1941,7 @@ test('ui viewport - fitToView refuses before a map has been shown', async () => 
     assert.strictEqual(probe.overflow, 'auto', 'and the box is still the browser\'s: no map was opened, so the mode has not been applied');
 });
 
-test('ui viewport - fitToView refuses a mode it does not know, and leaves the view alone', async () => {
+testWithShot('ui viewport - fitToView refuses a mode it does not know, and leaves the view alone', async () => {
     // The mode is the whole request, so a caller that got it wrong - a typo in
     // plain JavaScript, or a value from an older API - has to be told rather
     // than quietly given the shrinking behaviour and a map that moves for no

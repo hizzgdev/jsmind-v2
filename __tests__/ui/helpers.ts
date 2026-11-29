@@ -12,17 +12,39 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    readdirSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { join, dirname, extname, relative, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { test, type TestContext } from 'node:test';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** Where the library bundle has to live for a browser to load it. */
 const BUNDLE = join(REPO_ROOT, 'dist/jsmind.js');
+
+/**
+ * Where a failed case leaves its last picture.
+ *
+ * @remarks
+ * Gitignored, and uploaded to the run's Actions artifacts by
+ * `.github/workflows/ci.yml`. Nothing here leaves the runner.
+ */
+const SCREENSHOT_DIR = join(REPO_ROOT, 'test-results');
+
+/** How long a slug may get, so a long case name cannot overflow the path limit. */
+const SLUG_LIMIT = 80;
 
 /** Launch attempts before giving up, each on a fresh port. */
 const LAUNCH_ATTEMPTS = 3;
@@ -105,6 +127,52 @@ function newestMtime(dir: string): number {
 }
 
 /**
+ * The refusal a host without consent gets, verbatim.
+ *
+ * @remarks
+ * The way out is part of the message: the reader who has just been refused is
+ * the one who needs it, and it has to be a command they can paste. Pinned by
+ * `__tests__/build/ui-launch-gate.test.ts`.
+ */
+const REFUSAL = `UI tests do not run on this host.
+
+They need a real browser, and this machine is not the one that decides - a
+green here can be a green on a stale bundle. CI runs them.
+
+To reproduce a flake locally anyway:
+    ALLOW_LOCAL_UI_TESTS=1 npm run build && ALLOW_LOCAL_UI_TESTS=1 npm run test:ui`;
+
+/**
+ * Whether this host may start a browser for the UI suite.
+ *
+ * @remarks
+ * CI answers yes by existing: `GITHUB_ACTIONS` is set for every process a job
+ * starts. A developer machine has to say `ALLOW_LOCAL_UI_TESTS=1` by name, so
+ * an accidental local run cannot quietly stand in for the runner.
+ *
+ * The comparison is on the exact string `'1'`, not on truthiness: a variable
+ * exported empty (`ALLOW_LOCAL_UI_TESTS=`) is what a half-finished setup looks
+ * like, and it must not read as consent.
+ *
+ * @param env - Environment to read.
+ * @returns True when CI is running or the caller asked for it.
+ */
+export function hostMayRunUiTests(env: NodeJS.ProcessEnv = process.env): boolean {
+    return Boolean(env.GITHUB_ACTIONS) || env.ALLOW_LOCAL_UI_TESTS === '1';
+}
+
+/**
+ * Requires the host to have consented before anything is spawned.
+ *
+ * @throws When this machine is neither CI nor explicitly allowed.
+ */
+function requireAConsentingHost(): void {
+    if (!hostMayRunUiTests()) {
+        throw new Error(REFUSAL);
+    }
+}
+
+/**
  * Requires the browser bundle to exist and to be newer than the sources.
  *
  * @remarks
@@ -157,6 +225,59 @@ function ensureBundle(): void {
     }
 }
 
+/**
+ * The most recently launched live harness in this process.
+ *
+ * @remarks
+ * `node:test` gives a case no way to reach the browser another module started,
+ * and a failure wrapper only has the case name to work with. A file has one
+ * live harness at a time (`node --test` runs each file in its own process and a
+ * file's cases one after another), so recording it at launch is enough for the
+ * wrapper to photograph the page the failing case was looking at. `close()`
+ * clears it: a harness whose browser is gone has no picture to give.
+ */
+let lastHarness: BrowserHarness | undefined;
+
+/** File names already taken this run, so two cases cannot overwrite one picture. */
+const takenShotNames = new Set<string>();
+
+/**
+ * Turns a case name into a safe file name.
+ *
+ * @remarks
+ * Case names are English today, but nothing stops one from being written in
+ * Chinese or from carrying punctuation and spaces. Letters and digits survive
+ * (any script, so Chinese stays readable), every other run of characters
+ * collapses to a single dash, and `NFKC` first means a full-width or decomposed
+ * character is not mistaken for punctuation.
+ *
+ * @param name - Case name.
+ * @returns File name without extension.
+ */
+function slug(name: string): string {
+    const flattened = name
+        .normalize('NFKC')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, '-')
+        .replace(/^-+|-+$/g, '');
+    return flattened.slice(0, SLUG_LIMIT) || 'case';
+}
+
+/**
+ * Makes one slug unique within this run.
+ *
+ * @param base - Slug derived from the case name.
+ * @returns A slug no earlier call returned.
+ */
+function uniqueShotName(base: string): string {
+    let candidate = base;
+    for (let suffix = 2; takenShotNames.has(candidate); suffix += 1) {
+        candidate = `${base}-${suffix}`;
+    }
+    takenShotNames.add(candidate);
+    return candidate;
+}
+
 /** One evaluated value result from the page. */
 type Evaluation<T> = T;
 
@@ -194,14 +315,21 @@ export class BrowserHarness {
      * Starts Chromium and opens a blank page.
      *
      * @remarks
+     * Refuses first, before the bundle check and before any process exists: a
+     * host that may not run this suite must not spend a build on it, and a
+     * refusal that arrives after Chromium is already up is a race with `ps`.
+     *
      * Retries with a fresh port and profile each attempt. One CI run sat for ten
      * minutes because a browser start neither opened its port nor exited, and
      * nothing here imposed a deadline — the job timeout was the first thing to
      * notice.
      *
      * @returns A ready harness.
+     * @throws When this host is neither CI nor explicitly allowed to run the
+     * suite, with the message that says how to allow it.
      */
     static async launch(): Promise<BrowserHarness> {
+        requireAConsentingHost();
         ensureBundle();
 
         const binary = findBrowser();
@@ -216,7 +344,9 @@ export class BrowserHarness {
         let lastError: Error | null = null;
         for (let attempt = 1; attempt <= LAUNCH_ATTEMPTS; attempt++) {
             try {
-                return await BrowserHarness.launchOnce(binary);
+                const started = await BrowserHarness.launchOnce(binary);
+                lastHarness = started;
+                return started;
             } catch (error) {
                 lastError = error as Error;
                 console.error(`ui harness launch ${attempt}/${LAUNCH_ATTEMPTS}: ${lastError.message}`);
@@ -333,6 +463,29 @@ export class BrowserHarness {
             `DevTools ${method}`
         );
         return response;
+    }
+
+    /**
+     * Writes a PNG of the page as it stands.
+     *
+     * @remarks
+     * Diagnostic material, not an assertion. A red case is otherwise one
+     * `AssertionError` line, and one geometry assertion has three failures that
+     * print identically: nothing repainted, repainted somewhere else, or
+     * repainted with the parent hidden as well.
+     *
+     * `Page.enable` is already on from the launch, so the only call needed is
+     * the capture itself.
+     *
+     * @param name - Case name, turned into the file name.
+     * @returns Absolute path of the file written.
+     */
+    async captureScreenshot(name: string): Promise<string> {
+        const response = await this.send('Page.captureScreenshot', { format: 'png' });
+        const file = join(SCREENSHOT_DIR, `${uniqueShotName(slug(name))}.png`);
+        mkdirSync(SCREENSHOT_DIR, { recursive: true });
+        writeFileSync(file, Buffer.from(response.result.data as string, 'base64'));
+        return file;
     }
 
     /**
@@ -559,6 +712,9 @@ export class BrowserHarness {
      * Shuts the browser down and removes its temporary profile.
      */
     async close(): Promise<void> {
+        if (lastHarness === this) {
+            lastHarness = undefined;
+        }
         try {
             this.socket.close();
         } catch {
@@ -567,6 +723,86 @@ export class BrowserHarness {
         this.chrome.kill('SIGKILL');
         await new Promise(resolve => setTimeout(resolve, 150));
         rmSync(this.profileDir, { recursive: true, force: true });
+    }
+}
+
+/**
+ * Photographs the page and logs where it went.
+ *
+ * @remarks
+ * Never throws: the case's own error is the reason the run is red, and a
+ * DevTools call that fails here (browser already gone, no harness in this file,
+ * a page that will not paint) must not replace it with a screenshot error.
+ *
+ * @param harness - Browser to photograph, when one is still open.
+ * @param name - Case name.
+ */
+async function captureFailure(harness: BrowserHarness | undefined, name: string): Promise<void> {
+    if (!harness) {
+        return;
+    }
+    try {
+        const file = await harness.captureScreenshot(name);
+        console.error(`[ui] failure screenshot: ${file}`);
+    } catch (error) {
+        console.error(`[ui] no failure screenshot for "${name}": ${(error as Error).message}`);
+    }
+}
+
+/** Name of the case the wrapper is running, for a helper nested inside it. */
+let runningCase = '';
+
+/**
+ * Declares a case that leaves a picture behind when it fails.
+ *
+ * @remarks
+ * `node:test` has no failure hook, so the wrapper is the hook. Use this instead
+ * of `test` in any file that has a live harness; files that only drive the CLI
+ * keep plain `test`, because the browser those spawn is a child process there
+ * is nothing to photograph through.
+ *
+ * The picture is diagnostic material for a red run that cannot be reproduced,
+ * not an assertion. Its path goes to stderr so a CI log names it.
+ *
+ * @param name - Case name, also the picture's file name.
+ * @param body - What the case does.
+ */
+export function testWithShot(
+    name: string,
+    body: (t: TestContext) => Promise<void>
+): void {
+    test(name, async (t: TestContext) => {
+        runningCase = name;
+        try {
+            await body(t);
+        } catch (error) {
+            await captureFailure(lastHarness, name);
+            throw error;
+        }
+    });
+}
+
+/**
+ * Runs a case body against a browser and closes it afterwards.
+ *
+ * @remarks
+ * For files that need a fresh page per case: the harness is closed in a
+ * `finally`, which runs before the failure wrapper sees the error, so a wrapper
+ * there would find a dead browser. Photographing in the `catch` is the last
+ * moment the failing page is still on screen. The case name comes from the
+ * enclosing {@link testWithShot}.
+ *
+ * @param body - What to do with the browser.
+ */
+export async function withHarness(body: (harness: BrowserHarness) => Promise<void>): Promise<void> {
+    const harness = await BrowserHarness.launch();
+    try {
+        await body(harness);
+    } catch (error) {
+        await captureFailure(harness, runningCase);
+        throw error;
+    } finally {
+        await harness.close();
     }
 }
 

@@ -20,11 +20,11 @@
  * also reads Console Output after a click, and again after Reset then a click.
  */
 
-import { test, before, after } from 'node:test';
+import { before, after } from 'node:test';
 import type { TestContext } from 'node:test';
 import assert from 'node:assert';
 
-import { BrowserHarness, StaticServer } from './helpers.ts';
+import { BrowserHarness, StaticServer, testWithShot } from './helpers.ts';
 
 /** Large enough that the playground's two-column layout has room to paint. */
 const VIEWPORT_WIDTH = 1280;
@@ -392,7 +392,7 @@ function assertLinkVisible(link: HeaderLink, label: string): void {
     assert.notStrictEqual(link.visibility, 'hidden', `${label} should not be visibility:hidden`);
 }
 
-test('ui - playground header contains a visible link to the jsmind-v2 repository', async () => {
+testWithShot('ui - playground header contains a visible link to the jsmind-v2 repository', async () => {
     const link = await readHeaderLink(/jsmind-v2/i);
     assert.strictEqual(link.count, 1, 'exactly one header link should visibly name jsmind-v2');
     assert.strictEqual(link.href, 'https://github.com/hizzgdev/jsmind-v2');
@@ -403,7 +403,7 @@ test('ui - playground header contains a visible link to the jsmind-v2 repository
     assertLinkVisible(link, 'the repository link');
 });
 
-test('ui - playground header contains a visible link to the project documentation', async () => {
+testWithShot('ui - playground header contains a visible link to the project documentation', async () => {
     const link = await readHeaderLink(/docs/i);
     assert.strictEqual(link.count, 1, 'exactly one header link should visibly say docs');
     assert.strictEqual(link.href, 'https://hizzgdev.github.io/jsmind-v2/docs/');
@@ -414,7 +414,7 @@ test('ui - playground header contains a visible link to the project documentatio
     assertLinkVisible(link, 'the documentation link');
 });
 
-test('ui - the right column shows the CDN setup line above the read-only code, all at one type size, highlighted', async (t: TestContext) => {
+testWithShot('ui - the right column shows the CDN setup line above the read-only code, all at one type size, highlighted', async (t: TestContext) => {
     const view = await browser.evaluate<ReadOnlyPanels>(
         `(async () => {
             const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -524,7 +524,7 @@ test('ui - the right column shows the CDN setup line above the read-only code, a
     assert.ok(view.initColors.length > 1, `the initialization code should use more than one token colour, got ${view.initColors.join(', ')}`);
 });
 
-test('ui - the code editor paints a highlighted copy under a transparent textarea and keeps the two aligned', async (t: TestContext) => {
+testWithShot('ui - the code editor paints a highlighted copy under a transparent textarea and keeps the two aligned', async (t: TestContext) => {
     const view = await browser.evaluate<EditorLayers>(
         `(async () => {
             const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -709,7 +709,7 @@ test('ui - the code editor paints a highlighted copy under a transparent textare
     );
 });
 
-test('ui - playground node clicks update the info bar under a shadow root, and a blank click clears it', async () => {
+testWithShot('ui - playground node clicks update the info bar under a shadow root, and a blank click clears it', async () => {
     const setup = await clickSetup();
 
     assert.ok(setup.hasShadowRoot, 'the playground must render nodes inside a shadow root');
@@ -753,7 +753,7 @@ test('ui - playground node clicks update the info bar under a shadow root, and a
     assert.strictEqual(cleared.content, '-', 'clicking blank space should clear Node Content');
 });
 
-test('ui - playground reset then a node click does not warn Node not found', async () => {
+testWithShot('ui - playground reset then a node click does not warn Node not found', async () => {
     const beforeReset = await clickSetup();
     assert.ok(beforeReset.node, 'the playground should have a clickable node before reset');
 
@@ -793,7 +793,7 @@ test('ui - playground reset then a node click does not warn Node not found', asy
     );
 });
 
-test('ui - with the CDN blocked the editor still reads and still executes', async () => {
+testWithShot('ui - with the CDN blocked the editor still reads and still executes', async () => {
     // Prism is fetched from a CDN, so this is the fallback the page promises:
     // losing the CDN costs the colours and nothing else. It reloads the page
     // with that host blocked, which is why it is the last test in the file —
