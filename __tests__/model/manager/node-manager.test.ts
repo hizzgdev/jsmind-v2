@@ -55,7 +55,8 @@ test('a style field write is reported as a change of the style property', () => 
     node.style!.background = '#f00';
 
     assert.strictEqual(calls.length, baseline + 1);
-    assert.deepStrictEqual(calls[baseline], [raw, 'style', '#fff', '#f00']);
+    // The whole style on both sides, before and after the write.
+    assert.deepStrictEqual(calls[baseline], [raw, 'style', { background: '#fff' }, { background: '#f00' }]);
 });
 
 test('a readonly field write is refused and reported by nothing', () => {

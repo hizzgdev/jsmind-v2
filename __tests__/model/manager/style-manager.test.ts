@@ -52,8 +52,10 @@ test('writing a style field raises a NodeUpdated event', () => {
     const data = styleEventAt(notify, baseline);
     assert.strictEqual(data.property, 'style');
     assert.strictEqual(data.node.id, node.id);
-    assert.strictEqual(data.originValue, '#fff');
-    assert.strictEqual(data.newValue, '#f00');
+    // The old side is the style before the write, the new side the style after
+    // it: a listener compares two styles, not two values of one field.
+    assert.deepStrictEqual(data.originValue, { background: '#fff' });
+    assert.deepStrictEqual(data.newValue, { background: '#f00' });
     // The raw object is the store of record, so the write landed there too.
     assert.strictEqual(node.style!.background, '#f00');
 });
@@ -61,7 +63,7 @@ test('writing a style field raises a NodeUpdated event', () => {
 test('writing an incoming field raises a NodeUpdated event', () => {
     const { node, notify } = createFixture();
 
-    node.style = {};
+    node.style = { tone: 'primary' };
     node.style!.incoming = { color: '#0f0' };
     const baseline = notify.mock.callCount();
 
@@ -71,8 +73,9 @@ test('writing an incoming field raises a NodeUpdated event', () => {
     const data = styleEventAt(notify, baseline);
     assert.strictEqual(data.property, 'style');
     assert.strictEqual(data.node.id, node.id);
-    assert.strictEqual(data.originValue, '#0f0');
-    assert.strictEqual(data.newValue, '#00f');
+    // One level deeper or not, the event is about the whole style.
+    assert.deepStrictEqual(data.originValue, { tone: 'primary', incoming: { color: '#0f0' } });
+    assert.deepStrictEqual(data.newValue, { tone: 'primary', incoming: { color: '#00f' } });
     assert.strictEqual(node.style!.incoming!.color, '#00f');
 });
 
@@ -88,9 +91,59 @@ test('deleting a style field raises a NodeUpdated event', () => {
     const data = styleEventAt(notify, baseline);
     assert.strictEqual(data.property, 'style');
     assert.strictEqual(data.node.id, node.id);
-    assert.strictEqual(data.originValue, '#fff');
-    assert.strictEqual(data.newValue, undefined);
+    assert.deepStrictEqual(data.originValue, { background: '#fff' });
+    assert.deepStrictEqual(data.newValue, {});
     assert.strictEqual(node.style!.background, undefined);
+});
+
+test('a style event hands out copies, not the live style', () => {
+    const { node, notify } = createFixture();
+
+    node.style = { tone: 'primary', background: '#fff' };
+    const baseline = notify.mock.callCount();
+
+    node.style!.background = '#f00';
+    const data = styleEventAt(notify, baseline);
+
+    // Later writes must not reach back into what the listener was handed, and
+    // a listener must not be able to write into the model through it.
+    node.style!.background = '#00f';
+    node.style!.tone = 'danger';
+
+    assert.deepStrictEqual(data.originValue, { tone: 'primary', background: '#fff' });
+    assert.deepStrictEqual(data.newValue, { tone: 'primary', background: '#f00' });
+    assert.notStrictEqual(data.newValue, node.style);
+});
+
+test('a whole-object assignment reports the style before and after', () => {
+    const { node, notify } = createFixture();
+
+    node.style = { background: '#fff' };
+    const baseline = notify.mock.callCount();
+
+    node.style = { background: '#f00', tone: 'primary' };
+
+    assert.strictEqual(notify.mock.callCount(), baseline + 1);
+    const data = styleEventAt(notify, baseline);
+    assert.strictEqual(data.property, 'style');
+    assert.deepStrictEqual(data.originValue, { background: '#fff' });
+    assert.deepStrictEqual(data.newValue, { background: '#f00', tone: 'primary' });
+});
+
+test('clearing the style reports the style that was dropped', () => {
+    const { node, notify } = createFixture();
+
+    node.style = { background: '#fff' };
+    const baseline = notify.mock.callCount();
+
+    node.style = null as unknown as JmNodeStyle;
+
+    assert.strictEqual(notify.mock.callCount(), baseline + 1);
+    const data = styleEventAt(notify, baseline);
+    assert.deepStrictEqual(data.originValue, { background: '#fff' });
+    // What the getter reads back when there is no style, not the `null` that
+    // was assigned.
+    assert.strictEqual(data.newValue, undefined);
 });
 
 test('assigning null clears the style and reads back as undefined', () => {

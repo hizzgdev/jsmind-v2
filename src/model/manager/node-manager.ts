@@ -1,7 +1,7 @@
 import { JsMindError } from '../../common/error.ts';
 import type { JmNode } from '../data/node.ts';
 import type { JmNodeStyle } from '../data/style.ts';
-import { JmNodeStyleManager } from './style-manager.ts';
+import { JmNodeStyleManager, snapshotStyle } from './style-manager.ts';
 import type { NodeChangeHandler } from './types.ts';
 
 /**
@@ -117,6 +117,11 @@ export class JmNodeManager {
     /**
      * Setter trap for the proxy.
      *
+     * @remarks
+     * A `style` assignment reports the same payload as a style field write: the
+     * whole style, before and after, as detached copies. See
+     * {@link snapshotStyle}.
+     *
      * @param node - The node.
      * @param prop - The property name.
      * @param value - The new value.
@@ -130,7 +135,16 @@ export class JmNodeManager {
         const ori = (node as unknown as Record<string | symbol, unknown>)[prop];
         if(ori !== value) {
             (node as unknown as Record<string | symbol, unknown>)[prop] = value;
-            this._onNodeChange(node, prop as string, ori, value);
+            if(prop === 'style') {
+                this._onNodeChange(
+                    node,
+                    prop,
+                    snapshotStyle(ori as JmNodeStyle | undefined),
+                    snapshotStyle(value as JmNodeStyle | null | undefined)
+                );
+            } else {
+                this._onNodeChange(node, prop as string, ori, value);
+            }
         }
         return true;
     }

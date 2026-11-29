@@ -1,6 +1,32 @@
+import { copyPlain } from '../../common/object.ts';
 import type { JmNode } from '../data/node.ts';
 import type { JmLineStyle, JmNodeStyle } from '../data/style.ts';
 import type { NodeChangeHandler } from './types.ts';
+
+/**
+ * Returns a detached copy of a style block, for reporting a change.
+ *
+ * @remarks
+ * Both sides of a `style` update are the whole style, so a listener compares
+ * "how it was" against "how it is" rather than the one field that moved. The
+ * copy is what makes the two sides still readable after later writes: the raw
+ * style object is the store of record and keeps changing, so handing it out
+ * would leave both sides pointing at the same mutated object.
+ *
+ * `null` and `undefined` both mean "no style overrides", the same way the
+ * getter normalises them, so both become `undefined` here.
+ *
+ * @param style - The style block at one point in time.
+ * @returns A detached copy, or `undefined` when there is no style.
+ *
+ * @internal
+ */
+export function snapshotStyle(style: JmNodeStyle | null | undefined): JmNodeStyle | undefined {
+    if (style === null || style === undefined) {
+        return undefined;
+    }
+    return copyPlain(style);
+}
 
 /**
  * Wraps a node's style so that writes to its fields are observable.
@@ -9,7 +35,9 @@ import type { NodeChangeHandler } from './types.ts';
  * `JmNodeManager` proxies the node itself, which catches `node.style = {...}`
  * but not `node.style.background = '...'`: the second statement reads the raw
  * style object and mutates it directly. Wrapping the style object (and, one
- * level deeper, `style.incoming`) turns both into the same `style` update.
+ * level deeper, `style.incoming`) turns both into the same `style` update - and
+ * that update reports the whole style, before and after, so every path emits
+ * one payload shape (see {@link snapshotStyle}).
  *
  * The raw objects stay the store of record - the proxies only relay reads and
  * writes - so `JSON.stringify`, spreading and deep merges keep seeing the
@@ -92,8 +120,9 @@ export class JmNodeStyleManager {
                 const record = target as unknown as Record<string | symbol, unknown>;
                 const old = record[prop];
                 if (old !== value) {
+                    const before = snapshotStyle(target);
                     record[prop] = value;
-                    this._onStyleChange(this._node, 'style', old, value);
+                    this._onStyleChange(this._node, 'style', before, snapshotStyle(target));
                 }
                 return true;
             },
@@ -102,9 +131,9 @@ export class JmNodeStyleManager {
                 if (!(prop in record)) {
                     return true;
                 }
-                const old = record[prop];
+                const before = snapshotStyle(target);
                 delete record[prop];
-                this._onStyleChange(this._node, 'style', old, undefined);
+                this._onStyleChange(this._node, 'style', before, snapshotStyle(target));
                 return true;
             }
         });
@@ -135,8 +164,12 @@ export class JmNodeStyleManager {
                 const record = target as unknown as Record<string | symbol, unknown>;
                 const old = record[prop];
                 if (old !== value) {
+                    // The event is about the node, so both sides are the node's
+                    // whole style - not this line object and not the one field
+                    // that moved.
+                    const before = snapshotStyle(this._node.style);
                     record[prop] = value;
-                    this._onStyleChange(this._node, 'style', old, value);
+                    this._onStyleChange(this._node, 'style', before, snapshotStyle(this._node.style));
                 }
                 return true;
             },
@@ -145,9 +178,9 @@ export class JmNodeStyleManager {
                 if (!(prop in record)) {
                     return true;
                 }
-                const old = record[prop];
+                const before = snapshotStyle(this._node.style);
                 delete record[prop];
-                this._onStyleChange(this._node, 'style', old, undefined);
+                this._onStyleChange(this._node, 'style', before, snapshotStyle(this._node.style));
                 return true;
             }
         });
