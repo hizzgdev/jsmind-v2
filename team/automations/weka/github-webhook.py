@@ -543,13 +543,19 @@ class Weka:
             "\n> Source of truth is GitHub. Fetch anything else yourself:\n"
             f"> `gh issue view {number} --comments`\n"
         )
-        self.kanban(
-            "create",
+        self._create_card(
+            number,
             f"#{number}: {title}",
-            "--assignee", self.assignee,
-            "--body", body,
-            "--idempotency-key", f"gh-issue-{number}",
-            *self.create_args,
+            body,
+            f"gh-issue-{number}",
+            board=None,
+            assignee=self.assignee,
+            create_args=tuple(self.create_args),
+            failure_text=(
+                f"这条 issue 没有进队列：建卡时 `hermes kanban create` 非零退出。"
+                "webhook journal 里有具体错误，也可以在 GitHub 的 webhook 投递记录里 "
+                "redeliver 这一条。"
+            ),
         )
 
     def handle_pr_review(self, payload: dict) -> None:
@@ -1050,6 +1056,41 @@ class Weka:
                 f"收到这条评论，但追加到卡片 `{card_id}` 失败（`hermes kanban comment` "
                 "非零退出），请求没有记录进去。webhook journal 里有具体错误。",
             )
+            return
+        self._resume_blocked(card_id, status, number=number, board=board)
+
+    def _resume_blocked(self, card_id: str, status: str, *, number: int | None,
+                        board: str | None) -> None:
+        """A human just answered: a card waiting on that answer goes back to work.
+
+        `blocked` in this flow means "stopped, waiting on a human decision", so
+        the comment carrying the decision is what ends the wait. Leaving the card
+        blocked turned a conversation into a dead end: the owner answered three
+        questions on PR #311 and the card sat there while the journal said
+        `card already blocked`.
+
+        Two limits, both deliberate. `board is not None` is another board (the
+        scout/groom one), where `blocked` can mean something else and this flow
+        has no business resuming it. `scheduled` is not resumed either: that
+        status means "waiting on time", and a comment is not a clock.
+
+        The unblock fires no lifecycle hook — `kanban_task_unblocked` does not
+        exist — so the label would stay `weka-blocked` until some unrelated wake
+        reached this card. Ask for the reconcile here, the same way
+        `_create_card` does.
+        """
+        if board is not None or status != "blocked":
+            return
+        if not self.kanban("unblock", card_id, board=board):
+            self.comment_on_object(
+                number,
+                f"评论已经进了卡片 `{card_id}`，但把它从 `blocked` 恢复失败"
+                "（`hermes kanban unblock` 非零退出），卡片仍是 blocked。"
+                "webhook journal 里有具体错误。",
+            )
+            return
+        print(f"[OK] card {card_id} unblocked: the human answered on #{number}", file=sys.stderr)
+        self.reconcile_card(card_id)
 
     def reconcile_card(self, card_id: str) -> None:
         """Fire one flow-label reconcile for a card, detached, and return at once.
@@ -1080,9 +1121,13 @@ class Weka:
                      failure_text: str) -> None:
         """Create one card, and report a failed create on the object it came from.
 
-        The one create path for all three recipients — a PR rework card, an
-        issue rework card and a groom (scout) card — so the failure trace exists
-        once instead of in each caller.
+        The one create path for every card this webhook opens — the initial issue
+        card, a PR rework card, an issue rework card and a groom (scout) card —
+        so the failure trace and the post-create reconcile exist once instead of
+        in each caller. The initial issue card was the last caller to be moved
+        here: it used to `kanban create` on its own, so nothing asked for the
+        reconcile and a card that waited in `ready` left its issue without
+        `weka-queue` (`created` fires no lifecycle hook; see `reconcile_card`).
 
         `board`, `assignee` and `create_args` are explicit because the groom card
         lives on another board, is worked by another profile, and has no checkout

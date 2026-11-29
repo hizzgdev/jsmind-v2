@@ -151,11 +151,14 @@ class FakeWeka(weka_webhook.Weka):
     """A Weka that records its side effects instead of performing them."""
 
     def __init__(self, cards=(), busy=(), kanban_ok=True, groom_cards=(), config=None,
-                 latest=None):
+                 latest=None, fail_verbs=()):
         super().__init__({**CONFIG, **(config or {})})
         self.cards = list(cards)              # values open_card_for() should return
         self.groom_cards = list(groom_cards)  # the same, on the groom board
         self.busy = list(busy)                # values busy_cards() should return
+        # Per-verb failures: `kanban_ok` is the all-or-nothing switch, this is
+        # the one call in a sequence that GitHub/Hermes refuses.
+        self.fail_verbs = tuple(fail_verbs)
         # The rework gate. Default is the state a human comment normally arrives
         # in: the newest card for the number is `done`, i.e. the AI delivered.
         self.latest = list(latest) if latest is not None else [("t_delivered", "done")]
@@ -173,6 +176,8 @@ class FakeWeka(weka_webhook.Weka):
     def kanban(self, *args, board=None):
         self.kanban_calls.append(args)
         self.board_calls.append((args, board))
+        if args and args[0] in self.fail_verbs:
+            return False
         return self.kanban_ok
 
     def open_card_for(self, number, board=None, branch=None):
@@ -1232,6 +1237,135 @@ class SweepTests(unittest.TestCase):
         # different purpose, and lives in its own script so this one stays a
         # bridge rather than a toolbox.
         self.assertFalse(hasattr(weka_webhook.Weka, "sweep_worktrees"))
+
+
+class CreatedCardWeka(FakeWeka):
+    """A `FakeWeka` that only finds the card *after* the create.
+
+    `handle_issue` asks the board before creating (one open card per number), so a
+    fake that always answers "there is a card" would take the already-open branch
+    and never create anything.
+    """
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.opens = 0
+
+    def open_card_for(self, number, board=None, branch=None):
+        self.opens += 1
+        if self.opens == 1:
+            self.lookups.append(("open", number, branch))
+            return None
+        return super().open_card_for(number, board=board, branch=branch)
+
+
+class IssueCardCreateTests(unittest.TestCase):
+    """The issue card is created by the webhook, so the webhook must label it.
+
+    `kanban create` is a CLI call no tool hook sees, and `created` fires no
+    lifecycle event, so a card that lands in `ready` is labelled only because the
+    code that created it asked for a reconcile. This path used to skip
+    `_create_card`: #309's card sat in `ready` with nothing but `weka` on the
+    issue, while the cards that looked healthy were the ones the dispatcher
+    claimed within seconds — `claimed` writes `weka-working` first and hides the
+    gap.
+    """
+
+    def assigned(self, **kwargs):
+        return {"action": "assigned", "issue": issue_payload(assignees=("zzgbot",), **kwargs)}
+
+    def test_an_assigned_issue_creates_the_card_and_reconciles_it(self):
+        weka = CreatedCardWeka(cards=[("t_issue", "ready")])
+
+        weka.handle_issue(self.assigned())
+
+        creates = weka.creates()
+        self.assertEqual(len(creates), 1, weka.kanban_calls)
+        create = creates[0]
+        self.assertEqual(create[1], f"#{ISSUE_NUMBER}: {ISSUE_TITLE}")
+        self.assertEqual(create[create.index("--assignee") + 1], CONFIG["assignee"])
+        self.assertEqual(weka.create_keys(), [f"gh-issue-{ISSUE_NUMBER}"])
+        self.assertEqual(weka.create_boards(), [None])
+        self.assertEqual(
+            weka.reconciled, ["t_issue"],
+            "the card waits in `ready`: labels.py is what puts weka-queue on the issue",
+        )
+
+    def test_a_failed_issue_create_is_traced_on_the_issue(self):
+        weka = FakeWeka(kanban_ok=False)
+
+        weka.handle_issue(self.assigned())
+
+        self.assertEqual(len(weka.object_comments), 1, weka.object_comments)
+        self.assertEqual(weka.object_comments[0][0], ISSUE_NUMBER)
+        self.assertIn("hermes kanban create", weka.object_comments[0][1])
+        self.assertEqual(weka.reconciled, [], "no card, nothing to label")
+
+    def test_an_issue_not_assigned_to_the_bot_still_creates_nothing(self):
+        weka = FakeWeka(cards=[("t_issue", "ready")])
+
+        weka.handle_issue({"action": "assigned", "issue": issue_payload(assignees=("hizzgdev",))})
+
+        self.assertEqual(weka.creates(), [])
+        self.assertEqual(weka.reconciled, [])
+
+
+class BlockedCardResumeTests(unittest.TestCase):
+    """A blocked card waits on this human, so the human's answer resumes it.
+
+    `blocked` is this flow's "stopped, waiting on a human decision". Appending the
+    answer to a card that stays blocked turns the conversation into a dead end:
+    the owner answered three questions on PR #311 and the journal recorded
+    `card already blocked`.
+    """
+
+    def test_a_comment_on_the_pr_unblocks_the_card_it_landed_on(self):
+        weka = FakeWeka(cards=[("t_blocked", "blocked")])
+
+        weka.handle_issue_comment(comment_payload("1. 文案不用改\n2. 纯文本\n3. 纯英文"))
+
+        self.assertEqual([call[0] for call in weka.kanban_calls],
+                         ["comment", "unblock"], weka.kanban_calls)
+        self.assertIn("1. 文案不用改", weka.card_comments()[0][2])
+        self.assertEqual(
+            weka.reconciled, ["t_blocked"],
+            "the unblock fires no lifecycle hook, so the webhook asks labels.py itself",
+        )
+
+    def test_the_unblock_names_no_board(self):
+        weka = FakeWeka(cards=[("t_blocked", "blocked")])
+
+        weka.handle_issue_comment(comment_payload("go on"))
+
+        board = [board for args, board in weka.board_calls if args[0] == "unblock"][0]
+        self.assertIsNone(board, "the implementation board is this flow's default, never named")
+
+    def test_a_running_card_gets_the_comment_and_nothing_else(self):
+        weka = FakeWeka(cards=[("t_running", "running")])
+
+        weka.handle_issue_comment(comment_payload("keep going"))
+
+        self.assertEqual([call[0] for call in weka.kanban_calls], ["comment"])
+        self.assertEqual(weka.reconciled, [])
+
+    def test_a_failed_unblock_is_reported_on_the_pr(self):
+        weka = FakeWeka(cards=[("t_blocked", "blocked")], fail_verbs=("unblock",))
+
+        weka.handle_issue_comment(comment_payload("go on"))
+
+        self.assertEqual(len(weka.object_comments), 1, weka.object_comments)
+        self.assertIn("blocked", weka.object_comments[0][1])
+        self.assertEqual(weka.reconciled, [], "still blocked: there is no label change to ask for")
+
+    def test_a_blocked_groom_card_is_not_resumed_by_a_pr_close(self):
+        weka = ClosedPRWeka(groom_cards=[("t_groom", "blocked")])
+
+        weka.handle_pr(closed_pr_payload(merged=True))
+
+        self.assertNotIn(
+            "unblock", [call[0] for call in weka.kanban_calls],
+            "another board's blocked card is not this flow's to resume",
+        )
 
 
 if __name__ == "__main__":
