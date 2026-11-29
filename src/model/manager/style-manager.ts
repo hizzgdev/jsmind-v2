@@ -53,7 +53,7 @@ export function snapshotStyle(style: JmNodeStyle | null | undefined): JmNodeStyl
  */
 export class JmNodeStyleManager {
     /** Callback invoked for every observed field change. */
-    private readonly _onStyleChange: NodeChangeHandler;
+    private readonly _onNodeChange: NodeChangeHandler;
 
     /** The node whose style this manager wraps. */
     private readonly _node: JmNode;
@@ -73,11 +73,11 @@ export class JmNodeStyleManager {
     /**
      * Creates a manager for one node.
      *
-     * @param onStyleChange - Callback invoked when a field changes.
+     * @param onNodeChange - Callback invoked when a field changes.
      * @param node - The node the style belongs to.
      */
-    constructor(onStyleChange: NodeChangeHandler, node: JmNode) {
-        this._onStyleChange = onStyleChange;
+    constructor(onNodeChange: NodeChangeHandler, node: JmNode) {
+        this._onNodeChange = onNodeChange;
         this._node = node;
     }
 
@@ -122,7 +122,7 @@ export class JmNodeStyleManager {
                 if (old !== value) {
                     const before = snapshotStyle(target);
                     record[prop] = value;
-                    this._onStyleChange(this._node, 'style', before, snapshotStyle(target));
+                    this._onNodeChange(this._node, 'style', before, snapshotStyle(target));
                 }
                 return true;
             },
@@ -133,7 +133,7 @@ export class JmNodeStyleManager {
                 }
                 const before = snapshotStyle(target);
                 delete record[prop];
-                this._onStyleChange(this._node, 'style', before, snapshotStyle(target));
+                this._onNodeChange(this._node, 'style', before, snapshotStyle(target));
                 return true;
             }
         });
@@ -169,7 +169,7 @@ export class JmNodeStyleManager {
                     // that moved.
                     const before = snapshotStyle(this._node.style);
                     record[prop] = value;
-                    this._onStyleChange(this._node, 'style', before, snapshotStyle(this._node.style));
+                    this._onNodeChange(this._node, 'style', before, snapshotStyle(this._node.style));
                 }
                 return true;
             },
@@ -180,7 +180,7 @@ export class JmNodeStyleManager {
                 }
                 const before = snapshotStyle(this._node.style);
                 delete record[prop];
-                this._onStyleChange(this._node, 'style', before, snapshotStyle(this._node.style));
+                this._onNodeChange(this._node, 'style', before, snapshotStyle(this._node.style));
                 return true;
             }
         });
