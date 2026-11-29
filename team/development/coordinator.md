@@ -1,0 +1,109 @@
+# Coordinator：模型改了之后，谁负责让画面跟上
+
+这篇记的是**变更传播**这件事的设计，以及把它补完的六步计划。起因是 2026-11-28 的一个观察：自包含 HTML 产物页上那个 `⊕` 画得出来、悬停有手型、点了没反应。
+
+## 一句话结论
+
+`JmMind`（改模型）和 `JmCommander`（改视口）都齐了，**断的是它们之后那一步**：模型改了，通知也发出去了，没人重绘。
+
+## 两条通道，三个成本档
+
+所有会改变画面的操作只有两条通道，判据是**这份数据会不会写进 json**：
+
+| 通道 | 例子 | 进 json | 入口 |
+|---|---|---|---|
+| **模型** | 增删节点、改父子、`folded`、`content`、`side`、`style` | 会 | `jm.mind.*` 与字段赋值 |
+| **视图** | zoom、pan、center、fit、搜索高亮 | 不会 | `jm.commands.*` |
+
+`folded` 和「搜索高亮」看上去像同一类，但它们分属两条通道——**关掉再打开，`folded` 还在，高亮不在了**。这条判据没有例外。
+
+而重绘代价分三档，这才是决定「谁来响应」的依据：
+
+| 成本 | 什么变更 | 要做的事 |
+|---|---|---|
+| **transform** | viewport 变化 | 只换一个 CSS 矩阵，**完全不过 layout** |
+| **repaint** | `style`、连线增删 | 重画那一个元素 |
+| **relayout** | `folded`、`content`、`side`、增删、移动 | 重测尺寸、重排子树或全图 |
+
+viewport 能每帧做，正是因为它不过 layout——这也是它为什么和另外两类必须分开，不是因为它跟浏览器有关。
+
+## 现状（master 上逐个核过）
+
+`JmMind` 的改模型方法齐全：`addChildNode:120`、`addNode:148`、`moveNode:210`、`removeNode:295`、`addEdge:90`、`removeEdge:277`。
+观察者能报的事件也齐全：`onNodeAdded` / `onNodeRemoved` / `onNodeUpdated` / `onNodeMoved` / `onEdgeAdded` / `onEdgeRemoved`（`src/model/event/data.ts:28-48`）。
+
+**缺口全在 `src/application/mind-change-coordinator.ts`**：
+
+| 回调 | 现在的代码 | 状态 |
+|---|---|---|
+| `onMindMapClosed` | 完整 | 好 |
+| `onNodeRemoved` | `this.view.releaseNode(event.node)` + 清 pending | **完整**，其余五个照它的形状写 |
+| `onNodeUpdated` | `style` 进 `_scheduleStyleRepaint`；**其他属性 `return`**（`:116`） | 缺 `folded` / `content` / `side` |
+| `onNodeMoved` | 只有 `debug()`（`:184`） | 空 |
+| `onEdgeAdded` | 只有 `debug()`（`:188`） | 空 |
+| `onEdgeRemoved` | 只有 `debug()`（`:192`） | 空 |
+| `onNodeAdded` | **没有这个方法** | 缺 |
+
+于是八个界面交互里只有三个真通：删节点、改颜色、缩放平移。其余五个（加节点、拖拽改父子、展开折叠、换边、改文字）都是「数据变了、画面不动」。
+
+**已有可复用的机制**：`_scheduleStyleRepaint` 的注释写着「a style can change a node's box (font size, border width), so the nodes are re-measured and the map is re-arranged」——**「重测 + 重排」这套已经存在**，只是被 `style` 一个属性独占。改文字、折叠、换边本质同构，差别在于折叠还要收起子树。
+
+## 六个问题，一个一个做
+
+第一个负责**建立机制**，后面五个各自往机制里加一项，互不冲突。
+
+### 1 · `folded` 变更后重绘
+
+- **做什么**：把 `:116` 的 `if (event.property !== 'style')` 改成白名单集合判断，初始集合 `{'style', 'folded'}`；实现折叠后收起子树、展开后按原位置重排。
+- **验收**：`node.folded = true` → 该节点的子节点**不在画面里**；改回 `false` → 回来。
+- **变红**：注掉新分支，第一条必红。
+- **边界**：只放宽「哪些属性可以触发重绘」这个机制。**不实现 `content` 和 `side` 的重排语义**——那是 #2 和 #3 的事。
+
+### 2 · `content` 变更后重绘
+
+- **做什么**：白名单加 `'content'`。改文字会改盒子宽度，需要重测 + 重排。
+- **验收**：改一个节点的文字后，它的 `getBoundingClientRect().width` 变化，且相邻节点让开。
+- **变红**：断言改前改后同一节点的宽度差，注掉 `content` 分支则相等。
+
+### 3 · `side` 变更后重绘
+
+- **做什么**：白名单加 `'side'`。
+- **验收**：把节点从右换到左，它的 `x` 跨过根节点。
+- **变红**：不重排时 `x` 不变。
+
+### 4 · `onNodeAdded`
+
+- **做什么**：新增回调：建元素、测量、重排。
+- **验收**：`mind.addChildNode(...)` 之后，新节点出现在画面上且 `getBoundingClientRect()` 非零。
+- **注意**：这是唯一一个**方法都不存在**的缺口，不是改现有回调。
+
+### 5 · `onNodeMoved`
+
+- **做什么**：从 `debug()` 改成真的重排。
+- **验收**：`mind.moveNode(id, dest)` 之后该节点落在新父节点下方（比较 `y`），且旧父节点下的位置消失。
+- **注意**：这个比看起来麻烦——要先区分「换位置」和「换父子」，两者落点算法不同。放在后面做。
+
+### 6 · 连线增删
+
+- **做什么**：`onEdgeAdded` / `onEdgeRemoved` 重画连线层。
+- **验收**：`addEdge` 后画面上多一条 `<path>`，`removeEdge` 后少一条。
+- **为什么是 repaint 不是 relayout**：连线的端点是节点位置算出来的，节点没动就不用重排。
+
+## 不在本文件范围内
+
+这两件还没定，不要拿它当依据：
+
+- **`nodeIdOf(target)`**：从 DOM 元素反查节点 id。宿主绑自己的交互时需要它，但要先定它归「视图查询」还是「应用层 helper」——传 `Element` 不传 `Event` 是硬的，归哪层还没想好。
+- **手势层（`attachGestures`）**：把浏览器事件翻译成上面两条通道的调用。它必须等 #1–#6 完成，否则是空壳。
+
+也没有视图通道的变更通知：`viewport.changed` 现在不存在，命令也不返回新状态（`zoomTo` 返回 `void`）。要不要补是另一件事。
+
+## 判断一个新交互该放哪
+
+往后加交互时问三个问题，位置就是确定的：
+
+1. **这份数据会写进 json 吗？** 会 → 模型通道，改 `jm.mind`；不会 → 视图通道，用 `jm.commands`。
+2. **它改变内容尺寸吗？** 改 → relayout；只改描绘 → repaint；只改观察窗口 → transform。
+3. **它需要前置模式吗？** 只有视图通道里用 transform 的那几个需要 `viewportMode: 'viewport'`，native 模式下五个命令抛错（见 [viewport-mode.md](viewport-mode.md)）。
+
+**交互是无限的，状态转移是有限的。** 用户能想到的界面交互有几十种，但落地只有两种动作：改模型、执行视图命令。所以库的 API 数量由状态空间决定，不由交互数量决定；核心不需要认识任何浏览器事件，缺的从来不是入口，是**变更之后的响应**。
