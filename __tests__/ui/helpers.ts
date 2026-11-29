@@ -127,6 +127,52 @@ function newestMtime(dir: string): number {
 }
 
 /**
+ * The refusal a host without consent gets, verbatim.
+ *
+ * @remarks
+ * The way out is part of the message: the reader who has just been refused is
+ * the one who needs it, and it has to be a command they can paste. Pinned by
+ * `__tests__/build/ui-launch-gate.test.ts`.
+ */
+const REFUSAL = `UI tests do not run on this host.
+
+They need a real browser, and this machine is not the one that decides - a
+green here can be a green on a stale bundle. CI runs them.
+
+To reproduce a flake locally anyway:
+    ALLOW_LOCAL_UI_TESTS=1 npm run build && ALLOW_LOCAL_UI_TESTS=1 npm run test:ui`;
+
+/**
+ * Whether this host may start a browser for the UI suite.
+ *
+ * @remarks
+ * CI answers yes by existing: `GITHUB_ACTIONS` is set for every process a job
+ * starts. A developer machine has to say `ALLOW_LOCAL_UI_TESTS=1` by name, so
+ * an accidental local run cannot quietly stand in for the runner.
+ *
+ * The comparison is on the exact string `'1'`, not on truthiness: a variable
+ * exported empty (`ALLOW_LOCAL_UI_TESTS=`) is what a half-finished setup looks
+ * like, and it must not read as consent.
+ *
+ * @param env - Environment to read.
+ * @returns True when CI is running or the caller asked for it.
+ */
+export function hostMayRunUiTests(env: NodeJS.ProcessEnv = process.env): boolean {
+    return Boolean(env.GITHUB_ACTIONS) || env.ALLOW_LOCAL_UI_TESTS === '1';
+}
+
+/**
+ * Requires the host to have consented before anything is spawned.
+ *
+ * @throws When this machine is neither CI nor explicitly allowed.
+ */
+function requireAConsentingHost(): void {
+    if (!hostMayRunUiTests()) {
+        throw new Error(REFUSAL);
+    }
+}
+
+/**
  * Requires the browser bundle to exist and to be newer than the sources.
  *
  * @remarks
@@ -269,14 +315,21 @@ export class BrowserHarness {
      * Starts Chromium and opens a blank page.
      *
      * @remarks
+     * Refuses first, before the bundle check and before any process exists: a
+     * host that may not run this suite must not spend a build on it, and a
+     * refusal that arrives after Chromium is already up is a race with `ps`.
+     *
      * Retries with a fresh port and profile each attempt. One CI run sat for ten
      * minutes because a browser start neither opened its port nor exited, and
      * nothing here imposed a deadline — the job timeout was the first thing to
      * notice.
      *
      * @returns A ready harness.
+     * @throws When this host is neither CI nor explicitly allowed to run the
+     * suite, with the message that says how to allow it.
      */
     static async launch(): Promise<BrowserHarness> {
+        requireAConsentingHost();
         ensureBundle();
 
         const binary = findBrowser();

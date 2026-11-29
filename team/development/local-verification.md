@@ -151,7 +151,9 @@ glob 要加引号，否则 shell 先展开它。
 
 **build 在 test 之前**：`__tests__/build/` 与 `__tests__/ui/` 读的是 `dist/cli.js`——`package-contents.test.ts` 校验包内容（它自己会先 `npm run build`），`__tests__/ui/agent-workflow.test.ts` 直接驱动打包后的 CLI。`npm test` 排除了 `ui/`，所以全量测试不依赖你先手动 build。
 
-**`test:ui` 在开发机上会被主动拒掉**：`package.json` 的 `pretest:ui` 跑 `scripts/refuse-local-ui-tests.mjs`，既没有 `GITHUB_ACTIONS` 也没有 `ALLOW_LOCAL_UI_TESTS=1` 时打印一段说明、`exit 1`，连浏览器都不起。理由是这套测试验的是 `dist/` 里那份产物、命中的浏览器也不是 CI 命中那个，本地的绿说明不了什么。闸挂在 npm 的 `pretest:ui` 生命周期上，所以只拦 `npm run test:ui`——直接 `node --test` 跑 ui 目录会绕过它，绕过之后就是「拿上一版产物验出来的绿」，别把绕过当成闸失效。
+**`test:ui` 在开发机上会被主动拒掉**：闸在 `__tests__/ui/helpers.ts` 的 `BrowserHarness.launch()` 里，起浏览器之前、连 `dist/` 都不看，既没有 `GITHUB_ACTIONS` 也没有 `ALLOW_LOCAL_UI_TESTS=1` 就 throw 那段说明。理由是这套测试验的是 `dist/` 里那份产物、命中的浏览器也不是 CI 命中那个，本地的绿说明不了什么。闸在 `launch()` 而不是 npm script 上，因为 `pretest` 生命周期只覆盖 `npm run test:ui`，直接 `node --test` 跑 ui 目录绕得过去；`launch()` 是「真要起浏览器」的唯一入口，四个真 UI 测试都必须过它。
+
+`__tests__/ui/agent-workflow.test.ts` 与 `export-cli.test.ts` 不起浏览器、不走 `launch()`，所以在本地照常跑。它们读的是 `dist/cli.js`，一份过期的 `dist/` 同样会让它们绿——这道闸管不到这一点，改完 `src/` 之后仍然要自己先 `npm run build`。
 
 真要复现一个 flake：
 
