@@ -183,7 +183,7 @@ CI 只保证「流程能跑通、产物能生成」。
 锦上添花。各项独立，没有相互依赖。
 
 - [ ] S10 编辑：拖拽改结构、双击改文字
-      前置：`onNodeMoved` 仍是空实现；`onNodeUpdated` 只接了 `style`，内容 / `folded` / `side` 的变更还不会自己重绘
+      前置：`onNodeMoved` 仍是空实现；`onNodeUpdated` 只接了 `style`，内容 / `folded` / `side` 的变更还不会自己重绘。这两件连同另外四个缺口（`onNodeAdded` 不存在、连线增删为空）的拆法、每个的验收和变红方式见 [coordinator.md](coordinator.md)——那里是六个可以一个一个做的问题，不依赖 S10 本身。
 - [ ] 选中节点的视觉效果：点击节点后应用 `.jsmind-node-selected`（或与之等价的选中样式）；切换到另一节点时只保留当前选中项；点击空白处取消选中。
 - [ ] S12 MCP server —— agent 接入的第二种方式
 - [ ] 自定义节点渲染 —— roadmap 第 9 节，定位为高级插件
