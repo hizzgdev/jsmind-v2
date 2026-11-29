@@ -57,6 +57,31 @@ const ACTION = readFileSync(join(ROOT, '.github/actions/render-map/action.yml'),
 const WORKFLOW = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
 const SCRIPT_TEXT = readFileSync(SCRIPT, 'utf8');
 
+/**
+ * One job's own lines from `ci.yml`.
+ *
+ * @remarks
+ * The "no artifact" cases below started as whole-file greps, which was enough
+ * while no job in the workflow uploaded anything. The UI job now uploads a
+ * failed case's screenshot, so a workflow-wide grep answers a question nobody
+ * asked; what has to stay true is that the *preview* job publishes a page
+ * instead of shipping one.
+ *
+ * @param name - Job id, as written under `jobs:`.
+ * @returns That job's block, up to the next job, or `''` when there is none.
+ */
+function jobBlock(name: string): string {
+    const lines = WORKFLOW.split('\n');
+    const start = lines.indexOf(`  ${name}:`);
+    if (start === -1) {
+        return '';
+    }
+    const next = lines.findIndex(
+        (line: string, index: number) => index > start && /^ {2}[a-z][a-z0-9_-]*:$/.test(line)
+    );
+    return lines.slice(start, next === -1 ? undefined : next).join('\n');
+}
+
 /** Runs a body against a temp directory, and removes it whatever the body did. */
 function withTempDir<T>(body: (dir: string) => T): T {
     const dir = mkdtempSync(join(tmpdir(), 'jsmind-prepare-preview-'));
@@ -600,9 +625,11 @@ test('the page is published, not shipped through the artifact store', () => {
     // sign in first and arrives as a file, so "open it" was a detour. A
     // leftover upload would still be green and unused, which is why its absence
     // is asserted rather than left to review.
-    assert.ok(!/upload-artifact/.test(WORKFLOW), 'the page is published, not uploaded as an artifact');
-    assert.ok(!/upload-html/.test(WORKFLOW), 'the artifact step is gone, and nothing reads its output');
-    assert.ok(!/ARTIFACT_URL/.test(WORKFLOW), 'the comment does not take an artifact address');
+    const preview = jobBlock('preview');
+    assert.ok(preview.length > 0, 'the preview job has to exist for this to say anything');
+    assert.ok(!/upload-artifact/.test(preview), 'the page is published, not uploaded as an artifact');
+    assert.ok(!/upload-html/.test(preview), 'the artifact step is gone, and nothing reads its output');
+    assert.ok(!/ARTIFACT_URL/.test(preview), 'the comment does not take an artifact address');
 });
 
 test('the preview job turns transparency on, for its own render only', () => {

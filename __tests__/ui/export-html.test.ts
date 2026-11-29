@@ -17,7 +17,7 @@
  * It drives `dist/cli.js`, so it needs a build and a Chromium binary.
  */
 
-import { test, type TestContext } from 'node:test';
+import type { TestContext } from 'node:test';
 import assert from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { BrowserHarness } from './helpers.ts';
+import { testWithShot, withHarness, type BrowserHarness } from './helpers.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(HERE, '../..');
@@ -210,7 +210,7 @@ async function withExportedPage(
     }
 }
 
-test('ui - export html writes one page that renders over file:// with no browser of its own', async () => {
+testWithShot('ui - export html writes one page that renders over file:// with no browser of its own', async () => {
     // CHROME_PATH pointed at nothing proves the point of the kind: an image
     // export would fail on that setting, this one must not look for a browser.
     await withExportedPage(
@@ -219,8 +219,7 @@ test('ui - export html writes one page that renders over file:// with no browser
             assert.deepStrictEqual(readdirSync(dir).sort(), ['map.json', 'page.html'], 'no companion files');
             assert.doesNotMatch(readFileSync(output, 'utf8'), /\s(?:src|href)\s*=\s*["']/);
 
-            const harness = await BrowserHarness.launch();
-            try {
+            await withHarness(async harness => {
                 await harness.setViewport(1200, 800);
                 await harness.navigate(pathToFileURL(output).href);
 
@@ -247,9 +246,7 @@ test('ui - export html writes one page that renders over file:// with no browser
                 assert.strictEqual(rendered.nodes, 5, 'every node in the document is rendered');
                 assert.ok(rendered.size[0] > 0 && rendered.size[1] > 0, 'nodes are laid out, not collapsed');
                 assert.strictEqual(rendered.errorShown, false, 'the page reports no failure');
-            } finally {
-                await harness.close();
-            }
+            });
         },
         { CHROME_PATH: '/nonexistent/chromium' }
     );
@@ -294,12 +291,11 @@ async function touchActionOf(harness: BrowserHarness): Promise<string> {
     return await harness.evaluate<string>('getComputedStyle(document.getElementById(\'jsmind\')).touchAction');
 }
 
-test('ui - the wheel zooms about the pointer on an exported page', async () => {
+testWithShot('ui - the wheel zooms about the pointer on an exported page', async () => {
     const { document: data } = bigMap();
 
     await withExportedPage(data, async ({ output }) => {
-        const harness = await BrowserHarness.launch();
-        try {
+        await withHarness(async harness => {
             await harness.setViewport(1200, 800);
             await harness.navigate(pathToFileURL(output).href);
 
@@ -370,9 +366,7 @@ test('ui - the wheel zooms about the pointer on an exported page', async () => {
             // by the same gesture.
             const scrollAfter = await harness.evaluate<[number, number]>('[window.scrollX, window.scrollY]');
             assert.deepStrictEqual(scrollAfter, scrollBefore, 'zooming should not scroll the page');
-        } finally {
-            await harness.close();
-        }
+        });
     });
 });
 
@@ -407,7 +401,7 @@ async function innerTransform(harness: BrowserHarness): Promise<string> {
     );
 }
 
-test('ui - a drag pans the map on an exported page', async () => {
+testWithShot('ui - a drag pans the map on an exported page', async () => {
     // The shell owns the gesture (`artifact/shell.js`), so this is the only
     // place the shipped pointer handling is exercised: a real mouse, on the page
     // a reader double-clicks. The library-level arithmetic is pinned in
@@ -415,8 +409,7 @@ test('ui - a drag pans the map on an exported page', async () => {
     const { document: data } = bigMap();
 
     await withExportedPage(data, async ({ output }) => {
-        const harness = await BrowserHarness.launch();
-        try {
+        await withHarness(async harness => {
             await harness.setViewport(1200, 800);
             await harness.navigate(pathToFileURL(output).href);
 
@@ -476,13 +469,11 @@ test('ui - a drag pans the map on an exported page', async () => {
             assert.deepStrictEqual(scrollAfter, scrollBefore, 'dragging the map should not scroll the page');
             const selected = await harness.evaluate<string>('String(window.getSelection())');
             assert.strictEqual(selected, '', 'a drag should not select text');
-        } finally {
-            await harness.close();
-        }
+        });
     });
 });
 
-test('ui - the map claims touch drags only while a pan has room', async (t: TestContext) => {
+testWithShot('ui - the map claims touch drags only while a pan has room', async (t: TestContext) => {
     // `touch-action: none` is what turns a finger drag into a pan instead of a
     // page scroll, and the browser settles it before the gesture starts - so it
     // has to be decided from the state the reader is in, not once at load.
@@ -500,8 +491,7 @@ test('ui - the map claims touch drags only while a pan has room', async (t: Test
     const { document: data } = bigMap();
 
     await withExportedPage(data, async ({ output }) => {
-        const harness = await BrowserHarness.launch();
-        try {
+        await withHarness(async harness => {
             await harness.setViewport(1200, 800);
             await harness.navigate(pathToFileURL(output).href);
 
@@ -589,9 +579,7 @@ test('ui - the map claims touch drags only while a pan has room', async (t: Test
                     `wheel ${zoomed.scale.toFixed(4)} -> none, ` +
                     `dblclick ${returned.scale.toFixed(4)} -> ${touchReturned}`
             );
-        } finally {
-            await harness.close();
-        }
+        });
     });
 });
 
@@ -688,7 +676,7 @@ async function measurePage(harness: BrowserHarness): Promise<{
     })()`, true);
 }
 
-test('ui - an exported page opens unfitted, and a double-click fits the whole map', async (t: TestContext) => {
+testWithShot('ui - an exported page opens unfitted, and a double-click fits the whole map', async (t: TestContext) => {
     // The requirement this case exists for: `fitToView` is a method, not a
     // default action. A page that renders a map shows it at the size its text
     // was written for, cropped by the window like any canvas - so a large map
@@ -704,8 +692,7 @@ test('ui - an exported page opens unfitted, and a double-click fits the whole ma
     const { document: data, nodeCount } = bigMap();
 
     await withExportedPage(data, async ({ output }) => {
-        const harness = await BrowserHarness.launch();
-        try {
+        await withHarness(async harness => {
             await harness.setViewport(1200, 800);
             await harness.navigate(pathToFileURL(output).href);
 
@@ -778,9 +765,7 @@ test('ui - an exported page opens unfitted, and a double-click fits the whole ma
                     `page ${opened.page.join('x')} in ${opened.window.join('x')}; ` +
                     `fitted at ${scale.toFixed(4)}x, centre ${fitted.centre[0].toFixed(1)}/${fitted.centre[1].toFixed(1)}`
             );
-        } finally {
-            await harness.close();
-        }
+        });
     });
 });
 
@@ -884,15 +869,14 @@ async function controlDisabled(harness: BrowserHarness, id: string): Promise<boo
     );
 }
 
-test('ui - the toolbar fits the map the way a double-click does', async () => {
+testWithShot('ui - the toolbar fits the map the way a double-click does', async () => {
     // A map smaller than the window is the case that tells the two apart: the
     // fit a page uses may only shrink, so it leaves this one at 1x and centres
     // it, while a fit that corrected both directions would blow it up. The
     // button has to answer what the gesture answers, or the page has two
     // different meanings for "show me all of it".
     await withExportedPage(smallMap(), async ({ output }) => {
-        const harness = await BrowserHarness.launch();
-        try {
+        await withHarness(async harness => {
             await harness.setViewport(1200, 800);
             await harness.navigate(pathToFileURL(output).href);
 
@@ -965,13 +949,11 @@ test('ui - the toolbar fits the map the way a double-click does', async () => {
             }
             await harness.settle();
             assert.strictEqual(await innerTransform(harness), fittedByButton, 'Enter on the focused button fits the map');
-        } finally {
-            await harness.close();
-        }
+        });
     });
 });
 
-test('ui - the toolbar zooms in steps, back again, and stops at the ends', async () => {
+testWithShot('ui - the toolbar zooms in steps, back again, and stops at the ends', async () => {
     // The wheel's factor is continuous and the page's own; the buttons are
     // discrete, and a reader who steps in three times and out three times has
     // to be where they started. That is what makes a step multiplicative
@@ -982,8 +964,7 @@ test('ui - the toolbar zooms in steps, back again, and stops at the ends', async
     const { document: data } = bigMap();
 
     await withExportedPage(data, async ({ output }) => {
-        const harness = await BrowserHarness.launch();
-        try {
+        await withHarness(async harness => {
             await harness.setViewport(1200, 800);
             await harness.navigate(pathToFileURL(output).href);
 
@@ -1085,13 +1066,11 @@ test('ui - the toolbar zooms in steps, back again, and stops at the ends', async
             const pastBottom = await innerTransform(harness);
             assert.strictEqual(pastBottom, atBottom, 'one press past the other end changes nothing either');
             assert.ok(!pastBottom.includes('NaN'), 'and the view is still a number');
-        } finally {
-            await harness.close();
-        }
+        });
     });
 });
 
-test('ui - the toolbar exports the whole map as a PNG', async () => {
+testWithShot('ui - the toolbar exports the whole map as a PNG', async () => {
     // The picture is the map's content, not the window: a reader who saves the
     // page wants the whole thing, not the crop they happen to be looking at.
     // So the file's width and height have to be the content's, and a zoom - a
@@ -1099,8 +1078,7 @@ test('ui - the toolbar exports the whole map as a PNG', async () => {
     const { document: data } = bigMap();
 
     await withExportedPage(data, async ({ output }) => {
-        const harness = await BrowserHarness.launch();
-        try {
+        await withHarness(async harness => {
             await harness.setViewport(1200, 800);
             await harness.navigate(pathToFileURL(output).href);
 
@@ -1140,9 +1118,7 @@ test('ui - the toolbar exports the whole map as a PNG', async () => {
             const second = await exportPng(harness);
             assert.strictEqual(second.width, first.width, 'a zoom does not change the file\'s width');
             assert.strictEqual(second.height, first.height, 'nor its height');
-        } finally {
-            await harness.close();
-        }
+        });
     });
 });
 
@@ -1273,14 +1249,13 @@ function boxesOverlap(a: Box, b: Box): boolean {
     return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
 
-test('ui - the exported page tells the reader how to install the skill', async () => {
+testWithShot('ui - the exported page tells the reader how to install the skill', async () => {
     // What the requirement is about: a shared page is an exposure, so the
     // reader is told where the skill comes from. The address has to be whole -
     // a reader selects it and pastes it into their own agent - and it has to
     // stay text, because the page's whole promise is that it points nowhere.
     await withExportedPage(smallMap(), async ({ output }) => {
-        const harness = await BrowserHarness.launch();
-        try {
+        await withHarness(async harness => {
             await harness.setViewport(1200, 800);
             await harness.navigate(pathToFileURL(output).href);
 
@@ -1291,20 +1266,17 @@ test('ui - the exported page tells the reader how to install the skill', async (
             assert.ok(note.height > 0, 'the note has a box: it is laid out, not collapsed');
             assert.strictEqual(note.visibility, 'visible', 'the note is not hidden');
             assert.strictEqual(note.links, 0, 'the address is text the reader copies, not a reference the page cannot make');
-        } finally {
-            await harness.close();
-        }
+        });
     });
 });
 
-test('ui - the install note and the toolbar leave each other room in a narrow window', async () => {
+testWithShot('ui - the install note and the toolbar leave each other room in a narrow window', async () => {
     // The two overlays share a page and a corner each. A phone-sized window is
     // where "each in a corner" stops being obvious: both pinned to the same one
     // would stack the note over the buttons, and the reader would lose the map
     // controls to a sentence.
     await withExportedPage(smallMap(), async ({ output }) => {
-        const harness = await BrowserHarness.launch();
-        try {
+        await withHarness(async harness => {
             await harness.setViewport(480, 360);
             await harness.navigate(pathToFileURL(output).href);
 
@@ -1330,8 +1302,6 @@ test('ui - the install note and the toolbar leave each other room in a narrow wi
                 note.box.right <= 480 && note.box.bottom <= 360,
                 `the note stays inside the window, got ${JSON.stringify(note.box)}`
             );
-        } finally {
-            await harness.close();
-        }
+        });
     });
 });

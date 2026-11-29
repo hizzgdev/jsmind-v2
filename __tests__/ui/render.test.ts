@@ -21,10 +21,10 @@
  * one environment. Text widths vary with the font, so they are never hardcoded.
  */
 
-import { test, before, after } from 'node:test';
+import { before, after } from 'node:test';
 import assert from 'node:assert';
 
-import { BrowserHarness } from './helpers.ts';
+import { BrowserHarness, testWithShot } from './helpers.ts';
 
 /** Fixed viewport: a geometry test needs the container size to be a constant. */
 const CONTAINER_WIDTH = 800;
@@ -94,7 +94,7 @@ after(async () => {
     await browser.close();
 });
 
-test('ui - the fixture renders a root and its three children', async () => {
+testWithShot('ui - the fixture renders a root and its three children', async () => {
     const nodes = await renderFixture();
 
     assert.strictEqual(nodes.length, 4, 'one root plus three children');
@@ -105,7 +105,7 @@ test('ui - the fixture renders a root and its three children', async () => {
     );
 });
 
-test('ui - every node is painted where the renderer said it would be', async () => {
+testWithShot('ui - every node is painted where the renderer said it would be', async () => {
     // Checked first and separately: if CSS coordinates and painted rectangles
     // disagree, the renderer has a bug upstream of layout and the geometric
     // assertions below would be testing the wrong thing.
@@ -127,7 +127,7 @@ test('ui - every node is painted where the renderer said it would be', async () 
     }
 });
 
-test('ui - children sit to the right of the parent, at the same x as each other', async () => {
+testWithShot('ui - children sit to the right of the parent, at the same x as each other', async () => {
     const [root, ...children] = await renderFixture();
 
     for (const child of children) {
@@ -150,7 +150,7 @@ test('ui - children sit to the right of the parent, at the same x as each other'
     }
 });
 
-test('ui - siblings stack down the page at a constant gap', async () => {
+testWithShot('ui - siblings stack down the page at a constant gap', async () => {
     const [, ...children] = await renderFixture();
 
     // Leaves only, so the gap is between node boxes, not subtree blocks.
@@ -171,7 +171,7 @@ test('ui - siblings stack down the page at a constant gap', async () => {
     }
 });
 
-test('ui - no two nodes overlap', async () => {
+testWithShot('ui - no two nodes overlap', async () => {
     // The single most informative check: a wrong text measurement, a missed
     // offset, or a bad gap all surface here before anything else notices.
     const nodes = await renderFixture();
@@ -194,7 +194,7 @@ test('ui - no two nodes overlap', async () => {
     }
 });
 
-test('ui - the root is vertically centred on its children', async () => {
+testWithShot('ui - the root is vertically centred on its children', async () => {
     const [root, ...children] = await renderFixture();
 
     const first = children[0].rect;
@@ -265,7 +265,7 @@ async function renderStyled(tone?: string, mindStyle?: Record<string, unknown>):
     return nodes;
 }
 
-test('ui - a node without a tone is painted with the default palette', async () => {
+testWithShot('ui - a node without a tone is painted with the default palette', async () => {
     const [, child] = await renderStyled();
 
     // #ffffff and #333333 from JSMIND_THEME_DEFAULT.tones.default
@@ -273,7 +273,7 @@ test('ui - a node without a tone is painted with the default palette', async () 
     assert.strictEqual(child.color, 'rgb(51, 51, 51)', 'default text is #333333');
 });
 
-test('ui - a tone recolours the node that carries it and nothing else', async () => {
+testWithShot('ui - a tone recolours the node that carries it and nothing else', async () => {
     const [root, child] = await renderStyled('danger');
 
     // #d9534f / #ffffff from JSMIND_THEME_DEFAULT.tones.danger
@@ -284,7 +284,7 @@ test('ui - a tone recolours the node that carries it and nothing else', async ()
     assert.strictEqual(root.color, 'rgb(51, 51, 51)', 'root keeps the default text');
 });
 
-test('ui - every semantic tone resolves to its own palette', async () => {
+testWithShot('ui - every semantic tone resolves to its own palette', async () => {
     const expected: Record<string, string> = {
         primary: 'rgb(66, 139, 202)', // #428bca
         success: 'rgb(92, 184, 92)', // #5cb85c
@@ -300,7 +300,7 @@ test('ui - every semantic tone resolves to its own palette', async () => {
     }
 });
 
-test('ui - a mind-level style override reaches the rendered node', async () => {
+testWithShot('ui - a mind-level style override reaches the rendered node', async () => {
     const [, base] = await renderStyled();
     const [, padded] = await renderStyled(undefined, { node: { padding: 30 } });
 
@@ -371,7 +371,7 @@ async function measureExpander(): Promise<ExpanderBox> {
     return box;
 }
 
-test('ui - the char expander is a 13px circle with no border', async () => {
+testWithShot('ui - the char expander is a 13px circle with no border', async () => {
     const box = await measureExpander();
 
     assert.strictEqual(box.width, 13);
@@ -385,7 +385,7 @@ test('ui - the char expander is a 13px circle with no border', async () => {
     assert.strictEqual(box.borderWidth, '0px', 'the char variant must not draw a border');
 });
 
-test('ui - the expander centres its glyph with flex, not with a margin', async () => {
+testWithShot('ui - the expander centres its glyph with flex, not with a margin', async () => {
     const box = await measureExpander();
 
     // 18px in a 13px box on purpose: the overhang is clipped on both sides.
@@ -459,7 +459,7 @@ async function renderLines(
     return lines;
 }
 
-test('ui - a line is a bezier that leaves both of its ends horizontally', async () => {
+testWithShot('ui - a line is a bezier that leaves both of its ends horizontally', async () => {
     const [line] = await renderLines();
 
     assert.ok(line.d.includes(' C '), `expected a cubic bezier, got ${line.d}`);
@@ -481,7 +481,7 @@ test('ui - a line is a bezier that leaves both of its ends horizontally', async 
     assert.strictEqual(line.linecap, 'round', 'caps match v1, and dotted depends on them');
 });
 
-test('ui - a line takes its colour from the tone of the node it leads to', async () => {
+testWithShot('ui - a line takes its colour from the tone of the node it leads to', async () => {
     const [plain] = await renderLines();
     const [toned] = await renderLines({ childTone: 'danger' });
 
@@ -491,7 +491,7 @@ test('ui - a line takes its colour from the tone of the node it leads to', async
     assert.strictEqual(toned.stroke, '#df6f6b', 'the child tone colours the line leading to it');
 });
 
-test('ui - the theme sets the line width, and two is the default', async () => {
+testWithShot('ui - the theme sets the line width, and two is the default', async () => {
     const [line] = await renderLines();
     const [thin] = await renderLines({ mindStyle: { line: { width: 1 } } });
 
@@ -499,7 +499,7 @@ test('ui - the theme sets the line width, and two is the default', async () => {
     assert.strictEqual(thin.width, '1', 'a mind-level override reaches the stroke');
 });
 
-test('ui - a solid line sets no dash array and a dashed one sets a real gap', async () => {
+testWithShot('ui - a solid line sets no dash array and a dashed one sets a real gap', async () => {
     const [solid] = await renderLines();
     const [dashed] = await renderLines({ incoming: { pattern: 'dashed' } });
 
@@ -511,7 +511,7 @@ test('ui - a solid line sets no dash array and a dashed one sets a real gap', as
     assert.ok(on > 0 && off > 0, `dash array should be two positive lengths, got ${dashed.dash}`);
 });
 
-test('ui - a dotted line is drawn as round dots, not as short dashes', async () => {
+testWithShot('ui - a dotted line is drawn as round dots, not as short dashes', async () => {
     const [dotted] = await renderLines({ incoming: { pattern: 'dotted' } });
 
     // A zero-length dash is the only way to get a circle out of a dash array:
@@ -526,7 +526,7 @@ test('ui - a dotted line is drawn as round dots, not as short dashes', async () 
     assert.strictEqual(dotted.linecap, 'round', 'the cap is what draws the dot');
 });
 
-test('ui - a straight incoming curve produces a line command, not a bezier', async () => {
+testWithShot('ui - a straight incoming curve produces a line command, not a bezier', async () => {
     const [curved] = await renderLines();
     const [straight] = await renderLines({ incoming: { curve: 'straight' } });
 
@@ -641,7 +641,7 @@ async function exportMap(
     return result as ExportedImage;
 }
 
-test('ui - exportImage returns a PNG whose bytes really are a PNG', async () => {
+testWithShot('ui - exportImage returns a PNG whose bytes really are a PNG', async () => {
     const image = await exportMap({ width: 800, height: 600 }, {});
 
     assert.strictEqual(image.type, 'image/png');
@@ -651,7 +651,7 @@ test('ui - exportImage returns a PNG whose bytes really are a PNG', async () => 
     assert.strictEqual(image.magic, '89 50 4e 47 0d 0a 1a 0a', 'PNG signature');
 });
 
-test('ui - exportImage sizes the image from the content, at the requested scale', async () => {
+testWithShot('ui - exportImage sizes the image from the content, at the requested scale', async () => {
     const one = await exportMap({ width: 800, height: 600 }, { scale: 1 });
     const two = await exportMap({ width: 800, height: 600 }, { scale: 2 });
 
@@ -663,7 +663,7 @@ test('ui - exportImage sizes the image from the content, at the requested scale'
     assert.strictEqual(two.height, Math.round(two.cssHeight * 2));
 });
 
-test('ui - exportImage keeps the whitespace when the map is smaller than the viewport', async () => {
+testWithShot('ui - exportImage keeps the whitespace when the map is smaller than the viewport', async () => {
     const image = await exportMap({ width: 1400, height: 900 }, { scale: 1 });
 
     // Three children never fill a 1400x900 box, so the export is the box: the
@@ -672,7 +672,7 @@ test('ui - exportImage keeps the whitespace when the map is smaller than the vie
     assert.strictEqual(image.cssHeight, 900, 'the viewport height is kept');
 });
 
-test('ui - exportImage grows past the viewport instead of cropping the map', async () => {
+testWithShot('ui - exportImage grows past the viewport instead of cropping the map', async () => {
     const image = await exportMap({ width: 320, height: 240 }, { scale: 1 }, 6);
 
     // Six children cannot fit in 320x240. The view sizes itself to the map, so
@@ -683,7 +683,7 @@ test('ui - exportImage grows past the viewport instead of cropping the map', asy
     );
 });
 
-test('ui - exportImage honours the requested format', async () => {
+testWithShot('ui - exportImage honours the requested format', async () => {
     const jpeg = await exportMap({ width: 800, height: 600 }, { scale: 1, type: 'image/jpeg' });
 
     assert.strictEqual(jpeg.type, 'image/jpeg');
@@ -691,7 +691,7 @@ test('ui - exportImage honours the requested format', async () => {
     assert.strictEqual(jpeg.magic.slice(0, 5), 'ff d8', 'JPEG signature');
 });
 
-test('ui - exportImage keeps an opaque background by default', async () => {
+testWithShot('ui - exportImage keeps an opaque background by default', async () => {
     // A viewport this large leaves the corners empty, so they are the canvas
     // color rather than a node or an edge.
     const image = await exportMap({ width: 1400, height: 900 }, { scale: 1 });
@@ -705,7 +705,7 @@ test('ui - exportImage keeps an opaque background by default', async () => {
     }
 });
 
-test('ui - exportImage can emit a transparent background', async () => {
+testWithShot('ui - exportImage can emit a transparent background', async () => {
     const image = await exportMap({ width: 1400, height: 900 }, { scale: 1, transparent: true });
 
     assert.strictEqual(image.type, 'image/png');
@@ -715,7 +715,7 @@ test('ui - exportImage can emit a transparent background', async () => {
     }
 });
 
-test('ui - exportImage warns and still emits an opaque JPEG when transparent is requested', async () => {
+testWithShot('ui - exportImage warns and still emits an opaque JPEG when transparent is requested', async () => {
     const image = await exportMap(
         { width: 1400, height: 900 },
         { scale: 1, type: 'image/jpeg', transparent: true }
@@ -736,7 +736,7 @@ test('ui - exportImage warns and still emits an opaque JPEG when transparent is 
     }
 });
 
-test('ui - exportImage can emit a transparent WebP background', async () => {
+testWithShot('ui - exportImage can emit a transparent WebP background', async () => {
     const image = await exportMap(
         { width: 1400, height: 900 },
         { scale: 1, type: 'image/webp', transparent: true }

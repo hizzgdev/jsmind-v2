@@ -149,7 +149,17 @@ glob 要加引号，否则 shell 先展开它。
 
 实测：第二条在 `__tests__/cli` 上跑出 `# tests 216 / # pass 216 / # fail 0`，exit 0；`node --test "__tests__/cli"` 得到 `# tests 1 / # fail 1`，报 `Cannot find module .../__tests__/cli`，exit 1。
 
-**build 在 test 之前**：`__tests__/build/` 与 `__tests__/ui/` 读的是 `dist/cli.js`——`package-contents.test.ts` 校验包内容（它自己会先 `npm run build`），`__tests__/ui/agent-workflow.test.ts` 直接驱动打包后的 CLI。`npm test` 排除了 `ui/`，所以全量测试不依赖你先手动 build；但 `npm run test:ui` 依赖 `dist/` 里已有的那份，改完 `src/` 之后必须先 `npm run build`，否则它验的是上一版产物——绿得没有意义。
+**build 在 test 之前**：`__tests__/build/` 与 `__tests__/ui/` 读的是 `dist/cli.js`——`package-contents.test.ts` 校验包内容（它自己会先 `npm run build`），`__tests__/ui/agent-workflow.test.ts` 直接驱动打包后的 CLI。`npm test` 排除了 `ui/`，所以全量测试不依赖你先手动 build。
+
+**`test:ui` 在开发机上会被主动拒掉**：`package.json` 的 `pretest:ui` 跑 `scripts/refuse-local-ui-tests.mjs`，既没有 `GITHUB_ACTIONS` 也没有 `ALLOW_LOCAL_UI_TESTS=1` 时打印一段说明、`exit 1`，连浏览器都不起。理由是这套测试验的是 `dist/` 里那份产物、命中的浏览器也不是 CI 命中那个，本地的绿说明不了什么。闸挂在 npm 的 `pretest:ui` 生命周期上，所以只拦 `npm run test:ui`——直接 `node --test` 跑 ui 目录会绕过它，绕过之后就是「拿上一版产物验出来的绿」，别把绕过当成闸失效。
+
+真要复现一个 flake：
+
+```sh
+ALLOW_LOCAL_UI_TESTS=1 npm run build && ALLOW_LOCAL_UI_TESTS=1 npm run test:ui
+```
+
+**失败时留一张图**：用例失败会在 `test-results/` 写一张页面 PNG，并把路径打到 stderr（`[ui] failure screenshot: <path>`）；CI 的 `UI tests` job 把该目录作为 `ui-test-screenshots` artifact 上传。它是给人看的诊断材料，不是断言——一条几何断言有三种失败方式（没重绘 / 重绘到别处 / 重绘了但父节点也被藏了），日志分不出来，图能。目录已在 `.gitignore` 里，跑绿不会产生文件。
 
 ## 7. `AGENTS.md` 的批准流程
 
