@@ -37,7 +37,7 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `blob` | `Blob` |  |
+| `blob` | `Blob` | 编码后的图片本身。 |
 | `cssHeight` | number | 缩放前，内容以 CSS 像素计的高度。 |
 | `cssWidth` | number | 缩放前，内容以 CSS 像素计的宽度。 |
 | `height` | number | 图片的像素高度。 |
@@ -53,6 +53,6 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 
 | 名称 | 值 | 说明 |
 | --- | --- | --- |
-| `Jpeg` | `"image/jpeg"` |  |
-| `Png` | `"image/png"` |  |
-| `Webp` | `"image/webp"` |  |
+| `Jpeg` | `"image/jpeg"` | 有损 JPEG，没有 alpha 通道。 |
+| `Png` | `"image/png"` | 无损 PNG。 |
+| `Webp` | `"image/webp"` | 有损 WebP。 |

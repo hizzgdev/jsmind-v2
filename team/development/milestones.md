@@ -184,7 +184,7 @@ CI 只保证「流程能跑通、产物能生成」。
 锦上添花。各项独立，没有相互依赖。
 
 - [ ] S10 编辑：拖拽改结构、双击改文字
-      前置：`onNodeUpdated` / `onNodeMoved` 必须接通（现在只有空实现）
+      前置：`onNodeMoved` 仍是空实现；`onNodeUpdated` 只接了 `style`，内容 / `folded` / `side` 的变更还不会自己重绘
 - [ ] 选中节点的视觉效果：点击节点后应用 `.jsmind-node-selected`（或与之等价的选中样式）；切换到另一节点时只保留当前选中项；点击空白处取消选中。
 - [ ] S12 MCP server —— agent 接入的第二种方式
 - [ ] 自定义节点渲染 —— roadmap 第 9 节，定位为高级插件
@@ -200,7 +200,7 @@ CI 只保证「流程能跑通、产物能生成」。
 | M1 | S7c（`node set-style`）、S7a 的 `context` 增强、新增 skill、新增 E2E |
 | M2 | S8（HTML）、S14（查看器）、S9 的 HTML 部分 |
 | M3 | S10（编辑）、S12（MCP）、S13（v1 adapter）、第 9 节（自定义渲染） |
-| **已完成** | S1 schema/style、S2 validation、S5 curved edges、S6 Shadow DOM、S7a CLI、S7b export、S7c set-style、S8 HTML、S9 PNG 与 HTML、S11 skill、S14 查看器 |
+| **已完成** | S1 schema/style、S2 validation、S4 节点样式与重新测量、S5 curved edges、S6 Shadow DOM、S7a CLI、S7b export、S7c set-style、S8 HTML、S9 PNG 与 HTML、S11 skill、S14 查看器 |
 
 未在 M1–M3 里单独列出的 S 项（S3、S4、S11）要么已并入其他项，
 要么是内部重构，不构成对外的里程碑。

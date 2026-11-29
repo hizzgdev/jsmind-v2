@@ -257,7 +257,7 @@ removeNode(nodeId: string): void
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `rootNodeId` | string |  |
+| `rootNodeId` | string | 创建导图时给根节点的 id，默认 `'root'`。 |
 
 ## JmObserver {#JmObserver}
 

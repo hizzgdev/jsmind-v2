@@ -262,7 +262,7 @@ Configuration options for the mind map.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `rootNodeId` | string |  |
+| `rootNodeId` | string | Id given to the root node when the map is created; defaults to `'root'`. |
 
 ## JmObserver {#JmObserver}
 

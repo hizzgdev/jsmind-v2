@@ -42,7 +42,7 @@
 | 层 | 现状 | 缺口 |
 |---|---|---|
 | 布局 `arranger/` | ✅ 完整（644 行测试） | 无 |
-| 模型 `model/` | ✅ 完整，含 `style` / `shadow` / `folded` / `side` / `data`；observer 事件体系完整 | **`onNodeUpdated` / `onNodeMoved` 是空实现** |
+| 模型 `model/` | ✅ 完整，含 `style` / `shadow` / `folded` / `side` / `data`；observer 事件体系完整 | **`onNodeMoved` 仍是空实现；`onNodeUpdated` 只接 `style`**（内容 / `folded` / `side` 的变更不会自己重绘，仍需重新 `open`） |
 | 序列化 `serialization/` | ✅ `format` / `theme` / `style` 全字段；37 个错误码 | 无 |
 | 视图 `view/` | ✅ Shadow DOM、主题变量、贝塞尔连线、节点级样式、PNG 导出 | **无交互事件**（平移 / 缩放 / 居中 / 适配已落地） |
 | 应用 `application/` | ✅ `JsMind` 门面 + `JmMindChangeCoordinator` + `JmCommander` | 无 |
@@ -71,7 +71,7 @@
       ↓
 第 2 层 ─ 渲染
   S3  theme 系统（已并入 S1）                       ✅
-  S4  节点样式 + 重新测量                          ⚠️ 部分完成
+  S4  节点样式 + 重新测量                          ✅
   S5  贝塞尔连线 + 线样式                           ✅
   S6  Shadow DOM 隔离 + 样式内嵌                    ✅
       ↓
@@ -112,14 +112,16 @@
 
 #### ~~S3 `feat(view): theme system`~~ → 已并入 S1 ✅
 
-#### S4 `feat(view): apply node styles with re-measurement` ⚠️ 部分完成
+#### S4 `feat(view): apply node styles with re-measurement` ✅
 
 **最复杂的一个**——连锁反应：`node.style.fontSize = 18` → 尺寸变化 → 测量变化 → 布局变化 → 连线全变。
 
 - 应用 `theme.tones[tone]` 和 `node.style` 覆盖 ✅
 - 三档覆盖链：`node.style` → `theme.tones[tone]` → 兜底 ✅
 
-> **当前缺口**：改样式不会触发重新测量。`node.style = {...}` 发出的 `onNodeUpdated` 事件，coordinator 只打了一行 debug 日志。所以打开一张带样式的图是对的，运行时改样式则毫无反应。修法在 S10 的前置任务里。
+> **已落地**：改样式会重绘并重新测量，同一帧内改多个节点只换来一次重绘和一次重排（`JmMindChangeCoordinator` 只认 `property === 'style'` 的事件，重绘在下一帧合并执行）。
+>
+> **还缺**：改内容 / `folded` / `side` 不会自己重绘，仍需重新 `open`；编辑期需要的这类重绘在 S10 的前置里。
 
 #### S5 `feat(view): curved edges` ✅
 
@@ -143,8 +145,6 @@ CLI 骨架、`context`（唯一允许模糊匹配）、`validate`、`mind` 命�
 
 少了它，agent 想改节点颜色只有一条路：整个 JSON 读出来、改内存、整个写回去——绕过 `write → validate → rollback` 的粒度。有了 `set-style`，改样式和改文字走同一条安全路径。
 
-**前置**：`onNodeUpdated` 必须接通。
-
 #### S8 `feat(build): self-contained HTML output` ✅
 
 #### S9 `feat(view): export to PNG, JSON and HTML` ⚠️
@@ -158,7 +158,7 @@ CLI 骨架、`context`（唯一允许模糊匹配）、`validate`、`mind` 命�
 
 点选 / 多选、双击改文字、拖拽移动、增删、折叠展开、撤销重做。**必须走同一套数据 API**。
 
-**前置**：`onNodeUpdated` 和 `onNodeMoved` 目前是空实现。
+**前置**：`onNodeMoved` 仍是空实现；`onNodeUpdated` 只接了 `style`——双击改文字、折叠、换边这些编辑结果还不会自己重绘，仍要重新 `open`。
 
 #### S14 `feat(view): pan, zoom and centring` ✅
 

@@ -32,6 +32,8 @@ await jm.open(mind);
 
 `create` accepts a container element or the id of one, and an optional second argument of options. Omitted fields use the library defaults. The default root node id `root` comes from `MindOptions` when you construct `new jsMind.Mind()`, not from `create`.
 
+That call leaves the instance in the default viewport mode: the library owns the box, and this page wires no gestures, so a map larger than the box can be neither scrolled nor dragged here. Pass `{ view: { viewportMode: 'native' } }` to keep native scrolling, or drive `jm.commands` from your own gestures - the exported page's shell does the latter.
+
 A classic script tag should load the UMD build (`dist/jsmind.umd.js`), which assigns `jsMind` on the page. The ESM bundle (`dist/jsmind.js`) is for `import` and `<script type="module">`. `require('jsmind')` receives the class itself from the CommonJS entry (`dist/jsmind.cjs`).
 
 You can also try this flow in the [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html) without installing anything.
@@ -53,7 +55,7 @@ mind.addChildNode('Detail', right.id);
 
 `addChildNode` accepts a string (stored as text) or a `JmNodeContent` instance. That is the type-checked way to add a text node. `addNode` is typed as taking `JmNodeContent`, not a `{ type, value }` object literal.
 
-Other model methods include `findNodeById`, `moveNode`, `removeNode`, `addEdge`, `removeEdge`, and `getEdges`. `removeNode` removes a node and all of its descendants, and it refuses to remove the root. After you change an already open map in the Playground samples, the examples call `open` again to refresh the view.
+Other model methods include `findNodeById`, `moveNode`, `removeNode`, `addEdge`, `removeEdge`, and `getEdges`. `removeNode` removes a node and all of its descendants, and it refuses to remove the root. In the Playground samples that change structure, the examples call `open` again to refresh the view; a sample that only changes `node.style` needs no such call — the view repaints the nodes whose style changed on the next frame.
 
 `jsMind.NodeSide.SideB` is the left side (`-1`), `Center` is `0`, and `SideA` is the right side (`1`).
 

@@ -32,6 +32,8 @@ await jm.open(mind);
 
 `create` 接受一个容器元素或元素 id，以及可选的第二个参数作为选项。省略的字段使用库的默认值。默认根节点 id `root` 来自构造 `new jsMind.Mind()` 时的 `MindOptions`，而不是来自 `create`。
 
+这一行让实例处在默认的视口模式：盒子归库管，而本页没有接任何手势，所以比盒子大的图在这里既不能滚动也不能拖动。要保留原生滚动就传 `{ view: { viewportMode: 'native' } }`；要拖动就把 `jm.commands` 接到自己的手势上——导出的页面壳做的就是这件事。
+
 用传统 script 标签时，应加载 UMD 构建（`dist/jsmind.umd.js`），它会在页面上赋值 `jsMind`。ESM 包（`dist/jsmind.js`）用于 `import` 和 `<script type="module">`。`require('jsmind')` 从 CommonJS 入口（`dist/jsmind.cjs`）直接得到这个类。
 
 也可以在 [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html) 里试用这一流程，无需安装。
@@ -53,7 +55,7 @@ mind.addChildNode('细节', right.id);
 
 `addChildNode` 接受字符串（作为文本存储）或 `JmNodeContent` 实例。这是类型检查能通过的添加文本节点的写法。`addNode` 在类型声明中接受 `JmNodeContent`，而不是 `{ type, value }` 对象字面量。
 
-模型上的其他方法包括 `findNodeById`、`moveNode`、`removeNode`、`addEdge`、`removeEdge` 和 `getEdges`。`removeNode` 会删除节点及其全部后代，并且拒绝删除根节点。在 Playground 的示例里，对已经打开的导图做修改后，会再次调用 `open` 以刷新视图。
+模型上的其他方法包括 `findNodeById`、`moveNode`、`removeNode`、`addEdge`、`removeEdge` 和 `getEdges`。`removeNode` 会删除节点及其全部后代，并且拒绝删除根节点。在 Playground 的示例里，改结构的示例会再次调用 `open` 以刷新视图；只改 `node.style` 的示例不必——视图会在下一帧重绘样式变过的节点。
 
 `jsMind.NodeSide.SideB` 是左侧（`-1`），`Center` 是 `0`，`SideA` 是右侧（`1`）。
 

@@ -20,24 +20,34 @@ export interface MindMetadata {
  * @public
  */
 export interface MindOptions {
+    /** Id given to the root node when the map is created; defaults to `'root'`. */
     rootNodeId: string;
 }
 
+/** Empty space kept around the map, one value per side. */
 export interface ViewPadding {
+    /** Space kept on the left side. */
     left: number;
+    /** Space kept on the right side. */
     right: number;
+    /** Space kept on the top side. */
     top: number;
+    /** Space kept on the bottom side. */
     bottom: number;
 }
 
 export const ViewExpanderStyle = {
+    /** Switches a class on fold state; the stylesheet draws the symbol. */
     Char: 'char',
+    /** Shows the number of children the node has. */
     Number: 'number'
 } as const;
 
 type ViewExpanderStyle = typeof ViewExpanderStyle[keyof typeof ViewExpanderStyle];
 
+/** How the fold control beside a node is drawn. */
 export interface ViewExpanderOptions {
+    /** Which of the two drawings to use. */
     style: ViewExpanderStyle;
     // expanded: string;
     // collapsed: string;
@@ -73,8 +83,11 @@ export interface ViewExpanderOptions {
  */
 export type JmViewportMode = 'native' | 'viewport';
 
+/** View configuration: padding, expander and viewport mode. */
 export interface ViewOptions {
+    /** Empty space kept around the map, added to the minimum canvas size. */
     padding: ViewPadding;
+    /** How the fold control beside a node is drawn. */
     expander: ViewExpanderOptions;
     /**
      * Which mechanism moves the map inside the container.
@@ -105,10 +118,15 @@ export interface ViewOptions {
     viewportMode: JmViewportMode;
 }
 
+/** Spacing between nodes in the layout. */
 export interface LayoutOptions {
+    /** Horizontal distance from the parent's edge to the child's edge. */
     parentChildSpace: number;
+    /** Vertical gap between siblings, measured on whole subtree blocks. */
     siblingSpace: number;
+    /** Vertical gap between cousins, i.e. nodes with different parents. */
     cousinSpace: number;
+    /** Width of the fold control. */
     expanderSize: number;
 }
 
@@ -118,8 +136,11 @@ export interface LayoutOptions {
  * @public
  */
 export interface JsMindOptions {
+    /** Mind-level options: which node the map starts from. */
     mind: MindOptions;
+    /** View configuration: padding, expander and viewport mode. */
     view: ViewOptions;
+    /** Layout options, i.e. the four spacing values. */
     layout: LayoutOptions;
 }
 

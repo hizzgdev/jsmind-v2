@@ -22,9 +22,9 @@ JsMind 的选项。
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `layout` | [LayoutOptions](/zh/reference/api/options#LayoutOptions) |  |
-| `mind` | [MindOptions](/zh/reference/api/mind#MindOptions) |  |
-| `view` | [ViewOptions](/zh/reference/api/options#ViewOptions) |  |
+| `layout` | [LayoutOptions](/zh/reference/api/options#LayoutOptions) | 布局选项，即四个间距值。 |
+| `mind` | [MindOptions](/zh/reference/api/mind#MindOptions) | 思维导图层面的选项：从哪个节点起。 |
+| `view` | [ViewOptions](/zh/reference/api/options#ViewOptions) | 视图配置：padding、expander 和视口模式。 |
 
 ## JsMindOptionsInput {#JsMindOptionsInput}
 
@@ -50,36 +50,42 @@ JsMind 的选项。
 
 *接口*
 
+视图配置：padding、expander 和视口模式。
+
 **属性**
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `expander` | [ViewExpanderOptions](/zh/reference/api/options#ViewExpanderOptions) |  |
-| `padding` | [ViewPadding](/zh/reference/api/options#ViewPadding) |  |
+| `expander` | [ViewExpanderOptions](/zh/reference/api/options#ViewExpanderOptions) | 节点旁折叠控件的画法。 |
+| `padding` | [ViewPadding](/zh/reference/api/options#ViewPadding) | 导图四周保留的空隙，会加进最小画布尺寸。 |
 | `viewportMode` | [JmViewportMode](/zh/reference/api/viewport#JmViewportMode) | 容器内部那个盒子由哪种机制移动导图。`'viewport'`（默认）把容器的内部盒子交给 transform 视口：`overflow` 变成 `visible`，缩放和平移写入 `transform`。此后命令掌管导图的每一次移动，浏览器不再滚动它——所以接管了盒子的宿主，也是要自己驱动手势的那一方。产物页的壳这么做；库本身不听浏览器的输入事件。 默认带来的代价必须一起认：只做 `create()` 和 `open()`、又遇到比盒子大的导图的宿主，会拿到一块浏览器不能滚、库也移不动的画布。用 `getViewport()` 读 `mode` 自检、接上自己的手势，或者显式要 `'native'`。 `'native'` 保留原生滚动：比盒子大的导图溢出盒子，由浏览器自己的滚动条够到其余部分。此时那五条视口命令不可用，会抛错。 模式在这里定一次，之后永不改变：以后再切，会在读者手下移动画面。也不能「退回来」——接管把滚动偏移折进了原点、替换了 `overflow`，回退得把这两样都还原。 |
 
 ## ViewPadding {#ViewPadding}
 
 *接口*
 
+导图四周保留的空隙，每侧一个值。
+
 **属性**
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `bottom` | number |  |
-| `left` | number |  |
-| `right` | number |  |
-| `top` | number |  |
+| `bottom` | number | 下方保留的空隙。 |
+| `left` | number | 左侧保留的空隙。 |
+| `right` | number | 右侧保留的空隙。 |
+| `top` | number | 上方保留的空隙。 |
 
 ## ViewExpanderOptions {#ViewExpanderOptions}
 
 *接口*
 
+节点旁折叠控件的画法。
+
 **属性**
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `style` | [ViewExpanderStyle](/zh/reference/api/options#ViewExpanderStyle) |  |
+| `style` | [ViewExpanderStyle](/zh/reference/api/options#ViewExpanderStyle) | 两种画法二选一。 |
 
 ## ViewExpanderStyle {#ViewExpanderStyle}
 
@@ -89,18 +95,20 @@ JsMind 的选项。
 
 | 名称 | 值 | 说明 |
 | --- | --- | --- |
-| `Char` | `"char"` |  |
-| `Number` | `"number"` |  |
+| `Char` | `"char"` | 按折叠状态切换 class，符号本身由样式表画。 |
+| `Number` | `"number"` | 显示该节点的子节点个数。 |
 
 ## LayoutOptions {#LayoutOptions}
 
 *接口*
 
+布局中各节点之间的间距。
+
 **属性**
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `cousinSpace` | number |  |
-| `expanderSize` | number |  |
-| `parentChildSpace` | number |  |
-| `siblingSpace` | number |  |
+| `cousinSpace` | number | 堂兄弟（不同父）节点之间的垂直间隙。 |
+| `expanderSize` | number | 折叠控件的宽度。 |
+| `parentChildSpace` | number | 父节点边缘到子节点边缘的水平距离。 |
+| `siblingSpace` | number | 兄弟节点之间的垂直间隙，按整棵子树块来量。 |

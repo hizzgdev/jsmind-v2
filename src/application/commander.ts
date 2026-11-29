@@ -47,7 +47,7 @@ export class JmCommander {
     }
 
     /**
-     * Changes the zoom factor, holding one point still.
+     * Changes the zoom factor: a point stays put on an axis the map overflows, and an axis the map fits is centred.
      *
      * @param scale - Requested factor, clamped by the view.
      * @param anchor - Point to hold still, in the view's own pixels. Defaults to

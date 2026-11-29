@@ -22,9 +22,9 @@ Options for JsMind.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `layout` | [LayoutOptions](/en/reference/api/options#LayoutOptions) |  |
-| `mind` | [MindOptions](/en/reference/api/mind#MindOptions) |  |
-| `view` | [ViewOptions](/en/reference/api/options#ViewOptions) |  |
+| `layout` | [LayoutOptions](/en/reference/api/options#LayoutOptions) | Layout options, i.e. the four spacing values. |
+| `mind` | [MindOptions](/en/reference/api/mind#MindOptions) | Mind-level options: which node the map starts from. |
+| `view` | [ViewOptions](/en/reference/api/options#ViewOptions) | View configuration: padding, expander and viewport mode. |
 
 ## JsMindOptionsInput {#JsMindOptionsInput}
 
@@ -54,36 +54,42 @@ optional, so a group that is present would have to be complete.
 
 *Interface*
 
+View configuration: padding, expander and viewport mode.
+
 **Properties**
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `expander` | [ViewExpanderOptions](/en/reference/api/options#ViewExpanderOptions) |  |
-| `padding` | [ViewPadding](/en/reference/api/options#ViewPadding) |  |
+| `expander` | [ViewExpanderOptions](/en/reference/api/options#ViewExpanderOptions) | How the fold control beside a node is drawn. |
+| `padding` | [ViewPadding](/en/reference/api/options#ViewPadding) | Empty space kept around the map, added to the minimum canvas size. |
 | `viewportMode` | [JmViewportMode](/en/reference/api/viewport#JmViewportMode) | Which mechanism moves the map inside the container. `'viewport'`, the default, hands the container's inner box to the transform viewport: `overflow` becomes `visible` and zoom and pan write a `transform`. The commands then own every movement of the map, and the browser no longer scrolls it - so a host that takes the box over is the one that has to drive the gestures. The exported page's shell does that; the library itself does not listen to the browser's input events. That is the warning that comes with the default: a host that only calls `create()` and `open()` and shows a map larger than its box gets a canvas the browser cannot scroll and the library cannot move. Call `getViewport()` to check `mode`, wire the gestures, or ask for `'native'`. `'native'` keeps native scrolling: a map larger than the box overflows it and the browser's own scrollbars reach the rest. The five viewport commands are not available in that mode and throw. The mode is decided here, once, and never changes: switching later would move the map under the reader's hand. It cannot be relaxed either - taking the box over folds the scroll offset into the origin and replaces `overflow`, so going back would have to restore both. |
 
 ## ViewPadding {#ViewPadding}
 
 *Interface*
 
+Empty space kept around the map, one value per side.
+
 **Properties**
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `bottom` | number |  |
-| `left` | number |  |
-| `right` | number |  |
-| `top` | number |  |
+| `bottom` | number | Space kept on the bottom side. |
+| `left` | number | Space kept on the left side. |
+| `right` | number | Space kept on the right side. |
+| `top` | number | Space kept on the top side. |
 
 ## ViewExpanderOptions {#ViewExpanderOptions}
 
 *Interface*
 
+How the fold control beside a node is drawn.
+
 **Properties**
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `style` | [ViewExpanderStyle](/en/reference/api/options#ViewExpanderStyle) |  |
+| `style` | [ViewExpanderStyle](/en/reference/api/options#ViewExpanderStyle) | Which of the two drawings to use. |
 
 ## ViewExpanderStyle {#ViewExpanderStyle}
 
@@ -93,18 +99,20 @@ optional, so a group that is present would have to be complete.
 
 | Name | Value | Description |
 | --- | --- | --- |
-| `Char` | `"char"` |  |
-| `Number` | `"number"` |  |
+| `Char` | `"char"` | Switches a class on fold state; the stylesheet draws the symbol. |
+| `Number` | `"number"` | Shows the number of children the node has. |
 
 ## LayoutOptions {#LayoutOptions}
 
 *Interface*
 
+Spacing between nodes in the layout.
+
 **Properties**
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `cousinSpace` | number |  |
-| `expanderSize` | number |  |
-| `parentChildSpace` | number |  |
-| `siblingSpace` | number |  |
+| `cousinSpace` | number | Vertical gap between cousins, i.e. nodes with different parents. |
+| `expanderSize` | number | Width of the fold control. |
+| `parentChildSpace` | number | Horizontal distance from the parent's edge to the child's edge. |
+| `siblingSpace` | number | Vertical gap between siblings, measured on whole subtree blocks. |

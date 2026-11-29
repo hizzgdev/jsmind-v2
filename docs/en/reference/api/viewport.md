@@ -166,7 +166,7 @@ Puts a map-space point at the viewport's top-left corner.
 zoomTo(scale: number, anchor?: JmViewportAnchor): void
 ```
 
-Changes the zoom factor, holding one point still.
+Changes the zoom factor: a point stays put on an axis the map overflows, and an axis the map fits is centred.
 
 **Throws**
 
@@ -387,7 +387,7 @@ view.
 zoomTo(scale: number, anchor?: JmViewportAnchor): void
 ```
 
-Changes the zoom factor, holding one point still.
+Changes the zoom factor: a point stays put on an axis the map overflows, and an axis the map fits is centred.
 
 **Remarks**
 
@@ -421,7 +421,7 @@ thing a running instance does not do.
 
 *Interface*
 
-A rectangle in CSS pixels, relative to the container's top-left corner.
+Where the view is looking, how large it renders the map, and how much of it the box shows.
 
 **Properties**
 
@@ -483,8 +483,8 @@ it crosses back in.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `x` | number |  |
-| `y` | number |  |
+| `x` | number | Horizontal position in the view's own box, in pixels. |
+| `y` | number | Vertical position in the view's own box, in pixels. |
 
 ## JmFitToViewMode {#JmFitToViewMode}
 
