@@ -97,7 +97,7 @@ after(async () => {
 testWithShot('ui - the fixture renders a root and its three children', async () => {
     const nodes = await renderFixture();
 
-    assert.strictEqual(nodes.length, 5, 'one root plus three children');
+    assert.strictEqual(nodes.length, 4, 'one root plus three children');
     assert.deepStrictEqual(
         nodes.map(n => n.text),
         ['Root', 'Alpha', 'Bravo', 'Charlie'],
