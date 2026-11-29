@@ -772,3 +772,415 @@ test('ui - an exported page opens unfitted, and a double-click fits the whole ma
         }
     });
 });
+
+/*
+ * The toolbar: four controls in the corner of the exported page.
+ *
+ * The ids are the ones `artifact/page.html` writes. A test that found a button
+ * by its position or its label would pass on a page whose control had no name,
+ * so the lookups are by id and the readable name is asserted separately.
+ */
+const FIT_ID = 'jsmind-fit';
+const ZOOM_IN_ID = 'jsmind-zoom-in';
+const ZOOM_OUT_ID = 'jsmind-zoom-out';
+const EXPORT_ID = 'jsmind-export';
+
+/**
+ * Reads the viewport a transform describes.
+ *
+ * @remarks
+ * The view writes `none` at the identity - scale 1 with the origin at 0/0 - so
+ * a reader of the transform has to spell that case out. Everything else is the
+ * translate+scale pair {@link translateOf} parses.
+ *
+ * @param transform - Value of the inner box's `transform` property.
+ * @returns The origin in screen pixels and the scale.
+ */
+function viewportState(transform: string): { x: number; y: number; scale: number } {
+    if (transform === '' || transform === 'none') {
+        return { x: 0, y: 0, scale: 1 };
+    }
+    return translateOf(transform);
+}
+
+/**
+ * Measures the map's content size, in map pixels.
+ *
+ * @remarks
+ * The union of the node boxes, read while the page is still at the identity:
+ * `transform` is what moves them, so at `none` a box's viewport rectangle is
+ * its map rectangle. The size is the test's, not the page's - a host that
+ * needed it would have to measure the layout the view is drawing, which is the
+ * fork `syncPanTouchAction` exists to avoid.
+ *
+ * @param harness - Browser to read from.
+ * @returns The content's extent, in map pixels.
+ */
+async function contentSize(harness: BrowserHarness): Promise<{ width: number; height: number }> {
+    const boxes = await paintedNodes(harness);
+    assert.ok(boxes.length > 0, 'the page should have nodes to measure');
+    const left = Math.min(...boxes.map(box => box.left));
+    const top = Math.min(...boxes.map(box => box.top));
+    const right = Math.max(...boxes.map(box => box.right));
+    const bottom = Math.max(...boxes.map(box => box.bottom));
+    return { width: right - left, height: bottom - top };
+}
+
+/**
+ * Where a control's middle is, in viewport pixels.
+ *
+ * @param harness - Browser to read from.
+ * @param id - Element id of the control.
+ * @returns The press point.
+ */
+async function controlCentre(harness: BrowserHarness, id: string): Promise<{ x: number; y: number }> {
+    const box = await harness.evaluate<{ x: number; y: number } | null>(
+        `(() => {
+            const element = document.getElementById(${JSON.stringify(id)});
+            if (element === null) {
+                return null;
+            }
+            const rect = element.getBoundingClientRect();
+            return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        })()`
+    );
+    assert.ok(box, `#${id} should be on the page`);
+    return box;
+}
+
+/**
+ * Presses a control with a real mouse.
+ *
+ * @param harness - Browser to drive.
+ * @param id - Element id of the control.
+ */
+async function clickControl(harness: BrowserHarness, id: string): Promise<void> {
+    const centre = await controlCentre(harness, id);
+    await harness.clickAt(centre.x, centre.y);
+    await harness.settle();
+}
+
+/**
+ * Whether a control is switched off.
+ *
+ * @param harness - Browser to read from.
+ * @param id - Element id of the control.
+ * @returns The element's `disabled` property.
+ */
+async function controlDisabled(harness: BrowserHarness, id: string): Promise<boolean> {
+    return await harness.evaluate<boolean>(
+        `document.getElementById(${JSON.stringify(id)}).disabled`
+    );
+}
+
+test('ui - the toolbar fits the map the way a double-click does', async () => {
+    // A map smaller than the window is the case that tells the two apart: the
+    // fit a page uses may only shrink, so it leaves this one at 1x and centres
+    // it, while a fit that corrected both directions would blow it up. The
+    // button has to answer what the gesture answers, or the page has two
+    // different meanings for "show me all of it".
+    await withExportedPage(smallMap(), async ({ output }) => {
+        const harness = await BrowserHarness.launch();
+        try {
+            await harness.setViewport(1200, 800);
+            await harness.navigate(pathToFileURL(output).href);
+
+            // Four controls, each a real button with a name of its own: that is
+            // what lets the keyboard reach them and a screen reader read them.
+            const controls = await harness.evaluate<{ tag: string; type: string; name: string }[]>(
+                `[...document.querySelectorAll('#jsmind-toolbar button')].map(button => ({
+                    tag: button.tagName,
+                    type: button.getAttribute('type'),
+                    name: (button.getAttribute('aria-label') || button.textContent || '').trim(),
+                }))`
+            );
+            assert.strictEqual(controls.length, 4, 'the toolbar carries four controls');
+            for (const control of controls) {
+                assert.strictEqual(control.tag, 'BUTTON', 'a control the keyboard can reach is a button');
+                assert.strictEqual(control.type, 'button', 'a control that does not submit anything says so');
+                assert.ok(control.name.length > 0, `every control has a readable name, got "${control.name}"`);
+            }
+
+            // Being in the DOM is not the same as being reachable: the map's
+            // own node layer paints at `z-index: 2`, so a toolbar that sat
+            // under it would take the press and do nothing.
+            const hit = await harness.evaluate<string>(
+                `(() => {
+                    const button = document.getElementById(${JSON.stringify(FIT_ID)});
+                    const rect = button.getBoundingClientRect();
+                    const target = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                    if (target === null) {
+                        return 'nothing';
+                    }
+                    return target.closest('#jsmind-toolbar') === null ? target.tagName : 'toolbar';
+                })()`
+            );
+            assert.strictEqual(hit, 'toolbar', 'a press on a control lands on the control, not on the map under it');
+
+            await clickControl(harness, FIT_ID);
+            const fittedByButton = await innerTransform(harness);
+            assert.ok(
+                viewportState(fittedByButton).scale <= 1,
+                `fitting a small map may only shrink it, got ${viewportState(fittedByButton).scale}`
+            );
+
+            // The same state, the same size, the gesture instead of the button:
+            // the fit is independent of what is on screen, so the second answer
+            // is the first one again.
+            await harness.doubleClickAt(600, 400);
+            assert.strictEqual(await innerTransform(harness), fittedByButton, 'the button and the double-click agree');
+
+            // And the keyboard: the fit button does exactly what pressing it
+            // with a mouse did. Zoomed in first, so a press that never happened
+            // cannot pass by leaving the fitted transform in place.
+            await clickControl(harness, ZOOM_IN_ID);
+            assert.notStrictEqual(await innerTransform(harness), fittedByButton, 'the zoom moved the map away from the fit');
+
+            await harness.evaluate<string>(`document.getElementById(${JSON.stringify(FIT_ID)}).focus()`);
+            assert.strictEqual(
+                await harness.evaluate<string>('document.activeElement && document.activeElement.id'),
+                FIT_ID,
+                'the control takes focus'
+            );
+            for (const type of ['keyDown', 'keyUp']) {
+                await harness.send('Input.dispatchKeyEvent', {
+                    type,
+                    key: 'Enter',
+                    code: 'Enter',
+                    windowsVirtualKeyCode: 13,
+                    nativeVirtualKeyCode: 13,
+                    ...(type === 'keyDown' ? { text: '\r', unmodifiedText: '\r' } : {}),
+                });
+            }
+            await harness.settle();
+            assert.strictEqual(await innerTransform(harness), fittedByButton, 'Enter on the focused button fits the map');
+        } finally {
+            await harness.close();
+        }
+    });
+});
+
+test('ui - the toolbar zooms in steps, back again, and stops at the ends', async () => {
+    // The wheel's factor is continuous and the page's own; the buttons are
+    // discrete, and a reader who steps in three times and out three times has
+    // to be where they started. That is what makes a step multiplicative
+    // rather than additive: addition drifts by the rounding of every step.
+    //
+    // The end of the range is the other half: the library clamps, and a clamp
+    // the reader cannot see is indistinguishable from a broken button.
+    const { document: data } = bigMap();
+
+    await withExportedPage(data, async ({ output }) => {
+        const harness = await BrowserHarness.launch();
+        try {
+            await harness.setViewport(1200, 800);
+            await harness.navigate(pathToFileURL(output).href);
+
+            // Where a step returns to is the origin the page opened on, and
+            // that only holds while both axes overflow the box: on an axis that
+            // fits at 1x the library recentres the origin instead of keeping
+            // the anchor (`settleZoomAxis`), so the last step out would land on
+            // the middle rather than where it started. How wide the map is
+            // depends on the fonts the machine has - a narrower font makes the
+            // nodes narrower and the map smaller - so the window keeps its
+            // nominal size only while the content is measured to overflow both
+            // axes; otherwise it is sized from that measurement.
+            const content = await contentSize(harness);
+            const nominal = { width: 1200, height: 800 };
+            const frame =
+                content.width > nominal.width && content.height > nominal.height
+                    ? nominal
+                    : { width: Math.floor(content.width * 0.8), height: Math.floor(content.height * 0.8) };
+            await harness.setViewport(frame.width, frame.height);
+            await harness.settle();
+            const measured = await contentSize(harness);
+            assert.ok(
+                measured.width > frame.width && measured.height > frame.height,
+                'both axes have to overflow to have an origin to return to: content ' +
+                    `${measured.width.toFixed(1)}x${measured.height.toFixed(1)} in a ${frame.width}x${frame.height} window`
+            );
+
+            const opened = viewportState(await innerTransform(harness));
+            assert.strictEqual(opened.scale, 1, 'the page opens at the map\'s natural size');
+
+            // A drag that starts on a control belongs to the control. The
+            // buttons sit outside the box the pan handler listens on, and a
+            // press that reached it would move the map under the reader's hand
+            // while they were aiming at a button.
+            const beforeDrag = await innerTransform(harness);
+            const fit = await controlCentre(harness, FIT_ID);
+            await harness.dragBy(fit, 100, 0);
+            assert.strictEqual(await innerTransform(harness), beforeDrag, 'a drag on a control does not pan the map');
+
+            // Three steps in, three steps out. 1.25 cubed is well inside the
+            // range, so neither button may be at its end here - otherwise the
+            // return trip below would be measuring the clamp instead.
+            for (let step = 0; step < 3; step += 1) {
+                await clickControl(harness, ZOOM_IN_ID);
+            }
+            const steppedIn = viewportState(await innerTransform(harness));
+            assert.ok(steppedIn.scale > 1.9 && steppedIn.scale < 2.1, `three steps in should be about 1.95x, got ${steppedIn.scale}`);
+            assert.strictEqual(await controlDisabled(harness, ZOOM_IN_ID), false, 'three steps in is nowhere near the top');
+            assert.strictEqual(await controlDisabled(harness, ZOOM_OUT_ID), false, 'nor near the bottom');
+
+            for (let step = 0; step < 3; step += 1) {
+                await clickControl(harness, ZOOM_OUT_ID);
+            }
+            const back = viewportState(await innerTransform(harness));
+            assert.ok(
+                Math.abs(back.scale - opened.scale) <= 1e-9 * Math.max(1, opened.scale),
+                `the steps are reversible in the factor: ${opened.scale} -> ${steppedIn.scale} -> ${back.scale}`
+            );
+            assert.ok(
+                Math.abs(back.x - opened.x) <= 0.01 && Math.abs(back.y - opened.y) <= 0.01,
+                `and in the origin: ${opened.x}/${opened.y} -> ${back.x}/${back.y}`
+            );
+
+            // In until the range ends: the last press changes the factor and
+            // the next one changes nothing, because the button says so.
+            for (let step = 0; step < 40; step += 1) {
+                if (await controlDisabled(harness, ZOOM_IN_ID)) {
+                    break;
+                }
+                await clickControl(harness, ZOOM_IN_ID);
+            }
+            const atTop = await innerTransform(harness);
+            assert.strictEqual(viewportState(atTop).scale, 4, `the top of the range is 4x, got ${viewportState(atTop).scale}`);
+            assert.strictEqual(await controlDisabled(harness, ZOOM_IN_ID), true, 'the zoom-in button says the range has ended');
+            assert.strictEqual(await controlDisabled(harness, ZOOM_OUT_ID), false, 'the other direction is still open');
+
+            await clickControl(harness, ZOOM_IN_ID);
+            const pastTop = await innerTransform(harness);
+            assert.strictEqual(pastTop, atTop, 'one press past the end changes nothing at all');
+            assert.ok(!pastTop.includes('NaN'), 'and the view is still a number');
+
+            // And out until the other end, where the same has to be true.
+            for (let step = 0; step < 40; step += 1) {
+                if (await controlDisabled(harness, ZOOM_OUT_ID)) {
+                    break;
+                }
+                await clickControl(harness, ZOOM_OUT_ID);
+            }
+            const atBottom = await innerTransform(harness);
+            assert.strictEqual(
+                viewportState(atBottom).scale,
+                0.1,
+                `the bottom of the range is 0.1x, got ${viewportState(atBottom).scale}`
+            );
+            assert.strictEqual(await controlDisabled(harness, ZOOM_OUT_ID), true, 'the zoom-out button says the range has ended');
+            assert.strictEqual(await controlDisabled(harness, ZOOM_IN_ID), false, 'the way back up is still open');
+
+            await clickControl(harness, ZOOM_OUT_ID);
+            const pastBottom = await innerTransform(harness);
+            assert.strictEqual(pastBottom, atBottom, 'one press past the other end changes nothing either');
+            assert.ok(!pastBottom.includes('NaN'), 'and the view is still a number');
+        } finally {
+            await harness.close();
+        }
+    });
+});
+
+test('ui - the toolbar exports the whole map as a PNG', async () => {
+    // The picture is the map's content, not the window: a reader who saves the
+    // page wants the whole thing, not the crop they happen to be looking at.
+    // So the file's width and height have to be the content's, and a zoom - a
+    // fit included - may not change them.
+    const { document: data } = bigMap();
+
+    await withExportedPage(data, async ({ output }) => {
+        const harness = await BrowserHarness.launch();
+        try {
+            await harness.setViewport(1200, 800);
+            await harness.navigate(pathToFileURL(output).href);
+
+            // The object URL is captured rather than followed, and the download
+            // the page starts is cancelled: what is measured is the bytes the
+            // button produced. Replacing these here is also what shows the page
+            // looks `URL.createObjectURL` up when it saves - a reference cached
+            // at load time would never reach this function and nothing would be
+            // captured.
+            await harness.evaluate(`(() => {
+                window.__blob = null;
+                window.__downloads = [];
+                URL.createObjectURL = blob => {
+                    window.__blob = blob;
+                    return 'blob:captured';
+                };
+                HTMLAnchorElement.prototype.click = function () {
+                    window.__downloads.push(this.download);
+                };
+                return true;
+            })()`);
+
+            const first = await exportPng(harness);
+            assert.ok(first.width > 2400, `the whole map is wider than the window at 2x: ${first.width}px inside 1200`);
+            assert.ok(first.height > 1600, `and taller: ${first.height}px inside 800`);
+            assert.deepStrictEqual(
+                await harness.evaluate<string[]>('window.__downloads'),
+                ['Big offline map.png'],
+                'the file is named after the document'
+            );
+
+            // The fit takes the map to about 0.4x. The saved file is the same
+            // size, because the zoom is the screen's business and the export's
+            // size is the content's.
+            await clickControl(harness, FIT_ID);
+            assert.ok(viewportState(await innerTransform(harness)).scale < 1, 'the fit really did zoom out');
+            const second = await exportPng(harness);
+            assert.strictEqual(second.width, first.width, 'a zoom does not change the file\'s width');
+            assert.strictEqual(second.height, first.height, 'nor its height');
+        } finally {
+            await harness.close();
+        }
+    });
+});
+
+/**
+ * Presses the export control and reads the PNG it produced.
+ *
+ * @remarks
+ * The export is asynchronous and ends in a download the page has already been
+ * told to intercept, so the wait is for the captured blob rather than for a
+ * fixed delay. The dimensions come out of the PNG's own `IHDR` chunk, which is
+ * the one place a file records what it is: a canvas that was never drawn reads
+ * as 0x0 there, and a screenshot of the window would read as the window.
+ *
+ * @param harness - Browser to drive.
+ * @returns The signature, the first chunk's name and the pixel size.
+ */
+async function exportPng(harness: BrowserHarness): Promise<{
+    signature: number[];
+    chunk: string;
+    width: number;
+    height: number;
+}> {
+    await harness.evaluate<boolean>('window.__blob = null');
+    await clickControl(harness, EXPORT_ID);
+
+    let captured = false;
+    for (let attempt = 0; attempt < 200 && !captured; attempt += 1) {
+        captured = await harness.evaluate<boolean>('window.__blob !== null');
+        if (!captured) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+    }
+    assert.ok(captured, 'the export button should hand the page a blob');
+
+    return await harness.evaluate<{ signature: number[]; chunk: string; width: number; height: number }>(
+        `(async () => {
+            const bytes = new Uint8Array(await window.__blob.arrayBuffer());
+            const view = new DataView(bytes.buffer);
+            return {
+                signature: [...bytes.slice(0, 8)],
+                chunk: String.fromCharCode(bytes[12], bytes[13], bytes[14], bytes[15]),
+                width: view.getUint32(16),
+                height: view.getUint32(20),
+            };
+        })()`,
+        true
+    ).then(png => {
+        assert.deepStrictEqual(png.signature, [137, 80, 78, 71, 13, 10, 26, 10], 'the bytes are a PNG');
+        assert.strictEqual(png.chunk, 'IHDR', 'the first chunk is the header the size comes from');
+        return png;
+    });
+}
