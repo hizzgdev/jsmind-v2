@@ -134,6 +134,38 @@ test('build - the real template assembles into one page with three scripts', () 
     assert.doesNotMatch(html, /\s(?:src|href)\s*=\s*["']/, 'no attribute points anywhere');
 });
 
+/** The address the page hands to a reader, as it is published. */
+const INSTALL_SKILL_URL = 'https://hizzgdev.github.io/jsmind-v2/skills/jsmind/INSTALL.md';
+
+test('build - the export page tells the reader how to install the skill', () => {
+    // An exported page travels: the person who opens it may be the one who
+    // wants their own agent to edit the map. The note is the only prose the
+    // page has, so it is also the only place the install address can be read
+    // from - and it is text, because the page may not point anywhere.
+    const html = assembleArtifactHtml(realSources());
+    const document = new JSDOM(html).window.document;
+
+    const note = document.getElementById('jsmind-install');
+    assert.ok(note, 'the page carries a note for whoever receives the file');
+    assert.ok(
+        note.textContent?.includes(INSTALL_SKILL_URL),
+        `the note carries the whole address, so it can be copied: ${INSTALL_SKILL_URL}`
+    );
+    assert.ok(
+        document.body.textContent?.includes(INSTALL_SKILL_URL),
+        'the address is in the page, not only in an attribute a reader never sees'
+    );
+
+    // Plain text, not a link: the address is what a reader hands to their own
+    // agent, and a page that points nowhere needs no exception here.
+    assert.deepStrictEqual(
+        [...note.querySelectorAll('a, [href], [src], [srcset]')].map(node => node.outerHTML),
+        [],
+        'the note is text, not the one reference in a page that may open with no network'
+    );
+    assert.strictEqual(note.querySelectorAll('script').length, 0, 'the note is markup, not a fourth script');
+});
+
 test('build - an unknown slot fails the build instead of shipping braces', () => {
     assert.throws(
         () => assemble(template().replace('<div id="jsmind"></div>', '<div>{{NOPE}}</div>'), {}),

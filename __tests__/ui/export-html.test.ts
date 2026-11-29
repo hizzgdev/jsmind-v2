@@ -317,16 +317,27 @@ test('ui - the wheel zooms about the pointer on an exported page', async () => {
             // anchored anywhere else - or one that ignored the pointer - moves
             // that node instead of holding it, and a node near the middle would
             // hardly move even under a wrong anchor, so the choice is the test.
+            //
+            // A node centre is only a point the reader can aim at when the map
+            // is what sits there: the page's own chrome - the toolbar and the
+            // note that tells the reader where the skill comes from - keeps the
+            // wheel for itself, so a centre under one of them would measure an
+            // element that is not the map. `elementFromPoint` answers with the
+            // map's host for anything inside its shadow tree, which is exactly
+            // the points a wheel turns into a zoom.
+            const overMap = await harness.evaluate<boolean[]>(
+                `${JSON.stringify(centres)}.map(point => document.elementFromPoint(point.x, point.y)?.id === 'jsmind')`
+            );
             let aimIndex = -1;
             for (const [index, point] of centres.entries()) {
-                if (!onScreen(point)) {
+                if (!onScreen(point) || !overMap[index]) {
                     continue;
                 }
                 if (aimIndex < 0 || distanceFromMiddle(point) > distanceFromMiddle(centres[aimIndex]!)) {
                     aimIndex = index;
                 }
             }
-            assert.notStrictEqual(aimIndex, -1, 'some node centre should be on screen to aim at');
+            assert.notStrictEqual(aimIndex, -1, 'some node centre should be on screen and on the map to aim at');
             const aim = centres[aimIndex]!;
             assert.ok(
                 distanceFromMiddle(aim) > 150,
@@ -1184,3 +1195,143 @@ async function exportPng(harness: BrowserHarness): Promise<{
         return png;
     });
 }
+
+/*
+ * The note for whoever receives the file.
+ *
+ * An exported map is made to travel, and the reader who opens it is often not
+ * the one who drew it - so the page says what it is and where the skill that
+ * lets another agent edit it comes from. That note is the only prose on the
+ * page, which makes it the only place the address can be read from, and it has
+ * to cost the map nothing: `#jsmind` stays the whole window (the case above
+ * pins that), and in a narrow window the note and the toolbar may not cover
+ * each other.
+ */
+const INSTALL_NOTE_ID = 'jsmind-install';
+const INSTALL_SKILL_URL = 'https://hizzgdev.github.io/jsmind-v2/skills/jsmind/INSTALL.md';
+
+/** One box, in viewport pixels. */
+interface Box {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+}
+
+/** What the note measures, read out of the rendered page. */
+interface InstallNoteReading {
+    found: boolean;
+    text: string;
+    bodyText: string;
+    height: number;
+    visibility: string;
+    links: number;
+    box: Box | null;
+}
+
+/**
+ * Reads the install note from the page.
+ *
+ * @remarks
+ * `innerText` rather than `textContent` on purpose: a note hidden with
+ * `display: none` or `visibility: hidden` contributes nothing to it, so the
+ * address being readable there is the same claim the reader makes.
+ *
+ * @param harness - Browser to read from.
+ * @returns The note's text, the page's text, and what its box measures.
+ */
+async function readInstallNote(harness: BrowserHarness): Promise<InstallNoteReading> {
+    return await harness.evaluate<InstallNoteReading>(
+        `(() => {
+            const note = document.getElementById(${JSON.stringify(INSTALL_NOTE_ID)});
+            const links = document.querySelectorAll('a[href], [src], [srcset]').length;
+            if (note === null) {
+                return { found: false, text: '', bodyText: document.body.innerText, height: -1, visibility: 'missing', links, box: null };
+            }
+            const rect = note.getBoundingClientRect();
+            return {
+                found: true,
+                text: note.innerText,
+                bodyText: document.body.innerText,
+                height: note.clientHeight,
+                visibility: getComputedStyle(note).visibility,
+                links,
+                box: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+            };
+        })()`
+    );
+}
+
+/**
+ * Whether two viewport boxes share any area.
+ *
+ * @param a - One box.
+ * @param b - The other box.
+ * @returns True when they overlap, edges touching excluded.
+ */
+function boxesOverlap(a: Box, b: Box): boolean {
+    return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
+test('ui - the exported page tells the reader how to install the skill', async () => {
+    // What the requirement is about: a shared page is an exposure, so the
+    // reader is told where the skill comes from. The address has to be whole -
+    // a reader selects it and pastes it into their own agent - and it has to
+    // stay text, because the page's whole promise is that it points nowhere.
+    await withExportedPage(smallMap(), async ({ output }) => {
+        const harness = await BrowserHarness.launch();
+        try {
+            await harness.setViewport(1200, 800);
+            await harness.navigate(pathToFileURL(output).href);
+
+            const note = await readInstallNote(harness);
+            assert.ok(note.found, `#${INSTALL_NOTE_ID} should be on the page`);
+            assert.ok(note.bodyText.includes(INSTALL_SKILL_URL), `the page shows the whole address: ${INSTALL_SKILL_URL}`);
+            assert.ok(note.text.includes(INSTALL_SKILL_URL), 'the address is one run of text, not split across elements');
+            assert.ok(note.height > 0, 'the note has a box: it is laid out, not collapsed');
+            assert.strictEqual(note.visibility, 'visible', 'the note is not hidden');
+            assert.strictEqual(note.links, 0, 'the address is text the reader copies, not a reference the page cannot make');
+        } finally {
+            await harness.close();
+        }
+    });
+});
+
+test('ui - the install note and the toolbar leave each other room in a narrow window', async () => {
+    // The two overlays share a page and a corner each. A phone-sized window is
+    // where "each in a corner" stops being obvious: both pinned to the same one
+    // would stack the note over the buttons, and the reader would lose the map
+    // controls to a sentence.
+    await withExportedPage(smallMap(), async ({ output }) => {
+        const harness = await BrowserHarness.launch();
+        try {
+            await harness.setViewport(480, 360);
+            await harness.navigate(pathToFileURL(output).href);
+
+            const note = await readInstallNote(harness);
+            assert.ok(note.found && note.box, `#${INSTALL_NOTE_ID} should be on the page`);
+            assert.ok(note.height > 0, 'the note is still readable at 480x360');
+
+            const toolbar = await harness.evaluate<Box | null>(`(() => {
+                const element = document.getElementById('jsmind-toolbar');
+                if (element === null) {
+                    return null;
+                }
+                const rect = element.getBoundingClientRect();
+                return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+            })()`);
+            assert.ok(toolbar, '#jsmind-toolbar should be on the page');
+
+            assert.ok(
+                !boxesOverlap(note.box, toolbar),
+                `the note ${JSON.stringify(note.box)} must not cover the toolbar ${JSON.stringify(toolbar)}`
+            );
+            assert.ok(
+                note.box.right <= 480 && note.box.bottom <= 360,
+                `the note stays inside the window, got ${JSON.stringify(note.box)}`
+            );
+        } finally {
+            await harness.close();
+        }
+    });
+});
