@@ -11,99 +11,83 @@ tags:
 > 适用版本：2.x（当前为 preview，内容可能随版本变化）
 
 <script setup>
-import exampleMap from '../../assets/163-example.json?url';
+import exampleMap from '../../assets/163-result.json?url';
 </script>
 
-这是一篇完整的案例：你把想法告诉 agent，让它画一张思维导图，并导出图片。如果还没有安装 Skill，或还没有从零画过图，请先看[用 jsMind Skill 做你的第一张思维导图](./161-first-mind-map-with-skill)。本页不重复那些步骤，也不沿用那一篇里的周末出游图——这张图是从零开始的。
+你想给小朋友讲宇宙大爆炸，并把这张思维导图放到幻灯片里用。这篇是一个完整的案例：先把想法告诉 agent，再在同一段对话里继续改同一张图，直到可以导出。
 
-上色不是这篇的主线。如果以后想给节点上色、把重点标出来，可以看[给指定节点上色，把重点标出来](./162-color-nodes-with-tones)。
+如果还没有安装 Skill，或还没有从零画过图，请先看[用 jsMind Skill 做你的第一张思维导图](./161-first-mind-map-with-skill)。本页不重复那些步骤，也不沿用那一篇里的周末出游图——这张图是从零开始的。
 
-## 让 agent 画出这张图
+上色是这个完整过程里的一步，不是单独一课。如果想更仔细地了解怎样给指定节点上色，可以看[给指定节点上色，把重点标出来](./162-color-nodes-with-tones)。
+
+同样的 prompt 可能画出不一样的树，也可能标出不一样的颜色，这是正常的。本页是一次真实运行，不是标准答案。下面第 2 步到第 5 步，都是在同一张图上接着改，而不是每次从零再画一张。
+
+![同一张图从初稿到完成的四个版本](../../assets/163-steps.gif)
+
+## 1. 先出一版初稿
 
 把这段 prompt 复制到已经启用 jsMind Skill 的对话里：
 
 ```
-我想给小朋友讲一讲宇宙大爆炸，你用 jsmind 画一个思维导图，帮我把这件事讲清楚。顺着孩子可能好奇的问题来整理就行，比如这是什么、大概怎么发生的、我们怎么知道的，以及一些容易误会的地方。请尽量用简单的话，并导出一张 PNG。
+我想给小朋友讲一讲宇宙大爆炸，你用 jsmind 画一个思维导图，帮我把这件事讲清楚。顺着孩子可能好奇的问题来整理就行，比如这是什么、大概怎么发生的、我们怎么知道的，以及一些容易误会的地方。请尽量用简单的话。
 ```
 
-同样的 prompt 可能画出不一样的树，这是正常的。本页是一次真实运行的演示，不是标准答案。讲故事时可以把它当作参考，不必当成唯一正确的图。
+![顺着孩子可能好奇的问题整理出的初稿](../../assets/163-v1.png)
 
-## 看看演示结果
+先有一版，就可以开始改。这次运行的初稿已经顺着那些问题展开了：这是什么、大概怎么发生的、我们怎么知道的，以及一些容易误会的地方。但拿来讲，内容往往还不够。
 
-![用孩子可能好奇的问题来讲宇宙大爆炸的思维导图](../../assets/163-result.png)
+## 2. 内容不够，继续补充
 
-上面这张图来自上面这段 prompt 的一次真实运行。四条主分支顺着问题展开：这是什么、大概怎么发生的、我们怎么知道的，以及一些容易误会的地方。
-
-节点上的话都很简单，适合讲给小朋友听。宇宙大爆炸是我们宇宙的开始，发生在很久很久以前，是空间自己开始变大。一开始又热又挤，然后空间变大，也渐渐变凉；后来才有原子、星星和星系，宇宙现在还在变大。我们之所以知道，一个原因是星系正在慢慢离得更远，天空里还留着一点点余晖。还有两处容易误会：这不是在空空的地方放了个烟花，太阳是很久以后才有的。「之前」发生了什么，现在还不清楚。
-
-## agent 实际会做什么
-
-你不必自己去跑命令，也不要抄用本页的节点 id。agent 应当通过 jsMind CLI 来画图，不要亲手去改这份 JSON。本页的图片和下载来自上面这段 prompt 的一次真实运行，用来说明流程，并不是标准答案。
-
-下面是这次演示里 agent 用到的命令，只用来说明它做了什么，不是要你照着输入。`--side` 只在给根节点添加子节点时使用，用来把一级分支放在左边或右边。
+继续待在同一段对话里，并让 agent 改它刚画好的那张图：
 
 ```
-$ npx jsmind@2 create big-bang.json --title "宇宙大爆炸"
-created big-bang.json (root node id root)
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id root --text "这是什么？" --side right
-added node (id jm-mx2zmo8q) under root (side=right)
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id root --text "大概怎么发生的？" --side right
-added node (id jm-mx2zmo9v) under root (side=right)
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id root --text "我们怎么知道的？" --side left
-added node (id jm-mx2zmobe) under root (side=left)
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id root --text "容易误会的地方" --side left
-added node (id jm-mx2zmocm) under root (side=left)
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id jm-mx2zmo8q --text "这是我们宇宙的开始"
-added node (id jm-mx2zmodu) under jm-mx2zmo8q
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id jm-mx2zmo8q --text "发生在很久很久以前"
-added node (id jm-mx2zmof1) under jm-mx2zmo8q
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id jm-mx2zmo8q --text "是空间自己开始变大"
-added node (id jm-mx2zmoga) under jm-mx2zmo8q
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id jm-mx2zmo9v --text "一开始又热又挤"
-added node (id jm-mx2zmohj) under jm-mx2zmo9v
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id jm-mx2zmo9v --text "然后空间变大，也渐渐变凉"
-added node (id jm-mx2zmoio) under jm-mx2zmo9v
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id jm-mx2zmo9v --text "后来才有原子、星星和星系"
-added node (id jm-mx2zmojw) under jm-mx2zmo9v
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id jm-mx2zmo9v --text "宇宙现在还在变大"
-added node (id jm-mx2zmol5) under jm-mx2zmo9v
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id jm-mx2zmobe --text "星系正在慢慢离得更远"
-added node (id jm-mx2zmoml) under jm-mx2zmobe
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id jm-mx2zmobe --text "天空里还留着一点点余晖"
-added node (id jm-mx2zmonv) under jm-mx2zmobe
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id jm-mx2zmocm --text "不是在空空的地方放了个烟花"
-added node (id jm-mx2zmooy) under jm-mx2zmocm
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id jm-mx2zmocm --text "太阳是很久以后才有的"
-added node (id jm-mx2zmoq4) under jm-mx2zmocm
-
-$ npx jsmind@2 mind add-child big-bang.json --parent-id jm-mx2zmocm --text "「之前」发生了什么，现在还不清楚"
-added node (id jm-mx2zmor5) under jm-mx2zmocm
-
-$ npx jsmind@2 export image big-bang.json big-bang.png
-big-bang.png: 2560x1600 (236.6 KB)
+我看了一下，内容还不够，讲的时候会觉得有点单薄。请再补充一些孩子可能还会问到的内容，让这张图更完整一些。
 ```
 
-agent 可能会把结果写到工作目录里的 `big-bang.json`，并再导出一张 PNG；它也可能使用别的文件名，并告诉你文件的位置。本页也可以下载这次做成的示例：<a :href="exampleMap" download="big-bang.json">big-bang.json</a>。
+![在同一张图上补充了更多孩子可能问到的内容](../../assets/163-v2.png)
+
+不必规定要加哪些节点。这次运行里，四条主分支还在，下面多了几处孩子可能会问到的内容，比如：它发生在所有地方、我们也住在这个宇宙里、那时候连恐龙都还没有，以及当时没有人看见。图更完整了，但有些说法对小朋友还是有点难，不太好讲出口。
+
+## 3. 把说法改得更适合孩子
+
+```
+这些说法对小朋友还是有点难，请把节点上的文字改得更简单、更好讲出口，更适合孩子理解。
+```
+
+![把节点文字改得更简单、更好讲出口之后的同一张图](../../assets/163-v3.png)
+
+意思还是那些意思，但句子更短，也更好说出来。这次运行里，「是空间自己开始变大」变成了「是空间自己慢慢变大的」，其他几处也做了类似的调整。接下来，再让这张图对小朋友更亲切，放到幻灯片里也更好记。
+
+## 4. 按儿童的特点加上颜色和少量 emoji
+
+```
+再按小朋友的特点调整一下：把重要的地方用颜色标出来，也可以在文字里加一点 emoji，让图看起来更亲切、更好记。
+```
+
+![给少数关键节点上色、并加上少量 emoji 后的完成稿](../../assets/163-result.png)
+
+同样的 prompt 可能标出不一样的颜色，这是正常的。这次演示里只标了三处，其余节点没有改：
+
+- 主题「宇宙大爆炸」用了 `primary`（蓝色），让题目在幻灯片上一眼就能看见。
+- 「我们怎么知道的？」用了 `info`（浅蓝色），提醒这不是随口讲的故事。
+- 「容易误会的地方」用了 `warning`（橙色），讲到这里时可以停一下，这些地方容易讲错。
+
+文档里 `default` 是白色，`primary` 才是蓝色。色调只作用在被改到的那个节点上，不会传到子节点，所以这三处下面的内容仍是白色。emoji 也只加在这几个节点上，点到为止，图仍然好读。
+
+说法已经可以讲了，图也更好用在课堂上。要把它放到幻灯片里，再导出一张 PNG。
+
+## 5. 导出 PNG，放到幻灯片里用
+
+```
+请把这张图导出成 PNG，我要把它放到幻灯片里用。
+```
+
+上面那张图就是这次导出的结果。也可以同时保留 `.json` 文件，方便以后再打开或继续改。agent 可能会把这些文件写到工作目录里，也可能使用别的文件名，并告诉你文件的位置。本页也可以下载这次做成的最终示例：<a :href="exampleMap" download="big-bang.json">big-bang.json</a>。
 
 ## 接下来可以看
 
 - [用 jsMind Skill 做你的第一张思维导图](./161-first-mind-map-with-skill) — 安装 Skill，并从零画一张图
-- [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 如果想给节点上色、把重点标出来
+- [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 更多关于给单个节点上色的说明
 - [Skill](https://hizzgdev.github.io/jsmind-v2/docs/zh/guide/skill) — skill 的安装与用法
 - [CLI](https://hizzgdev.github.io/jsmind-v2/docs/zh/guide/cli) — 全部命令和参数
 - [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html) — 在浏览器里打开一张导图并直接编辑
