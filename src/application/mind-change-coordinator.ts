@@ -5,7 +5,8 @@ import type { JmNode } from '../model/data/node.ts';
 import type { JmView } from '../view/index.ts';
 import { JmMindObserver } from '../model/mind-observer.ts';
 import { debug } from '../common/debug.ts';
-import type { JmMindEventDataOnNodeRemoved, JmMindEventDataOnNodeUpdated, JmMindEventDataOnNodeMoved, JmMindEventDataOnEdgeAdded, JmMindEventDataOnEdgeRemoved, JmMindEventDataOnNodeAdded } from '../model/event/data.ts';
+import type { JmMindEvent, JmMindEventDataOnNodeRemoved, JmMindEventDataOnNodeUpdated, JmMindEventDataOnNodeMoved, JmMindEventDataOnEdgeAdded, JmMindEventDataOnEdgeRemoved, JmMindEventDataOnNodeAdded, JmMindEventDataOnStyleUpdated } from '../model/event/data.ts';
+import { JmMindEventType } from '../model/event/index.ts';
 
 export class JmMindChangeCoordinator extends JmMindObserver {
 
@@ -30,10 +31,111 @@ export class JmMindChangeCoordinator extends JmMindObserver {
     /** Whether a repaint has already been scheduled for the next frame. */
     private repaintScheduled = false;
 
+    /**
+     * The measurement pass in flight, and the ones queued behind it.
+     *
+     * @remarks
+     * Measurement opens a window in which the viewport transform is cleared
+     * (`JmView._whileUnscaled`): the transform goes back as soon as the pass
+     * that opened it returns. Two passes in flight at once therefore overlap -
+     * whichever finishes first puts the transform back while the other is still
+     * reading rects, and the other records every node at the zoomed size. That
+     * is not a rare shape: recolouring a map is several writes, each of them a
+     * pass, and `open`, a node added and the deferred node repaint each start
+     * one too. So the passes run one at a time, in the order the events
+     * arrived, which is also the order the layout has to see them in.
+     */
+    private measuring: Promise<void> = Promise.resolve();
+
     constructor(arranger: Arranger, view: JmView) {
         super();
         this.arranger = arranger;
         this.view = view;
+    }
+
+    /**
+     * Runs a measurement after every measurement already queued.
+     *
+     * @remarks
+     * A pass that failed must not stall the ones behind it: the next one runs
+     * whatever the last one did, and the error still reaches the caller that
+     * started the failed pass.
+     *
+     * @param work - The measurement to run.
+     * @returns What the measurement returned.
+     */
+    private _queueMeasurement<T>(work: () => Promise<T>): Promise<T> {
+        const pass = this.measuring.then(work, work);
+        this.measuring = pass.then(
+            ()=>undefined,
+            ()=>undefined
+        );
+        return pass;
+    }
+
+    /**
+     * Routes the events of a mind map.
+     *
+     * @remarks
+     * `StyleUpdated` is routed here instead of being added to the base class's
+     * switch: that switch dispatches node and edge events, which are the same
+     * for every observer, while a map-level style change is this coordinator's
+     * concern alone — nothing else observes a whole mind map.
+     *
+     * @param observedObject - The mind map that changed.
+     * @param event - The event, as the model sent it.
+     */
+    override update(observedObject: JmMind, event: unknown): void {
+        const mindEvent = event as JmMindEvent;
+        if (mindEvent.type === JmMindEventType.StyleUpdated) {
+            void this.onStyleUpdated(observedObject, mindEvent.data as JmMindEventDataOnStyleUpdated);
+            return;
+        }
+        super.update(observedObject, event);
+    }
+
+    /**
+     * Repaints the map after its own style declaration changed.
+     *
+     * @remarks
+     * The whole map, not one node: `mind.style` decides the theme every node
+     * resolves against, so a write to it can change the fill of every untoned
+     * node, the geometry of all of them, and the colour of every line.
+     *
+     * Three parts, in this order. The theme goes on first, because a node's
+     * measured size depends on the font size and line height it resolves —
+     * measuring before applying it would lay the map out to the previous
+     * theme's geometry. Then every node is repainted: each element carries its
+     * resolved colours inline, so a new `defaultTone` never reaches them
+     * through the host alone; the same pass re-measures and records the sizes
+     * the new geometry produced. Finally the map is laid out and settled, which
+     * is also what redraws the lines with the theme's line colours.
+     *
+     * No `clear()`: the nodes' elements are reusable, and a style change does
+     * not touch the content they hold.
+     *
+     * A map that is no longer on screen is dropped, for the same reason a
+     * queued node repaint is: the events of a map that was just replaced can
+     * still arrive.
+     *
+     * @param mind - The map whose style changed.
+     * @param event - The change, with the field that changed.
+     */
+    async onStyleUpdated(mind: JmMind, event: JmMindEventDataOnStyleUpdated): Promise<void> {
+        // The field name only: the debug formatter JSON-stringifies every
+        // argument, and a field a caller had not set reports `undefined` as its
+        // origin, which it cannot print.
+        debug('onStyleUpdated', mind.meta.name, event.property);
+        if (this.activeMind !== mind) {
+            return;
+        }
+        this.view.applyTheme(mind);
+        await this._queueMeasurement(()=>this.view.refreshNodesStyle(Object.values(mind._nodes)));
+        if (this.activeMind !== mind) {
+            return;
+        }
+        this.arranger.calculate(mind);
+        await this.view.settle(mind);
     }
 
     async onMindMapOpened(mind: JmMind): Promise<void> {
@@ -52,7 +154,7 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         // theme's padding, font size and line height. Applying it later would
         // lay the map out to the previous theme's geometry.
         this.view.applyTheme(mind);
-        await this.view.measureNodeSizes(mind);
+        await this._queueMeasurement(()=>this.view.measureNodeSizes(mind));
         this.arranger.calculate(mind);
         await this.view.settle(mind);
         if (this.arranger instanceof MindmapArranger) {
@@ -74,7 +176,7 @@ export class JmMindChangeCoordinator extends JmMindObserver {
 
     async onNodeAdded(mind: JmMind, event: JmMindEventDataOnNodeAdded): Promise<void> {
         debug('onNodeAdded', mind.meta.name, event);
-        await this.view.measureNodeSize(event.node);
+        await this._queueMeasurement(()=>this.view.measureNodeSize(event.node));
         this.arranger.calculate(mind);
         await this.view.settle(mind);
         if (this.arranger instanceof MindmapArranger) {
@@ -169,7 +271,7 @@ export class JmMindChangeCoordinator extends JmMindObserver {
             return;
         }
         const nodes = [...pending];
-        await this.view.refreshNodesStyle(nodes);
+        await this._queueMeasurement(()=>this.view.refreshNodesStyle(nodes));
         // Measuring waited a frame, and a frame is long enough for the map to be
         // closed or replaced. The repaint drops what it cannot paint any more,
         // so laying the map out and settling it here would place the nodes of a

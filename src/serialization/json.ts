@@ -13,7 +13,8 @@ import type { MindMetadata } from '../common/option.ts';
 import type { JmNodeSide } from '../model/data/node.ts';
 import type { JmNodeContentType } from '../model/data/node-content.ts';
 import type { JmNodeStyle, JmNodeStyleOutput, JmLineStyle, JmStyle } from '../model/data/style.ts';
-import { compactNodeStyle, isNodeStyleEmpty } from '../model/data/style.ts';
+import { compactNodeStyle, isMindStyleDefault, isNodeStyleEmpty } from '../model/data/style.ts';
+import { copyPlain } from '../common/object.ts';
 import { validateMindData, type JmValidationIssue, type JmValidationResult } from './validation.ts';
 
 /**
@@ -116,8 +117,12 @@ export class JmMindJsonSerializer implements JmMindSerializer {
             edges: {}
         };
 
-        if (mind.style !== undefined) {
-            serializedData.style = mind.style;
+        if (!isMindStyleDefault(mind.style)) {
+            // A detached copy, for the same reason a node's style is copied:
+            // the model hands the declaration out wrapped, and a serialized
+            // document must not keep writing through to the live model (nor
+            // carry a wrapper a caller cannot clone).
+            serializedData.style = copyPlain(mind.style);
         }
 
         // Serialize all nodes

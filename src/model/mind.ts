@@ -3,10 +3,10 @@ import { JmEdge, type EdgeCreationOptions, type JmEdgeType } from './data/edge.t
 import { JmNode, type NodeCreationOptions, type NodeDestinationOptions, JmNodeSide } from './data/node.ts';
 import { JmNodeContent } from './data/node-content.ts';
 import { type MindMetadata, type MindOptions, DEFAULT_METADATA, DEFAULT_OPTIONS } from '../common/option.ts';
-import { mergeObjects } from '../common/object.ts';
+import { mergeObjects, copyPlain } from '../common/object.ts';
 import { SimpleIdGenerator } from '../generation/index.ts';
 import type { JmStyle } from './data/style.ts';
-import { ownNodeStyle } from './data/style.ts';
+import { JSMIND_THEME_PRESETS, ownNodeStyle, resolveJmStyle } from './data/style.ts';
 import { JmNodeManager } from './manager/node-manager.ts';
 
 import { JmMindEvent } from './event/data.ts';
@@ -28,12 +28,71 @@ export class JmMind {
      * Style declaration for the mind map.
      *
      * @remarks
+     * Always present, never null: a map whose file says nothing starts as
+     * `{ theme: "default" }`, so `mind.style.defaultTone = "danger"` is a write
+     * that needs no existence check.
+     *
      * This mind map inherits from `style.theme` (default `"default"`) and
      * overrides whatever else the declaration lists. Resolution and deep
      * merging happen at render time via `resolveJmStyle`, not here — this
-     * field only stores what the file said.
+     * field stores what the file said, plus whatever a caller wrote since.
+     *
+     * The block is observed. Writing one of its fields, or assigning a whole
+     * declaration, reports a {@link JmMindEventType.StyleUpdated} event, which
+     * is what lets an open map repaint itself instead of being reopened. Only
+     * the top level is wrapped: a nested section (`tones`, `node`, ...) is
+     * replaced as a whole, so assigning the section is what makes it
+     * observable — writing inside one is not.
+     *
+     * A write is checked before it is stored: the declaration must resolve to a
+     * theme, so a map holding `theme: "dark"` (a preset this version does not
+     * have) or a non-object is refused with a thrown `JsMindError` and the
+     * declaration keeps the value it had. Storing it first would leave the map
+     * in a state `resolveJmStyle` cannot render, and every later write would
+     * fail in the repaint that follows it.
+     *
+     * Setting the declaration to `null` or `undefined` is refused: the field
+     * always exists, and clearing the overrides is a declaration that states
+     * none of them.
      */
-    style?: JmStyle;
+    get style(): JmStyle {
+        return this._manageStyle(this._style);
+    }
+
+    /**
+     * Replaces the whole style declaration.
+     *
+     * @remarks
+     * A whole assignment is reported as a change of the `style` property, with
+     * detached copies of the declaration before and after — the same shape the
+     * node-level style assignment reports. A declaration handed back unchanged
+     * (including the wrapper this field handed out) reports nothing.
+     *
+     * A declaration that would not render is refused before it is stored, the
+     * same way a field write is.
+     *
+     * @param value - The new declaration.
+     * @throws {@link JsMindError} If the declaration is null, undefined, or does
+     * not resolve to a theme.
+     */
+    set style(value: JmStyle) {
+        if (value === null || value === undefined) {
+            throw new JsMindError('mind.style cannot be null or undefined');
+        }
+        // A caller can hand back the wrapper this field produced, or a fresh
+        // object containing one. Storing the raw object behind it keeps the
+        // wrappers from stacking, which would report one event per layer.
+        const raw = this._rawStyles.get(value) ?? value;
+        if (raw === this._style) {
+            return;
+        }
+        this._assertRenderableStyle(raw);
+        const originValue = copyPlain(this._style);
+        this._style = raw;
+        this.observerManager.notifyObservers(
+            JmMindEvent.onStyleUpdated(this, 'style', originValue, copyPlain(raw))
+        );
+    }
 
     /** Manager for observers of this mind map. */
     observerManager: JmObserverManager<JmMind>;
@@ -53,6 +112,15 @@ export class JmMind {
     /** @internal The root node of the mind map. */
     _root: JmNode;
 
+    /** The style declaration stored by this map, without a wrapper. */
+    private _style: JmStyle;
+
+    /** Wrappers this map handed out, one per raw declaration. */
+    private readonly _styleProxies = new WeakMap<object, JmStyle>();
+
+    /** Raw declarations behind the wrappers this map handed out. */
+    private readonly _rawStyles = new WeakMap<object, JmStyle>();
+
     /**
      * Creates a new mind map.
      *
@@ -62,6 +130,10 @@ export class JmMind {
     constructor(metadata: Partial<MindMetadata> = {}, options: Partial<MindOptions> = {}) {
         this.meta = mergeObjects(DEFAULT_METADATA, metadata) as MindMetadata;
         this.options = mergeObjects(DEFAULT_OPTIONS.mind, options) as MindOptions;
+        // Present from the start: the declaration is a field every write can
+        // reach, and `{ theme: "default" }` is what "the file named no theme"
+        // means. Assigned without the setter - there is nothing to report yet.
+        this._style = { theme: 'default' };
         this.observerManager = new JmObserverManager<JmMind>(this);
         this.nodeManager = new JmNodeManager((node, property, originValue, newValue) =>
             this._onNodeUpdated(node, property, originValue, newValue)
@@ -478,6 +550,85 @@ export class JmMind {
             return node;
         }
         throw new JsMindError(`node[id=${nodeId}] does not exist`);
+    }
+
+    /**
+     * Returns an observing wrapper for a style declaration.
+     *
+     * @remarks
+     * Only the `set` trap: a read passes straight through. Wrapping the nested
+     * sections as well would turn one `tones` assignment into a graph of
+     * observable children, and a section is replaced as a whole anyway - the
+     * declaration is not a place callers write into field by field.
+     *
+     * The wrapper is cached per raw declaration, so `mind.style ===
+     * mind.style`, and handing the wrapper back for assignment is a no-op
+     * rather than one more event layer.
+     *
+     * @private
+     * @param raw - The declaration to wrap.
+     * @returns The wrapper for that declaration.
+     */
+    private _manageStyle(raw: JmStyle): JmStyle {
+        const cached = this._styleProxies.get(raw);
+        if (cached) {
+            return cached;
+        }
+        const proxy = new Proxy(raw, {
+            set: (target: JmStyle, property: string | symbol, value: unknown): boolean => {
+                const record = target as unknown as Record<string | symbol, unknown>;
+                const originValue = record[property];
+                // Checked before the write lands, so a refused value reaches
+                // the caller here and the declaration keeps the field it had -
+                // a stored `theme: "dark"` would make every later repaint fail.
+                if (typeof property === 'string') {
+                    this._assertRenderableStyle({ ...target, [property]: value } as JmStyle);
+                }
+                const applied = Reflect.set(target, property, value);
+                // Unchanged writes are silent, like a node's: a caller that
+                // restates a value has not changed what the map looks like.
+                if (applied && originValue !== value) {
+                    this.observerManager.notifyObservers(
+                        JmMindEvent.onStyleUpdated(this, String(property), originValue, value)
+                    );
+                }
+                return applied;
+            }
+        });
+        this._styleProxies.set(raw, proxy);
+        this._rawStyles.set(proxy, raw);
+        return proxy;
+    }
+
+    /**
+     * Refuses a style declaration that would not render.
+     *
+     * @remarks
+     * The check is the same resolution the view performs (`resolveJmStyle`),
+     * run before a write lands rather than during the repaint that follows it,
+     * so the failure reaches the caller synchronously and the map keeps the
+     * declaration it had.
+     *
+     * The preset name is checked against the record's own keys first: the
+     * presets are a plain object, so `resolveJmStyle` would accept an inherited
+     * name such as `toString` and merge `Object.prototype`'s function into the
+     * theme.
+     *
+     * @private
+     * @param candidate - The declaration the write would produce.
+     * @throws {@link JsMindError} If the declaration does not name a known
+     * theme, or is not a style declaration at all.
+     */
+    private _assertRenderableStyle(candidate: JmStyle): void {
+        const themeName = candidate.theme;
+        if (typeof themeName === 'string' && !Object.prototype.hasOwnProperty.call(JSMIND_THEME_PRESETS, themeName)) {
+            throw new JsMindError(`unknown theme: ${themeName}`);
+        }
+        try {
+            resolveJmStyle(candidate);
+        } catch (error) {
+            throw new JsMindError(error instanceof Error ? error.message : String(error));
+        }
     }
 
     private lite(node: JmNode): JmNode {

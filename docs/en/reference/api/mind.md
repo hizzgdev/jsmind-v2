@@ -57,21 +57,6 @@ options: MindOptions
 
 Configuration options for the mind map.
 
-### style {#JmMind.style}
-
-```ts
-style?: JmStyle
-```
-
-Style declaration for the mind map.
-
-**Remarks**
-
-This mind map inherits from `style.theme` (default `"default"`) and
-overrides whatever else the declaration lists. Resolution and deep
-merging happen at render time via `resolveJmStyle`, not here — this
-field only stores what the file said.
-
 ### root {#JmMind.root}
 
 ```ts
@@ -81,6 +66,43 @@ get root(): JmNode
 Gets the root node.
 
 **Returns:** The root node.
+
+### style {#JmMind.style}
+
+```ts
+get style(): JmStyle
+```
+
+Style declaration for the mind map.
+
+**Remarks**
+
+Always present, never null: a map whose file says nothing starts as
+`{ theme: "default" }`, so `mind.style.defaultTone = "danger"` is a write
+that needs no existence check.
+
+This mind map inherits from `style.theme` (default `"default"`) and
+overrides whatever else the declaration lists. Resolution and deep
+merging happen at render time via `resolveJmStyle`, not here — this
+field stores what the file said, plus whatever a caller wrote since.
+
+The block is observed. Writing one of its fields, or assigning a whole
+declaration, reports a `JmMindEventType.StyleUpdated` event, which
+is what lets an open map repaint itself instead of being reopened. Only
+the top level is wrapped: a nested section (`tones`, `node`, ...) is
+replaced as a whole, so assigning the section is what makes it
+observable — writing inside one is not.
+
+A write is checked before it is stored: the declaration must resolve to a
+theme, so a map holding `theme: "dark"` (a preset this version does not
+have) or a non-object is refused with a thrown `JsMindError` and the
+declaration keeps the value it had. Storing it first would leave the map
+in a state `resolveJmStyle` cannot render, and every later write would
+fail in the repaint that follows it.
+
+Setting the declaration to `null` or `undefined` is refused: the field
+always exists, and clearing the overrides is a declaration that states
+none of them.
 
 ### addChildNode {#JmMind.addChildNode}
 

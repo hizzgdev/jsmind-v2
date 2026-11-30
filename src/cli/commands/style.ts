@@ -27,8 +27,9 @@
  */
 
 import type { JmMind } from '../../model/mind.ts';
-import { JmTone, type JmStyle } from '../../model/data/style.ts';
+import { JmTone, isMindStyleDefault, type JmStyle } from '../../model/data/style.ts';
 import { runMutation } from '../mutate.ts';
+import { copyPlain } from '../../common/object.ts';
 import { enumOption, WRITE_OPTIONS, type WriteOptions } from '../io.ts';
 import { report } from '../shared.ts';
 import { flagToPath, setAtPath } from '../field-path.ts';
@@ -118,7 +119,7 @@ function parseStyleArgs(values: Record<string, unknown>): { flag: string; value:
 /**
  * Writes the given fields into a document style declaration.
  *
- * @param current - The document's current style, if the file has one.
+ * @param current - The document's current style declaration.
  * @param set - Field and value pairs.
  * @returns The new style block.
  * @remarks
@@ -126,9 +127,17 @@ function parseStyleArgs(values: Record<string, unknown>): { flag: string; value:
  * loaded mind map, and a half-applied argument list must not be able to leave
  * the in-memory document disagreeing with what is written.
  */
-function applyStyle(current: JmStyle | undefined, set: { flag: string; value: unknown }[]): JmStyle {
-    const style: Record<string, unknown> =
-        current === undefined ? {} : (structuredClone(current) as Record<string, unknown>);
+function applyStyle(current: JmStyle, set: { flag: string; value: unknown }[]): JmStyle {
+    // `copyPlain`, not `structuredClone`: the declaration the model hands out
+    // is wrapped so a field write stays observable, and `structuredClone`
+    // refuses a Proxy outright (see `common/object.ts`).
+    //
+    // A declaration that only names the default preset contributes nothing, so
+    // it is not copied in: the model always carries one, and copying it would
+    // grow every document this command touches with a `theme` nobody wrote.
+    const style: Record<string, unknown> = isMindStyleDefault(current)
+        ? {}
+        : (copyPlain(current) as Record<string, unknown>);
 
     for (const { flag, value } of set) {
         setAtPath(style, flagToPath(flag), value);
@@ -158,7 +167,7 @@ export function runSetStyle(
     // value and the agent would see its own edit disappear.
     const applied = runMutation(file, options, (mind: JmMind) => {
         mind.style = applyStyle(mind.style, set);
-        return structuredClone(mind.style);
+        return copyPlain(mind.style);
     });
 
     const summary = set.map(({ flag, value }) => `${flag}=${String(value)}`).join(' ');
