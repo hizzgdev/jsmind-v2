@@ -1,0 +1,240 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "The Big Bang",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "The Big Bang"
+      },
+      "parent": null,
+      "children": [
+        "jm-mx2zmo8q",
+        "jm-mx2zmo9v",
+        "jm-mx2zmobe",
+        "jm-mx2zmocm"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mx2zmo8q": {
+      "id": "jm-mx2zmo8q",
+      "content": {
+        "type": "text",
+        "value": "What is it?"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mx2zmodu",
+        "jm-mx2zmof1",
+        "jm-mx2zmoga"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mx2zmo9v": {
+      "id": "jm-mx2zmo9v",
+      "content": {
+        "type": "text",
+        "value": "How did it happen?"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mx2zmohj",
+        "jm-mx2zmoio",
+        "jm-mx2zmojw",
+        "jm-mx2zmol5"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mx2zmobe": {
+      "id": "jm-mx2zmobe",
+      "content": {
+        "type": "text",
+        "value": "How do we know?"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mx2zmoml",
+        "jm-mx2zmonv"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {}
+    },
+    "jm-mx2zmocm": {
+      "id": "jm-mx2zmocm",
+      "content": {
+        "type": "text",
+        "value": "Easy mix-ups"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mx2zmooy",
+        "jm-mx2zmoq4",
+        "jm-mx2zmor5"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {}
+    },
+    "jm-mx2zmodu": {
+      "id": "jm-mx2zmodu",
+      "content": {
+        "type": "text",
+        "value": "The start of our universe"
+      },
+      "parent": "jm-mx2zmo8q",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mx2zmof1": {
+      "id": "jm-mx2zmof1",
+      "content": {
+        "type": "text",
+        "value": "A very long time ago"
+      },
+      "parent": "jm-mx2zmo8q",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mx2zmoga": {
+      "id": "jm-mx2zmoga",
+      "content": {
+        "type": "text",
+        "value": "Space itself started stretching"
+      },
+      "parent": "jm-mx2zmo8q",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mx2zmohj": {
+      "id": "jm-mx2zmohj",
+      "content": {
+        "type": "text",
+        "value": "Very hot and tightly packed at first"
+      },
+      "parent": "jm-mx2zmo9v",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mx2zmoio": {
+      "id": "jm-mx2zmoio",
+      "content": {
+        "type": "text",
+        "value": "Then space stretched and cooled"
+      },
+      "parent": "jm-mx2zmo9v",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mx2zmojw": {
+      "id": "jm-mx2zmojw",
+      "content": {
+        "type": "text",
+        "value": "Later, atoms, stars, and galaxies"
+      },
+      "parent": "jm-mx2zmo9v",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mx2zmol5": {
+      "id": "jm-mx2zmol5",
+      "content": {
+        "type": "text",
+        "value": "It is still getting bigger"
+      },
+      "parent": "jm-mx2zmo9v",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mx2zmoml": {
+      "id": "jm-mx2zmoml",
+      "content": {
+        "type": "text",
+        "value": "Galaxies are drifting farther apart"
+      },
+      "parent": "jm-mx2zmobe",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mx2zmonv": {
+      "id": "jm-mx2zmonv",
+      "content": {
+        "type": "text",
+        "value": "A faint leftover glow is still here"
+      },
+      "parent": "jm-mx2zmobe",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mx2zmooy": {
+      "id": "jm-mx2zmooy",
+      "content": {
+        "type": "text",
+        "value": "Not a firework in empty space"
+      },
+      "parent": "jm-mx2zmocm",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mx2zmoq4": {
+      "id": "jm-mx2zmoq4",
+      "content": {
+        "type": "text",
+        "value": "The Sun came much later"
+      },
+      "parent": "jm-mx2zmocm",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mx2zmor5": {
+      "id": "jm-mx2zmor5",
+      "content": {
+        "type": "text",
+        "value": "What came \"before\" is still unclear"
+      },
+      "parent": "jm-mx2zmocm",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}

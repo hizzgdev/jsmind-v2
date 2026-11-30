@@ -1,0 +1,387 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "宇宙大爆炸",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "🌌 宇宙大爆炸"
+      },
+      "parent": null,
+      "children": [
+        "jm-mx2zmo8q",
+        "jm-mx2zmo9v",
+        "jm-mx2zmobe",
+        "jm-mx2zmocm"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {},
+      "style": {
+        "tone": "primary"
+      }
+    },
+    "jm-mx2zmo8q": {
+      "id": "jm-mx2zmo8q",
+      "content": {
+        "type": "text",
+        "value": "🪐 这是什么？"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mx2zmodu",
+        "jm-mx2zmof1",
+        "jm-mx2zmoga",
+        "jm-mx30bj91",
+        "jm-mx30bja5"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
+    },
+    "jm-mx2zmo9v": {
+      "id": "jm-mx2zmo9v",
+      "content": {
+        "type": "text",
+        "value": "✨ 大概怎么发生的？"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mx2zmohj",
+        "jm-mx2zmoio",
+        "jm-mx2zmojw",
+        "jm-mx2zmol5",
+        "jm-mx30bjba"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mx2zmobe": {
+      "id": "jm-mx2zmobe",
+      "content": {
+        "type": "text",
+        "value": "🔭 我们怎么知道的？"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mx2zmoml",
+        "jm-mx2zmonv",
+        "jm-mx30bjcd",
+        "jm-mx30bjds"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mx2zmocm": {
+      "id": "jm-mx2zmocm",
+      "content": {
+        "type": "text",
+        "value": "🤔 容易误会的地方"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mx2zmooy",
+        "jm-mx2zmoq4",
+        "jm-mx2zmor5",
+        "jm-mx30bjew"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mx2zmodu": {
+      "id": "jm-mx2zmodu",
+      "content": {
+        "type": "text",
+        "value": "我们的宇宙就是这样开始的"
+      },
+      "parent": "jm-mx2zmo8q",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
+    },
+    "jm-mx2zmof1": {
+      "id": "jm-mx2zmof1",
+      "content": {
+        "type": "text",
+        "value": "那是很久很久以前的事"
+      },
+      "parent": "jm-mx2zmo8q",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
+    },
+    "jm-mx2zmoga": {
+      "id": "jm-mx2zmoga",
+      "content": {
+        "type": "text",
+        "value": "是空间自己慢慢变大的"
+      },
+      "parent": "jm-mx2zmo8q",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
+    },
+    "jm-mx2zmohj": {
+      "id": "jm-mx2zmohj",
+      "content": {
+        "type": "text",
+        "value": "一开始特别热，还挤在一起"
+      },
+      "parent": "jm-mx2zmo9v",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mx2zmoio": {
+      "id": "jm-mx2zmoio",
+      "content": {
+        "type": "text",
+        "value": "后来空间变大了，也变凉了"
+      },
+      "parent": "jm-mx2zmo9v",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mx2zmojw": {
+      "id": "jm-mx2zmojw",
+      "content": {
+        "type": "text",
+        "value": "⭐ 再后来有了小颗粒，然后才有星星和星系"
+      },
+      "parent": "jm-mx2zmo9v",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mx2zmol5": {
+      "id": "jm-mx2zmol5",
+      "content": {
+        "type": "text",
+        "value": "现在它还在变大"
+      },
+      "parent": "jm-mx2zmo9v",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mx2zmoml": {
+      "id": "jm-mx2zmoml",
+      "content": {
+        "type": "text",
+        "value": "星系还在一点点离得更远"
+      },
+      "parent": "jm-mx2zmobe",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mx2zmonv": {
+      "id": "jm-mx2zmonv",
+      "content": {
+        "type": "text",
+        "value": "天上还留着一点点余晖"
+      },
+      "parent": "jm-mx2zmobe",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mx2zmooy": {
+      "id": "jm-mx2zmooy",
+      "content": {
+        "type": "text",
+        "value": "🎆 不是在空空的地方放烟花"
+      },
+      "parent": "jm-mx2zmocm",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mx2zmoq4": {
+      "id": "jm-mx2zmoq4",
+      "content": {
+        "type": "text",
+        "value": "☀️ 太阳是很久以后才出现的"
+      },
+      "parent": "jm-mx2zmocm",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mx2zmor5": {
+      "id": "jm-mx2zmor5",
+      "content": {
+        "type": "text",
+        "value": "「之前」发生了什么，现在还是个谜"
+      },
+      "parent": "jm-mx2zmocm",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mx30bj91": {
+      "id": "jm-mx30bj91",
+      "content": {
+        "type": "text",
+        "value": "它发生在所有地方，不是某一个点"
+      },
+      "parent": "jm-mx2zmo8q",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
+    },
+    "jm-mx30bja5": {
+      "id": "jm-mx30bja5",
+      "content": {
+        "type": "text",
+        "value": "🌍 我们也住在里面"
+      },
+      "parent": "jm-mx2zmo8q",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
+    },
+    "jm-mx30bjba": {
+      "id": "jm-mx30bjba",
+      "content": {
+        "type": "text",
+        "value": "🦕 那时候连恐龙都还没有"
+      },
+      "parent": "jm-mx2zmo9v",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mx30bjcd": {
+      "id": "jm-mx30bjcd",
+      "content": {
+        "type": "text",
+        "value": "当时没有人看见"
+      },
+      "parent": "jm-mx2zmobe",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mx30bjds": {
+      "id": "jm-mx30bjds",
+      "content": {
+        "type": "text",
+        "value": "我们看的是很古老的光"
+      },
+      "parent": "jm-mx2zmobe",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mx30bjew": {
+      "id": "jm-mx30bjew",
+      "content": {
+        "type": "text",
+        "value": "听起来像爆炸，但它不是炸弹"
+      },
+      "parent": "jm-mx2zmocm",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}

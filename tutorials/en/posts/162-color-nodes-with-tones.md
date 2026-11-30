@@ -68,6 +68,8 @@ The agent may write `weekend-outing.json` in the working directory and export a 
 
 ## Next steps
 
+Next: [Explain the Big Bang to a child with a mind map](./163-explain-the-big-bang-to-a-child)
+
 - [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill) — if you want to build the starting map from scratch
 - [Skill](https://hizzgdev.github.io/jsmind-v2/docs/en/guide/skill) — more on installing and using the skill
 - [CLI](https://hizzgdev.github.io/jsmind-v2/docs/en/guide/cli) — every command and flag
