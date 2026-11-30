@@ -40,8 +40,10 @@
 ```
 tutorials/
   assets/
-    <编号>-intro.png
-    <编号>-first-level-nodes.png
+    <编号>-intro.en.png
+    <编号>-intro.zh.png
+    <编号>-first-level-nodes.en.png
+    <编号>-first-level-nodes.zh.png
     <编号>-example.jm
   en/
     index.md
@@ -59,7 +61,7 @@ tutorials/
 
 第一篇文章的起始编号不在本文写死，写具体文章时再指定；之后按发表顺序递增。已经用过的编号不回收；即使后来标记为 deprecated，仍保持原编号和原地址。
 
-示例脑图、截图和可下载文件全部放在共用的 `tutorials/assets/` 下，不再按文章分子目录。资源文件名必须以该篇编号开头，与文章编号保持一致。例如文章 `<编号>-how-to-build-a-mindmap.md` 引用 `<编号>-intro.png`、`<编号>-example.jm`。中英文正文各自引用对应语言的文件，不同语言版本靠文件名后缀区分：`<编号>-intro.en.png` 和 `<编号>-intro.zh.png` 放在同一目录，en 版正文引 `.en` 文件，zh 版正文引 `.zh` 文件。如果某个资源确实中英通用（例如一份示例脑图数据 `.jm`），不加语言后缀，约定「无后缀=通用」。不要把这些示例塞进 `docs/` 或 Playground 目录，以免和产品文档、Playground 自带示例混在一起。
+示例脑图、截图和可下载文件全部放在共用的 `tutorials/assets/` 下，不再按文章分子目录。资源文件名必须以该篇编号开头，与文章编号保持一致。中英文正文各自引用对应语言的文件，不同语言版本靠文件名后缀区分：例如文章 `<编号>-how-to-build-a-mindmap.md`，en 版正文引用 `<编号>-intro.en.png`，zh 版正文引用 `<编号>-intro.zh.png`，两份放在同一目录，各自引自己语言的 `.en` / `.zh` 文件。如果某个资源确实中英通用（例如一份示例脑图数据 `<编号>-example.jm`），不加语言后缀，约定「无后缀=通用」。不要把这些示例塞进 `docs/` 或 Playground 目录，以免和产品文档、Playground 自带示例混在一起。
 
 `team/` 和 `AGENTS.md` 仍不发布。
 
