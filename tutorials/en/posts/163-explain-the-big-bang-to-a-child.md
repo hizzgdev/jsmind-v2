@@ -14,17 +14,17 @@ tags:
 import exampleMap from '../../assets/163-result.json?url';
 </script>
 
-You want to explain the Big Bang to a child, and put the mind map into your slides. This page is a complete example of that process: you tell an agent the idea, then keep revising the same map in one conversation until it is ready to export.
+This is a complete example. You want to explain the Big Bang to a child, and put the finished map into your slides. That job is usually not done in one pass: first you ask an agent to draw a draft, then you check whether the content is enough, then you make the wording easier to say to a child, then you add some color and a few emoji, and finally you export a PNG. Along the way, you use jsMind to create the map, revise it, and export it.
 
 If you have not installed the Skill, or have not drawn a map from scratch yet, start with [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill). This page does not repeat those steps, and it does not reuse the weekend outing map from that tutorial — this map starts from scratch.
 
-Colouring is one step in this process, not a lesson of its own. If you want more on marking what matters with colour, see [Color specific nodes to mark what matters](./162-color-nodes-with-tones).
+To learn more about coloring nodes, see [Color specific nodes to mark what matters](./162-color-nodes-with-tones). In this article, coloring is just one step in preparing the talk, not the whole lesson.
 
-The same prompts may come back with a different tree or different colours; that is expected. This page is one real run, not a standard answer. Steps 2 to 5 below keep editing the same map — they do not start over each time.
+The steps below are follow-ups in the same conversation. You do not need to start a new map each time. The same prompt may come back with a different tree or different colors; that is expected. This page is one real run, not a standard answer. Use it as an illustration when you tell the story, not as the only correct map.
 
-![Four versions of the same map, from the first draft to the finished slide](../../assets/163-steps.gif)
+![The full process, from the first draft to a map ready for slides](../../assets/163-steps.gif)
 
-## 1. Start with a first draft
+## Ask the agent for a first draft
 
 Copy this prompt into a conversation where the jsMind Skill is already available:
 
@@ -32,62 +32,64 @@ Copy this prompt into a conversation where the jsMind Skill is already available
 I'd like to explain the Big Bang to a child. Could you use jsMind to make a mind map that helps me tell this clearly? Organize it around questions a child might ask — what it is, roughly how it happened, how we know, and some easy misunderstandings. Please keep the language simple.
 ```
 
-![The first draft, organized around questions a child might ask](../../assets/163-v1.png)
+![A first draft of a mind map that explains the Big Bang](../../assets/163-v1.png)
 
-Once you have a draft, you can start revising. In this run, the first version already follows those questions: what it is, roughly how it happened, how we know, and some easy mix-ups. For a real talk, though, the content often still feels a bit thin.
+The picture above comes from one real run of that prompt. The four branches follow the questions in the prompt: what it is, roughly how it happened, how we know, and easy mix-ups. The Easy mix-ups branch has three children: it is not a firework in empty space, the Sun came much later, and what came "before" is still unclear.
 
-## 2. Add more of what a child might ask
+A first draft is enough to start revising. For a real talk with a child, though, it may still feel a bit thin: some questions are not on the map yet, and some wording can be clearer.
 
-Stay in the same conversation, and point the agent at the map it just made:
+## Add more when the draft feels thin
+
+Continue in the same conversation:
 
 ```
 I've had a look, and this still feels a bit thin for a real talk. Please add more of what a child might also ask, so the map is a bit more complete.
 ```
 
-![The same map after adding more questions a child might ask](../../assets/163-v2.png)
+![The mind map after more content was added](../../assets/163-v2.png)
 
-Do not prescribe the tree. In this run, the four branches stayed, and a few more child-sized points appeared under them — for example, that it happened everywhere, that we live in this universe too, that it started long before the dinosaurs, and that nobody was there to see it. The map is fuller now, but some of the wording is still a bit hard to say out loud to a child.
+In this run, six nodes were added to the same tree. For example: it happened everywhere, not just in one place; we live in this universe too; it started longer ago than the dinosaurs; nobody was there to watch it; we look at light that has traveled a very long time; and the name sounds like a bang, but it wasn't a bomb. If you run this step again, the new points may be different.
 
-## 3. Make the wording easier to say
+## Make the wording easier for a child
+
+Once the content is in place, check whether it is easy to say out loud:
 
 ```
 The wording is still a bit hard for a child. Please rewrite the node text so it is simpler, easier to say out loud, and easier for a child to understand.
 ```
 
-![The same map after the node text was rewritten in simpler words](../../assets/163-v3.png)
+![The mind map after the wording was simplified](../../assets/163-v3.png)
 
-The ideas are the same, but the sentences are shorter and easier to speak. In this run, "Space itself started stretching" became "Space started getting bigger by itself", and several other labels were smoothed out the same way. Next, make the map friendlier for children, and easier to remember on a slide.
+The structure stayed the same; only the wording changed. For example, "Later, atoms, stars, and galaxies" became "Later came tiny bits, then stars and galaxies"; "It started longer ago than the dinosaurs" became "It started long before the dinosaurs"; and the line about what came before changed from "still unclear" to "still a puzzle".
 
-## 4. Mark what matters with color, and add a few emoji
+## Add color and a few emoji
+
+The map can already be used to tell the story. Next, make it a little friendlier and easier to remember:
 
 ```
 Please adjust it a bit more for children: use color to mark what matters, and you can add a few emoji in the text, so the map feels friendlier and easier to remember.
 ```
 
-![The finished map, with color on a few key nodes and a small number of emoji](../../assets/163-result.png)
+![The mind map after color and emoji were added](../../assets/163-result.png)
 
-The same prompt may come back with different colours; that is expected. This run marked three places, and left the rest alone:
+The same prompt may use different colors, or mark different nodes; that is expected. In this run, only three nodes were changed: the root, "The Big Bang", uses `primary` (blue) and a 🌌; "How do we know?" uses `info` (light blue) and a 🔭; and "Easy mix-ups" uses `warning` (orange) and a 🤔. The other nodes were left alone, so they stay `default` (white). A tone applies only to the node you change; it does not pass down to the children. The emoji are part of the node text, and this run kept them to a few, rather than adding one on every node.
 
-- The topic, "The Big Bang", is `primary` (blue), so the title stands out on a slide.
-- "How do we know?" is `info` (light blue), as a reminder that this is not just a story.
-- "Easy mix-ups" is `warning` (orange), so you slow down on the parts that are easy to get wrong.
+In the document, `default` is white; `primary` is blue. If you later want a closer look at coloring specific nodes, see [Color specific nodes to mark what matters](./162-color-nodes-with-tones).
 
-In the docs, `default` is white; `primary` is blue. A tone applies only to the node that was changed — it does not flow down the branch, so the children under those three nodes stay white. A few emoji were added on those same nodes only, so the map stays easy to read.
+## Export a PNG for your slides
 
-The wording is ready, and the picture is easier to use in a talk. To put it into your slides, export a PNG.
-
-## 5. Export a PNG for your slides
+Finally, export the map so you can put it into your slides:
 
 ```
 Please export this map as a PNG — I want to put it into my slides.
 ```
 
-The picture above is that export. You can also keep the `.json` file, so you can open the map again later or keep revising it. The agent may write these files in the working directory, or it may choose different names and tell you where they are. You can download this run's finished example here: <a :href="exampleMap" download="big-bang.json">big-bang.json</a>.
+The agent will usually give you a PNG, and it may also leave a `.json` file. You can download the final map from this run here: <a :href="exampleMap" download="big-bang.json">big-bang.json</a>. The colored picture above is the PNG exported in this run.
 
 ## Next steps
 
 - [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill) — install the Skill and draw a map from scratch
-- [Color specific nodes to mark what matters](./162-color-nodes-with-tones) — more on colouring individual nodes
+- [Color specific nodes to mark what matters](./162-color-nodes-with-tones) — if you want a closer look at coloring nodes
 - [Skill](https://hizzgdev.github.io/jsmind-v2/docs/en/guide/skill) — more on installing and using the skill
 - [CLI](https://hizzgdev.github.io/jsmind-v2/docs/en/guide/cli) — every command and flag
 - [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html) — open a map in the browser and edit it
