@@ -62,7 +62,11 @@ than to recall, and a stale recall answers confidently and wrongly.
 - **This file is mine to maintain, not the owner's to commission.** A session that changes the repo's
   shape leaves the lines that describe it wrong, so correct them before finishing and say in one line
   what changed. Asking whether to update my own instructions is a round trip that buys nothing — the
-  answer is always yes, and a stale line here is what makes the next session confident and wrong.
+  answer is always yes, and a stale line here is what makes the next session confident and wrong. The
+  repo file (`team/automations/skills/jsmind-v2/`) is the source of truth; the installed copy under
+  `~/.hermes/skills/software-development/jsmind-v2/` is a deploy artifact that `weka-deploy` overwrites
+  from master. Edit the repo file and commit, then deploy — a patch to the installed copy is a draft that
+  does not survive the next deploy.
 
 ## Standing rules for a request in this repo
 
