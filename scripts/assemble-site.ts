@@ -41,8 +41,11 @@
  * serve two mounts. `/tutorials/` is the same language redirect as `/docs/`,
  * reading the same key.
  *
- * The published `CNAME` is written from `site.config.mjs`'s origin, because
- * GitHub Pages reads the custom domain from that one file at the site root.
+ * The published `CNAME` is written from `site.config.mjs`'s origin so the
+ * deployed site serves `/CNAME`, as #330's acceptance asks. The custom domain
+ * itself is mapped in the repository's Pages settings: this repository
+ * publishes through an Actions workflow (`build_type=workflow`), which ignores
+ * a `CNAME` file.
  *
  * Existing markdown under `docs/requirements/` stays in the repository
  * but is not published here. Architecture and feature articles now live
@@ -68,9 +71,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /**
  * Host name the site is published from, as a `CNAME` file states it.
  *
- * Derived from {@link SITE_ORIGIN} rather than written out again: GitHub Pages
- * reads the custom domain from that one file at the site root, and a second
- * copy of the host here would be a second place to edit on the next move.
+ * Derived from {@link SITE_ORIGIN} rather than written out again: the origin
+ * is what every absolute link is built from, and a second copy of the host
+ * here would be a second place to edit on the next move.
  */
 export const SITE_HOST = new URL(SITE_ORIGIN).host;
 
@@ -374,9 +377,9 @@ export function assembleRootSite(root: string, siteDir: string): void {
 
     cpSync(join(root, SKILL_DIR), join(siteDir, SKILL_DIR), { recursive: true });
 
-    // GitHub Pages reads a project site's custom domain from `CNAME` at the
-    // site root; without it the domain falls back to the `github.io` address
-    // and the move silently does not happen.
+    // Served at `/CNAME` on the deployed site, as #330's acceptance asks. The
+    // domain mapping comes from the repository's Pages settings, not this file:
+    // an Actions build (`build_type=workflow`) ignores a `CNAME`.
     writeFileSync(join(siteDir, 'CNAME'), `${SITE_HOST}\n`);
 
     for (const name of SITE_FILES) {

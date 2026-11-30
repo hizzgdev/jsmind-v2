@@ -52,7 +52,6 @@ import {
     PUBLIC_DIR,
     renderSitePage,
     rewritePlayground,
-    SITE_HOST,
     SITE_ICON_FILES,
     SITE_INDEX_PAGE,
     SITE_SRC_DIR,
@@ -1321,20 +1320,20 @@ describe('pages site assembly', () => {
         assert.ok(!workflow.includes('assemble-pages'));
     });
 
-    it('publishes the custom domain as a CNAME file at the site root', () => {
-        // GitHub Pages reads the custom domain from this file. Without it the
-        // site keeps answering on the `github.io` address, so the move would
-        // land every page but leave the domain unattached.
+    it('publishes a CNAME file at the site root', () => {
+        // Part of what the deployed site serves (`/CNAME`), as #330's
+        // acceptance asks. The custom domain is mapped in the repository's
+        // Pages settings; an Actions build ignores this file.
         const dir = mkdtempSync(join(tmpdir(), 'jsmind-site-cname-'));
         try {
             writeRootSiteFixture(dir);
 
             assembleRootSite(dir, join(dir, '_site'));
 
-            assert.strictEqual(readFileSync(join(dir, '_site', 'CNAME'), 'utf8'), `${SITE_HOST}\n`);
-            // One statement of the host: the same origin the pages take their
-            // absolute links from.
-            assert.strictEqual(SITE_HOST, new URL(SITE_ORIGIN).host);
+            // A literal, not `SITE_HOST`: this test pins the published address
+            // itself. A derived expectation would follow any edit to the
+            // origin instead of catching the move failing.
+            assert.strictEqual(readFileSync(join(dir, '_site', 'CNAME'), 'utf8'), 'developers.jsmind.online\n');
         }
         finally {
             rmSync(dir, { recursive: true, force: true });
