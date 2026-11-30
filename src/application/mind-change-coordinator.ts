@@ -31,10 +31,46 @@ export class JmMindChangeCoordinator extends JmMindObserver {
     /** Whether a repaint has already been scheduled for the next frame. */
     private repaintScheduled = false;
 
+    /**
+     * The measurement pass in flight, and the ones queued behind it.
+     *
+     * @remarks
+     * Measurement opens a window in which the viewport transform is cleared
+     * (`JmView._whileUnscaled`): the transform goes back as soon as the pass
+     * that opened it returns. Two passes in flight at once therefore overlap -
+     * whichever finishes first puts the transform back while the other is still
+     * reading rects, and the other records every node at the zoomed size. That
+     * is not a rare shape: recolouring a map is several writes, each of them a
+     * pass, and `open`, a node added and the deferred node repaint each start
+     * one too. So the passes run one at a time, in the order the events
+     * arrived, which is also the order the layout has to see them in.
+     */
+    private measuring: Promise<void> = Promise.resolve();
+
     constructor(arranger: Arranger, view: JmView) {
         super();
         this.arranger = arranger;
         this.view = view;
+    }
+
+    /**
+     * Runs a measurement after every measurement already queued.
+     *
+     * @remarks
+     * A pass that failed must not stall the ones behind it: the next one runs
+     * whatever the last one did, and the error still reaches the caller that
+     * started the failed pass.
+     *
+     * @param work - The measurement to run.
+     * @returns What the measurement returned.
+     */
+    private _queueMeasurement<T>(work: () => Promise<T>): Promise<T> {
+        const pass = this.measuring.then(work, work);
+        this.measuring = pass.then(
+            ()=>undefined,
+            ()=>undefined
+        );
+        return pass;
     }
 
     /**
@@ -94,7 +130,7 @@ export class JmMindChangeCoordinator extends JmMindObserver {
             return;
         }
         this.view.applyTheme(mind);
-        await this.view.refreshNodesStyle(Object.values(mind._nodes));
+        await this._queueMeasurement(()=>this.view.refreshNodesStyle(Object.values(mind._nodes)));
         if (this.activeMind !== mind) {
             return;
         }
@@ -118,7 +154,7 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         // theme's padding, font size and line height. Applying it later would
         // lay the map out to the previous theme's geometry.
         this.view.applyTheme(mind);
-        await this.view.measureNodeSizes(mind);
+        await this._queueMeasurement(()=>this.view.measureNodeSizes(mind));
         this.arranger.calculate(mind);
         await this.view.settle(mind);
         if (this.arranger instanceof MindmapArranger) {
@@ -140,7 +176,7 @@ export class JmMindChangeCoordinator extends JmMindObserver {
 
     async onNodeAdded(mind: JmMind, event: JmMindEventDataOnNodeAdded): Promise<void> {
         debug('onNodeAdded', mind.meta.name, event);
-        await this.view.measureNodeSize(event.node);
+        await this._queueMeasurement(()=>this.view.measureNodeSize(event.node));
         this.arranger.calculate(mind);
         await this.view.settle(mind);
         if (this.arranger instanceof MindmapArranger) {
@@ -235,7 +271,7 @@ export class JmMindChangeCoordinator extends JmMindObserver {
             return;
         }
         const nodes = [...pending];
-        await this.view.refreshNodesStyle(nodes);
+        await this._queueMeasurement(()=>this.view.refreshNodesStyle(nodes));
         // Measuring waited a frame, and a frame is long enough for the map to be
         // closed or replaced. The repaint drops what it cannot paint any more,
         // so laying the map out and settling it here would place the nodes of a
