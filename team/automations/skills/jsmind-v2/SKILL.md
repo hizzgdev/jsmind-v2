@@ -179,14 +179,14 @@ the project's own docs:
 
 ## Host and CI
 
-Pre-push hooks, memory constraints, and OOM diagnosis: see `references/local-gates.md`,
-`references/push-and-hook-mechanics.md`, and `references/host-memory-and-oom.md`.
+Pre-push hooks and CI gates: see `references/push-and-hook-mechanics.md`.
 
 ## weka flow
 
-Kanban board architecture, webhook pipeline, card lifecycle, and worker profiles: see
-`references/weka-pipeline.md`, `references/kanban-architecture.md`, and other
-`references/weka-*.md` / `references/kanban-*.md` files.
+Kanban board architecture, webhook pipeline, card lifecycle, worker profiles, and diagnostics:
+see `references/weka-flow.md`. Additional detail on specific topics in
+`references/weka-cards-and-comments.md`, `references/weka-feedback-loop.md`, and
+`references/weka-handoff.md`.
 
 ## npm release
 
