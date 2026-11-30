@@ -41,7 +41,7 @@ const doc = serializer.serialize(mind);
 // → { format: "jsmind_v2", meta: {...}, root: "root", nodes: {...}, edges: {...} }
 ```
 
-Serialization walks `JmMind._nodes` / `JmMind._edges` one entry at a time. `parent` / `children` store id references, not objects. A node style `node.style` is written if it exists and omitted if it does not — **defaults are not written**; the receiver (the theme) fills them in.
+Serialization walks `JmMind._nodes` / `JmMind._edges` one entry at a time. `parent` / `children` store id references, not objects. A node's style is written only when it overrides something — **defaults are not written**; the receiver (the theme) fills them in. An empty `incoming` block is left out as well, so a node that only sets a tone stays `{"tone": "primary"}`.
 
 ### deserialize
 

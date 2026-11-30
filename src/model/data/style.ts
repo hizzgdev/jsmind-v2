@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 
-import { mergeObjects } from '../../common/object.ts';
+import { copyPlain, mergeObjects } from '../../common/object.ts';
 
 /**
  * Semantic tone. Expresses color only, never geometry.
@@ -143,13 +143,18 @@ export interface JmLineStyle {
  * Visual overrides for a single node.
  *
  * @remarks
- * Every field is optional and unset fields fall back to the theme. The node
- * carries only what differs from the theme, so a theme change still reaches
- * every node that did not explicitly override anything.
+ * Every field other than `incoming` is optional and unset fields fall back to
+ * the theme. The node carries only what differs from the theme, so a theme
+ * change still reaches every node that did not explicitly override anything.
  *
  * `incoming` lives on the child node: a line connects exactly one child, which
  * makes the child the natural owner. The name mirrors the layout layer
  * (`calculateNodeIncomingPoint` / `calculateNodeOutgoingPoint`).
+ *
+ * `incoming` itself is required even when it overrides nothing: a node always
+ * has a parent line, so `node.style.incoming.color = ...` is a write that
+ * needs no existence check. An empty `incoming` means "inherit the theme",
+ * exactly like an absent one did before.
  *
  * @public
  */
@@ -170,8 +175,150 @@ export interface JmNodeStyle {
     fontSize?: number;
     /** Font weight. */
     fontWeight?: JmFontWeight;
-    /** Style of the line connecting this node to its parent. */
-    incoming?: JmLineStyle;
+    /**
+     * Style of the line connecting this node to its parent.
+     *
+     * @remarks
+     * Always present on a node - an empty object means "the theme decides".
+     * Required so a caller can write `node.style.incoming.color` without
+     * asking whether the line block exists.
+     */
+    incoming: JmLineStyle;
+}
+
+/**
+ * A style that carries no overrides.
+ *
+ * @remarks
+ * A value, not a store: a node's style is mutable (each field write is
+ * reported), so no node ever holds this object. Nodes start from
+ * {@link createEmptyNodeStyle} and `node.style = EMPTY_NODE_STYLE` gives the
+ * node its own empty style, which is why the object is frozen - aliasing it
+ * would make one node's write show up on every other node.
+ *
+ * @public
+ */
+export const EMPTY_NODE_STYLE: JmNodeStyle = Object.freeze({ incoming: Object.freeze({}) });
+
+/**
+ * Creates a style that carries no overrides, owned by one node.
+ *
+ * @remarks
+ * The node's style and its `incoming` block are both written through, so a
+ * fresh object per node is what keeps those writes local. Sharing one empty
+ * object would turn `nodeA.style.tone = ...` into a change every node sees.
+ *
+ * @returns A new empty node style.
+ *
+ * @public
+ */
+export function createEmptyNodeStyle(): JmNodeStyle {
+    return { incoming: {} };
+}
+
+/**
+ * Returns the style a node stores for an assigned one.
+ *
+ * @remarks
+ * This is the single place that decides what a node holds, so two promises are
+ * kept here rather than by each caller:
+ *
+ * - `incoming` always exists. `node.style.incoming.color = ...` must not need
+ *   an existence check, and a style object that omits the block - the shape
+ *   callers wrote while the field was optional, and the shape a hand-built
+ *   object still has - would otherwise store a node state that breaks it. The
+ *   same goes for a block that is frozen, which can be written to no more than
+ *   a missing one can: `{ ...EMPTY_NODE_STYLE, tone }` copies the frozen empty
+ *   block itself.
+ * - An empty style becomes the node's own copy rather than the object it was
+ *   handed: {@link EMPTY_NODE_STYLE} is shared by definition, and one node's
+ *   field write must not reach another.
+ *
+ * A style that already carries overrides and a writable block is stored as
+ * given. Assigning `null` to `node.style.incoming` afterwards is rejected, not
+ * normalised - that removes a required field from a live node (see
+ * `JmNodeStyleManager`).
+ *
+ * @param style - The style being assigned.
+ * @returns The style the node should hold.
+ *
+ * @public
+ */
+export function ownNodeStyle(style: JmNodeStyle): JmNodeStyle {
+    if (isNodeStyleEmpty(style)) {
+        return createEmptyNodeStyle();
+    }
+    // Required in the type, but still missing from objects built by hand or by
+    // a caller written before the field became required - so the check is on
+    // the value, not on the type.
+    const incoming = style.incoming as JmLineStyle | null | undefined;
+    if (incoming === undefined || incoming === null) {
+        return { ...style, incoming: {} };
+    }
+    if (Object.isFrozen(incoming)) {
+        return { ...style, incoming: { ...incoming } };
+    }
+    return style;
+}
+
+/**
+ * Checks whether a node style carries no overrides.
+ *
+ * @remarks
+ * An empty style is not the same object as {@link EMPTY_NODE_STYLE} - each
+ * node holds its own - and a style built by clearing every field is a plain
+ * `{ incoming: {} }` as well. All of them mean the same thing: the theme
+ * decides. Callers use this to keep a style that says nothing out of the
+ * output they write, so a file never grows a `"style": {}` or
+ * `"style": {"incoming": {}}` block.
+ *
+ * @param style - The style to inspect.
+ * @returns True when the style overrides nothing.
+ *
+ * @public
+ */
+export function isNodeStyleEmpty(style: JmNodeStyle): boolean {
+    const keys = Object.keys(style);
+    if (keys.length === 0) return true;
+    if (keys.length === 1 && keys[0] === 'incoming') {
+        const incoming = style.incoming;
+        if (incoming !== undefined && Object.keys(incoming).length === 0) return true;
+    }
+    return false;
+}
+
+/**
+ * A node style as it crosses a boundary where `incoming` may be absent.
+ *
+ * @remarks
+ * An empty `incoming` and an absent one mean the same thing, and the data file
+ * says it by leaving the key out: a style that only overrides `tone` stays
+ * `{"tone": "primary"}` when it is read and written back.
+ *
+ * @public
+ */
+export type JmNodeStyleOutput = Omit<JmNodeStyle, 'incoming'> & { incoming?: JmLineStyle };
+
+/**
+ * Copies a node style, leaving an empty `incoming` out.
+ *
+ * @remarks
+ * The counterpart of {@link isNodeStyleEmpty} for callers that hand a style to
+ * something outside the model (a JSON document, a CLI reply): the model always
+ * carries `incoming`, the output only carries it when it says something. The
+ * copy is what keeps the output detached from the live model.
+ *
+ * @param style - The style to copy.
+ * @returns A detached copy without an empty `incoming`.
+ *
+ * @public
+ */
+export function compactNodeStyle(style: JmNodeStyle): JmNodeStyleOutput {
+    const copy = copyPlain(style) as JmNodeStyleOutput;
+    if (copy.incoming !== undefined && Object.keys(copy.incoming).length === 0) {
+        delete copy.incoming;
+    }
+    return copy;
 }
 
 /**

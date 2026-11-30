@@ -41,7 +41,7 @@ const doc = serializer.serialize(mind);
 // → { format: "jsmind_v2", meta: {...}, root: "root", nodes: {...}, edges: {...} }
 ```
 
-走 `JmMind._nodes` / `JmMind._edges` 逐个序列化。`parent` / `children` 存的是 id 引用，不是对象。节点样式 `node.style` 存在就写，不存在就省略——**不写默认值**，让接收方（主题）来填。
+走 `JmMind._nodes` / `JmMind._edges` 逐个序列化。`parent` / `children` 存的是 id 引用，不是对象。节点样式只在覆盖了东西时才写——**不写默认值**，让接收方（主题）来填。空的 `incoming` 块同样省略，因此只设了 tone 的节点读回来仍是 `{"tone": "primary"}`。
 
 ### deserialize
 

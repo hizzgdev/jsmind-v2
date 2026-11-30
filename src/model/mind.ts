@@ -6,6 +6,7 @@ import { type MindMetadata, type MindOptions, DEFAULT_METADATA, DEFAULT_OPTIONS 
 import { mergeObjects } from '../common/object.ts';
 import { SimpleIdGenerator } from '../generation/index.ts';
 import type { JmStyle } from './data/style.ts';
+import { ownNodeStyle } from './data/style.ts';
 import { JmNodeManager } from './manager/node-manager.ts';
 
 import { JmMindEvent } from './event/data.ts';
@@ -402,7 +403,7 @@ export class JmMind {
                 node.data = nodeOptions.data;
             }
             if (nodeOptions.style !== undefined) {
-                node.style = nodeOptions.style;
+                node.style = ownNodeStyle(nodeOptions.style);
             }
         }
         this._nodes[nodeId] = node;

@@ -20,13 +20,18 @@ Visual overrides for a single node.
 
 **Remarks**
 
-Every field is optional and unset fields fall back to the theme. The node
-carries only what differs from the theme, so a theme change still reaches
-every node that did not explicitly override anything.
+Every field other than `incoming` is optional and unset fields fall back to
+the theme. The node carries only what differs from the theme, so a theme
+change still reaches every node that did not explicitly override anything.
 
 `incoming` lives on the child node: a line connects exactly one child, which
 makes the child the natural owner. The name mirrors the layout layer
 (`calculateNodeIncomingPoint` / `calculateNodeOutgoingPoint`).
+
+`incoming` itself is required even when it overrides nothing: a node always
+has a parent line, so `node.style.incoming.color = ...` is a write that
+needs no existence check. An empty `incoming` means "inherit the theme",
+exactly like an absent one did before.
 
 **Properties**
 
@@ -39,7 +44,7 @@ makes the child the natural owner. The name mirrors the layout layer
 | `color` (optional) | string | Text color. |
 | `fontSize` (optional) | number | Font size in pixels. |
 | `fontWeight` (optional) | [JmFontWeight](/en/reference/api/style#JmFontWeight) | Font weight. |
-| `incoming` (optional) | [JmLineStyle](/en/reference/api/style#JmLineStyle) | Style of the line connecting this node to its parent. |
+| `incoming` | [JmLineStyle](/en/reference/api/style#JmLineStyle) | Style of the line connecting this node to its parent. Always present on a node - an empty object means "the theme decides". Required so a caller can write `node.style.incoming.color` without asking whether the line block exists. |
 | `tone` (optional) | [JmTone](/en/reference/api/style#JmTone) | Semantic tone for this node. Overrides background/border/color from the theme. |
 
 ## JmLineStyle {#JmLineStyle}

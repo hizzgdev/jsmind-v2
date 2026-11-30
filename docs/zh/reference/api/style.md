@@ -20,9 +20,11 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 
 **说明**
 
-每个字段都是可选的，未设置的字段回退到主题。节点只保存与主题不同的项，因此主题变更仍能到达所有未显式覆盖任何项的节点。
+除 `incoming` 之外每个字段都是可选的，未设置的字段回退到主题。节点只保存与主题不同的项，因此主题变更仍能到达所有未显式覆盖任何项的节点。
 
 `incoming` 放在子节点上：一条线只连接一个子节点，由子节点持有最自然。该名称与布局层（`calculateNodeIncomingPoint` / `calculateNodeOutgoingPoint`）对应。
+
+`incoming` 本身即便是空也仍然必填：节点总有连接到父节点的线，因此 `node.style.incoming.color = ...` 是无需先判断是否存在的写入。空的 `incoming` 表示「继承主题」，与过去缺失它时的含义完全相同。
 
 **属性**
 
@@ -35,7 +37,7 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 | `color` (可选) | string | 文本颜色。 |
 | `fontSize` (可选) | number | 字号，单位为像素。 |
 | `fontWeight` (可选) | [JmFontWeight](/zh/reference/api/style#JmFontWeight) | 字重。 |
-| `incoming` (可选) | [JmLineStyle](/zh/reference/api/style#JmLineStyle) | 连接本节点与其父节点的线条样式。 |
+| `incoming` | [JmLineStyle](/zh/reference/api/style#JmLineStyle) | 连接本节点与其父节点的线条样式。节点上始终存在——空对象表示「由主题决定」。设为必填，调用方写 `node.style.incoming.color` 时不必先检查线条样式块是否存在。 |
 | `tone` (可选) | [JmTone](/zh/reference/api/style#JmTone) | 该节点的语义语气。会覆盖主题中的背景、边框和文本颜色。 |
 
 ## JmLineStyle {#JmLineStyle}

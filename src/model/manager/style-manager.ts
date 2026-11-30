@@ -1,3 +1,4 @@
+import { JsMindError } from '../../common/error.ts';
 import { copyPlain } from '../../common/object.ts';
 import type { JmNode } from '../data/node.ts';
 import type { JmLineStyle, JmNodeStyle } from '../data/style.ts';
@@ -13,18 +14,12 @@ import type { NodeChangeHandler } from './types.ts';
  * style object is the store of record and keeps changing, so handing it out
  * would leave both sides pointing at the same mutated object.
  *
- * `null` and `undefined` both mean "no style overrides", the same way the
- * getter normalises them, so both become `undefined` here.
- *
  * @param style - The style block at one point in time.
- * @returns A detached copy, or `undefined` when there is no style.
+ * @returns A detached copy.
  *
  * @internal
  */
-export function snapshotStyle(style: JmNodeStyle | null | undefined): JmNodeStyle | undefined {
-    if (style === null || style === undefined) {
-        return undefined;
-    }
+export function snapshotStyle(style: JmNodeStyle): JmNodeStyle {
     return copyPlain(style);
 }
 
@@ -85,17 +80,19 @@ export class JmNodeStyleManager {
      * Returns an observing wrapper for a style object.
      *
      * @remarks
-     * `null` and `undefined` both mean "this node overrides nothing", so both
-     * normalise to `undefined` here rather than in the node setter: a node is
-     * allowed to clear its style by assigning either.
+     * `incoming` is required, so the wrapper refuses to take it away: setting
+     * it to `null` or `undefined`, or deleting it, throws. Clearing the line
+     * overrides is `node.style.incoming = {}` - the block stays, it just stops
+     * saying anything. A whole-object assignment that omits the block is a
+     * different case and is filled in by `ownNodeStyle` instead.
      *
-     * @param style - The raw style object, if the node carries one.
-     * @returns The managed style, or `undefined` when there is none.
+     * @param style - The node's style. Always present: a node without overrides
+     * carries an empty style, never nothing.
+     * @returns The managed style.
+     * @throws {@link JsMindError} If `incoming` is set to `null`/`undefined`
+     * or deleted.
      */
-    manage(style: JmNodeStyle | undefined): JmNodeStyle | undefined {
-        if (style === undefined || style === null) {
-            return undefined;
-        }
+    manage(style: JmNodeStyle): JmNodeStyle {
         // A caller can hand back a proxy this manager produced: the usual
         // `node.style = Object.assign({}, node.style, {...})` pattern copies
         // `style.incoming` - a proxy - into a new style and assigns it back.
@@ -117,6 +114,12 @@ export class JmNodeStyleManager {
                 return value;
             },
             set: (target: JmNodeStyle, prop: string | symbol, value: unknown): boolean => {
+                if (prop === 'incoming' && (value === null || value === undefined)) {
+                    // Required on the model side: a node always has a line to
+                    // its parent. Naming the empty block is the way to clear
+                    // the overrides; this would remove the field itself.
+                    throw new JsMindError('node.style.incoming cannot be null or undefined');
+                }
                 const record = target as unknown as Record<string | symbol, unknown>;
                 const old = record[prop];
                 if (old !== value) {
@@ -127,6 +130,13 @@ export class JmNodeStyleManager {
                 return true;
             },
             deleteProperty: (target: JmNodeStyle, prop: string | symbol): boolean => {
+                if (prop === 'incoming') {
+                    // `node.style.incoming = {}` clears the overrides; deleting
+                    // the block would leave `node.style.incoming.color` a
+                    // TypeError again, which is what the field being required
+                    // exists to prevent.
+                    throw new JsMindError('node.style.incoming cannot be deleted');
+                }
                 const record = target as unknown as Record<string | symbol, unknown>;
                 if (!(prop in record)) {
                     return true;

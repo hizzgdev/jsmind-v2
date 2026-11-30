@@ -410,7 +410,7 @@
   },
   "JmNode.style": {
     "summary": "该节点的视觉覆盖。",
-    "remarks": "未设置的字段回退到主题。只保存与主题的差异，这样主题变更仍能作用于所有没有覆盖任何项的节点。"
+    "remarks": "未设置的字段回退到主题。只保存与主题的差异，这样主题变更仍能作用于所有没有覆盖任何项的节点。\n\n该字段始终存在，且始终是节点自己的对象：它从一个空样式开始，因此 `node.style.tone = ...` 和 `node.style.incoming.color = ...` 都是无需先判断是否存在的写入。空样式表示「由主题决定」——与过去 `undefined` 表达的意思相同。"
   },
   "JmNodeContent": {
     "summary": "思维导图节点的内容。"
@@ -479,7 +479,7 @@
   },
   "JmNodeStyle": {
     "summary": "单个节点的视觉覆盖。",
-    "remarks": "每个字段都是可选的，未设置的字段回退到主题。节点只保存与主题不同的项，因此主题变更仍能到达所有未显式覆盖任何项的节点。\n\n`incoming` 放在子节点上：一条线只连接一个子节点，由子节点持有最自然。该名称与布局层（`calculateNodeIncomingPoint` / `calculateNodeOutgoingPoint`）对应。"
+    "remarks": "除 `incoming` 之外每个字段都是可选的，未设置的字段回退到主题。节点只保存与主题不同的项，因此主题变更仍能到达所有未显式覆盖任何项的节点。\n\n`incoming` 放在子节点上：一条线只连接一个子节点，由子节点持有最自然。该名称与布局层（`calculateNodeIncomingPoint` / `calculateNodeOutgoingPoint`）对应。\n\n`incoming` 本身即便是空也仍然必填：节点总有连接到父节点的线，因此 `node.style.incoming.color = ...` 是无需先判断是否存在的写入。空的 `incoming` 表示「继承主题」，与过去缺失它时的含义完全相同。"
   },
   "JmNodeStyle.background": {
     "summary": "背景色，例如 `#ffffff`。"
@@ -503,7 +503,8 @@
     "summary": "字重。"
   },
   "JmNodeStyle.incoming": {
-    "summary": "连接本节点与其父节点的线条样式。"
+    "summary": "连接本节点与其父节点的线条样式。",
+    "remarks": "节点上始终存在——空对象表示「由主题决定」。设为必填，调用方写 `node.style.incoming.color` 时不必先检查线条样式块是否存在。"
   },
   "JmNodeStyle.tone": {
     "summary": "该节点的语义语气。会覆盖主题中的背景、边框和文本颜色。"

@@ -49,14 +49,19 @@ test('writing a value the field already holds invokes nothing', () => {
 test('a style field write is reported as a change of the style property', () => {
     const { raw, node, calls } = createFixture();
 
-    node.style = { background: '#fff' };
+    node.style = { background: '#fff', incoming: {} };
     const baseline = calls.length;
 
-    node.style!.background = '#f00';
+    node.style.background = '#f00';
 
     assert.strictEqual(calls.length, baseline + 1);
     // The whole style on both sides, before and after the write.
-    assert.deepStrictEqual(calls[baseline], [raw, 'style', { background: '#fff' }, { background: '#f00' }]);
+    assert.deepStrictEqual(calls[baseline], [
+        raw,
+        'style',
+        { background: '#fff', incoming: {} },
+        { background: '#f00', incoming: {} }
+    ]);
 });
 
 test('a readonly field write is refused and reported by nothing', () => {

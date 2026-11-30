@@ -14,6 +14,8 @@
 import { JmNodeContent } from '../../model/data/node-content.ts';
 import type { JmMind } from '../../model/mind.ts';
 import {
+    EMPTY_NODE_STYLE,
+    isNodeStyleEmpty,
     JmFontWeight,
     JmLineCurve,
     JmLinePattern,
@@ -233,34 +235,33 @@ function parseStyleArgs(values: Record<string, unknown>): StylePatch {
 /**
  * Applies a patch to a node's current style.
  *
- * @param current - The node's current style, if any.
+ * @param current - The node's current style. Always present on a node.
  * @param patch - Validated instruction.
- * @returns The new style, or `undefined` when nothing should be stored.
+ * @returns The new style. Empty when the node should carry no overrides.
  * @remarks
  * A style block records only what differs from the theme, so this never merges
- * against theme values - only against the node's own overrides. An empty result
- * becomes `undefined` rather than `{}`: both resolve identically, but only the
- * former serialises to nothing.
+ * against theme values - only against the node's own overrides. A patch that
+ * removes every override leaves {@link EMPTY_NODE_STYLE}: the node always
+ * carries a style, and an empty one is what "no overrides" looks like in it.
  *
  * The copy reads the fields instead of using `structuredClone`, which refuses
  * the Proxy a node hands out for its style. See {@link copyPlain}.
  */
-function applyStyle(current: JmNodeStyle | undefined, patch: StylePatch): JmNodeStyle | undefined {
+function applyStyle(current: JmNodeStyle, patch: StylePatch): JmNodeStyle {
     if (patch.reset) {
-        return undefined;
+        return EMPTY_NODE_STYLE;
     }
 
-    const style: Record<string, unknown> =
-        current === undefined ? {} : (copyPlain(current) as Record<string, unknown>);
+    const style = copyPlain(current) as unknown as JmNodeStyle;
 
     for (const flag of patch.clear) {
-        deleteAtPath(style, flagToPath(flag));
+        deleteAtPath(style as unknown as Record<string, unknown>, flagToPath(flag));
     }
     for (const { flag, value } of patch.set) {
-        setAtPath(style, flagToPath(flag), value);
+        setAtPath(style as unknown as Record<string, unknown>, flagToPath(flag), value);
     }
 
-    return Object.keys(style).length === 0 ? undefined : (style as JmNodeStyle);
+    return isNodeStyleEmpty(style) ? EMPTY_NODE_STYLE : style;
 }
 
 /**

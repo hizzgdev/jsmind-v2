@@ -12,7 +12,7 @@ import {
 import { JmMind } from '../../src/model/mind.ts';
 import { JmNodeContent } from '../../src/model/data/node-content.ts';
 import { JmEdgeType } from '../../src/model/data/edge.ts';
-import { JmTone, JmLinePattern } from '../../src/model/data/style.ts';
+import { JmTone, JmLinePattern, type JmNodeStyle } from '../../src/model/data/style.ts';
 
 test('json-style - serialize writes the v2 format identifier', () => {
     const serializer = new JmMindJsonSerializer();
@@ -47,6 +47,75 @@ test('json-style - serialize omits node style when the node has none', () => {
             `node ${node.id} should have no style key`
         );
     }
+});
+
+test('json-style - serialize writes no style key at all for an unstyled map', () => {
+    const serializer = new JmMindJsonSerializer();
+    const mind = new JmMind();
+    mind.addNode(JmNodeContent.createText('Child'), { parentId: mind.root.id });
+
+    // The model holds a style on every node; the file says nothing about it.
+    const json = JSON.stringify(serializer.serialize(mind));
+
+    assert.strictEqual(json.includes('"style"'), false, `an empty style reached the document: ${json}`);
+    assert.strictEqual(json.includes('"incoming"'), false, `an empty line block reached the document: ${json}`);
+});
+
+test('json-style - a style keeps the shape it was given, without an empty line block', () => {
+    const serializer = new JmMindJsonSerializer();
+    const mind = new JmMind();
+    const node = mind.addNode(
+        JmNodeContent.createText('Toned'),
+        { parentId: mind.root.id },
+        { style: { tone: JmTone.Primary, incoming: {} } }
+    );
+
+    const serialized = serializer.serialize(mind).nodes[node.id];
+
+    assert.deepStrictEqual(serialized.style, { tone: JmTone.Primary });
+});
+
+test('json-style - a style assigned without a line block is written without one', () => {
+    const serializer = new JmMindJsonSerializer();
+    const mind = new JmMind();
+    const node = mind.addNode(JmNodeContent.createText('Toned'), { parentId: mind.root.id });
+
+    // The model fills the missing block in; the file must not receive the
+    // filled-in empty one back.
+    node.style = { tone: JmTone.Primary } as unknown as JmNodeStyle;
+
+    const serialized = serializer.serialize(mind).nodes[node.id];
+
+    assert.deepStrictEqual(serialized.style, { tone: JmTone.Primary });
+});
+
+test('json-style - reading a style back fills in the line block', () => {
+    const serializer = new JmMindJsonSerializer();
+
+    const source: SerializedMindMap = {
+        format: JSMIND_FORMAT_V2,
+        meta: { name: 'Bare', author: '', version: '2.0.0' },
+        root: 'root',
+        nodes: {
+            root: {
+                id: 'root',
+                content: { type: 'text', value: 'Root' },
+                parent: null,
+                children: [],
+                folded: false,
+                side: 0,
+                data: {},
+                style: { tone: JmTone.Info },
+            },
+        },
+        edges: {},
+    };
+
+    const mind = serializer.deserialize(source);
+
+    // The file may leave `incoming` out; the model never does.
+    assert.deepStrictEqual(mind._nodes['root'].style, { tone: JmTone.Info, incoming: {} });
+    assert.deepStrictEqual(mind._nodes['root'].style.incoming, {});
 });
 
 test('json-style - serialize carries node style', () => {
@@ -181,7 +250,7 @@ test('json-style - serialized style does not share nested objects with the model
     const serialized = serializer.serialize(mind);
 
     // Mutating the live model must not reach back into the snapshot.
-    node.style!.incoming!.color = '#999999';
+    node.style.incoming.color = '#999999';
     assert.strictEqual(
         serialized.nodes[node.id].style!.incoming!.color,
         '#111111',

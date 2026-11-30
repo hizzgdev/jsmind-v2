@@ -285,10 +285,6 @@ export class JmNodeView {
         // narrower index type wants.
         applyTonePalette(element, this.theme?.tones?.[tone as JmTone]);
 
-        if (!style) {
-            return;
-        }
-
         /** Sets a custom property only when the node actually states it. */
         const set = (name: string, value: string | undefined): void => {
             if (value !== undefined) {
