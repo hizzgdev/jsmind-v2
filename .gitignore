@@ -43,3 +43,4 @@ tutorials/.vitepress/dist/
 # Python 字节码（webhook 脚本本地跑过就会有）
 __pycache__/
 *.pyc
+.hermes/
