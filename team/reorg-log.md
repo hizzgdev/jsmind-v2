@@ -159,9 +159,9 @@ desired-state 表里 `weka-deploy`、`jsmind-v2` 两行从「symlink，step 2 �
 
 理由（已写进 SKILL.md 与 desired-state 附近）：symlink 把 live skill 和仓库工作树焊死——curator 对 skill 的一次 patch 就让树变脏、卡住 step 1；仓库删了文件，live 目录没有「删」的信号；而且它和 profile skill（一直是 copy）不对称。copy 让三条 skill 变成同一种东西：从 master 覆盖、校验 hash，live 副本可丢弃。
 
-### 3.8 host 侧一次性转换（待做，见下方 commit 后）
+### 3.8 host 侧一次性转换（已完成）
 
-把 `~/.hermes/skills/{software-development/jsmind-v2, devops/weka-deploy}` 两个 symlink 换成真目录拷贝，让下次 deploy 的 `cp` 不再撞「same file」。这是 host 状态变更、不进 git；等价于手动跑一遍新 step 4（从当前工作树拷贝，因为 master 还没含本次改动）。
+把 `~/.hermes/skills/{software-development/jsmind-v2, devops/weka-deploy}` 两个 symlink 换成了真目录拷贝（`unlink` + `mkdir` + `cp`），校验 hash 与仓库工作树一致；`jsmind-v2` 目录带 `references/`(13) + `scripts/`。这是 host 状态变更、不进 git；等价于手动跑一遍新 step 4。master 合并后下一次 `weka-deploy` 会从 master 重新覆盖。
 
 ### 3.9 遗留 & owner 需亲手做的事
 
