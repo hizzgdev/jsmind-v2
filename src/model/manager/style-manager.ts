@@ -1,3 +1,4 @@
+import { JsMindError } from '../../common/error.ts';
 import { copyPlain } from '../../common/object.ts';
 import type { JmNode } from '../data/node.ts';
 import type { JmLineStyle, JmNodeStyle } from '../data/style.ts';
@@ -78,9 +79,18 @@ export class JmNodeStyleManager {
     /**
      * Returns an observing wrapper for a style object.
      *
+     * @remarks
+     * `incoming` is required, so the wrapper refuses to take it away: setting
+     * it to `null` or `undefined`, or deleting it, throws. Clearing the line
+     * overrides is `node.style.incoming = {}` - the block stays, it just stops
+     * saying anything. A whole-object assignment that omits the block is a
+     * different case and is filled in by `ownNodeStyle` instead.
+     *
      * @param style - The node's style. Always present: a node without overrides
      * carries an empty style, never nothing.
      * @returns The managed style.
+     * @throws {@link JsMindError} If `incoming` is set to `null`/`undefined`
+     * or deleted.
      */
     manage(style: JmNodeStyle): JmNodeStyle {
         // A caller can hand back a proxy this manager produced: the usual
@@ -104,6 +114,12 @@ export class JmNodeStyleManager {
                 return value;
             },
             set: (target: JmNodeStyle, prop: string | symbol, value: unknown): boolean => {
+                if (prop === 'incoming' && (value === null || value === undefined)) {
+                    // Required on the model side: a node always has a line to
+                    // its parent. Naming the empty block is the way to clear
+                    // the overrides; this would remove the field itself.
+                    throw new JsMindError('node.style.incoming cannot be null or undefined');
+                }
                 const record = target as unknown as Record<string | symbol, unknown>;
                 const old = record[prop];
                 if (old !== value) {
@@ -114,6 +130,13 @@ export class JmNodeStyleManager {
                 return true;
             },
             deleteProperty: (target: JmNodeStyle, prop: string | symbol): boolean => {
+                if (prop === 'incoming') {
+                    // `node.style.incoming = {}` clears the overrides; deleting
+                    // the block would leave `node.style.incoming.color` a
+                    // TypeError again, which is what the field being required
+                    // exists to prevent.
+                    throw new JsMindError('node.style.incoming cannot be deleted');
+                }
                 const record = target as unknown as Record<string | symbol, unknown>;
                 if (!(prop in record)) {
                     return true;

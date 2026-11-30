@@ -6,7 +6,7 @@ import { JmMindEventType } from '../../../src/model/event/index.ts';
 import type { JmMindEvent, JmMindEventDataOnNodeUpdated } from '../../../src/model/event/data.ts';
 import type { JmNode } from '../../../src/model/data/node.ts';
 import { JmNodeContent } from '../../../src/model/data/node-content.ts';
-import { EMPTY_NODE_STYLE, type JmNodeStyle } from '../../../src/model/data/style.ts';
+import { EMPTY_NODE_STYLE, type JmLineStyle, type JmNodeStyle } from '../../../src/model/data/style.ts';
 
 /**
  * Builds a mind map with one styled child node and a recorder for the events
@@ -99,6 +99,80 @@ test('creating a node with the empty style gives it a copy', () => {
 
     assert.strictEqual(EMPTY_NODE_STYLE.tone, undefined, 'the shared constant must stay empty');
     assert.strictEqual(created.style.tone, 'success');
+});
+
+test('a style assigned without a line block still has one to write through', () => {
+    const { mind, node } = createFixture();
+
+    // `incoming` was optional before this change, so an object built by hand or
+    // by a caller written against the old type leaves it out. Storing it as-is
+    // would hand back the undefined field this change exists to remove.
+    node.style = { tone: 'primary' } as unknown as JmNodeStyle;
+
+    assert.deepStrictEqual(node.style.incoming, {});
+    node.style.incoming.color = '#f00';
+    assert.strictEqual(node.style.incoming.color, '#f00');
+    assert.strictEqual(node.style.tone, 'primary');
+
+    // The creation options are the other path into the model.
+    const created = mind.addNode(
+        JmNodeContent.createText('created'),
+        { parentId: mind.root.id },
+        { style: { tone: 'danger' } as unknown as JmNodeStyle }
+    );
+
+    assert.deepStrictEqual(created.style.incoming, {});
+    created.style.incoming.width = 3;
+    assert.strictEqual(created.style.incoming.width, 3);
+});
+
+test('a style spread from the empty style has a writable line block', () => {
+    const { node } = createFixture();
+
+    // `{ ...EMPTY_NODE_STYLE, tone }` is the obvious way to start from "no
+    // overrides" and add one; the spread copies the frozen empty block itself,
+    // which rejects a field write.
+    node.style = { ...EMPTY_NODE_STYLE, tone: 'primary' };
+
+    node.style.incoming.color = '#f00';
+
+    assert.strictEqual(node.style.incoming.color, '#f00');
+    assert.strictEqual(EMPTY_NODE_STYLE.incoming.color, undefined, 'the shared constant must stay empty');
+});
+
+test('the line block can be emptied but not removed', () => {
+    const { node, notify } = createFixture();
+
+    node.style = { tone: 'primary', incoming: { color: '#f00' } };
+    const baseline = notify.mock.callCount();
+
+    assert.throws(
+        () => {
+            node.style.incoming = null as unknown as JmLineStyle;
+        },
+        /node\.style\.incoming cannot be null or undefined/
+    );
+    assert.throws(
+        () => {
+            node.style.incoming = undefined as unknown as JmLineStyle;
+        },
+        /node\.style\.incoming cannot be null or undefined/
+    );
+    assert.throws(
+        () => {
+            delete (node.style as unknown as Record<string, unknown>).incoming;
+        },
+        /node\.style\.incoming cannot be deleted/
+    );
+
+    // A rejected write is not a change, so it reports nothing.
+    assert.strictEqual(notify.mock.callCount(), baseline);
+    assert.deepStrictEqual(node.style.incoming, { color: '#f00' });
+
+    // Naming the empty block is how the overrides go away.
+    node.style.incoming = {};
+    assert.deepStrictEqual(node.style.incoming, {});
+    assert.strictEqual(notify.mock.callCount(), baseline + 1);
 });
 
 test('writing a style field raises a NodeUpdated event', () => {

@@ -220,10 +220,24 @@ export function createEmptyNodeStyle(): JmNodeStyle {
  * Returns the style a node stores for an assigned one.
  *
  * @remarks
- * An empty style says nothing, so the node stores its own empty copy rather
- * than the object it was handed: the empty style is shared by definition
- * ({@link EMPTY_NODE_STYLE}), and one node's field write must not reach
- * another. A style that carries overrides is stored as given.
+ * This is the single place that decides what a node holds, so two promises are
+ * kept here rather than by each caller:
+ *
+ * - `incoming` always exists. `node.style.incoming.color = ...` must not need
+ *   an existence check, and a style object that omits the block - the shape
+ *   callers wrote while the field was optional, and the shape a hand-built
+ *   object still has - would otherwise store a node state that breaks it. The
+ *   same goes for a block that is frozen, which can be written to no more than
+ *   a missing one can: `{ ...EMPTY_NODE_STYLE, tone }` copies the frozen empty
+ *   block itself.
+ * - An empty style becomes the node's own copy rather than the object it was
+ *   handed: {@link EMPTY_NODE_STYLE} is shared by definition, and one node's
+ *   field write must not reach another.
+ *
+ * A style that already carries overrides and a writable block is stored as
+ * given. Assigning `null` to `node.style.incoming` afterwards is rejected, not
+ * normalised - that removes a required field from a live node (see
+ * `JmNodeStyleManager`).
  *
  * @param style - The style being assigned.
  * @returns The style the node should hold.
@@ -231,7 +245,20 @@ export function createEmptyNodeStyle(): JmNodeStyle {
  * @public
  */
 export function ownNodeStyle(style: JmNodeStyle): JmNodeStyle {
-    return isNodeStyleEmpty(style) ? createEmptyNodeStyle() : style;
+    if (isNodeStyleEmpty(style)) {
+        return createEmptyNodeStyle();
+    }
+    // Required in the type, but still missing from objects built by hand or by
+    // a caller written before the field became required - so the check is on
+    // the value, not on the type.
+    const incoming = style.incoming as JmLineStyle | null | undefined;
+    if (incoming === undefined || incoming === null) {
+        return { ...style, incoming: {} };
+    }
+    if (Object.isFrozen(incoming)) {
+        return { ...style, incoming: { ...incoming } };
+    }
+    return style;
 }
 
 /**

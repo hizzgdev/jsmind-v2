@@ -299,9 +299,11 @@ interface JmNodeStyle {
     borderStyle?: JmLinePattern;
     fontSize?: number;                    // px
     fontWeight?: "normal" | "bold";
-    incoming?: JmLineStyle;               // the line connecting this node to its parent
+    incoming: JmLineStyle;                // always present on a node; {} means "the theme decides"
 }
 ```
+
+**模型侧 `incoming` 必填，文件里可省。** 节点永远有一条连到父节点的线，所以模型里的 `node.style.incoming` 始终是对象——空的表示继承主题——调用方写 `node.style.incoming.color` 不需要先判断存在。落盘时用的是 `JmNodeStyleOutput`（`incoming?`）：空的 `incoming` 会被省略，只设了 tone 的节点读回来仍是 `{"tone": "primary"}`，反序列化时补回空对象。
 
 **`incoming` 挂在子节点上** —— 一条线唯一对应一个子节点，这是最自然的归属。字段名与布局层对齐（`calculateNodeIncomingPoint` / `calculateNodeOutgoingPoint`）。
 

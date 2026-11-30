@@ -12,7 +12,7 @@ import {
 import { JmMind } from '../../src/model/mind.ts';
 import { JmNodeContent } from '../../src/model/data/node-content.ts';
 import { JmEdgeType } from '../../src/model/data/edge.ts';
-import { JmTone, JmLinePattern } from '../../src/model/data/style.ts';
+import { JmTone, JmLinePattern, type JmNodeStyle } from '../../src/model/data/style.ts';
 
 test('json-style - serialize writes the v2 format identifier', () => {
     const serializer = new JmMindJsonSerializer();
@@ -69,6 +69,20 @@ test('json-style - a style keeps the shape it was given, without an empty line b
         { parentId: mind.root.id },
         { style: { tone: JmTone.Primary, incoming: {} } }
     );
+
+    const serialized = serializer.serialize(mind).nodes[node.id];
+
+    assert.deepStrictEqual(serialized.style, { tone: JmTone.Primary });
+});
+
+test('json-style - a style assigned without a line block is written without one', () => {
+    const serializer = new JmMindJsonSerializer();
+    const mind = new JmMind();
+    const node = mind.addNode(JmNodeContent.createText('Toned'), { parentId: mind.root.id });
+
+    // The model fills the missing block in; the file must not receive the
+    // filled-in empty one back.
+    node.style = { tone: JmTone.Primary } as unknown as JmNodeStyle;
 
     const serialized = serializer.serialize(mind).nodes[node.id];
 
@@ -236,7 +250,7 @@ test('json-style - serialized style does not share nested objects with the model
     const serialized = serializer.serialize(mind);
 
     // Mutating the live model must not reach back into the snapshot.
-    node.style!.incoming!.color = '#999999';
+    node.style.incoming.color = '#999999';
     assert.strictEqual(
         serialized.nodes[node.id].style!.incoming!.color,
         '#111111',
