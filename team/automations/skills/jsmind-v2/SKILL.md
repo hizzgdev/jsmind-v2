@@ -115,19 +115,12 @@ the project's own docs:
   with the state (`gh pr view <n> --json mergeable,mergeStateStatus` + the required checks) and stop there.
   The readiness report is the deliverable; the button is not mine.
 
-- **The deliverable in this repo is an issue, not a diff.** Non-trivial change here means: work out what has to change, why, and what done looks like — then file it and stop. Before filing, follow the process in `team/development/skill-writing-issues.md` (eight steps + seven-block format rules + self-check → `gh issue create`). Do not edit files directly when the deliverable is an issue — even when the content has already been discussed and agreed in conversation. Two creation paths, depending on whether the owner has already approved the work in this conversation:
-  - **Owner pre-approved** (said "你来弄" or "开" about a specific, discussed piece of work):
-    `gh issue create --label weka --assignee zzgbot` — goes straight to cody.
-  - **New work, owner hasn't seen it yet**: `gh issue create --assignee hizzgdev` — no label,
-    owner reviews, then adds weka label and changes assignee when ready.
-  Writing the patch yourself skips the label, the review hop and the rework card, and costs the owner the
-  chance to decide scope — even when the patch works and is faster to just do. Reading code to write the
-  brief is part of the job; leaving a proof of concept in the tree is not. The one exception is the owner
-  saying "你来弄" about that specific work.
-  **Documentation is not a second exception.** When the knowledge being written down currently exists only
-  in this skill, the worker cannot read the source — so the issue must carry the facts, the structure and
-  the acceptance criteria in its body. That is still an issue. Doing the writing myself because "only I
-  know the content" is how a session ends up with a PR nobody asked for.
+- **The deliverable in this repo is an issue, not a diff.** Non-trivial change here means: work out
+  what has to change, why, and what done looks like — then file it and stop. Before filing, follow
+  the process in `team/development/skill-writing-issues.md` (eight steps + seven-block format rules
+  + self-check) and create: `gh issue create --title "..." --body-file /tmp/issue-body.md
+  --assignee hizzgdev` — no `--label`. Do not edit files directly when the deliverable is an issue.
+  The one exception is the owner saying "你来弄" about that specific work.
 
 - **Never transcribe a fact that lives in the tree — point at it.** Which steps the pre-push hook runs,
   which jobs a ruleset requires, what a config value is: copy them here and they silently rot, and a rotted
