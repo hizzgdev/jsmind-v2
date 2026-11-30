@@ -47,6 +47,11 @@ body {
 a {
     color: var(--accent);
 }
+/*
+ * The reading column. It wraps <main>'s content only: the header and the
+ * footer sit outside it and span the page, as the two VitePress bars do, each
+ * supplying the same 24px horizontal padding itself.
+ */
 .wrap {
     max-width: 960px;
     margin: 0 auto;
@@ -67,7 +72,7 @@ a {
     justify-content: space-between;
     gap: 8px 16px;
     min-height: 64px;
-    padding: 8px 0;
+    padding: 8px 24px;
     border-bottom: 1px solid var(--line);
 }
 .brand {
@@ -486,7 +491,7 @@ h2 {
 }
 .site-footer {
     margin-top: 48px;
-    padding: 20px 0 40px;
+    padding: 20px 24px 40px;
     border-top: 1px solid var(--line);
     font-size: 13px;
     color: var(--muted);
@@ -519,69 +524,69 @@ h2 {
 </script>
 </head>
 <body>
-<div class="wrap">
-    <header class="site-header">
-        <a class="brand" href="./">
-            <img class="brand-icon" src="favicon.svg" alt="" width="24" height="24">
-            <span>jsMind V2</span>
-        </a>
-        <div class="header-tools">
-            <!-- The two columns, in a new tab: the reader keeps this page. -->
-            <nav class="site-nav" aria-label="Main navigation">
-                <a href="docs/en/" target="_blank" rel="noopener noreferrer" data-href-en="docs/en/" data-href-zh="docs/zh/" data-en="Docs" data-zh="文档">Docs</a>
-                <a href="tutorials/en/" target="_blank" rel="noopener noreferrer" data-href-en="tutorials/en/" data-href-zh="tutorials/zh/" data-en="Tutorials" data-zh="教程">Tutorials</a>
-            </nav>
-            <!--
-                The language menu is the one the VitePress sites render — a
-                VPFlyout trigger with the same two glyphs, opening a VPMenu that
-                lists the language the reader is in as a title and offers the
-                other one, as VPNavBarTranslations.vue does. This page has one
-                address for both languages, so the entry switches it in place
-                instead of navigating; the names are the two the docs and
-                tutorials sites use.
-            -->
-            <div class="header-lang">
-                <button type="button" class="header-tool header-lang-button" aria-haspopup="true" aria-expanded="false" aria-label="Change language">
-                    <svg class="header-lang-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
-                        <path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"></path>
-                    </svg>
-                    <svg class="header-lang-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
-                        <path d="m9 18 6-6-6-6"></path>
-                    </svg>
-                </button>
-                <div class="header-lang-menu">
-                    <p class="header-lang-title">English</p>
-                    <button type="button" class="header-lang-option" data-lang="zh">简体中文</button>
-                </div>
-            </div>
-            <!--
-                The appearance switch: same storage key and same `dark` class as
-                the VitePress sites, so the choice carries between the three
-                faces. The head script sets the class before first paint. The
-                sun and the moon are the two glyphs VPSwitchAppearance.vue
-                stacks inside the knob.
-            -->
-            <button type="button" class="appearance-switch" role="switch" aria-checked="false" title="Switch to dark theme">
-                <span class="appearance-knob">
-                    <span class="appearance-icons">
-                        <svg class="appearance-icon appearance-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
-                            <circle cx="12" cy="12" r="4"></circle>
-                            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-                        </svg>
-                        <svg class="appearance-icon appearance-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
-                            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-                        </svg>
-                    </span>
-                </span>
-            </button>
-            <a class="header-tool header-social" href="https://github.com/hizzgdev/jsmind-v2" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path>
+<header class="site-header">
+    <a class="brand" href="./">
+        <img class="brand-icon" src="favicon.svg" alt="" width="24" height="24">
+        <span>jsMind V2</span>
+    </a>
+    <div class="header-tools">
+        <!-- The two columns, in a new tab: the reader keeps this page. -->
+        <nav class="site-nav" aria-label="Main navigation">
+            <a href="docs/en/" target="_blank" rel="noopener noreferrer" data-href-en="docs/en/" data-href-zh="docs/zh/" data-en="Docs" data-zh="文档">Docs</a>
+            <a href="tutorials/en/" target="_blank" rel="noopener noreferrer" data-href-en="tutorials/en/" data-href-zh="tutorials/zh/" data-en="Tutorials" data-zh="教程">Tutorials</a>
+        </nav>
+        <!--
+            The language menu is the one the VitePress sites render — a
+            VPFlyout trigger with the same two glyphs, opening a VPMenu that
+            lists the language the reader is in as a title and offers the
+            other one, as VPNavBarTranslations.vue does. This page has one
+            address for both languages, so the entry switches it in place
+            instead of navigating; the names are the two the docs and
+            tutorials sites use.
+        -->
+        <div class="header-lang">
+            <button type="button" class="header-tool header-lang-button" aria-haspopup="true" aria-expanded="false" aria-label="Change language">
+                <svg class="header-lang-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
+                    <path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"></path>
                 </svg>
-            </a>
+                <svg class="header-lang-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
+                    <path d="m9 18 6-6-6-6"></path>
+                </svg>
+            </button>
+            <div class="header-lang-menu">
+                <p class="header-lang-title">English</p>
+                <button type="button" class="header-lang-option" data-lang="zh">简体中文</button>
+            </div>
         </div>
-    </header>
-    <main>
+        <!--
+            The appearance switch: same storage key and same `dark` class as
+            the VitePress sites, so the choice carries between the three
+            faces. The head script sets the class before first paint. The
+            sun and the moon are the two glyphs VPSwitchAppearance.vue
+            stacks inside the knob.
+        -->
+        <button type="button" class="appearance-switch" role="switch" aria-checked="false" title="Switch to dark theme">
+            <span class="appearance-knob">
+                <span class="appearance-icons">
+                    <svg class="appearance-icon appearance-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                    </svg>
+                    <svg class="appearance-icon appearance-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                    </svg>
+                </span>
+            </span>
+        </button>
+        <a class="header-tool header-social" href="https://github.com/hizzgdev/jsmind-v2" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path>
+            </svg>
+        </a>
+    </div>
+</header>
+<main>
+    <div class="wrap">
         <section class="hero">
             <h1>jsMind V2</h1>
             <p class="tagline" data-en="A mind-map kernel for people and agents: people can view, edit and export maps; agents can reliably create, read and modify them." data-zh="面向人与 agent 的思维导图内核：人能查看、编辑、导出导图，agent 能可靠地生成、读取、修改结构化的脑图数据。">A mind-map kernel for people and agents: people can view, edit and export maps; agents can reliably create, read and modify them.</p>
@@ -625,11 +630,11 @@ h2 {
             <ul class="recent-list" id="recent-tutorials">{{RECENT_TUTORIALS}}</ul>
             {{RECENT_EMPTY}}
         </section>
-    </main>
-    <footer class="site-footer">
-        <p data-en="jsMind is BSD-3-Clause licensed." data-zh="jsMind 采用 BSD-3-Clause 许可。">jsMind is BSD-3-Clause licensed.</p>
-    </footer>
-</div>
+    </div>
+</main>
+<footer class="site-footer">
+    <p data-en="jsMind is BSD-3-Clause licensed." data-zh="jsMind 采用 BSD-3-Clause 许可。">jsMind is BSD-3-Clause licensed.</p>
+</footer>
 <script>
 (function () {
     var LANG_KEY = '{{DOCS_LANG_STORAGE_KEY}}';
