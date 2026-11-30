@@ -57,18 +57,6 @@ options: MindOptions
 
 思维导图的配置选项。
 
-### style {#JmMind.style}
-
-```ts
-style?: JmStyle
-```
-
-思维导图的样式声明。
-
-**说明**
-
-该导图继承自 `style.theme`（默认为 `"default"`），并覆盖声明中列出的其余项。解析与深合并发生在渲染时的 `resolveJmStyle`，而不是这里——这个字段只保存文件里写了什么。
-
 ### root {#JmMind.root}
 
 ```ts
@@ -78,6 +66,24 @@ get root(): JmNode
 获取根节点。
 
 **返回值:** 根节点。
+
+### style {#JmMind.style}
+
+```ts
+get style(): JmStyle
+```
+
+思维导图的样式声明。
+
+**说明**
+
+该字段始终存在，不会为空：文件未作任何声明时，这里就是 `{ theme: "default" }`，因此 `mind.style.defaultTone = "danger"` 这样的写入不需要先检查字段是否存在。
+
+该导图继承自 `style.theme`（默认为 `"default"`），并覆盖声明中列出的其余项。解析与深合并发生在渲染时的 `resolveJmStyle`，而不是这里——这个字段保存的是文件写了什么，以及此后调用方又写了什么。
+
+这个块是可观察的。写入其中一个字段，或整体赋一份声明，都会上报一个 `JmMindEventType.StyleUpdated` 事件，打开的导图因此能自行重绘，而不必重新打开。只有顶层被包裹：嵌套分节（`tones`、`node` 等）是整体替换的，所以让分节可观察的方式是整体赋值，在分节内部写入不会上报。
+
+把声明赋成 `null` 或 `undefined` 会被拒绝：字段始终存在，清空覆盖的写法是一份不列任何覆盖的声明。
 
 ### addChildNode {#JmMind.addChildNode}
 

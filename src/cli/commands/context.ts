@@ -16,7 +16,7 @@
 import { JmMindJsonSerializer } from '../../serialization/json.ts';
 import type { JmNode } from '../../model/data/node.ts';
 import type { JmMind } from '../../model/mind.ts';
-import { JmTone, type JmStyle } from '../../model/data/style.ts';
+import { JmTone, isMindStyleDefault, type JmStyle } from '../../model/data/style.ts';
 import { readJsonFile } from '../io.ts';
 import { describeStyle, formatSide, loadMindOrThrow } from '../shared.ts';
 import { CliExit, dataError, usageError } from '../exit.ts';
@@ -571,7 +571,7 @@ export function runContext(options: ContextOptions): number {
     // Read once, before the two output paths diverge: both report the same
     // document style, and neither should be able to forget it.
     const documentStyle =
-        mind.style === undefined ? undefined : describeMindStyle(mind.style);
+        isMindStyleDefault(mind.style) ? undefined : describeMindStyle(mind.style);
 
     // --highlight: locate labels by their text. Resolved here rather than in
     // the emitters because the answer does not depend on which levels the tree

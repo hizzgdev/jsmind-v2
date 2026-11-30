@@ -294,6 +294,50 @@ describe('JsMind', async () => {
         assert.strictEqual(paintedNodeCount(), 2, 'a repaint must not add a second element for the same node');
     });
 
+    it('repaints the whole map when the map style changes', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        const mind = buildMap('Themed');
+        await jm.open(mind);
+        assert.strictEqual(
+            readFill('shared_child'),
+            JSMIND_THEME_DEFAULT.tones![JmTone.Default]!.fillColor,
+            'the child should start in the default tone'
+        );
+
+        // One write on the document, none on the nodes: the shape "Tone: All
+        // Nodes" had to use before the declaration was observable.
+        mind.style.defaultTone = JmTone.Danger;
+
+        const dangerFill = JSMIND_THEME_DEFAULT.tones![JmTone.Danger]!.fillColor;
+        // Polled through `readFill`, not `nodeFill`: a repaint detaches each
+        // element for a frame to measure it, and the assertion would fire on
+        // that transient state instead of retrying.
+        await waitFor(
+            () => readFill('shared_root') === dangerFill && readFill('shared_child') === dangerFill,
+            'both nodes to follow the new default tone'
+        );
+        assert.strictEqual(paintedNodeCount(), 2, 'a whole-map repaint must not add elements');
+    });
+
+    it('repaints the map when the whole declaration is assigned', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        const mind = buildMap('Assigned');
+        await jm.open(mind);
+        assert.strictEqual(
+            readFill('shared_root'),
+            JSMIND_THEME_DEFAULT.tones![JmTone.Default]!.fillColor,
+            'the root should start in the default tone'
+        );
+
+        mind.style = { defaultTone: JmTone.Primary };
+
+        const primaryFill = JSMIND_THEME_DEFAULT.tones![JmTone.Primary]!.fillColor;
+        await waitFor(
+            () => readFill('shared_root') === primaryFill,
+            'the assigned declaration to reach the map'
+        );
+    });
+
     it('closes the map off the canvas and reopens it with the style it has now', async () => {
         const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
         const mind = buildMap('Reopened');

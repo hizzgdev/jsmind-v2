@@ -702,18 +702,10 @@ if (mind) {
 // 'tone' is the v2 semantic colour: default / primary / success / warning / danger / info / accent
 if (mind) {
     const tone = 'primary';
-    let count = 0;
-    const applyTone = (node) => {
-        // Both forms repaint the node on the next frame: assigning a style
-        // object, or writing one of its fields directly.
-        node.style = Object.assign({}, node.style, { tone: tone });
-        count++;
-        node.children.forEach(applyTone);
-    };
-    applyTone(mind.root);
-    // No close/open needed, and no waiting: the view paints every node whose
-    // style changed in one pass on the next frame.
-    console.log('Applied tone ' + tone + ' to ' + count + ' nodes');
+    // One write, not one per node: mind.style is observable, so every node
+    // without a tone of its own follows it and the view repaints the map.
+    mind.style.defaultTone = tone;
+    console.log('Applied tone ' + tone + ' to the whole map');
 }`,
             toneNode: `// Give one node a tone and leave the rest alone
 // Replace 'node-id-here' with the actual node ID

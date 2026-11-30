@@ -5,7 +5,8 @@ import type { JmNode } from '../model/data/node.ts';
 import type { JmView } from '../view/index.ts';
 import { JmMindObserver } from '../model/mind-observer.ts';
 import { debug } from '../common/debug.ts';
-import type { JmMindEventDataOnNodeRemoved, JmMindEventDataOnNodeUpdated, JmMindEventDataOnNodeMoved, JmMindEventDataOnEdgeAdded, JmMindEventDataOnEdgeRemoved, JmMindEventDataOnNodeAdded } from '../model/event/data.ts';
+import type { JmMindEvent, JmMindEventDataOnNodeRemoved, JmMindEventDataOnNodeUpdated, JmMindEventDataOnNodeMoved, JmMindEventDataOnEdgeAdded, JmMindEventDataOnEdgeRemoved, JmMindEventDataOnNodeAdded, JmMindEventDataOnStyleUpdated } from '../model/event/data.ts';
+import { JmMindEventType } from '../model/event/index.ts';
 
 export class JmMindChangeCoordinator extends JmMindObserver {
 
@@ -34,6 +35,71 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         super();
         this.arranger = arranger;
         this.view = view;
+    }
+
+    /**
+     * Routes the events of a mind map.
+     *
+     * @remarks
+     * `StyleUpdated` is routed here instead of being added to the base class's
+     * switch: that switch dispatches node and edge events, which are the same
+     * for every observer, while a map-level style change is this coordinator's
+     * concern alone — nothing else observes a whole mind map.
+     *
+     * @param observedObject - The mind map that changed.
+     * @param event - The event, as the model sent it.
+     */
+    override update(observedObject: JmMind, event: unknown): void {
+        const mindEvent = event as JmMindEvent;
+        if (mindEvent.type === JmMindEventType.StyleUpdated) {
+            void this.onStyleUpdated(observedObject, mindEvent.data as JmMindEventDataOnStyleUpdated);
+            return;
+        }
+        super.update(observedObject, event);
+    }
+
+    /**
+     * Repaints the map after its own style declaration changed.
+     *
+     * @remarks
+     * The whole map, not one node: `mind.style` decides the theme every node
+     * resolves against, so a write to it can change the fill of every untoned
+     * node, the geometry of all of them, and the colour of every line.
+     *
+     * Three parts, in this order. The theme goes on first, because a node's
+     * measured size depends on the font size and line height it resolves —
+     * measuring before applying it would lay the map out to the previous
+     * theme's geometry. Then every node is repainted: each element carries its
+     * resolved colours inline, so a new `defaultTone` never reaches them
+     * through the host alone; the same pass re-measures and records the sizes
+     * the new geometry produced. Finally the map is laid out and settled, which
+     * is also what redraws the lines with the theme's line colours.
+     *
+     * No `clear()`: the nodes' elements are reusable, and a style change does
+     * not touch the content they hold.
+     *
+     * A map that is no longer on screen is dropped, for the same reason a
+     * queued node repaint is: the events of a map that was just replaced can
+     * still arrive.
+     *
+     * @param mind - The map whose style changed.
+     * @param event - The change, with the field that changed.
+     */
+    async onStyleUpdated(mind: JmMind, event: JmMindEventDataOnStyleUpdated): Promise<void> {
+        // The field name only: the debug formatter JSON-stringifies every
+        // argument, and a field a caller had not set reports `undefined` as its
+        // origin, which it cannot print.
+        debug('onStyleUpdated', mind.meta.name, event.property);
+        if (this.activeMind !== mind) {
+            return;
+        }
+        this.view.applyTheme(mind);
+        await this.view.refreshNodesStyle(Object.values(mind._nodes));
+        if (this.activeMind !== mind) {
+            return;
+        }
+        this.arranger.calculate(mind);
+        await this.view.settle(mind);
     }
 
     async onMindMapOpened(mind: JmMind): Promise<void> {

@@ -1,6 +1,7 @@
 import { JmMindEventType } from './index.ts';
 import type { JmNode, JmNodeSide} from '../data/node.ts';
 import type { JmEdge } from '../data/edge.ts';
+import type { JmMind } from '../mind.ts';
 
 /**
  * Event data containing the state change in JmMind.
@@ -47,6 +48,10 @@ export class JmMindEvent {
 
     static onEdgeRemoved(edge: JmEdge) {
         return new JmMindEvent(JmMindEventType.EdgeRemoved, new JmMindEventDataOnEdgeRemoved(edge));
+    }
+
+    static onStyleUpdated(mind: JmMind, property: string, originValue: unknown, newValue: unknown) {
+        return new JmMindEvent(JmMindEventType.StyleUpdated, new JmMindEventDataOnStyleUpdated(mind, property, originValue, newValue));
     }
 
 }
@@ -124,4 +129,29 @@ export class JmMindEventDataOnEdgeRemoved {
     }
 }
 
-export type JmMindEventData = JmMindEventDataOnNodeRemoved | JmMindEventDataOnNodeAdded | JmMindEventDataOnNodeUpdated | JmMindEventDataOnNodeMoved | JmMindEventDataOnEdgeAdded | JmMindEventDataOnEdgeRemoved;
+export class JmMindEventDataOnStyleUpdated {
+    readonly mind: JmMind;
+
+    /**
+     * The style field that changed.
+     *
+     * @remarks
+     * A field name (`defaultTone`, `background`, ...) for a field write, and
+     * `"style"` when a whole declaration was assigned - the same spelling the
+     * node-level `NodeUpdated` event uses for an assigned `node.style`.
+     */
+    readonly property: string;
+
+    readonly originValue: unknown;
+
+    readonly newValue: unknown;
+
+    constructor(mind: JmMind, property: string, originValue: unknown, newValue: unknown) {
+        this.mind = mind;
+        this.property = property;
+        this.originValue = originValue;
+        this.newValue = newValue;
+    }
+}
+
+export type JmMindEventData = JmMindEventDataOnNodeRemoved | JmMindEventDataOnNodeAdded | JmMindEventDataOnNodeUpdated | JmMindEventDataOnNodeMoved | JmMindEventDataOnEdgeAdded | JmMindEventDataOnEdgeRemoved | JmMindEventDataOnStyleUpdated;

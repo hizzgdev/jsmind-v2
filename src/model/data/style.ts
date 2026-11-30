@@ -804,6 +804,33 @@ function mergeTonePalettes(
 }
 
 /**
+ * Checks whether a style declaration says nothing beyond the built-in default.
+ *
+ * @remarks
+ * `mind.style` is always present now, so "the file declared nothing" is no
+ * longer `undefined`: it is a declaration that only names the default preset,
+ * or names nothing at all. Callers that write the declaration out - the JSON
+ * serializer and the CLI's discovery summary - use this to keep a block that
+ * says nothing out of the output, the way a node whose style overrides nothing
+ * is kept out of the document.
+ *
+ * Naming `"default"` explicitly and omitting `theme` mean the same thing
+ * (`resolveJmStyle` reads both as the built-in preset), so both count here.
+ *
+ * @param style - The declaration to inspect.
+ * @returns True when the declaration declares nothing.
+ *
+ * @internal
+ */
+export function isMindStyleDefault(style: JmStyle): boolean {
+    const keys = Object.keys(style);
+    if (keys.length === 0) {
+        return true;
+    }
+    return keys.length === 1 && keys[0] === 'theme' && (style.theme === undefined || style.theme === 'default');
+}
+
+/**
  * Resolves a style declaration into a complete theme.
  *
  * @remarks

@@ -18,6 +18,8 @@ export const JmMindEventType = {
     EdgeAdded: 5,
     /** Event fired when an edge is removed. */
     EdgeRemoved: 6,
+    /** Event fired when the mind map's own style declaration changes. */
+    StyleUpdated: 7,
 } as const;
 
 export type JmMindEventType = typeof JmMindEventType[keyof typeof JmMindEventType];
