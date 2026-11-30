@@ -1073,12 +1073,17 @@ class HookTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue(board.wait_for_log_count("no change (0 cards)", index), board.log())
 
+        # The sweep lines are written by the detached child, after the first
+        # report line the loop above waits for, so the wait has to name the line
+        # this case is about — a snapshot read here can be one write behind, and
+        # was on a loaded runner (#324). The trigger lines come from the
+        # foreground hook and are all in by now.
+        self.assertTrue(board.wait_for_log("fallback sweep: 1 card(s)"), board.log())
         text = board.log()
         triggers = re.findall(r"trigger (\d+): (?:card \S+|cursor only)( \+ fallback.*)?", text)
         self.assertEqual([count for count, _ in triggers], [str(n) for n in range(1, 11)], text)
         fallbacks = [count for count, mark in triggers if mark]
         self.assertEqual(fallbacks, ["10"], "only the tenth wake carries the repair sweep")
-        self.assertIn("fallback sweep: 1 card(s)", text)
         self.assertTrue(board.wait_for_log("t_301 #301 issue: +weka-queue"), board.log())
         self.assertEqual(board.labels_of(301), ["weka", "weka-queue"])
 
