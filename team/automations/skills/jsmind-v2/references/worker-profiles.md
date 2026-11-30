@@ -9,9 +9,8 @@ there are two, each with its own complete `config.yaml` under `~/.hermes/profile
 | `cody` | developer | `team/automations/weka/SOUL.cody.md` |
 | `reed` | reviewer | `team/automations/weka/SOUL.reed.md` |
 
-Both currently run `deepseek-v4.1-flash` on provider `alibaba`, base_url
-`https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1`, auxiliary tasks
-`qwen3.8-flash` — the same trio as the `default` profile.
+Both currently run `deepseek-v4.1-flash` on provider `alibaba`, with the same
+base URL and auxiliary model (`qwen3.8-flash`) as the `default` profile.
 
 Measured `hermes kanban --board jsmind-v2 assignees`: `reed` done=44, `cody` done=1, while
 `team/automations/weka/config.json` has `"assignee": "cody"`. So dev cards get reassigned in

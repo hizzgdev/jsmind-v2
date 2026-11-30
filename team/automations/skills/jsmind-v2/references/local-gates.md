@@ -4,7 +4,7 @@
 
 `scripts/git-hooks/pre-push` 在推之前跑 `npm run format-check`（check-eof-newline + eslint）和 `npm run type-check`（tsc --noEmit），合计约 19 秒。**全量测试和 build 不在本地跑**，它们在 CI 的同一个 job 里，针对同一个 SHA 跑一遍就够了。
 
-要估算时用这组量级（4 GB 阿里云 ECS）：format-check 13 秒、type-check 7 秒、build 38 秒、全量测试 170 秒 / 583 用例 / 49 suites（2026-11-26 实测，`systemd-run --user --scope -p MemoryMax=2G` 下跑完没触发 OOM）。
+要估算时用这组量级（4 GB ECS）：format-check 13 秒、type-check 7 秒、build 38 秒、全量测试 170 秒 / 583 用例 / 49 suites（2026-11-26 实测，`systemd-run --user --scope -p MemoryMax=2G` 下跑完没触发 OOM）。
 
 **新文件没有尾换行是必踩的坑。** `write_file` 写出的 `.md` 末尾没有 `\n`；而 `check-eof-newline.mjs` 只检查 **tracked** 文件——所以刚写完时跑 format-check 是绿的，`git add` 之后 pre-push 才红。写完新文件先 `printf '\n' >> <file>`（或 `npm run format`），别等 pre-push 替你发现。
 

@@ -124,7 +124,7 @@ Log the event name.
 
 Debugging "the delivery arrived but nothing happened":
 
-1. Find the POST from `GitHub-Hookshot/...` in `/var/log/nginx/access.log`. A 200
+1. Find the POST from `GitHub-Hookshot/...` in the web server access log. A 200
 there means transport and signature are fine, so the event did reach the handler.
 2. `journalctl --user -u github-webhook.service --since '-15min'` and compare with
 that timestamp. No line at all = the event type is unhandled or unsubscribed;

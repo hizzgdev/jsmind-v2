@@ -744,3 +744,7 @@ a worker call was actually refused; and anything still outside this procedure (`
 - Do not `git reset --hard` the clone the service points at.
 - Do not deploy "the PR that was just merged", and do not deploy "only the files that changed". Read master
   and converge to it.
+- **Do not leave backup directories inside `~/.hermes/skills/` when moving or replacing a skill.** Hermes
+  scans the entire skills tree and treats any directory containing a SKILL.md as a skill — a `.bak` or
+  backup copy still matches the skill's name, causing "Ambiguous skill name" errors that block loading.
+  Move backups completely outside the skills tree (e.g. `~/.hermes/skill-backups/`).
