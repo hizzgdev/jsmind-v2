@@ -33,23 +33,24 @@ is answered by a hash: **does the live file equal master's file, yes or no.**
 | `team/automations/weka/SOUL.cody.md`, `SOUL.reed.md`, `SOUL.scout.md` | `~/.hermes/profiles/<p>/SOUL.md` | overwrite from master, verify hash |
 | `team/automations/skills/<name>/SKILL.md` | `~/.hermes/profiles/<p>/skills/<name>/SKILL.md` | overwrite from master, verify hash |
 | `team/automations/skills/weka-deploy/SKILL.md` | `~/.hermes/skills/devops/weka-deploy/SKILL.md` — a symlink into this clone, in the default home rather than a profile | symlink: step 2 already moved it to master, so nothing is copied — verify the live hash against `git show master:…` |
+| `team/automations/skills/jsmind-v2/` | `~/.hermes/skills/software-development/jsmind-v2/` — a directory symlink into this clone | symlink: step 2 already moved it to master, so nothing is copied — verify the live hash against `git show master:team/automations/skills/jsmind-v2/SKILL.md` |
 | `team/automations/weka/github-webhook.py`, `github-webhook.service` | the clone the systemd user unit points at | restart the unit, verify it started now |
 | `hooks:` in `~/.hermes/profiles/<p>/config.yaml` + `<p>/shell-hooks-allowlist.json`, and in `~/.hermes/config.yaml` + `~/.hermes/shell-hooks-allowlist.json` | not in this repo | write the two blocks of step 8 verbatim (worker profiles: `post_tool_call` + `kanban_task_completed` + `kanban_task_blocked` + the `pre_tool_call` fence; default profile: the three lifecycle events), then `hooks doctor` four times |
 | `~/.hermes/config.yaml` → `kanban:` | not in this repo | out of scope — a human edits it, gateway restart |
 | `README.md`, other `*.md` | nothing to install | — |
 
-Five rows have a live counterpart and are reset on every run, whether or not it changed: SOUL, the profile
-skills, the default-home skill, the webhook, and the `hooks:` block. The hooks row is the one that is
+Six rows have a live counterpart and are reset on every run, whether or not it changed: SOUL, the profile
+skills, the two default-home skills, the webhook, and the `hooks:` block. The hooks row is the one that is
 **written, not copied** — no file in this repo holds it, so a profile missing the block is a failed deploy
 rather than a skipped step.
 
-The default-home skill is the only live location that is a **symlink** into this clone rather than a copy,
-so step 2 already reset it and step 4 only verifies it: overwriting is impossible (`cp` there exits 1 with
-`are the same file`), and comparing it with the working-tree file compares one inode with itself. Compare
-the live file with `git show master:team/automations/skills/weka-deploy/SKILL.md` instead. Without the row
-nothing checks that the link still resolves into this clone: point it at a stale checkout elsewhere and every
-other step stays green while the procedure the session is running is not master's. What that comparison
-cannot prove is spelled out at the end of step 4 — step 2 has already moved the clone it points into.
+The two default-home skills are **symlinks** into this clone rather than copies,
+so step 2 already reset them and step 4 only verifies them: overwriting is impossible (`cp` there exits 1 with
+`are the same file`), and comparing either with the working-tree file compares one inode with itself. Compare
+each live file with `git show master:<repo-path>` instead — `team/automations/skills/weka-deploy/SKILL.md`
+and `team/automations/skills/jsmind-v2/SKILL.md`. Without the rows
+nothing checks that the links still resolve into this clone: point one at a stale checkout elsewhere and every
+other step stays green while the procedure the session is running is not master's.
 
 The `README.md` row is the only one with nothing to install: a document nobody loads at runtime needs no
 deployment. `~/.hermes/config.yaml` → `kanban:` stays out of scope and stays a human's edit: it is the
