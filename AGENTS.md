@@ -35,9 +35,11 @@ jsmind-v2/
 
 **`tmp/` 是刻意保留的落脚点**：AI agent 与本机实验的产物都放这里——渲染测试截图、一次性探测脚本、临时试验页。随时可以 `rm -rf tmp/*` 清空。
 
-## Rules before touching anything
+## Rules and process
 
-动手改之前读 `team/conventions/repo-conventions.md`——它记的是踩过之后才定下来的判断（过约束、拆卡、命名空间、公开文本口径、合并门）。提交类型看 `team/conventions/commit-types.md` 那张唯一的表。其余规则去哪找，见 `team/README.md`。
+- **仓库规则**（怎么改仓库、提交类型、版本标注、CI 门）在 `team/conventions/`：先读 `repo-conventions.md`（过约束、拆卡、命名空间、公开文本口径、合并门），提交类型看 `commit-types.md` 那张唯一的表。
+- **开发流程**（自动化协作怎么跑）在 `team/automations/`，两条并存：weka（webhook + kanban，当前主流程）入口 `team/automations/weka/README.md`；hubie（grokbot 侧协作）入口 `team/automations/hubie/README.md`。
+- 其余规则去哪找，见 `team/README.md`。
 
 ## Branch & PR
 
