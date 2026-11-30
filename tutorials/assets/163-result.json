@@ -119,7 +119,10 @@
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
     },
     "jm-mx2zmof1": {
       "id": "jm-mx2zmof1",
@@ -131,7 +134,10 @@
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
     },
     "jm-mx2zmoga": {
       "id": "jm-mx2zmoga",
@@ -143,7 +149,10 @@
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
     },
     "jm-mx2zmohj": {
       "id": "jm-mx2zmohj",
@@ -155,7 +164,10 @@
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
     },
     "jm-mx2zmoio": {
       "id": "jm-mx2zmoio",
@@ -167,19 +179,25 @@
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
     },
     "jm-mx2zmojw": {
       "id": "jm-mx2zmojw",
       "content": {
         "type": "text",
-        "value": "Later came tiny bits, then stars and galaxies"
+        "value": "⭐ Later came tiny bits, then stars and galaxies"
       },
       "parent": "jm-mx2zmo9v",
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
     },
     "jm-mx2zmol5": {
       "id": "jm-mx2zmol5",
@@ -191,7 +209,10 @@
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
     },
     "jm-mx2zmoml": {
       "id": "jm-mx2zmoml",
@@ -203,7 +224,10 @@
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
     },
     "jm-mx2zmonv": {
       "id": "jm-mx2zmonv",
@@ -215,31 +239,40 @@
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
     },
     "jm-mx2zmooy": {
       "id": "jm-mx2zmooy",
       "content": {
         "type": "text",
-        "value": "It wasn't a firework in empty space"
+        "value": "🎆 It wasn't a firework in empty space"
       },
       "parent": "jm-mx2zmocm",
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
     },
     "jm-mx2zmoq4": {
       "id": "jm-mx2zmoq4",
       "content": {
         "type": "text",
-        "value": "The Sun showed up much later"
+        "value": "☀️ The Sun showed up much later"
       },
       "parent": "jm-mx2zmocm",
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
     },
     "jm-mx2zmor5": {
       "id": "jm-mx2zmor5",
@@ -251,7 +284,10 @@
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
     },
     "jm-mx30bj91": {
       "id": "jm-mx30bj91",
@@ -263,31 +299,40 @@
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
     },
     "jm-mx30bja5": {
       "id": "jm-mx30bja5",
       "content": {
         "type": "text",
-        "value": "We live in it too"
+        "value": "🌍 We live in it too"
       },
       "parent": "jm-mx2zmo8q",
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
     },
     "jm-mx30bjba": {
       "id": "jm-mx30bjba",
       "content": {
         "type": "text",
-        "value": "It started long before the dinosaurs"
+        "value": "🦕 It started long before the dinosaurs"
       },
       "parent": "jm-mx2zmo9v",
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
     },
     "jm-mx30bjcd": {
       "id": "jm-mx30bjcd",
@@ -299,7 +344,10 @@
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
     },
     "jm-mx30bjds": {
       "id": "jm-mx30bjds",
@@ -311,7 +359,10 @@
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
     },
     "jm-mx30bjew": {
       "id": "jm-mx30bjew",
@@ -323,7 +374,10 @@
       "children": [],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
     }
   },
   "edges": {},
