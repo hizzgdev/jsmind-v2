@@ -21,6 +21,7 @@
 - 先简单，再沉淀：开始只维护一个栏目，用标签区分文章类型；合集等积累后再做。
 - 中英文平行：栏目按两种语言建设，但不要求每一篇同一天双语齐活。
 - 只写已经发布的 2.x 能力，标明 preview，不承诺尚未完成的功能。
+- 只写「用 2.x 能做成什么」：教程是产品能力的展示面，不写行业观察、路线图、团队故事、版本展望等纯观点内容。那些内容不进 tutorials/。
 - 质量先于篇数：模板和发布路径走顺之前，不追求每周固定产量。
 
 ## 3. 分工
@@ -39,8 +40,10 @@
 ```
 tutorials/
   assets/
-    <编号>-intro.png
-    <编号>-first-level-nodes.png
+    <编号>-intro.en.png
+    <编号>-intro.zh.png
+    <编号>-first-level-nodes.en.png
+    <编号>-first-level-nodes.zh.png
     <编号>-example.jm
   en/
     index.md
@@ -58,21 +61,7 @@ tutorials/
 
 第一篇文章的起始编号不在本文写死，写具体文章时再指定；之后按发表顺序递增。已经用过的编号不回收；即使后来标记为 deprecated，仍保持原编号和原地址。
 
-示例脑图、截图和可下载文件默认放在共用的 `tutorials/assets/` 下，不再按文章分子目录。资源文件名必须以该篇编号开头，与文章编号保持一致，例如文章 `<编号>-how-to-build-a-mindmap.md` 引用 `<编号>-intro.png`、`<编号>-first-level-nodes.png`。中英文正文引用同一路径，不要按语言各放一份。不要把这些示例塞进 `docs/` 或 Playground 目录，以免和产品文档、Playground 自带示例混在一起。
-
-如果某一语言需要不同版本的素材（例如案例文章里，脑图节点文字已经分成中文或英文），再在对应语言目录下建立 `assets_override/`，文件名与共用资源对齐：
-
-```
-tutorials/
-  assets/
-    <编号>-intro.png
-    <编号>-example.jm
-  zh/
-    assets_override/
-      <编号>-example.jm
-```
-
-只有内容确实不同的文件才放进 `assets_override/`，其余仍用共用文件。发布时在站点产出里做替换：先用共用 `assets/`，再用该语言的 `assets_override/` 覆盖同名文件。不要改写仓库里的共用原件。这个替换实现不必在栏目搭起来时就做，等第一篇真正需要分语言素材时再补；目录约定先按上面执行。起步不要预建空的 `assets_override/`。
+示例脑图、截图和可下载文件全部放在共用的 `tutorials/assets/` 下，不再按文章分子目录。资源文件名必须以该篇编号开头，与文章编号保持一致。中英文正文各自引用对应语言的文件，不同语言版本靠文件名后缀区分：例如文章 `<编号>-how-to-build-a-mindmap.md`，en 版正文引用 `<编号>-intro.en.png`，zh 版正文引用 `<编号>-intro.zh.png`，两份放在同一目录，各自引自己语言的 `.en` / `.zh` 文件。如果某个资源确实中英通用（例如一份示例脑图数据 `<编号>-example.jm`），不加语言后缀，约定「无后缀=通用」。不要把这些示例塞进 `docs/` 或 Playground 目录，以免和产品文档、Playground 自带示例混在一起。
 
 `team/` 和 `AGENTS.md` 仍不发布。
 

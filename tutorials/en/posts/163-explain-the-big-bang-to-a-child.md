@@ -11,7 +11,7 @@ tags:
 > Applies to jsMind 2.x (currently a preview; details may change between releases).
 
 <script setup>
-import exampleMap from '../../assets/163-result.json?url';
+import exampleMap from '../../assets/163-result.en.json?url';
 </script>
 
 This is a complete example. You want to explain the Big Bang to a child, and put the finished map into your slides. That job is usually not done in one pass: first you ask an agent to draw a draft, then you check whether the content is enough, then you make the wording easier to say to a child, then you dress up the whole map — color each part together with its child nodes, and add a few emoji — and finally you export a PNG. Along the way, you use jsMind to create the map, revise it, and export it.
@@ -22,7 +22,7 @@ To learn more about coloring nodes, see [Color specific nodes to mark what matte
 
 The steps below are follow-ups in the same conversation. You do not need to start a new map each time. The same prompt may come back with a different tree or different colors; that is expected. This page is one real run, not a standard answer. Use it as an illustration when you tell the story, not as the only correct map.
 
-![The full process, from the first draft to a map ready for slides](../../assets/163-steps.gif)
+![The full process, from the first draft to a map ready for slides](../../assets/163-steps.en.gif)
 
 ## Ask the agent for a first draft
 
@@ -38,7 +38,7 @@ Once you have a first draft, follow up and give the whole map a clear, pleasant 
 Please give the whole map a clear, pleasant base color first.
 ```
 
-![A first draft of a mind map that explains the Big Bang](../../assets/163-v1.png)
+![A first draft of a mind map that explains the Big Bang](../../assets/163-v1.en.png)
 
 The picture above is the first draft from this run. The four branches follow the questions in the prompt: what it is, roughly how it happened, how we know, and easy mix-ups. The Easy mix-ups branch has three children: it is not a firework in empty space, the Sun came much later, and what came "before" is still unclear.
 
@@ -54,7 +54,7 @@ Continue in the same conversation:
 I've had a look, and this still feels a bit thin for a real talk. Please add more of what a child might also ask, so the map is a bit more complete.
 ```
 
-![The mind map after more content was added](../../assets/163-v2.png)
+![The mind map after more content was added](../../assets/163-v2.en.png)
 
 In this run, six nodes were added to the same tree. For example: it happened everywhere, not just in one place; we live in this universe too; it started longer ago than the dinosaurs; nobody was there to watch it; we look at light that has traveled a very long time; and the name sounds like a bang, but it wasn't a bomb. If you run this step again, the new points may be different. This step only adds content; the base color is still the same blue.
 
@@ -66,7 +66,7 @@ Once the content is in place, check whether it is easy to say out loud:
 The wording is still a bit hard for a child. Please rewrite the node text so it is simpler, easier to say out loud, and easier for a child to understand.
 ```
 
-![The mind map after the wording was simplified](../../assets/163-v3.png)
+![The mind map after the wording was simplified](../../assets/163-v3.en.png)
 
 The structure stayed the same; only the wording changed. For example, "Later, atoms, stars, and galaxies" became "Later came tiny bits, then stars and galaxies"; "It started longer ago than the dinosaurs" became "It started long before the dinosaurs"; and the line about what came before changed from "still unclear" to "still a puzzle". The colors are not refined yet, so the map is still all blue.
 
@@ -78,7 +78,7 @@ The map can already be used to tell the story. Next, turn it into a picture that
 The content is ready to tell. Please dress this map up so it can go on a slide for children: use a different color for each of the four parts, and color the child nodes in each part too, so every branch is one clear block of color. You can add a few emoji on the titles and on the most memorable points. Do not color only the main headings and leave the nodes under them all the same color.
 ```
 
-![The finished map, dressed up and ready for slides](../../assets/163-result.png)
+![The finished map, dressed up and ready for slides](../../assets/163-result.en.png)
 
 The same prompt may use different colors, or mark different nodes; that is expected. In this run, each branch and all of its child nodes share one color, so the four parts are easy to tell apart at a glance: the whole "What is it?" branch uses `accent` (purple); "How did it happen?" uses `success` (green); "How do we know?" uses `info` (light blue); and "Easy mix-ups" uses `warning` (orange). The root, "The Big Bang", uses `primary` (blue) and a 🌌. The four branch titles have 🪐, ✨, 🔭, and 🤔. A few more emoji sit on the most memorable points: 🌍 We live in it too; ⭐ Later came tiny bits, then stars and galaxies; 🦕 It started long before the dinosaurs; 🎆 It wasn't a firework in empty space; and ☀️ The Sun showed up much later.
 

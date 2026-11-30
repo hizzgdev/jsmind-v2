@@ -11,15 +11,15 @@ tags:
 > Applies to jsMind 2.x (currently a preview; details may change between releases).
 
 <script setup>
-import startMap from '../../assets/162-start.json?url';
-import exampleMap from '../../assets/162-example.json?url';
+import startMap from '../../assets/162-start.en.json?url';
+import exampleMap from '../../assets/162-example.en.json?url';
 </script>
 
 In [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill), the whole map was given one tone. This tutorial starts from that finished map and colours only the options that matter, so you can see them at a glance. If you have not followed 161, download the starting map below and continue from here — you do not need to redraw it.
 
 You can download the starting map here: <a :href="startMap" download="weekend-outing.json">weekend-outing.json</a>. If you already have the file from 161, you can keep using that one.
 
-![The first-level options "Walk in the park" and "Hike with friends" change colour; their children stay the document's primary blue](../../assets/162-color-nodes.gif)
+![The first-level options "Walk in the park" and "Hike with friends" change colour; their children stay the document's primary blue](../../assets/162-color-nodes.en.gif)
 
 ## Ask the agent to mark what matters
 
@@ -35,7 +35,7 @@ You can also ask for a PNG export in the same message, or as a follow-up.
 
 ## Look at the result
 
-![The weekend outing map after colouring two first-level options](../../assets/162-result.png)
+![The weekend outing map after colouring two first-level options](../../assets/162-result.en.png)
 
 The picture above and the animation at the top come from one real run. The first-level option "Walk in the park" is green (`success`), for something you prefer; "Hike with friends" is orange (`warning`), for something still uncertain. "Visit the new morning market" is left alone, so it stays the document's `primary` (blue). In the docs, `default` is white; `primary` is blue.
 

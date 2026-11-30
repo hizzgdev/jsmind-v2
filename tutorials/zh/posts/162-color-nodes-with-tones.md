@@ -11,15 +11,15 @@ tags:
 > 适用版本：2.x（当前为 preview，内容可能随版本变化）
 
 <script setup>
-import startMap from '../../assets/162-start.json?url';
-import exampleMap from '../../assets/162-example.json?url';
+import startMap from '../../assets/162-start.zh.json?url';
+import exampleMap from '../../assets/162-example.zh.json?url';
 </script>
 
 在[用 jsMind Skill 做你的第一张思维导图](./161-first-mind-map-with-skill)里，整张图用了同一种色调。这篇从那张做好的图接着往下做，只给真正在意的选项上色，让你一眼能看出重点。如果还没有做过 161，先下载下面的起始图，不必重画。
 
 起始图可以在这里下载：<a :href="startMap" download="weekend-outing.json">weekend-outing.json</a>。如果你手里已经有 161 里做成的那份文件，继续用那一份即可。
 
-![一级选项「公园散步」和「约朋友爬山」变了颜色；它们的子节点仍是文档级的 primary 蓝](../../assets/162-color-nodes.gif)
+![一级选项「公园散步」和「约朋友爬山」变了颜色；它们的子节点仍是文档级的 primary 蓝](../../assets/162-color-nodes.zh.gif)
 
 ## 让 agent 把重点标出来
 
@@ -35,7 +35,7 @@ import exampleMap from '../../assets/162-example.json?url';
 
 ## 看看演示结果
 
-![给两个一级选项上色后的周末出游图](../../assets/162-result.png)
+![给两个一级选项上色后的周末出游图](../../assets/162-result.zh.png)
 
 上面这张图和开头的动图来自一次真实运行。一级选项「公园散步」是绿色（success），表示比较想去；「约朋友爬山」是橙色（warning），表示还不一定。「逛新开的早市」没有单独上色，所以仍是整图的 `primary`（蓝色）。文档里 `default` 是白色，`primary` 才是蓝色。
 

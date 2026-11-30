@@ -1,7 +1,6 @@
 import { defineConfig, type DefaultTheme } from 'vitepress';
 
 import { DOCS_URL, HOME_URL, TUTORIALS_BASE } from '../../site.config.mjs';
-import { tutorialAssetOverrides } from './asset-overrides';
 
 /**
  * The tutorials are a second VitePress site, published beside the docs site.
@@ -71,12 +70,9 @@ export default defineConfig({
         // `.json` example maps are downloaded from the article, so they have
         // to be emitted as assets instead of inlined. The `.json` extension
         // itself needs no `assetsInclude` entry: an explicit `?url` import
-        // already asks Vite for the URL. The override plugin rewrites a shared
-        // `assets/` path to a locale file when one exists, without touching
-        // the checked-in shared copy.
+        // already asks Vite for the URL.
         // Vite would otherwise inline a small `.json` as a data: URL, which
         // is a poor download target, so those files are always emitted.
-        plugins: [tutorialAssetOverrides()],
         build: {
             assetsInlineLimit(filePath) {
                 if (filePath.endsWith('.json')) {
