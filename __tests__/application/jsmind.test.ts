@@ -338,6 +338,25 @@ describe('JsMind', async () => {
         );
     });
 
+    it('keeps repainting after a theme write is refused', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        const mind = buildMap('Refused');
+        await jm.open(mind);
+
+        // Not a preset in this version. Before the write was checked, this
+        // landed in the model and every later repaint rejected in the
+        // coordinator, so the map froze while the declaration said otherwise.
+        assert.throws(() => { mind.style.theme = 'dark'; }, /unknown theme: dark/);
+        assert.deepStrictEqual({ ...mind.style }, { theme: 'default' }, 'the map keeps the theme it can render');
+
+        mind.style.defaultTone = JmTone.Danger;
+        const dangerFill = JSMIND_THEME_DEFAULT.tones![JmTone.Danger]!.fillColor;
+        await waitFor(
+            () => readFill('shared_root') === dangerFill && readFill('shared_child') === dangerFill,
+            'the write after a refused theme to repaint the map'
+        );
+    });
+
     it('closes the map off the canvas and reopens it with the style it has now', async () => {
         const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
         const mind = buildMap('Reopened');

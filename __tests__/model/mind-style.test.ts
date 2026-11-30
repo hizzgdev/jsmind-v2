@@ -70,7 +70,7 @@ describe('JmMind style', () => {
 
         assert.notStrictEqual(mind.style, undefined, 'mind.style must never be undefined');
         assert.notStrictEqual(mind.style, null, 'mind.style must never be null');
-        assert.deepStrictEqual(mind.style, { theme: 'default' }, 'a fresh map names the built-in preset');
+        assert.deepStrictEqual({ ...mind.style }, { theme: 'default' }, 'a fresh map names the built-in preset');
         // The write the playground teaches: no existence check in front of it.
         mind.style.defaultTone = JmTone.Danger;
         assert.strictEqual(mind.style.defaultTone, JmTone.Danger);
@@ -143,6 +143,42 @@ describe('JmMind style', () => {
             /mind\.style cannot be null or undefined/
         );
         assert.deepStrictEqual(mind.style, { theme: 'default' }, 'a refused assignment leaves the declaration alone');
+    });
+
+    it('refuses a write the renderer could not resolve, and keeps the declaration it had', async () => {
+        // A theme name this version does not have. Storing it would leave the
+        // map in a state `resolveJmStyle` cannot render: the repaint that
+        // follows the write throws, and every later style write throws with it.
+        const mind = new JmMind();
+        const { observer, events } = collectingObserver();
+        mind.observerManager.addObserver(observer);
+
+        assert.throws(
+            () => { mind.style.theme = 'dark'; },
+            /unknown theme: dark/,
+            'a field write must fail synchronously'
+        );
+        assert.deepStrictEqual({ ...mind.style }, { theme: 'default' }, 'a refused field write leaves the declaration alone');
+
+        assert.throws(
+            () => { mind.style = { theme: 'dark' }; },
+            /unknown theme: dark/,
+            'a whole assignment must fail synchronously too'
+        );
+        assert.deepStrictEqual({ ...mind.style }, { theme: 'default' }, 'a refused assignment leaves the declaration alone');
+
+        // Inherited names are not presets: the preset record is a plain object,
+        // so a bare lookup accepts `toString` and merges a function into it.
+        assert.throws(() => { mind.style.theme = 'toString'; }, /unknown theme: toString/);
+        assert.deepStrictEqual({ ...mind.style }, { theme: 'default' });
+
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        assert.deepStrictEqual(events, [], 'a refused write reports nothing to observers');
+
+        // The map is still writable: a refused value must not poison the field.
+        mind.style.defaultTone = JmTone.Danger;
+        await waitForEvents(events, 1, 'the write after a refused theme to be reported');
+        assert.strictEqual(stylePayload(events[0]).property, 'defaultTone');
     });
 
     it('stays observable after the map is loaded from a document', async () => {

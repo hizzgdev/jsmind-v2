@@ -642,7 +642,9 @@ function validateMindStyle(style: unknown, errors: JmValidationIssue[]): void {
                 path: 'style/theme',
                 message: '"style.theme" must be a string.',
             });
-        } else if (!(themeName in JSMIND_THEME_PRESETS)) {
+        } else if (!Object.prototype.hasOwnProperty.call(JSMIND_THEME_PRESETS, themeName)) {
+            // Own keys only: the presets are a plain object, so a name such as
+            // `toString` is inherited and would otherwise validate as a theme.
             errors.push({
                 code: JmValidationCode.ThemeUnknown,
                 path: 'style/theme',

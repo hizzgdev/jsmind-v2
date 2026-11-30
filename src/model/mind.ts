@@ -6,7 +6,7 @@ import { type MindMetadata, type MindOptions, DEFAULT_METADATA, DEFAULT_OPTIONS 
 import { mergeObjects, copyPlain } from '../common/object.ts';
 import { SimpleIdGenerator } from '../generation/index.ts';
 import type { JmStyle } from './data/style.ts';
-import { ownNodeStyle } from './data/style.ts';
+import { JSMIND_THEME_PRESETS, ownNodeStyle, resolveJmStyle } from './data/style.ts';
 import { JmNodeManager } from './manager/node-manager.ts';
 
 import { JmMindEvent } from './event/data.ts';
@@ -44,6 +44,13 @@ export class JmMind {
      * replaced as a whole, so assigning the section is what makes it
      * observable — writing inside one is not.
      *
+     * A write is checked before it is stored: the declaration must resolve to a
+     * theme, so a map holding `theme: "dark"` (a preset this version does not
+     * have) or a non-object is refused with a thrown `JsMindError` and the
+     * declaration keeps the value it had. Storing it first would leave the map
+     * in a state `resolveJmStyle` cannot render, and every later write would
+     * fail in the repaint that follows it.
+     *
      * Setting the declaration to `null` or `undefined` is refused: the field
      * always exists, and clearing the overrides is a declaration that states
      * none of them.
@@ -61,7 +68,12 @@ export class JmMind {
      * node-level style assignment reports. A declaration handed back unchanged
      * (including the wrapper this field handed out) reports nothing.
      *
+     * A declaration that would not render is refused before it is stored, the
+     * same way a field write is.
+     *
      * @param value - The new declaration.
+     * @throws {@link JsMindError} If the declaration is null, undefined, or does
+     * not resolve to a theme.
      */
     set style(value: JmStyle) {
         if (value === null || value === undefined) {
@@ -74,6 +86,7 @@ export class JmMind {
         if (raw === this._style) {
             return;
         }
+        this._assertRenderableStyle(raw);
         const originValue = copyPlain(this._style);
         this._style = raw;
         this.observerManager.notifyObservers(
@@ -565,6 +578,12 @@ export class JmMind {
             set: (target: JmStyle, property: string | symbol, value: unknown): boolean => {
                 const record = target as unknown as Record<string | symbol, unknown>;
                 const originValue = record[property];
+                // Checked before the write lands, so a refused value reaches
+                // the caller here and the declaration keeps the field it had -
+                // a stored `theme: "dark"` would make every later repaint fail.
+                if (typeof property === 'string') {
+                    this._assertRenderableStyle({ ...target, [property]: value } as JmStyle);
+                }
                 const applied = Reflect.set(target, property, value);
                 // Unchanged writes are silent, like a node's: a caller that
                 // restates a value has not changed what the map looks like.
@@ -579,6 +598,37 @@ export class JmMind {
         this._styleProxies.set(raw, proxy);
         this._rawStyles.set(proxy, raw);
         return proxy;
+    }
+
+    /**
+     * Refuses a style declaration that would not render.
+     *
+     * @remarks
+     * The check is the same resolution the view performs (`resolveJmStyle`),
+     * run before a write lands rather than during the repaint that follows it,
+     * so the failure reaches the caller synchronously and the map keeps the
+     * declaration it had.
+     *
+     * The preset name is checked against the record's own keys first: the
+     * presets are a plain object, so `resolveJmStyle` would accept an inherited
+     * name such as `toString` and merge `Object.prototype`'s function into the
+     * theme.
+     *
+     * @private
+     * @param candidate - The declaration the write would produce.
+     * @throws {@link JsMindError} If the declaration does not name a known
+     * theme, or is not a style declaration at all.
+     */
+    private _assertRenderableStyle(candidate: JmStyle): void {
+        const themeName = candidate.theme;
+        if (typeof themeName === 'string' && !Object.prototype.hasOwnProperty.call(JSMIND_THEME_PRESETS, themeName)) {
+            throw new JsMindError(`unknown theme: ${themeName}`);
+        }
+        try {
+            resolveJmStyle(candidate);
+        } catch (error) {
+            throw new JsMindError(error instanceof Error ? error.message : String(error));
+        }
     }
 
     private lite(node: JmNode): JmNode {

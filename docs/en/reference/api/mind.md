@@ -93,6 +93,13 @@ the top level is wrapped: a nested section (`tones`, `node`, ...) is
 replaced as a whole, so assigning the section is what makes it
 observable — writing inside one is not.
 
+A write is checked before it is stored: the declaration must resolve to a
+theme, so a map holding `theme: "dark"` (a preset this version does not
+have) or a non-object is refused with a thrown `JsMindError` and the
+declaration keeps the value it had. Storing it first would leave the map
+in a state `resolveJmStyle` cannot render, and every later write would
+fail in the repaint that follows it.
+
 Setting the declaration to `null` or `undefined` is refused: the field
 always exists, and clearing the overrides is a declaration that states
 none of them.

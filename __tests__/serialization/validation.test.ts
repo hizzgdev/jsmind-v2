@@ -533,6 +533,14 @@ test('validation - E_THEME_UNKNOWN when the theme is not a string', () => {
     assert.deepStrictEqual(codes(validateMindData(doc)), [JmValidationCode.ThemeUnknown]);
 });
 
+test('validation - E_THEME_UNKNOWN when the theme is an inherited object key', () => {
+    // `toString` is not a preset: it only exists on the preset record's
+    // prototype, so a membership test that walks the prototype chain accepts it.
+    const doc = validDoc({ style: { theme: 'toString' } });
+
+    assert.deepStrictEqual(codes(validateMindData(doc)), [JmValidationCode.ThemeUnknown]);
+});
+
 test('validation - non-object input reports E_FORMAT instead of throwing', () => {
     for (const value of [null, undefined, 42, 'text', [], true]) {
         const result = validateMindData(value);
