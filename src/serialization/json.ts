@@ -12,7 +12,8 @@ import { JsMindError } from '../common/error.ts';
 import type { MindMetadata } from '../common/option.ts';
 import type { JmNodeSide } from '../model/data/node.ts';
 import type { JmNodeContentType } from '../model/data/node-content.ts';
-import type { JmNodeStyle, JmLineStyle, JmStyle } from '../model/data/style.ts';
+import type { JmNodeStyle, JmNodeStyleOutput, JmLineStyle, JmStyle } from '../model/data/style.ts';
+import { compactNodeStyle, isNodeStyleEmpty } from '../model/data/style.ts';
 import { validateMindData, type JmValidationIssue, type JmValidationResult } from './validation.ts';
 
 /**
@@ -38,8 +39,15 @@ export interface SerializedNode {
     folded: boolean;
     side: JmNodeSide;
     data: Record<string, unknown>;
-    /** Visual overrides for the node. Absent when the node uses the theme as-is. */
-    style?: JmNodeStyle;
+    /**
+     * Visual overrides for the node. Absent when the node uses the theme as-is.
+     *
+     * @remarks
+     * `incoming` may be absent here even though the model always carries it:
+     * an empty line block says nothing, so the file leaves it out rather than
+     * growing `"incoming": {}` on every style.
+     */
+    style?: JmNodeStyleOutput;
 }
 
 /**
@@ -215,7 +223,7 @@ export class JmMindJsonSerializer implements JmMindSerializer {
             folded: node.folded,
             side: node.side,
             data: { ...node.data },
-            ...(node.style ? { style: copyNodeStyle(node.style) } : {})
+            ...(!isNodeStyleEmpty(node.style) ? { style: compactNodeStyle(node.style) } : {})
         };
     }
 
@@ -234,7 +242,7 @@ export class JmMindJsonSerializer implements JmMindSerializer {
         node.side = nodeData.side;
         node.data = { ...nodeData.data };
         if (nodeData.style) {
-            node.style = copyNodeStyle(nodeData.style);
+            node.style = deserializeNodeStyle(nodeData.style);
         }
 
         return node;
@@ -328,21 +336,20 @@ function summarise(errors: JmValidationIssue[]): string {
 }
 
 /**
- * Copies a node style so the serialized snapshot does not share nested objects
- * with the live model.
+ * Builds the model's style from the one stored in a data file.
  *
  * @remarks
- * `incoming` is the only nested field, so a two-level copy covers the whole
- * structure. Sharing it would let a later edit to `node.style.incoming` reach
- * back into data that was already serialized.
+ * The file may leave `incoming` out - an empty line block says nothing - while
+ * the model always carries it, so the default fills the gap. The result is a
+ * copy: the serialized object belongs to the caller, and the node writes its
+ * own `incoming` from now on.
  *
- * @param style - The style to copy.
- * @returns A detached copy.
+ * @param style - The style as read from the file.
+ * @returns A style the node can own.
  */
-function copyNodeStyle(style: JmNodeStyle): JmNodeStyle {
-    return style.incoming
-        ? { ...style, incoming: copyLineStyle(style.incoming) }
-        : { ...style };
+function deserializeNodeStyle(style: JmNodeStyleOutput): JmNodeStyle {
+    const { incoming, ...rest } = style;
+    return { ...rest, incoming: incoming === undefined ? {} : copyLineStyle(incoming) };
 }
 
 /**

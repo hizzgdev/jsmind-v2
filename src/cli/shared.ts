@@ -12,10 +12,10 @@
 import { JmNodeSide } from '../model/data/node.ts';
 import { JmNodeContent } from '../model/data/node-content.ts';
 import type { JmNode } from '../model/data/node.ts';
+import { compactNodeStyle, isNodeStyleEmpty } from '../model/data/style.ts';
 import type { JmNodeStyle } from '../model/data/style.ts';
 import type { JmMindJsonSerializer, SerializedMindMap } from '../serialization/json.ts';
 import { JsMindError } from '../common/error.ts';
-import { copyPlain } from '../common/object.ts';
 import type { JmValidationIssue } from '../serialization/validation.ts';
 import { formatIssues } from './format.ts';
 import { dataError, usageError } from './exit.ts';
@@ -149,7 +149,7 @@ export function report(asJson: boolean, prose: string, payload: Record<string, u
 /**
  * Describes a node's style block for output.
  *
- * @param style - The node's overrides, if any.
+ * @param style - The node's overrides. Always present on a node.
  * @returns A plain object, or `null` when the node overrides nothing.
  * @remarks
  * A style block records only what differs from the theme, and that shape is
@@ -157,12 +157,16 @@ export function report(asJson: boolean, prose: string, payload: Record<string, u
  * Reporting defaults would make every described node longer for information the
  * theme already implies, and this output is read on every discovery step.
  *
- * The copy is made by reading the fields rather than with `structuredClone`:
- * a node's style is wrapped so a sub-field write is observable, and
- * `structuredClone` refuses a Proxy. See {@link copyPlain}.
+ * An empty style - and an empty `incoming` inside one - is dropped rather than
+ * reported, because the model always holds both while the output says nothing
+ * it does not have to.
+ *
+ * The copy comes from {@link compactNodeStyle}, which reads the fields rather
+ * than using `structuredClone`: a node's style is wrapped so a sub-field write
+ * is observable, and `structuredClone` refuses a Proxy.
  */
-export function describeStyle(style: JmNodeStyle | undefined): Record<string, unknown> | null {
-    return style === undefined ? null : (copyPlain(style) as Record<string, unknown>);
+export function describeStyle(style: JmNodeStyle): Record<string, unknown> | null {
+    return isNodeStyleEmpty(style) ? null : (compactNodeStyle(style) as Record<string, unknown>);
 }
 
 /**

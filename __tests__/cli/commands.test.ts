@@ -17,6 +17,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { runValidate } from '../../src/cli/commands/validate.ts';
+import { runCreate } from '../../src/cli/commands/create.ts';
 import { runContext } from '../../src/cli/commands/context.ts';
 import { runMind, assertMindSubcommand } from '../../src/cli/commands/mind.ts';
 import { runSetStyle } from '../../src/cli/commands/style.ts';
@@ -1054,6 +1055,77 @@ test('cli - context omits style for a node that overrides nothing', () => {
         });
         const a1 = JSON.parse(out).nodes.find((e: { id: string }) => e.id === 'jm-a1');
         assert.ok(!('style' in a1), 'a node without overrides carries no style key');
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test('cli - context says nothing about the style of a freshly created document', () => {
+    // Every node of a new document carries an empty style. Reporting it would
+    // put a key on every line an agent reads, for information the theme already
+    // implies.
+    const dir = scratch();
+    const file = join(dir, 'empty.json');
+    try {
+        runCreate({ file, title: 'Empty', force: false, dryRun: false, backup: false, asJson: false });
+
+        const text = capture(() => {
+            runContext({
+                file,
+                depth: 3,
+                maxText: 40,
+                fullText: false,
+                idsOnly: false,
+                asJson: false,
+            });
+        });
+        assert.match(text.out, /^root\s+Empty \{side=center\}$/m);
+        assert.ok(!/\btone=/.test(text.out), `no tone may be reported: ${text.out}`);
+        assert.ok(!/\bincoming\./.test(text.out), `no line overrides may be reported: ${text.out}`);
+
+        const json = capture(() => {
+            runContext({
+                file,
+                depth: 3,
+                maxText: 40,
+                fullText: false,
+                idsOnly: false,
+                asJson: true,
+            });
+        });
+        assert.strictEqual(
+            json.out.includes('"style"'),
+            false,
+            `an empty style must not reach the JSON output: ${json.out}`
+        );
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test('cli - context reports a tone without inventing line overrides', () => {
+    const dir = scratch();
+    const file = join(dir, 'styled.json');
+    try {
+        runCreate({ file, title: 'Styled', force: false, dryRun: false, backup: false, asJson: false });
+        capture(() => {
+            runNode(file, 'set-style', { 'node-id': 'root', 'tone': 'danger' }, WRITE);
+        });
+
+        const { out } = capture(() => {
+            runContext({
+                file,
+                depth: 3,
+                maxText: 40,
+                fullText: false,
+                idsOnly: false,
+                asJson: false,
+            });
+        });
+        const rootLine = out.split('\n').find(line => line.startsWith('root'))!;
+        assert.match(rootLine, /\{side=center tone=danger\}/);
+        // The model always carries `incoming`; only what it says may be printed.
+        assert.ok(!/incoming\./.test(rootLine), `no line override was set: ${rootLine}`);
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

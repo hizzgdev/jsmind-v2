@@ -96,7 +96,7 @@ side: JmNodeSide
 ### style {#JmNode.style}
 
 ```ts
-style?: JmNodeStyle
+style: JmNodeStyle
 ```
 
 该节点的视觉覆盖。
@@ -104,6 +104,8 @@ style?: JmNodeStyle
 **说明**
 
 未设置的字段回退到主题。只保存与主题的差异，这样主题变更仍能作用于所有没有覆盖任何项的节点。
+
+该字段始终存在，且始终是节点自己的对象：它从一个空样式开始，因此 `node.style.tone = ...` 和 `node.style.incoming.color = ...` 都是无需先判断是否存在的写入。空样式表示「由主题决定」——与过去 `undefined` 表达的意思相同。
 
 ### equals {#JmNode.equals}
 

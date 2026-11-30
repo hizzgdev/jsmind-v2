@@ -96,7 +96,7 @@ The direction of the node.
 ### style {#JmNode.style}
 
 ```ts
-style?: JmNodeStyle
+style: JmNodeStyle
 ```
 
 Visual overrides for this node.
@@ -105,6 +105,11 @@ Visual overrides for this node.
 
 Unset fields fall back to the theme. Storing only the difference keeps
 theme changes propagating to every node that did not override anything.
+
+Always present, and always the node's own object: it starts as an empty
+style, so `node.style.tone = ...` and `node.style.incoming.color = ...`
+are writes that need no existence check. An empty style means "the theme
+decides" - the same thing `undefined` used to mean.
 
 ### equals {#JmNode.equals}
 

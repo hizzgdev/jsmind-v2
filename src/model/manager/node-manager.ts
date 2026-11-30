@@ -1,5 +1,6 @@
 import { JsMindError } from '../../common/error.ts';
 import type { JmNode } from '../data/node.ts';
+import { ownNodeStyle } from '../data/style.ts';
 import type { JmNodeStyle } from '../data/style.ts';
 import { JmNodeStyleManager, snapshotStyle } from './style-manager.ts';
 import type { NodeChangeHandler } from './types.ts';
@@ -69,9 +70,8 @@ export class JmNodeManager {
         if(prop === 'style') {
             // A whole-object assignment already reaches the setter trap; the
             // wrapper is what makes `node.style.background = x` observable too.
-            // Normalising null to undefined happens in the manager, so the
-            // setter stays the single place that decides "this changed".
-            return this._styleManagerFor(node).manage(ori as JmNodeStyle | undefined);
+            // The style always exists, so there is nothing to normalise here.
+            return this._styleManagerFor(node).manage(ori as JmNodeStyle);
         }
         if(prop === 'children') {
             const itemManagedArray = (ori as JmNode[]).map((n: JmNode)=>this.manage(n));
@@ -122,25 +122,35 @@ export class JmNodeManager {
      * whole style, before and after, as detached copies. See
      * {@link snapshotStyle}.
      *
+     * `style` is never `null` or `undefined`: the field always exists, so
+     * clearing a style means dropping its overrides (`EMPTY_NODE_STYLE`), not
+     * the field itself. What is stored is what {@link ownNodeStyle} returns: an
+     * empty style becomes the node's own copy, never the shared constant.
+     *
      * @param node - The node.
      * @param prop - The property name.
      * @param value - The new value.
      * @returns True if the operation succeeded.
-     * @throws {@link JsMindError} If trying to set a readonly property.
+     * @throws {@link JsMindError} If trying to set a readonly property, or to
+     * set `style` to `null` or `undefined`.
      */
     setterTrap(node: JmNode, prop: string | symbol, value: unknown): boolean {
         if(this.readonlyFields.has(prop as string)) {
             throw new JsMindError(`the property[${String(prop)}] is readonly`);
         }
+        if(prop === 'style' && (value === null || value === undefined)) {
+            throw new JsMindError('node.style cannot be null or undefined');
+        }
         const ori = (node as unknown as Record<string | symbol, unknown>)[prop];
-        if(ori !== value) {
-            (node as unknown as Record<string | symbol, unknown>)[prop] = value;
+        const next = prop === 'style' ? ownNodeStyle(value as JmNodeStyle) : value;
+        if(ori !== next) {
+            (node as unknown as Record<string | symbol, unknown>)[prop] = next;
             if(prop === 'style') {
                 this._onNodeChange(
                     node,
                     prop,
-                    snapshotStyle(ori as JmNodeStyle | undefined),
-                    snapshotStyle(value as JmNodeStyle | null | undefined)
+                    snapshotStyle(ori as JmNodeStyle),
+                    snapshotStyle(next as JmNodeStyle)
                 );
             } else {
                 this._onNodeChange(node, prop as string, ori, value);

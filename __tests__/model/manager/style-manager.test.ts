@@ -6,7 +6,7 @@ import { JmMindEventType } from '../../../src/model/event/index.ts';
 import type { JmMindEvent, JmMindEventDataOnNodeUpdated } from '../../../src/model/event/data.ts';
 import type { JmNode } from '../../../src/model/data/node.ts';
 import { JmNodeContent } from '../../../src/model/data/node-content.ts';
-import type { JmNodeStyle } from '../../../src/model/data/style.ts';
+import { EMPTY_NODE_STYLE, type JmNodeStyle } from '../../../src/model/data/style.ts';
 
 /**
  * Builds a mind map with one styled child node and a recorder for the events
@@ -40,13 +40,74 @@ function styleEventAt(notify: ReturnType<typeof mock.method>, index: number): Jm
     return event.data as JmMindEventDataOnNodeUpdated;
 }
 
+test('a new node carries a style that overrides nothing', () => {
+    const { mind, node } = createFixture();
+
+    // Both levels exist from construction, so a caller can write through the
+    // chain without asking whether the node styles anything yet.
+    assert.ok(node.style);
+    assert.ok(node.style.incoming);
+    assert.ok(mind.root.style);
+    assert.ok(mind.root.style.incoming);
+    assert.deepStrictEqual(node.style, EMPTY_NODE_STYLE);
+});
+
+test('each node owns its style object', () => {
+    const { mind, node } = createFixture();
+    const other = mind.addNode(JmNodeContent.createText('other'), { parentId: mind.root.id });
+
+    // The empty style is a value, not a store: two nodes sharing one object
+    // would mean the next write showed up on both.
+    assert.notStrictEqual(node.style, other.style);
+    assert.notStrictEqual(node.style.incoming, other.style.incoming);
+
+    node.style.tone = 'primary';
+
+    assert.deepStrictEqual(other.style, EMPTY_NODE_STYLE);
+    const later = mind.addNode(JmNodeContent.createText('later'), { parentId: mind.root.id });
+    assert.deepStrictEqual(later.style, EMPTY_NODE_STYLE, 'a later node must still start empty');
+});
+
+test('assigning the empty style gives the node its own copy', () => {
+    const { node } = createFixture();
+
+    node.style = { tone: 'primary', background: '#fff', incoming: {} };
+    node.style = EMPTY_NODE_STYLE;
+
+    assert.deepStrictEqual(node.style, EMPTY_NODE_STYLE);
+    assert.notStrictEqual(node.style, EMPTY_NODE_STYLE);
+
+    node.style.tone = 'danger';
+
+    assert.strictEqual(EMPTY_NODE_STYLE.tone, undefined, 'the shared constant must stay empty');
+    assert.strictEqual(node.style.tone, 'danger');
+});
+
+test('creating a node with the empty style gives it a copy', () => {
+    const { mind } = createFixture();
+
+    // Creation options take the short path through the model rather than the
+    // proxy, so the copy has to happen there too.
+    const created = mind.addNode(
+        JmNodeContent.createText('created'),
+        { parentId: mind.root.id },
+        { style: EMPTY_NODE_STYLE }
+    );
+
+    assert.notStrictEqual(created.style, EMPTY_NODE_STYLE);
+    created.style.tone = 'success';
+
+    assert.strictEqual(EMPTY_NODE_STYLE.tone, undefined, 'the shared constant must stay empty');
+    assert.strictEqual(created.style.tone, 'success');
+});
+
 test('writing a style field raises a NodeUpdated event', () => {
     const { node, notify } = createFixture();
 
-    node.style = { background: '#fff' };
+    node.style = { incoming: {}, background: '#fff' };
     const baseline = notify.mock.callCount();
 
-    node.style!.background = '#f00';
+    node.style.background = '#f00';
 
     assert.strictEqual(notify.mock.callCount(), baseline + 1);
     const data = styleEventAt(notify, baseline);
@@ -54,20 +115,20 @@ test('writing a style field raises a NodeUpdated event', () => {
     assert.strictEqual(data.node.id, node.id);
     // The old side is the style before the write, the new side the style after
     // it: a listener compares two styles, not two values of one field.
-    assert.deepStrictEqual(data.originValue, { background: '#fff' });
-    assert.deepStrictEqual(data.newValue, { background: '#f00' });
+    assert.deepStrictEqual(data.originValue, { incoming: {}, background: '#fff' });
+    assert.deepStrictEqual(data.newValue, { incoming: {}, background: '#f00' });
     // The raw object is the store of record, so the write landed there too.
-    assert.strictEqual(node.style!.background, '#f00');
+    assert.strictEqual(node.style.background, '#f00');
 });
 
 test('writing an incoming field raises a NodeUpdated event', () => {
     const { node, notify } = createFixture();
 
-    node.style = { tone: 'primary' };
-    node.style!.incoming = { color: '#0f0' };
+    node.style = { tone: 'primary', incoming: {} };
+    node.style.incoming = { color: '#0f0' };
     const baseline = notify.mock.callCount();
 
-    node.style!.incoming!.color = '#00f';
+    node.style.incoming.color = '#00f';
 
     assert.strictEqual(notify.mock.callCount(), baseline + 1);
     const data = styleEventAt(notify, baseline);
@@ -76,92 +137,108 @@ test('writing an incoming field raises a NodeUpdated event', () => {
     // One level deeper or not, the event is about the whole style.
     assert.deepStrictEqual(data.originValue, { tone: 'primary', incoming: { color: '#0f0' } });
     assert.deepStrictEqual(data.newValue, { tone: 'primary', incoming: { color: '#00f' } });
-    assert.strictEqual(node.style!.incoming!.color, '#00f');
+    assert.strictEqual(node.style.incoming.color, '#00f');
 });
 
 test('deleting a style field raises a NodeUpdated event', () => {
     const { node, notify } = createFixture();
 
-    node.style = { background: '#fff' };
+    node.style = { incoming: {}, background: '#fff' };
     const baseline = notify.mock.callCount();
 
-    delete node.style!.background;
+    delete node.style.background;
 
     assert.strictEqual(notify.mock.callCount(), baseline + 1);
     const data = styleEventAt(notify, baseline);
     assert.strictEqual(data.property, 'style');
     assert.strictEqual(data.node.id, node.id);
-    assert.deepStrictEqual(data.originValue, { background: '#fff' });
-    assert.deepStrictEqual(data.newValue, {});
-    assert.strictEqual(node.style!.background, undefined);
+    assert.deepStrictEqual(data.originValue, { incoming: {}, background: '#fff' });
+    // What is left is the empty style, not `undefined`: the field is still
+    // there, it just overrides nothing.
+    assert.deepStrictEqual(data.newValue, EMPTY_NODE_STYLE);
+    assert.strictEqual(node.style.background, undefined);
 });
 
 test('a style event hands out copies, not the live style', () => {
     const { node, notify } = createFixture();
 
-    node.style = { tone: 'primary', background: '#fff' };
+    node.style = { tone: 'primary', background: '#fff', incoming: {} };
     const baseline = notify.mock.callCount();
 
-    node.style!.background = '#f00';
+    node.style.background = '#f00';
     const data = styleEventAt(notify, baseline);
 
     // Later writes must not reach back into what the listener was handed, and
     // a listener must not be able to write into the model through it.
-    node.style!.background = '#00f';
-    node.style!.tone = 'danger';
+    node.style.background = '#00f';
+    node.style.tone = 'danger';
 
-    assert.deepStrictEqual(data.originValue, { tone: 'primary', background: '#fff' });
-    assert.deepStrictEqual(data.newValue, { tone: 'primary', background: '#f00' });
+    assert.deepStrictEqual(data.originValue, { tone: 'primary', background: '#fff', incoming: {} });
+    assert.deepStrictEqual(data.newValue, { tone: 'primary', background: '#f00', incoming: {} });
     assert.notStrictEqual(data.newValue, node.style);
 });
 
 test('a whole-object assignment reports the style before and after', () => {
     const { node, notify } = createFixture();
 
-    node.style = { background: '#fff' };
+    node.style = { incoming: {}, background: '#fff' };
     const baseline = notify.mock.callCount();
 
-    node.style = { background: '#f00', tone: 'primary' };
+    node.style = { incoming: {}, background: '#f00', tone: 'primary' };
 
     assert.strictEqual(notify.mock.callCount(), baseline + 1);
     const data = styleEventAt(notify, baseline);
     assert.strictEqual(data.property, 'style');
-    assert.deepStrictEqual(data.originValue, { background: '#fff' });
-    assert.deepStrictEqual(data.newValue, { background: '#f00', tone: 'primary' });
+    assert.deepStrictEqual(data.originValue, { incoming: {}, background: '#fff' });
+    assert.deepStrictEqual(data.newValue, { incoming: {}, background: '#f00', tone: 'primary' });
 });
 
-test('clearing the style reports the style that was dropped', () => {
+test('assigning the empty style reports the style that was dropped', () => {
     const { node, notify } = createFixture();
 
-    node.style = { background: '#fff' };
+    node.style = { incoming: {}, background: '#fff' };
     const baseline = notify.mock.callCount();
 
-    node.style = null as unknown as JmNodeStyle;
+    node.style = EMPTY_NODE_STYLE;
 
     assert.strictEqual(notify.mock.callCount(), baseline + 1);
     const data = styleEventAt(notify, baseline);
-    assert.deepStrictEqual(data.originValue, { background: '#fff' });
-    // What the getter reads back when there is no style, not the `null` that
-    // was assigned.
-    assert.strictEqual(data.newValue, undefined);
+    assert.deepStrictEqual(data.originValue, { incoming: {}, background: '#fff' });
+    // Dropping the overrides leaves an empty style, not no style: the field
+    // every caller reads through is still there.
+    assert.deepStrictEqual(data.newValue, EMPTY_NODE_STYLE);
 });
 
-test('assigning null clears the style and reads back as undefined', () => {
-    const { node } = createFixture();
+test('assigning null or undefined is rejected', () => {
+    const { node, notify } = createFixture();
 
-    node.style = { background: '#fff' };
-    node.style = null as unknown as JmNodeStyle;
+    node.style = { incoming: {}, background: '#fff' };
+    const baseline = notify.mock.callCount();
 
-    assert.strictEqual(node.style, undefined);
+    assert.throws(
+        () => {
+            node.style = null as unknown as JmNodeStyle;
+        },
+        /node\.style cannot be null or undefined/
+    );
+    assert.throws(
+        () => {
+            node.style = undefined as unknown as JmNodeStyle;
+        },
+        /node\.style cannot be null or undefined/
+    );
+
+    assert.deepStrictEqual(node.style, { incoming: {}, background: '#fff' });
+    assert.strictEqual(notify.mock.callCount(), baseline, 'a rejected write reports nothing');
 });
 
 test('reading the style twice returns the same reference', () => {
     const { node } = createFixture();
 
-    node.style = { background: '#fff', incoming: { width: 2 } };
+    node.style = { incoming: { width: 2 }, background: '#fff' };
 
     assert.strictEqual(node.style, node.style);
-    assert.strictEqual(node.style!.incoming, node.style!.incoming);
+    assert.strictEqual(node.style.incoming, node.style.incoming);
 });
 
 test('copy-and-overwrite keeps one event per field write', () => {
@@ -175,11 +252,11 @@ test('copy-and-overwrite keeps one event per field write', () => {
     }
 
     assert.strictEqual(node.style, node.style);
-    assert.strictEqual(node.style!.incoming, node.style!.incoming);
+    assert.strictEqual(node.style.incoming, node.style.incoming);
 
     const baseline = notify.mock.callCount();
-    node.style!.incoming!.color = '#123456';
+    node.style.incoming.color = '#123456';
 
     assert.strictEqual(notify.mock.callCount(), baseline + 1);
-    assert.strictEqual(node.style!.incoming!.color, '#123456');
+    assert.strictEqual(node.style.incoming.color, '#123456');
 });

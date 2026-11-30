@@ -3,6 +3,7 @@ import { JsMindError } from '../../common/error.ts';
 import { JmPoint } from '../../common/index.ts';
 import { JmSize } from '../../common/index.ts';
 import type { JmNodeContent } from './node-content.ts';
+import { createEmptyNodeStyle } from './style.ts';
 import type { JmNodeStyle } from './style.ts';
 
 /**
@@ -96,8 +97,13 @@ export class JmNode {
      * @remarks
      * Unset fields fall back to the theme. Storing only the difference keeps
      * theme changes propagating to every node that did not override anything.
+     *
+     * Always present, and always the node's own object: it starts as an empty
+     * style, so `node.style.tone = ...` and `node.style.incoming.color = ...`
+     * are writes that need no existence check. An empty style means "the theme
+     * decides" - the same thing `undefined` used to mean.
      */
-    style?: JmNodeStyle;
+    style: JmNodeStyle;
 
     /** View data associated with the node. */
     _data: NodeInternalData;
@@ -124,6 +130,7 @@ export class JmNode {
         this.folded = false;
         this.side = JmNodeSide.SideA;
         this.data = {};
+        this.style = createEmptyNodeStyle();
         this._data = new NodeInternalData();
     }
 
