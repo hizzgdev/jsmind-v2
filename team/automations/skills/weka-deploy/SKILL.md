@@ -31,9 +31,9 @@ is answered by a hash: **does the live file equal master's file, yes or no.**
 | Artifact | Live location | This deploy |
 |---|---|---|
 | `team/automations/weka/SOUL.cody.md`, `SOUL.reed.md`, `SOUL.scout.md` | `~/.hermes/profiles/<p>/SOUL.md` | overwrite from master, verify hash |
-| `team/automations/skills/<name>/SKILL.md` | `~/.hermes/profiles/<p>/skills/<name>/SKILL.md` | overwrite from master, verify hash |
-| `team/automations/skills/weka-deploy/SKILL.md` | `~/.hermes/skills/devops/weka-deploy/SKILL.md` — a symlink into this clone, in the default home rather than a profile | symlink: step 2 already moved it to master, so nothing is copied — verify the live hash against `git show master:…` |
-| `team/automations/skills/jsmind-v2/` | `~/.hermes/skills/software-development/jsmind-v2/` — a directory symlink into this clone | symlink: step 2 already moved it to master, so nothing is copied — verify the live hash against `git show master:team/automations/skills/jsmind-v2/SKILL.md` |
+| `team/automations/skills/jsmind-review/SKILL.md` | `~/.hermes/profiles/reed/skills/jsmind-review/SKILL.md` | overwrite from master, verify hash |
+| `team/automations/skills/weka-deploy/SKILL.md` | `~/.hermes/skills/devops/weka-deploy/SKILL.md` — the default home, not a profile | overwrite from master, verify hash against `git show master:…` |
+| `team/automations/skills/jsmind-v2/` — SKILL.md + `references/` + `scripts/` | `~/.hermes/skills/software-development/jsmind-v2/` — the default home | remove the live directory, then copy the whole thing from master; verify the SKILL.md hash against `git show master:…` |
 | `team/automations/weka/github-webhook.py`, `github-webhook.service` | the clone the systemd user unit points at | restart the unit, verify it started now |
 | `hooks:` in `~/.hermes/profiles/<p>/config.yaml` + `<p>/shell-hooks-allowlist.json`, and in `~/.hermes/config.yaml` + `~/.hermes/shell-hooks-allowlist.json` | not in this repo | write the two blocks of step 8 verbatim (worker profiles: `post_tool_call` + `kanban_task_completed` + `kanban_task_blocked` + the `pre_tool_call` fence; default profile: the three lifecycle events), then `hooks doctor` four times |
 | `~/.hermes/config.yaml` → `kanban:` | not in this repo | out of scope — a human edits it, gateway restart |
@@ -44,13 +44,15 @@ skills, the two default-home skills, the webhook, and the `hooks:` block. The ho
 **written, not copied** — no file in this repo holds it, so a profile missing the block is a failed deploy
 rather than a skipped step.
 
-The two default-home skills are **symlinks** into this clone rather than copies,
-so step 2 already reset them and step 4 only verifies them: overwriting is impossible (`cp` there exits 1 with
-`are the same file`), and comparing either with the working-tree file compares one inode with itself. Compare
-each live file with `git show master:<repo-path>` instead — `team/automations/skills/weka-deploy/SKILL.md`
-and `team/automations/skills/jsmind-v2/SKILL.md`. Without the rows
-nothing checks that the links still resolve into this clone: point one at a stale checkout elsewhere and every
-other step stays green while the procedure the session is running is not master's.
+The three skills are all **copies**, same as the SOUL files. The two default-home skills are no longer
+symlinks into the clone (as of the 2026-12 reorg): a symlink couples the live skill to the repo's working
+tree — a curator patch to the skill makes the tree dirty, which then blocks step 1, and a file removed from
+the repo leaves no signal to remove it from the live copy — and it was asymmetric with the profile skill,
+which was always a copy. Copy semantics make the three skills one mechanism: overwrite from master, verify
+hash. Verify each default-home SKILL.md against `git show master:<repo-path>`
+(`team/automations/skills/weka-deploy/SKILL.md` and `team/automations/skills/jsmind-v2/SKILL.md`), not
+against the working-tree file, so the check holds master's bytes as the reference rather than whatever the
+checkout happens to hold.
 
 The `README.md` row is the only one with nothing to install: a document nobody loads at runtime needs no
 deployment. `~/.hermes/config.yaml` → `kanban:` stays out of scope and stays a human's edit: it is the
@@ -98,8 +100,8 @@ real event is warranted — it never decides what gets synced.
 ls -l ~/.hermes/profiles/cody/SOUL.md ~/.hermes/profiles/reed/SOUL.md ~/.hermes/profiles/scout/SOUL.md
 ```
 
-- **Symlink** into the repo: step 2 already reset it; verify the hash only.
-- **Copy**: overwrite it, every deploy.
+The three SOUL files are copies, overwritten on every deploy (no symlink path — see the desired-state
+rationale for skills, which applies equally here).
 
 ```bash
 cp team/automations/weka/SOUL.cody.md ~/.hermes/profiles/cody/SOUL.md
@@ -115,40 +117,40 @@ worker session starts, which is also why a stale copy fails silently.
 
 ### 4. Skills: overwrite from master
 
+All three skills are copies (see the desired-state table). Overwrite each unconditionally, then verify the
+hash. Do not stop to compare two files and decide which is newer, and do not copy the live version back into
+the repo as part of a deploy — both are ways of letting the host vote on what master should be; a live edit
+is a draft, not a source.
+
+Profile skill — reed's reviewer:
+
 ```bash
-ls -l ~/.hermes/profiles/*/skills/ | grep -E 'jsmind-review|weka-deploy'
-cp team/automations/skills/<name>/SKILL.md ~/.hermes/profiles/<p>/skills/<name>/SKILL.md
-md5sum team/automations/skills/<name>/SKILL.md ~/.hermes/profiles/<p>/skills/<name>/SKILL.md
+cp team/automations/skills/jsmind-review/SKILL.md ~/.hermes/profiles/reed/skills/jsmind-review/SKILL.md
+md5sum team/automations/skills/jsmind-review/SKILL.md ~/.hermes/profiles/reed/skills/jsmind-review/SKILL.md
 ```
 
-Overwrite unconditionally, then verify the hashes. A skill symlinked into the repo needs no overwrite, but it
-still needs the hash check, spelled out at the end of this step.
-
-Do not stop to compare the two files and decide which is newer, and do not copy the live version back into
-the repo as part of a deploy. Both are ways of letting the host vote on what master should be.
-
-One copy of a skill lives outside every profile: the file the deploy session itself reads from
-`~/.hermes/skills/devops/weka-deploy/SKILL.md` in the default home. A skill symlinked into the repo needs no
-overwrite — step 2 already moved the link's target to master, so only the hash is left:
+Default-home skills — the deploy procedure itself, and the working manual (both copies, as of the 2026-12
+reorg; they no longer symlink into the clone):
 
 ```bash
-ls -l ~/.hermes/skills/devops/
-readlink -f ~/.hermes/skills/devops/weka-deploy/SKILL.md
+cp team/automations/skills/weka-deploy/SKILL.md ~/.hermes/skills/devops/weka-deploy/SKILL.md
 md5sum ~/.hermes/skills/devops/weka-deploy/SKILL.md
 git show master:team/automations/skills/weka-deploy/SKILL.md | md5sum
+
+# jsmind-v2 is a directory (SKILL.md + references/ + scripts/): remove then copy, so a
+# file deleted from master does not linger in the live copy (`cp -r` alone would merge).
+rm -rf ~/.hermes/skills/software-development/jsmind-v2
+cp -r team/automations/skills/jsmind-v2 ~/.hermes/skills/software-development/
+md5sum ~/.hermes/skills/software-development/jsmind-v2/SKILL.md
+git show master:team/automations/skills/jsmind-v2/SKILL.md | md5sum
 ```
 
-Never `cp` into that path while it is a symlink: both names resolve to one inode, so it exits 1 with
-`are the same file` and writes nothing. Do not verify it against the working-tree file either — same inode,
-so the two hashes are equal by construction and prove nothing. The comparison that means something is the
-live file against `git show master:`. Changing this file mid-run also changes nothing for the run in
-progress: those instructions were loaded before step 1, and the new bytes take effect on the next deploy.
-That bounds what the check can prove, and it is less than it looks. Step 2 pulls this clone and the link
-resolves into it, so by the time these hashes print the live file equals master **by construction**: a run
-that started from an older copy of this document, and then followed steps master had already replaced, still
-prints two equal hashes, and nothing about that run looks wrong. What the comparison catches is a link
-resolving into a clone step 2 never updated, or a working tree altered after step 2. It cannot tell you which
-version this session loaded — that is fixed when the session starts, before step 1.
+Verify each SKILL.md against `git show master:<repo-path>`, not against the working-tree file: the reference
+is master's bytes, whatever the checkout happens to hold. The self-deploy (weka-deploy overwriting the very
+file this session loaded) is bounded like any copy — the instructions were loaded before step 1, so writing
+new bytes to disk changes nothing for the run in progress and takes effect on the next deploy. That is why
+the hash check can only ever prove the on-disk copy equals master; it cannot say which version this session
+is following, because that was fixed at session start, before step 1.
 
 ### 5. Restart the webhook
 
@@ -701,9 +703,9 @@ bouncing it is the one action here that can drop a delivery.
 
 ### 9. Report
 
-`$OLD` and the new `HEAD`; what the step-2 range listed; that SOUL, the profile skills, the default-home
-skill and the webhook were reset to master, with the hash pairs — for the default-home skill the live file
-against `git show master:` — and the restart's start time;
+`$OLD` and the new `HEAD`; what the step-2 range listed; that SOUL and the three skills (jsmind-review,
+weka-deploy, jsmind-v2) were reset to master, with the hash pairs (default-home skills' live files against
+`git show master:`), and the restart's start time;
 the smoke evidence or why it did not apply; the two concurrency ceilings as step 7 found them (the file's
 numbers and the value the gateway booted with); the four `hooks doctor` verdicts (default plus cody / reed /
 scout) and whether the claim probe delivered a card id, and for the fence, whether

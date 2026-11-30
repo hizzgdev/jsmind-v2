@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This is the internal entry for how to change this repository. Product-facing documentation lives in [`docs/`](docs/README.md). Collaboration and PR conventions live in [`team/automations/hubie/agent-team-collaboration.md`](team/automations/hubie/agent-team-collaboration.md). Do not keep a second copy of those conventions here.
+This is the internal entry for how to change this repository. Product-facing documentation lives in [`docs/`](docs/README.md). Collaboration and PR conventions live in [`team/archive/hubie/agent-team-collaboration.md`](team/archive/hubie/agent-team-collaboration.md). Do not keep a second copy of those conventions here.
 
 ## Development Environment
 
@@ -38,18 +38,18 @@ Internal development docs in [`team/development/`](team/development/):
 - [`roadmap.md`](team/development/roadmap.md) — 每一层怎么做
 - [`v2-requirements.md`](team/development/v2-requirements.md) — v2 目标与功能边界
 - [`render-test-plan.md`](team/development/render-test-plan.md) — 渲染回归测试清单
-- [`commit-types.md`](team/development/commit-types.md) — 提交类型的唯一约定
-- [`repo-conventions.md`](team/development/repo-conventions.md) — 动手改之前的判断：过约束、拆卡、命名空间、公开文本口径
-- [`skill-local-verification.md`](team/development/skill-local-verification.md) — 本地跑什么、钩子怎么缓存、哪些推送失败是假象
-- [`skill-writing-issues.md`](team/development/skill-writing-issues.md) — 为这个项目创建 issue 的完整流程
+- [`commit-types.md`](team/conventions/commit-types.md) — 提交类型的唯一约定
+- [`repo-conventions.md`](team/conventions/repo-conventions.md) — 动手改之前的判断：过约束、拆卡、命名空间、公开文本口径
+- [`skill-local-verification.md`](team/operations/skill-local-verification.md) — 本地跑什么、钩子怎么缓存、哪些推送失败是假象
+- [`skill-writing-issues.md`](team/operations/writing-issues.md) — 为这个项目创建 issue 的完整流程
 
 Archived material is in [`team/archive/`](team/archive/).
 
 ## Branch & PR
 
-**所有改动走 PR，不直接推 master。** Collaboration and PR conventions are in [`team/automations/hubie/agent-team-collaboration.md`](team/automations/hubie/agent-team-collaboration.md). The rules below are the repository workflow already documented here; that file is the place for team process, not a second copy of it.
+**所有改动走 PR，不直接推 master。** Collaboration and PR conventions are in [`team/archive/hubie/agent-team-collaboration.md`](team/archive/hubie/agent-team-collaboration.md). The rules below are the repository workflow already documented here; that file is the place for team process, not a second copy of it.
 
-分支命名 `<type>/<short-slug>`，type 取自 [`team/development/commit-types.md`](team/development/commit-types.md)。**一个类型说的是它对产物做了什么** —— 没改 `src/` 就没有 `feat` / `fix` / `refactor`。
+分支命名 `<type>/<short-slug>`，type 取自 [`team/conventions/commit-types.md`](team/conventions/commit-types.md)。**一个类型说的是它对产物做了什么** —— 没改 `src/` 就没有 `feat` / `fix` / `refactor`。
 
 PR title 格式 `<type>(<scope>): <subject>`，**标题用英文，描述可用中文**。
 

@@ -1,4 +1,4 @@
-# skill-writing-issues：为 jsmind-v2 项目编写可执行的 issue
+# writing-issues：为 jsmind-v2 项目编写可执行的 issue
 
 > **HOW + WHAT。** 本文是创建 issue 的完整手册：前半是八步流程，后半是七块格式的规则与反例。
 > [weka-issue-workflow.md](../automations/weka/weka-issue-workflow.md) 讲派发机制，
@@ -121,7 +121,7 @@ c. 建完子 issue 后，回过头更新父 issue：在正文末尾把子任务�
 - CLI 类：给完整命令 + stdout 期望
 - 每一个验收项，下一行写反证："如果 X 没改对，这条验收会是 ___"
 
-提交类型写在末尾：一行 `提交类型：feat|fix|refactor|...`，按 [`commit-types.md`](commit-types.md) 的表选。选的理由不写——类型本身就是理由。
+提交类型写在末尾：一行 `提交类型：feat|fix|refactor|...`，按 [`commit-types.md`](../conventions/commit-types.md) 的表选。选的理由不写——类型本身就是理由。
 
 ### Step 7：自检
 
@@ -191,7 +191,7 @@ gh issue edit <父 issue 号> --body-file /tmp/parent-updated.md
 
 ### 6. 版本判断按「是否发布过」，不按「是不是 breaking」
 
-**要求**：2.x 还在 preview 线，没有兼容承诺，所以「算不算 breaking」不决定版本号——删掉一个已经发布过的选项走 minor，不升 major。真正要回答的是「用户见过没有」，依据是能证明发过没发过的命令（`git show v<last>:src/cli/options.ts`、`git tag --list`），不是印象。只在 unreleased window 里生灭、用户从没见过的改动，才可以不算 breaking。标注格式与发版步骤分别在 [versioning-conventions.md](versioning-conventions.md)、[npm-release.md](npm-release.md)，这里不重复。
+**要求**：2.x 还在 preview 线，没有兼容承诺，所以「算不算 breaking」不决定版本号——删掉一个已经发布过的选项走 minor，不升 major。真正要回答的是「用户见过没有」，依据是能证明发过没发过的命令（`git show v<last>:src/cli/options.ts`、`git tag --list`），不是印象。只在 unreleased window 里生灭、用户从没见过的改动，才可以不算 breaking。标注格式与发版步骤分别在 [versioning-conventions.md](../conventions/versioning-conventions.md)、[npm-release.md](npm-release.md)，这里不重复。
 
 **反例**：issue #189 由「2.x 在 preview 线、没有兼容承诺」推出「既不升 major，也不写 `### Breaking` 一节」，于是 `--focus` 被删掉这件事差点只留在 feature 列表里。owner 在 `releases/2.2.0.md:14` 的行内评论要求加回来：「这里也可以加上 breaking，在这里提一下 --focus 被删掉了」（PR #190）。换成「发过没发过」来判断就一致了：issue #189 自己已经用 `git show v2.1.0:src/cli/options.ts` 证明 `--focus` 在 v2.1.0 就发布过，用户会撞上，所以它必须写进 Breaking；版本号仍是 2.2.0 minor。
 
@@ -212,6 +212,6 @@ gh issue edit <父 issue 号> --body-file /tmp/parent-updated.md
 
 | 文档 | 是什么 | 本文怎么用 |
 |------|--------|-----------|
-| [`commit-types.md`](commit-types.md) | 提交类型表 | Step 6 末尾选类型 |
+| [`commit-types.md`](../conventions/commit-types.md) | 提交类型表 | Step 6 末尾选类型 |
 | [`weka-issue-workflow.md`](../automations/weka/weka-issue-workflow.md) | weka 派发机制与链条规则 | Step 5 拆任务、链条 |
 | [`jsmind-review/SKILL.md`](../automations/skills/jsmind-review/SKILL.md) | 评审侧标准：Claims to verify, not read | 写作侧与评审侧配对，不互相复制 |

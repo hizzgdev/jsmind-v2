@@ -40,7 +40,7 @@ name, hence a fresh run.
 - Branch `<type>/<short-slug>`. A branch named after the work instead of the artifact can be renamed
   while it is unpushed: `git branch -m team/<slug>`.
 - Commit message and PR title in English as `<type>(<scope>): <subject>`; the PR description may be
-  Chinese. `AGENTS.md` and `team/development/commit-types.md` are the sources for the type table —
+  Chinese. `AGENTS.md` and `team/conventions/commit-types.md` are the sources for the type table —
   read them, do not restate them anywhere else.
 - The case the table leaves implicit: `skills/**` and `team/**` changes are **not** `docs` (`docs`
   means `docs/{zh,en}/guide|reference`) and not `feat`/`fix` (no `src/` file touched, so no shipped
@@ -85,3 +85,12 @@ count of green ticks.
 comments means nothing was **submitted** — a review still in draft is visible only to its author, and
 no API call from this side will show it. Ask them to submit the review or paste the text; do not report
 "there are no comments" as if the feedback did not exist.
+
+## Two ways a push looks successful and is not
+
+- `git push ... 2>&1 | tail -6` reports `tail`'s status, not `git`'s. Confirm the branch tip with
+  `git ls-remote --heads origin <branch>` (compare the first 12 chars against
+  `git rev-parse HEAD | cut -c1-12`) before telling anyone it landed.
+- A push started in the background finishes after the turn that started it. Its completion notice is a
+  receipt for work already reported, not a new event: check the remote sha instead of re-pushing or
+  re-reading the message as a failure.

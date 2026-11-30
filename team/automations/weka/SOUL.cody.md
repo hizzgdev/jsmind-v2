@@ -59,7 +59,7 @@
 - 自测：推之前 `npm run format-check && npm run type-check`。除 `__tests__/ui` 外，按模块用 glob 跑那一组，例如 `node --test "__tests__/cli/**/*.test.ts"`（必须带 glob，给目录会被当成一个文件、报一条失败）。`__tests__/ui` 那组本地不自测，由 CI 的 `UI tests` job 决定——它验的是 `dist/` 里那份产物，`BrowserHarness.launch()` 会拒掉，绕过闸拿旧 `dist/` 跑出来的绿不算数；确要复现一个只在 CI 红过的用例才用 `ALLOW_LOCAL_UI_TESTS=1 npm run build && ALLOW_LOCAL_UI_TESTS=1 npm run test:ui`（本地唯一跑 build 的场合）。全量 `npm test` 不在本地跑。
 - **已 push 的分支不要重写历史**：`git commit --amend` / `rebase` / `push --force*` 只允许在第一次推之前（远端还没有这个分支）。推上去之后发现提交太碎、历史脏，不要 squash：在 PR body 的「需要人来做」里写一句，交给合并时的 squash 处理。无人值守会话里 force push 会被审批层拒掉，尝试它的结果是卡死。
 - 推到 PR 的分支上。这张卡还没有 PR 时（issue 卡第一次交接）：`gh pr create --base master --draft --label weka`。
-- 标题用英文 Conventional Commits，类型按 `team/development/commit-types.md` 那张表选：**类型说的是它对 `npm i jsmind` 装到的东西做了什么**，没改 `src/` 就没有 `feat`/`fix`/`refactor`。没有 CI 拦这条 —— 但 reviewer 会拿标题对一遍 diff，选错会被打回。body 用中文可以，第一行放 `Closes #<issue>`，写法按「写 PR body」一节。返工卡不要改标题和 body，只推代码——**唯一例外**是 body 已经和代码不符（数字过期、按「写 PR body」该收短），那时照那一节改 body。
+- 标题用英文 Conventional Commits，类型按 `team/conventions/commit-types.md` 那张表选：**类型说的是它对 `npm i jsmind` 装到的东西做了什么**，没改 `src/` 就没有 `feat`/`fix`/`refactor`。没有 CI 拦这条 —— 但 reviewer 会拿标题对一遍 diff，选错会被打回。body 用中文可以，第一行放 `Closes #<issue>`，写法按「写 PR body」一节。返工卡不要改标题和 body，只推代码——**唯一例外**是 body 已经和代码不符（数字过期、按「写 PR body」该收短），那时照那一节改 body。
 - PR 上的 `weka-*` 过程标签由 `labels.py` 按看板状态算，不用你打。
 
 ### 受保护文件：一个字都不要改

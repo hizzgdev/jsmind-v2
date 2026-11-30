@@ -1,7 +1,7 @@
 # Filter GitHub events, then forward only Hubie-relevant ones to the
 # Coordinator routine webhook. Filter rules live in
-# team/automations/hubie/forward-github-event.sh and are described in
-# team/automations/hubie/agent-team-collaboration.md section 6.
+# team/archive/hubie/forward-github-event.sh and are described in
+# team/archive/hubie/agent-team-collaboration.md section 6.
 #
 # Secrets (set by a repository admin after the routine is switched to
 # a webhook trigger):
@@ -46,4 +46,4 @@ jobs:
         env:
           HUBIE_ROUTINE_WEBHOOK_URL: ${{ secrets.HUBIE_ROUTINE_WEBHOOK_URL }}
           HUBIE_ROUTINE_WEBHOOK_KEY: ${{ secrets.HUBIE_ROUTINE_WEBHOOK_KEY }}
-        run: bash team/automations/hubie/forward-github-event.sh
+        run: bash team/archive/hubie/forward-github-event.sh

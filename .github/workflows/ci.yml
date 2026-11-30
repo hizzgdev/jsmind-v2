@@ -535,7 +535,7 @@ jobs:
       # which meant a production workflow ran test work on pull request events
       # it otherwise never acts on.
       - name: Hubie event filter tests
-        run: bash team/automations/hubie/forward-github-event.test.sh
+        run: bash team/archive/hubie/forward-github-event.test.sh
 
   # ---------------------------------------------------------------------------
   # Render preview

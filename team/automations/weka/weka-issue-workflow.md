@@ -38,7 +38,7 @@ cody 拿到的是「issue 正文 + 一句『ource of truth is GitHub』」，不
 7. **验收**：每条都要能失败。禁止写「看起来正常」；要写「英文页不出现中文那句」「产物里无外链」
    「同一输入产出与改动前一致的 PNG 字节」。
 8. **下一张卡**：见下面「链条」。
-9. **提交类型**：按 `team/development/commit-types.md` 的类型表指定，并说明为什么是它。
+9. **提交类型**：按 `team/conventions/commit-types.md` 的类型表指定，并说明为什么是它。
 
 ## 链条：一次只激活一张
 

@@ -1,7 +1,7 @@
 # 版本标注约定
 
 > **本文是「某个 API、子命令、格式字段从哪个版本起可用」的唯一约定。**
-> 对外的简短版在两份需求文档开头：[v2-cli.md](../../docs/requirements/v2-cli.md)、[v2-data-format.md](../../docs/requirements/v2-data-format.md)。发版的机械步骤在 [npm-release.md](npm-release.md)，本文只管标注本身。
+> 对外的简短版在两份需求文档开头：[v2-cli.md](../../docs/requirements/v2-cli.md)、[v2-data-format.md](../../docs/requirements/v2-data-format.md)。发版的机械步骤在 [npm-release.md](../operations/npm-release.md)，本文只管标注本身。
 
 ## 1. 规则
 
