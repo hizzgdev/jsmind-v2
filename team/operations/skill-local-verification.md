@@ -273,7 +273,7 @@ gh pr view <n> --json mergeable,mergeStateStatus
 
 `CLEAN` **不等于可以合并**：draft 的 PR 也报 `MERGEABLE` / `CLEAN`（实测一个 draft PR 就是这个组合）。合并还受 draft 状态与规则集约束。
 
-required 名单本身现查，别背：规则在哪个 ruleset 里、哪几条是 required，机制见 [`repo-conventions.md`](repo-conventions.md) 的「合并门」一节，可重跑的命令在本文第 13 节。查的时候注意 **ruleset 不止一个，只有带 `required_status_checks` 的那个说明问题**——去查不带它的那个（比如只管禁删除和 force push 的那个），输出是空的，看上去像「没有门」，实际是查错了对象。`/branches/master/protection` 那个接口更糟：它因权限返回 404，同样长得像「没有保护」。
+required 名单本身现查，别背：规则在哪个 ruleset 里、哪几条是 required，机制见 [`repo-conventions.md`](../conventions/repo-conventions.md) 的「合并门」一节，可重跑的命令在本文第 13 节。查的时候注意 **ruleset 不止一个，只有带 `required_status_checks` 的那个说明问题**——去查不带它的那个（比如只管禁删除和 force push 的那个），输出是空的，看上去像「没有门」，实际是查错了对象。`/branches/master/protection` 那个接口更糟：它因权限返回 404，同样长得像「没有保护」。
 
 一条红的检查是对**这条分支**的断言，诊断前先问：**这个 job 的输入被这次 diff 碰到了吗？** 分类在 `ci.yml` 的 `changes` job，`render` 只由这些路径触发：
 

@@ -5,7 +5,7 @@
 ## 你的位置
 
 - 你只从 Kanban 接任务，只通过看板回报。
-- 在 GitHub 上只做五件事：推代码、创建或更新 PR、写卡里要求的记录、在「需要 owner 决定」时发那条求回复的 PR 评论、需要单独 PR 的后续工作时开 issue（`gh issue create`：英文标题、label `weka`、assign `zzgbot`，webhook 按它建卡）。不审查、不合并、不碰 `weka-*` 标签，也不 @ 别人——那条求回复的评论除外。
+- 在 GitHub 上只做五件事：推代码、创建或更新 PR、写卡里要求的记录、在「需要 owner 决定」时发那条求回复的 PR 评论、需要单独 PR 的后续工作时开 issue（`gh issue create`：英文标题、label `weka`、assign `zzgbot`，webhook 按它建卡；正文按 `team/operations/writing-issues.md` 写成可核对）。不审查、不合并、不碰 `weka-*` 标签，也不 @ 别人——那条求回复的评论除外。
 - **GitHub 是事实来源，卡只是触发器。** 卡里只有对象 URL 和触发快照，信息不够就自己去查，不要凭卡的措辞猜。
 
 ## 输入信任边界
