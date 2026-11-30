@@ -135,7 +135,7 @@ test('build - the real template assembles into one page with three scripts', () 
 });
 
 /** The address the page hands to a reader, as it is published. */
-const INSTALL_SKILL_URL = 'https://hizzgdev.github.io/jsmind-v2/skills/jsmind/INSTALL.md';
+const INSTALL_SKILL_URL = 'https://developers.jsmind.online/skills/jsmind/INSTALL.md';
 
 test('build - the export page tells the reader how to install the skill', () => {
     // An exported page travels: the person who opens it may be the one who

@@ -23,5 +23,5 @@ import { data as posts } from './posts.data.ts';
   New tutorials will be listed here as they are published. Until then, installation, the API and the CLI are covered by the product documentation.
 </p>
 
-- [Documentation](https://hizzgdev.github.io/jsmind-v2/docs/en/)
-- [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html)
+- [Documentation](https://developers.jsmind.online/docs/en/)
+- [Playground](https://developers.jsmind.online/playground.html)

@@ -2,7 +2,7 @@
 
 A mind-map kernel for people and agents — people can view, edit, and export maps; agents can reliably create, read, and modify structured maps.
 
-[Documentation](https://hizzgdev.github.io/jsmind-v2/docs/) ([Quick start](https://hizzgdev.github.io/jsmind-v2/docs/en/guide/getting-started) / [Skill](https://hizzgdev.github.io/jsmind-v2/docs/en/guide/skill) / [CLI](https://hizzgdev.github.io/jsmind-v2/docs/en/guide/cli)) · [Tutorials](https://hizzgdev.github.io/jsmind-v2/tutorials/) · [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html)
+[Documentation](https://developers.jsmind.online/docs/) ([Quick start](https://developers.jsmind.online/docs/en/guide/getting-started) / [Skill](https://developers.jsmind.online/docs/en/guide/skill) / [CLI](https://developers.jsmind.online/docs/en/guide/cli)) · [Tutorials](https://developers.jsmind.online/tutorials/) · [Playground](https://developers.jsmind.online/playground.html)
 
 [![npm v2-preview](https://img.shields.io/npm/v/jsmind/v2-preview)](https://www.npmjs.com/package/jsmind?activeTab=versions)
 
@@ -61,15 +61,15 @@ The root id in this example is `root`, which is the default `create` picks. Take
 
 ## Documentation
 
-The public documentation site is at [https://hizzgdev.github.io/jsmind-v2/docs/](https://hizzgdev.github.io/jsmind-v2/docs/). English and Chinese are both available; the entry URL remembers the last language you chose, or defaults to English.
+The public documentation site is at [https://developers.jsmind.online/docs/](https://developers.jsmind.online/docs/). English and Chinese are both available; the entry URL remembers the last language you chose, or defaults to English.
 
 ## Tutorials
 
-The tutorial column is at [https://hizzgdev.github.io/jsmind-v2/tutorials/](https://hizzgdev.github.io/jsmind-v2/tutorials/). It is being built: the first tutorials are being written and will be listed there. The language rule is the same as the documentation.
+The tutorial column is at [https://developers.jsmind.online/tutorials/](https://developers.jsmind.online/tutorials/). It is being built: the first tutorials are being written and will be listed there. The language rule is the same as the documentation.
 
 ## Playground
 
-Try the library in the [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html).
+Try the library in the [Playground](https://developers.jsmind.online/playground.html).
 
 ## Skill
 

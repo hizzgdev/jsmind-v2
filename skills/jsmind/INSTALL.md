@@ -3,7 +3,7 @@
 You have been asked to install the jsMind skill into the harness you are running in. Two separate things have to be in place, and the skill does not install the other one for you:
 
 - **The skill** is `SKILL.md`, in the same directory as this file. It is the file the harness reads: guardrails, checkpoints, and what to look for in the exported picture. It ships no commands. Fetch it from the first of these that answers, in this order:
-    - https://hizzgdev.github.io/jsmind-v2/skills/jsmind/SKILL.md — this documentation site, and the one address a reader of this page is sure to reach
+    - https://developers.jsmind.online/skills/jsmind/SKILL.md — this documentation site, and the one address a reader of this page is sure to reach
     - https://raw.githubusercontent.com/hizzgdev/jsmind-v2/master/skills/jsmind/SKILL.md — GitHub
     - https://gitee.com/hizzgdev/jsmind-v2/raw/master/skills/jsmind/SKILL.md — the Gitee mirror, for a reader who cannot reach github.com at all
 - **The CLI** is the `jsmind` package on npm. Every map you build or edit goes through it.

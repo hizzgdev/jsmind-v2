@@ -23,5 +23,5 @@ import { data as posts } from './posts.data.ts';
   新教程发布后会列在这里。在此之前，安装、API 和 CLI 的说明都在产品文档里。
 </p>
 
-- [文档](https://hizzgdev.github.io/jsmind-v2/docs/zh/)
-- [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html)
+- [文档](https://developers.jsmind.online/docs/zh/)
+- [Playground](https://developers.jsmind.online/playground.html)

@@ -1184,7 +1184,7 @@ async function exportPng(harness: BrowserHarness): Promise<{
  * each other.
  */
 const INSTALL_NOTE_ID = 'jsmind-install';
-const INSTALL_SKILL_URL = 'https://hizzgdev.github.io/jsmind-v2/skills/jsmind/INSTALL.md';
+const INSTALL_SKILL_URL = 'https://developers.jsmind.online/skills/jsmind/INSTALL.md';
 
 /** One box, in viewport pixels. */
 interface Box {
