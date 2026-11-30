@@ -165,7 +165,10 @@ desired-state 表里 `weka-deploy`、`jsmind-v2` 两行从「symlink，step 2 �
 
 ### 3.9 遗留 & owner 需亲手做的事
 
-- **AGENTS.md**（受保护文件）：第 3 行、第 50 行仍把「协作/PR 约定」指向已归档的 hubie，需 owner 亲手改成 `team/conventions/repo-conventions.md`；等价做法是整体替换为最终文本（见 PR 描述）。
-- **hubie 的 CI 痕迹**：`.github/workflows/hubie-event-filter.yml`（往死 grokbot 转发的僵尸 workflow）+ `ci.yml` 里「Hubie event filter tests」步骤，建议后续单独清掉；本次只把路径改成 archive 以保证不红。
+- **AGENTS.md** 已由 owner approve 修好：协作/PR 约定指向 `team/conventions/repo-conventions.md`，布局树更新为 weka / hubie 并存。
 - **7 个 weka/kanban reference 的深度合并**：见 3.6，单独一轮。
 - **tutorials-plan.md** 仍在用 hubie 时代的人名（Mira）——属规划文档、无碍，要不要刷新留给 owner。
+
+## 4. 更正：hubie 不归档
+
+owner 指出 hubie 现在还能 work，不该删。于是撤销了 hubie 的归档：`team/automations/hubie/` 还原回原位置、`references/hubie-flow.md` 恢复、CI 两条 workflow 路径改回、各索引（automations/README、team/README、archive/README、AGENTS.md）改为「weka 与 hubie 并存」。**只 bots 仍是退役流程**（更早期的 label 驱动）。上面第 0–3 节里「hubie 已退役/归档」的叙述以本节为准。

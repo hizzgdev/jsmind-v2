@@ -25,8 +25,8 @@ jsmind-v2/
 │   ├── conventions/  # 开发规范：提交类型、改仓库之前的判断、版本标注、CI 门
 │   ├── development/  # 技术文档与规划：milestones、roadmap、需求、设计决定
 │   ├── operations/   # 操作手册：发版、本地验证、预览、写 issue
-│   ├── automations/  # 自动化流程与 skill：weka 流程 + 各 agent 的工作手册
-│   └── archive/      # 已退役但仍有参考价值的材料（hubie、bots、旧设计决策）
+│   ├── automations/  # 自动化流程与 skill：weka / hubie 流程 + 各 agent 的工作手册
+│   └── archive/      # 已退役但仍有参考价值的材料（bots、旧设计决策）
 ├── skills/         # jsmind skill（对外发布的 agent skill）
 ├── scripts/        # 工具脚本（含 git-hooks）
 ├── example/        # 示例页面（demo / playground）+ CI 渲染用的数据

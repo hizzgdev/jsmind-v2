@@ -46,7 +46,6 @@
 
 | 文件 | 内容 | 为什么退役 |
 |---|---|---|
-| [`hubie/`](hubie/agent-team-collaboration.md) | grokbot 平台的协作流程（Holt/Mira/Cody/Reed/Moka + GitHub Action 转发），含转发脚本与 testdata | 被 weka（webhook + kanban）取代；2026-12 从 `team/automations/` 移入 |
 | [`bots/`](bots/) | 更早的 label 驱动 bot 流程（Gobe/Bobo/Cleo） | 被 hubie、再被 weka 取代；只作历史参考 |
 
 ## 怎么用这个目录

@@ -141,10 +141,10 @@ the project's own docs:
   never shows up as a number — the duplicate is at the level of the question answered, not the words used. Before
   adding a file, `ls references/` and grep it for the subject; if one is close, put the lesson inside it. A SKILL.md
   over 100 k characters is also refused by the skill tooling, which is the same pressure arriving as a hard stop.
-  The 2026-12 reorg deleted four already-redundant references — `hubie-flow` (dead flow), `weka-flow` (stale:
-  described the retired `weka-reviewed` label), the skill's `npm-release` (duplicate of the repo doc), and
-  `push-and-hook-mechanics` (merged into `push-and-ci`) — and pointed the skill at the canonical repo docs; the
-  remaining weka/kanban references are slated for the same, per the "proof, not claim" rule below.
+  The 2026-12 reorg deleted three already-redundant references — `weka-flow` (stale: described the retired
+  `weka-reviewed` label), the skill's `npm-release` (duplicate of the repo doc), and `push-and-hook-mechanics`
+  (merged into `push-and-ci`) — and pointed the skill at the canonical repo docs; the remaining weka/kanban
+  references are slated for the same, per the "proof, not claim" rule below.
 
 - **Moving knowledge out of this skill needs a proof, not a claim.** When a section should live in the repo
   instead, extract it, then compare the moved text against the new file and account for every gap: character
