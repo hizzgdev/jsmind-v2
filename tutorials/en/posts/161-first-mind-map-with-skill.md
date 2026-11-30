@@ -13,10 +13,10 @@ tags:
 In this tutorial you will ask an AI agent to install the jsMind Skill, sort out a few weekend options as a mind map, and export it as a PNG. You can follow along with the same kind of prompts. The map itself is up to the agent: yours does not have to match the one on this page.
 
 <script setup>
-import exampleMap from '../../assets/161-example.json?url';
+import exampleMap from '../../assets/161-example.en.json?url';
 </script>
 
-![The finished weekend outing mind map](../../assets/161-result.png)
+![The finished weekend outing mind map](../../assets/161-result.en.png)
 
 ## What you will make
 
@@ -122,7 +122,7 @@ weekend-outing.png: 4374x1600 (379.5 KB)
 
 The picture at this point is the first draft from this run, still in the default white tone:
 
-![The first export, in the default white tone](../../assets/161-first-export.png)
+![The first export, in the default white tone](../../assets/161-first-export.en.png)
 
 ## Keep chatting if you want to change something
 
@@ -150,7 +150,7 @@ $ npx jsmind@2 export image weekend-outing.json weekend-outing.png
 weekend-outing.png: 4374x1600 (398.0 KB)
 ```
 
-![The finished weekend outing mind map](../../assets/161-result.png)
+![The finished weekend outing mind map](../../assets/161-result.en.png)
 
 ## Where the files are
 

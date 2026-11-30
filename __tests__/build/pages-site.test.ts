@@ -1495,25 +1495,44 @@ describe('pages site assembly', () => {
             assert.ok(existsSync(join(ROOT, path)), `${path} should exist`);
         }
 
-        // Assets are shared by both languages in source. A language directory
-        // may have `assets_override/` only when it holds real, differing files;
-        // there is still no per-language `assets/` tree in the checkout.
+        // Assets are shared by both languages in source, and a language
+        // difference is a filename suffix (`.en.png` / `.zh.png`) rather than a
+        // per-language override tree: there is still no per-language `assets/`
+        // directory in the checkout, and the override directory is gone.
         assert.ok(!existsSync(join(ROOT, 'tutorials', 'en', 'assets')), 'assets are shared, not per language');
         assert.ok(!existsSync(join(ROOT, 'tutorials', 'zh', 'assets')), 'assets are shared, not per language');
-        assert.ok(!existsSync(join(ROOT, 'tutorials', 'en', 'assets_override')), 'no empty en assets_override');
-        const zhOverride = join(ROOT, 'tutorials', 'zh', 'assets_override');
-        assert.ok(existsSync(zhOverride), 'the first article needs Chinese map and PNG overrides');
-        const overrideFiles = readdirSync(zhOverride);
-        assert.ok(overrideFiles.length > 0, 'assets_override must not be an empty directory');
-        for (const name of overrideFiles) {
-            const shared = join(ROOT, 'tutorials', 'assets', name);
-            const local = join(zhOverride, name);
-            assert.ok(existsSync(shared), `${name} should override a shared file of the same name`);
-            assert.notDeepStrictEqual(
-                readFileSync(shared),
-                readFileSync(local),
-                `${name}: an override must differ from the shared file, and must not overwrite it`
+        assert.ok(
+            !existsSync(join(ROOT, 'tutorials', 'zh', 'assets_override')),
+            'the zh override directory is gone; a language variant is a filename suffix'
+        );
+
+        const sharedAssets = readdirSync(join(ROOT, 'tutorials', 'assets'));
+        const languageSuffix = (name: string): string | null => {
+            const match = /\.(en|zh)\.[^.]+$/.exec(name);
+            return match === null ? null : match[1];
+        };
+        for (const id of ['161', '162', '163']) {
+            const mine = sharedAssets.filter((name) => name.startsWith(`${id}-`) && languageSuffix(name) !== null);
+            const enFiles = mine.filter((name) => languageSuffix(name) === 'en');
+            const zhFiles = mine.filter((name) => languageSuffix(name) === 'zh');
+            // Every English file should have a Chinese file of the same base
+            // name: a half-renamed tree (one name moved, its twin left behind)
+            // shows up here as two lists that differ.
+            assert.deepStrictEqual(
+                enFiles.map((name) => name.replace('.en.', '.')).sort(),
+                zhFiles.map((name) => name.replace('.zh.', '.')).sort(),
+                `${id}: every English asset should have a Chinese counterpart`
             );
+            // The screenshots carry the language's own node labels, so a pair
+            // in the same directory must be two different files. A copy left
+            // identical means the suffix is not carrying a variant.
+            for (const name of enFiles.filter((file) => file.endsWith('.png'))) {
+                assert.notDeepStrictEqual(
+                    readFileSync(join(ROOT, 'tutorials', 'assets', name)),
+                    readFileSync(join(ROOT, 'tutorials', 'assets', name.replace('.en.', '.zh.'))),
+                    `${name}: the en and zh screenshots must not be one picture`
+                );
+            }
         }
 
         // The template states the naming rule without pinning the first number:
@@ -1661,9 +1680,10 @@ describe('pages site assembly', () => {
                 assert.ok(!html.includes(`localStorage.getItem('${DOCS_LANG_STORAGE_KEY}')`));
             }
 
-            // The first article is built for both locales, and Chinese pages
-            // must receive the override assets without rewriting the shared
-            // files in tutorials/assets/.
+            // The first article is built for both locales, and each locale must receive
+            // its own copy of the screenshots and the example map: the language is
+            // a filename suffix, so a page that links the other language's file
+            // publishes the wrong words on the pictures.
             const enArticle = 'en/posts/161-first-mind-map-with-skill.html';
             const zhArticle = 'zh/posts/161-first-mind-map-with-skill.html';
             assert.ok(files.includes(enArticle), `missing ${enArticle}`);
@@ -1675,27 +1695,21 @@ describe('pages site assembly', () => {
             const zhPageUrl = new URL(zhArticle, `${SITE_ORIGIN}${TUTORIALS_BASE}`).href;
             const enResult = publishedAsset(enHtml, 'The finished weekend outing mind map', enPageUrl, tutorialsDir);
             const zhResult = publishedAsset(zhHtml, '完成后的周末出游思维导图', zhPageUrl, tutorialsDir);
-            const sharedResult = readFileSync(join(ROOT, 'tutorials', 'assets', '161-result.png'));
-            const overrideResult = readFileSync(join(ROOT, 'tutorials', 'zh', 'assets_override', '161-result.png'));
-            assert.deepStrictEqual(enResult, sharedResult, 'the English page should use the shared PNG');
-            assert.deepStrictEqual(zhResult, overrideResult, 'the Chinese page should use the override PNG');
+            const enResultSource = readFileSync(join(ROOT, 'tutorials', 'assets', '161-result.en.png'));
+            const zhResultSource = readFileSync(join(ROOT, 'tutorials', 'assets', '161-result.zh.png'));
+            assert.deepStrictEqual(enResult, enResultSource, 'the English page should publish the .en PNG');
+            assert.deepStrictEqual(zhResult, zhResultSource, 'the Chinese page should publish the .zh PNG');
+            assert.notDeepStrictEqual(
+                enResultSource,
+                zhResultSource,
+                'the two language files must be two pictures, not one copied twice'
+            );
             assert.notDeepStrictEqual(enResult, zhResult, 'the two language pages must not share one picture');
-            assert.deepStrictEqual(
-                readFileSync(join(ROOT, 'tutorials', 'assets', '161-result.png')),
-                sharedResult,
-                'applying an override must not rewrite the shared source file'
-            );
 
-            const enMap = publishedHrefAsset(enHtml, '161-example.json', enPageUrl, tutorialsDir);
-            const zhMap = publishedHrefAsset(zhHtml, '161-example.json', zhPageUrl, tutorialsDir);
-            assert.deepStrictEqual(
-                enMap,
-                readFileSync(join(ROOT, 'tutorials', 'assets', '161-example.json'))
-            );
-            assert.deepStrictEqual(
-                zhMap,
-                readFileSync(join(ROOT, 'tutorials', 'zh', 'assets_override', '161-example.json'))
-            );
+            const enMap = publishedHrefAsset(enHtml, '161-example.en.json', enPageUrl, tutorialsDir);
+            const zhMap = publishedHrefAsset(zhHtml, '161-example.zh.json', zhPageUrl, tutorialsDir);
+            assert.deepStrictEqual(enMap, readFileSync(join(ROOT, 'tutorials', 'assets', '161-example.en.json')));
+            assert.deepStrictEqual(zhMap, readFileSync(join(ROOT, 'tutorials', 'assets', '161-example.zh.json')));
         }
         finally {
             rmSync(dir, { recursive: true, force: true });

@@ -13,10 +13,10 @@ tags:
 这篇文章会带你请 AI agent 安装 jsMind Skill，用它整理这个周末的出游选项，做成思维导图，并导出成 PNG。下面的 prompt 可以直接复制使用。导图的具体内容由 agent 来想：你得到的树不必和本页这张一样。
 
 <script setup>
-import exampleMap from '../../assets/161-example.json?url';
+import exampleMap from '../../assets/161-example.zh.json?url';
 </script>
 
-![完成后的周末出游思维导图](../../assets/161-result.png)
+![完成后的周末出游思维导图](../../assets/161-result.zh.png)
 
 ## 你将做成什么
 
@@ -122,7 +122,7 @@ weekend-outing.png: 2924x1600 (270.7 KB)
 
 这时的图片是这次运行的第一稿，还是默认的白色：
 
-![第一次导出的图片，仍是默认的白色](../../assets/161-first-export.png)
+![第一次导出的图片，仍是默认的白色](../../assets/161-first-export.zh.png)
 
 ## 想改的话可以继续聊
 
@@ -150,7 +150,7 @@ $ npx jsmind@2 export image weekend-outing.json weekend-outing.png
 weekend-outing.png: 2924x1600 (287.5 KB)
 ```
 
-![完成后的周末出游思维导图](../../assets/161-result.png)
+![完成后的周末出游思维导图](../../assets/161-result.zh.png)
 
 ## 文件写在哪里
 
