@@ -406,7 +406,7 @@ testWithShot('ui - playground header contains a visible link to the jsmind-v2 re
 testWithShot('ui - playground header contains a visible link to the project documentation', async () => {
     const link = await readHeaderLink(/docs/i);
     assert.strictEqual(link.count, 1, 'exactly one header link should visibly say docs');
-    assert.strictEqual(link.href, 'https://hizzgdev.github.io/jsmind-v2/docs/');
+    assert.strictEqual(link.href, 'https://developers.jsmind.online/docs/');
     assert.strictEqual(link.target, '_blank');
     assert.ok(link.rel.split(/\s+/).includes('noopener'), 'the link should use rel=noopener');
     assert.ok(link.rel.split(/\s+/).includes('noreferrer'), 'the link should use rel=noreferrer');

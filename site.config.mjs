@@ -7,11 +7,11 @@
  *
  * Naming rule, and it is the whole point of this file:
  *
- * - `*_BASE` is a **path** only (`/jsmind-v2/docs/`). It is the only shape a
+ * - `*_BASE` is a **path** only (`/docs/`). It is the only shape a
  *   VitePress `base` accepts — a base that carries a host name is rejected, and
  *   the old `BASE` (a path) sitting next to `SITE_BASE` (origin plus mount
  *   path) in the two configs made that mistake easy to copy.
- * - `*_URL` is an **absolute address** (`https://…/jsmind-v2/docs/`).
+ * - `*_URL` is an **absolute address** (`https://…/docs/`).
  *
  * The suffix tells a caller which one it wants, so the two shapes cannot be
  * confused by name again.
@@ -29,13 +29,17 @@
  * The values below describe the site as it is published today. Moving it is a
  * two-value edit here, but nothing in this file is a migration plan: the domain
  * and the mount path change on their own schedule.
+ *
+ * `SITE_ORIGIN` is also the one statement of the host: `scripts/assemble-site.ts`
+ * derives the published `CNAME` from it, so a custom-domain move never becomes a
+ * second copy of the address.
  */
 
 /** Host only: no mount path, no trailing slash. */
-export const SITE_ORIGIN = 'https://hizzgdev.github.io';
+export const SITE_ORIGIN = 'https://developers.jsmind.online';
 
 /** Mount path of the site inside the origin. Leading and trailing slash. */
-export const SITE_PATH = '/jsmind-v2/';
+export const SITE_PATH = '/';
 
 /**
  * Absolute address of the product front page.

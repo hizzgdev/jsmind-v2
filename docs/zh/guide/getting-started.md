@@ -62,6 +62,6 @@ tmp/hello.png: 2400x1600 (85.0 KB)
 
 ## 试用 Playground
 
-也可以打开 [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html)，在浏览器里查看、编辑和导出导图，无需安装。
+也可以打开 [Playground](https://developers.jsmind.online/playground.html)，在浏览器里查看、编辑和导出导图，无需安装。
 
 如果希望 agent 用 CLI 画图或改图，请看 [Skill](./skill) 页面。

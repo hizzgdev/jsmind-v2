@@ -37,10 +37,13 @@
  * page that repeats the product page.
  *
  * The tutorials are a second VitePress site, published at `/tutorials/` with
- * its own base: the documentation URLs are already published under
- * `/jsmind-v2/docs/` and must not move, so the two sites cannot share one
- * `base`. `/tutorials/` is the same language redirect as `/docs/`, reading
- * the same key.
+ * its own base: the docs site is mounted at `/docs/`, and one `base` cannot
+ * serve two mounts. `/tutorials/` is the same language redirect as `/docs/`,
+ * reading the same key.
+ *
+ * The published `CNAME` is written from `site.config.mjs`'s origin, because
+ * GitHub Pages reads the custom domain from that one file at the site root.
+ *
  * Existing markdown under `docs/requirements/` stays in the repository
  * but is not published here. Architecture and feature articles now live
  * under the bilingual `docs/en/` and `docs/zh/` trees.
@@ -50,15 +53,26 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { SITE_ORIGIN } from '../site.config.mjs';
 import {
     listTutorialPosts,
     recentTutorialPosts,
     renderRecentTutorialItems,
     RECENT_TUTORIALS_EMPTY_HTML,
 } from './tutorial-posts.ts';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+/**
+ * Host name the site is published from, as a `CNAME` file states it.
+ *
+ * Derived from {@link SITE_ORIGIN} rather than written out again: GitHub Pages
+ * reads the custom domain from that one file at the site root, and a second
+ * copy of the host here would be a second place to edit on the next move.
+ */
+export const SITE_HOST = new URL(SITE_ORIGIN).host;
 
 /**
  * localStorage key shared by `/docs/`, `/tutorials/`, the root page and every
@@ -210,7 +224,7 @@ export const SKILL_SITE_FILE = `${SKILL_DIR}/jsmind/SKILL.md`;
  * It sits beside `docs/`, not inside it: the docs sidebars are product
  * documentation, and the tutorials are a separate column that must not appear
  * in them. The two sites also cannot share one VitePress `base` — the docs
- * URLs under `/jsmind-v2/docs/` are already published.
+ * site is mounted at `/docs/` and the tutorials at `/tutorials/`.
  */
 export const TUTORIALS_DIR = 'tutorials';
 
@@ -329,9 +343,9 @@ export function rewritePlayground(html: string): string {
 }
 
 /**
- * Writes the root product page, the playground, the bundle, the icons and the
- * skill directory into an already-created site directory. Does not wipe the
- * directory or build either VitePress site.
+ * Writes the root product page, the playground, the bundle, the icons, the
+ * skill directory and the `CNAME` into an already-created site directory. Does
+ * not wipe the directory or build either VitePress site.
  *
  * The icons are copied from {@link PUBLIC_DIR} rather than read from the page:
  * the playground's href is the repository path, and the published name is
@@ -359,6 +373,11 @@ export function assembleRootSite(root: string, siteDir: string): void {
     writeFileSync(join(siteDir, 'playground.html'), rewritePlayground(playground));
 
     cpSync(join(root, SKILL_DIR), join(siteDir, SKILL_DIR), { recursive: true });
+
+    // GitHub Pages reads a project site's custom domain from `CNAME` at the
+    // site root; without it the domain falls back to the `github.io` address
+    // and the move silently does not happen.
+    writeFileSync(join(siteDir, 'CNAME'), `${SITE_HOST}\n`);
 
     for (const name of SITE_FILES) {
         const path = join(siteDir, name);

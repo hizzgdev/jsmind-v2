@@ -52,6 +52,7 @@ import {
     PUBLIC_DIR,
     renderSitePage,
     rewritePlayground,
+    SITE_HOST,
     SITE_ICON_FILES,
     SITE_INDEX_PAGE,
     SITE_SRC_DIR,
@@ -174,19 +175,17 @@ const DOCS_PAGES = [
 ] as const;
 
 const AI_NOTICE_CLASS = 'jsmind-docs-ai-notice';
+
+/**
+ * The four docs sections, in nav order, as the built pages address them.
+ *
+ * Derived from `DOCS_BASE` so the list states the sections rather than the
+ * mount path: the pages carry `base`-prefixed hrefs, and which base that is
+ * belongs to `site.config.mjs`.
+ */
 const SECTION_HREFS = {
-    en: [
-        '/jsmind-v2/docs/en/guide/',
-        '/jsmind-v2/docs/en/design/',
-        '/jsmind-v2/docs/en/reference/',
-        '/jsmind-v2/docs/en/community/',
-    ],
-    zh: [
-        '/jsmind-v2/docs/zh/guide/',
-        '/jsmind-v2/docs/zh/design/',
-        '/jsmind-v2/docs/zh/reference/',
-        '/jsmind-v2/docs/zh/community/',
-    ],
+    en: ['guide/', 'design/', 'reference/', 'community/'].map((section) => `${DOCS_BASE}en/${section}`),
+    zh: ['guide/', 'design/', 'reference/', 'community/'].map((section) => `${DOCS_BASE}zh/${section}`),
 } as const;
 
 const STILL_PLACEHOLDER_PAGES = [
@@ -1322,6 +1321,26 @@ describe('pages site assembly', () => {
         assert.ok(!workflow.includes('assemble-pages'));
     });
 
+    it('publishes the custom domain as a CNAME file at the site root', () => {
+        // GitHub Pages reads the custom domain from this file. Without it the
+        // site keeps answering on the `github.io` address, so the move would
+        // land every page but leave the domain unattached.
+        const dir = mkdtempSync(join(tmpdir(), 'jsmind-site-cname-'));
+        try {
+            writeRootSiteFixture(dir);
+
+            assembleRootSite(dir, join(dir, '_site'));
+
+            assert.strictEqual(readFileSync(join(dir, '_site', 'CNAME'), 'utf8'), `${SITE_HOST}\n`);
+            // One statement of the host: the same origin the pages take their
+            // absolute links from.
+            assert.strictEqual(SITE_HOST, new URL(SITE_ORIGIN).host);
+        }
+        finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
     it('stops the build when the page source is missing or a slot is left unfilled', () => {
         // A build that published a page with a literal `{{...}}` in it would
         // ship a broken language key to readers, and a missing source would
@@ -1867,17 +1886,21 @@ describe('pages site assembly', () => {
 
             // The tutorials entry leaves this site, so it is written out in
             // full: a base-less path would publish under the docs base instead.
+            // `withBase` prepends that base to a site-relative link, so the bug
+            // reads as the docs base followed by the site path — spelled from
+            // the config so the check survives a change of mount.
+            const tutorialsUnderDocsBase = `${DOCS_BASE}${SITE_PATH}tutorials/`.replace(/\/{2,}/g, '/');
             assert.ok(
-                !enGuide.includes('/jsmind-v2/docs/jsmind-v2/tutorials/'),
-                'the tutorials link must not be rewritten into the docs base'
+                !enGuide.includes(tutorialsUnderDocsBase),
+                `the tutorials link must not be rewritten into the docs base (${tutorialsUnderDocsBase})`
             );
 
             // The docs nav keeps the in-site sections; the language switch and
             // the page links stay inside this site.
-            assert.ok(enGuide.includes('/jsmind-v2/docs/zh/'));
-            assert.ok(zhGuide.includes('/jsmind-v2/docs/en/'));
-            assert.ok(!enGuide.includes('href="/jsmind-v2/docs/guide/'));
-            assert.ok(!zhGuide.includes('href="/jsmind-v2/docs/guide/'));
+            assert.ok(enGuide.includes(`${DOCS_BASE}zh/`));
+            assert.ok(zhGuide.includes(`${DOCS_BASE}en/`));
+            assert.ok(!enGuide.includes(`href="${DOCS_BASE}guide/`));
+            assert.ok(!zhGuide.includes(`href="${DOCS_BASE}guide/`));
 
             for (const page of STILL_PLACEHOLDER_PAGES) {
                 const enPage = readFileSync(join(docsDir, 'en', page), 'utf8');

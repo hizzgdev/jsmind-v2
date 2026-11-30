@@ -19,7 +19,7 @@ npm 包的作者信息中列出的邮箱是 [hizzgdev@163.com](mailto:hizzgdev@1
 
 ## 支持
 
-- 对外文档站：[https://hizzgdev.github.io/jsmind-v2/docs/](https://hizzgdev.github.io/jsmind-v2/docs/)
-- 在浏览器里试用库的 [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html)
+- 对外文档站：[https://developers.jsmind.online/docs/](https://developers.jsmind.online/docs/)
+- 在浏览器里试用库的 [Playground](https://developers.jsmind.online/playground.html)
 - 仓库里的 [skill](/zh/guide/skill)，用于借助 CLI 画图或改图
 - 报告缺陷和提问请使用 [GitHub Issues](https://github.com/hizzgdev/jsmind-v2/issues)

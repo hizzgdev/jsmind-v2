@@ -137,7 +137,7 @@ export function renderNotes({
     entries,
     repositoryUrl,
     nodeRange,
-    docsUrl = 'https://hizzgdev.github.io/jsmind-v2/docs/',
+    docsUrl = 'https://developers.jsmind.online/docs/',
 }) {
     const lines = [`# jsMind ${version}`, '', intro(kind), '', '## Install', '', '```bash', 'npm i jsmind@2', '```', '', '`npm i jsmind` still installs v1 (0.9.x).', '', '## What changed', ''];
 

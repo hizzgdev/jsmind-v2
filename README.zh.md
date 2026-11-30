@@ -2,7 +2,7 @@
 
 面向人与 agent 的思维导图内核 —— 人能查看、编辑、导出导图，agent 能可靠地生成、读取、修改结构化的脑图数据。
 
-[文档](https://hizzgdev.github.io/jsmind-v2/docs/)（[快速上手](https://hizzgdev.github.io/jsmind-v2/docs/zh/guide/getting-started) / [Skill](https://hizzgdev.github.io/jsmind-v2/docs/zh/guide/skill) / [CLI](https://hizzgdev.github.io/jsmind-v2/docs/zh/guide/cli)） · [教程](https://hizzgdev.github.io/jsmind-v2/tutorials/) · [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html)
+[文档](https://developers.jsmind.online/docs/)（[快速上手](https://developers.jsmind.online/docs/zh/guide/getting-started) / [Skill](https://developers.jsmind.online/docs/zh/guide/skill) / [CLI](https://developers.jsmind.online/docs/zh/guide/cli)） · [教程](https://developers.jsmind.online/tutorials/) · [Playground](https://developers.jsmind.online/playground.html)
 
 [![npm v2-preview](https://img.shields.io/npm/v/jsmind/v2-preview)](https://www.npmjs.com/package/jsmind?activeTab=versions)
 
@@ -57,15 +57,15 @@ tmp/hello.png: 2400x1600 (85.0 KB)
 
 ## 文档
 
-对外文档站入口：[https://hizzgdev.github.io/jsmind-v2/docs/](https://hizzgdev.github.io/jsmind-v2/docs/)。站点提供中英文，入口地址会记住上次选择的语言；若无记录则默认进入英文。
+对外文档站入口：[https://developers.jsmind.online/docs/](https://developers.jsmind.online/docs/)。站点提供中英文，入口地址会记住上次选择的语言；若无记录则默认进入英文。
 
 ## 教程
 
-对外教程栏目入口：[https://hizzgdev.github.io/jsmind-v2/tutorials/](https://hizzgdev.github.io/jsmind-v2/tutorials/)。栏目正在建设中，第一批教程正在撰写，发布后会列在这一页。语言规则与文档站一致。
+对外教程栏目入口：[https://developers.jsmind.online/tutorials/](https://developers.jsmind.online/tutorials/)。栏目正在建设中，第一批教程正在撰写，发布后会列在这一页。语言规则与文档站一致。
 
 ## Playground
 
-在 [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html) 里试用。
+在 [Playground](https://developers.jsmind.online/playground.html) 里试用。
 
 ## Skill
 

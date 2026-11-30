@@ -19,9 +19,8 @@ import { DOCS_BASE, HOME_URL, TUTORIALS_URL } from '../../site.config.mjs';
  *
  * The tutorials entry and Home are absolute addresses from
  * `site.config.mjs`. A nav `link` starting with `/` is prefixed with this
- * site's `base`, so `/jsmind-v2/tutorials/` would publish as
- * `/jsmind-v2/docs/jsmind-v2/tutorials/`; anything that leaves this site has
- * to be written out in full.
+ * site's `base`, so `/tutorials/` would publish as `/docs/tutorials/`; anything
+ * that leaves this site has to be written out in full.
  *
  * Both entries that leave this site — the tutorials and Home — open in a new
  * tab, so a reader keeps the page they were reading while glancing at another

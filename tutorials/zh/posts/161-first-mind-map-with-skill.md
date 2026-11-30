@@ -44,12 +44,12 @@ npm i jsmind@2
 把下面这段 prompt 交给你的 agent：
 
 ```
-请从 https://hizzgdev.github.io/jsmind-v2/skills/jsmind/INSTALL.md 安装 jsMind skill：读这份文件并照做。
+请从 https://developers.jsmind.online/skills/jsmind/INSTALL.md 安装 jsMind skill：读这份文件并照做。
 ```
 
 安装说明会把 skill 放到你的 agent 会加载的位置，并确认 2.x CLI 可用。你不必自己指定路径。
 
-其他安装方式见文档里的 [Skill](https://hizzgdev.github.io/jsmind-v2/docs/zh/guide/skill) 页面。
+其他安装方式见文档里的 [Skill](https://developers.jsmind.online/docs/zh/guide/skill) 页面。
 
 ## 请 agent 生成这张导图
 
@@ -165,7 +165,7 @@ agent 还应当给出两个文件的绝对路径。本页也可以下载这次�
 
 下一篇：[给指定节点上色，把重点标出来](./162-color-nodes-with-tones)
 
-- [快速上手](https://hizzgdev.github.io/jsmind-v2/docs/zh/guide/getting-started) — 安装 jsMind 2.x，自己做一张导图
-- [Skill](https://hizzgdev.github.io/jsmind-v2/docs/zh/guide/skill) — skill 的安装与用法
-- [CLI](https://hizzgdev.github.io/jsmind-v2/docs/zh/guide/cli) — 全部命令和参数
-- [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html) — 在浏览器里打开一张导图并直接编辑
+- [快速上手](https://developers.jsmind.online/docs/zh/guide/getting-started) — 安装 jsMind 2.x，自己做一张导图
+- [Skill](https://developers.jsmind.online/docs/zh/guide/skill) — skill 的安装与用法
+- [CLI](https://developers.jsmind.online/docs/zh/guide/cli) — 全部命令和参数
+- [Playground](https://developers.jsmind.online/playground.html) — 在浏览器里打开一张导图并直接编辑

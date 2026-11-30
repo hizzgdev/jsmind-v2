@@ -19,7 +19,7 @@ The project is open source under the [BSD 3-Clause License](https://github.com/h
 
 ## Support
 
-- The public documentation site: [https://hizzgdev.github.io/jsmind-v2/docs/](https://hizzgdev.github.io/jsmind-v2/docs/)
-- The [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html), where you can try the library in the browser
+- The public documentation site: [https://developers.jsmind.online/docs/](https://developers.jsmind.online/docs/)
+- The [Playground](https://developers.jsmind.online/playground.html), where you can try the library in the browser
 - The repository [skill](/en/guide/skill), for drawing or editing a map with the CLI
 - [GitHub Issues](https://github.com/hizzgdev/jsmind-v2/issues) for bugs and questions

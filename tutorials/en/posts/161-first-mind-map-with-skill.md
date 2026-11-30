@@ -44,12 +44,12 @@ Then run the CLI as `npx jsmind@2`. The skill itself writes commands as `jsmind 
 Give this prompt to your agent:
 
 ```
-Install the jsMind skill from https://hizzgdev.github.io/jsmind-v2/skills/jsmind/INSTALL.md — read that file and follow it.
+Install the jsMind skill from https://developers.jsmind.online/skills/jsmind/INSTALL.md — read that file and follow it.
 ```
 
 The install notes will place the skill where your agent loads skills, and will check that the 2.x CLI is available. You do not need to pick a path yourself.
 
-For other install options, see the [Skill](https://hizzgdev.github.io/jsmind-v2/docs/en/guide/skill) page in the documentation.
+For other install options, see the [Skill](https://developers.jsmind.online/docs/en/guide/skill) page in the documentation.
 
 ## Ask the agent to build the map
 
@@ -165,7 +165,7 @@ The agent should also print the absolute paths of both files. You can download t
 
 Next: [Color specific nodes to mark what matters](./162-color-nodes-with-tones)
 
-- [Getting Started](https://hizzgdev.github.io/jsmind-v2/docs/en/guide/getting-started) — install jsMind 2.x and create a first map yourself
-- [Skill](https://hizzgdev.github.io/jsmind-v2/docs/en/guide/skill) — more on installing and using the skill
-- [CLI](https://hizzgdev.github.io/jsmind-v2/docs/en/guide/cli) — every command and flag
-- [Playground](https://hizzgdev.github.io/jsmind-v2/playground.html) — open a map in the browser and edit it
+- [Getting Started](https://developers.jsmind.online/docs/en/guide/getting-started) — install jsMind 2.x and create a first map yourself
+- [Skill](https://developers.jsmind.online/docs/en/guide/skill) — more on installing and using the skill
+- [CLI](https://developers.jsmind.online/docs/en/guide/cli) — every command and flag
+- [Playground](https://developers.jsmind.online/playground.html) — open a map in the browser and edit it
