@@ -68,6 +68,8 @@ agent 可能会把结果写到工作目录里的 `weekend-outing.json`，并再�
 
 ## 接下来可以看
 
+下一篇：[用思维导图给小朋友讲宇宙大爆炸](./163-explain-the-big-bang-to-a-child)
+
 - [用 jsMind Skill 做你的第一张思维导图](./161-first-mind-map-with-skill) — 如果想从零做起始图
 - [Skill](https://hizzgdev.github.io/jsmind-v2/docs/zh/guide/skill) — skill 的安装与用法
 - [CLI](https://hizzgdev.github.io/jsmind-v2/docs/zh/guide/cli) — 全部命令和参数
