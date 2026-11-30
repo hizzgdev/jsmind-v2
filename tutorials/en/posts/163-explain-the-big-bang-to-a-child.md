@@ -32,9 +32,17 @@ Copy this prompt into a conversation where the jsMind Skill is already available
 I'd like to explain the Big Bang to a child. Could you use jsMind to make a mind map that helps me tell this clearly? Organize it around questions a child might ask — what it is, roughly how it happened, how we know, and some easy misunderstandings. Please keep the language simple.
 ```
 
+Once you have a first draft, follow up and give the whole map a clear, pleasant base color, instead of leaving the plain default white:
+
+```
+Please give the whole map a clear, pleasant base color first.
+```
+
 ![A first draft of a mind map that explains the Big Bang](../../assets/163-v1.png)
 
-The picture above comes from one real run of that prompt. The four branches follow the questions in the prompt: what it is, roughly how it happened, how we know, and easy mix-ups. The Easy mix-ups branch has three children: it is not a firework in empty space, the Sun came much later, and what came "before" is still unclear.
+The picture above is the first draft from this run. The four branches follow the questions in the prompt: what it is, roughly how it happened, how we know, and easy mix-ups. The Easy mix-ups branch has three children: it is not a firework in empty space, the Sun came much later, and what came "before" is still unclear.
+
+In this run, the whole map uses the document-level `primary` tone (blue). No node has its own tone yet, and there are no emoji yet. In the document, `default` is white; `primary` is blue. A single base color makes the draft look more complete; dressing it up for children comes later.
 
 A first draft is enough to start revising. For a real talk with a child, though, it may still feel a bit thin: some questions are not on the map yet, and some wording can be clearer.
 
@@ -48,7 +56,7 @@ I've had a look, and this still feels a bit thin for a real talk. Please add mor
 
 ![The mind map after more content was added](../../assets/163-v2.png)
 
-In this run, six nodes were added to the same tree. For example: it happened everywhere, not just in one place; we live in this universe too; it started longer ago than the dinosaurs; nobody was there to watch it; we look at light that has traveled a very long time; and the name sounds like a bang, but it wasn't a bomb. If you run this step again, the new points may be different.
+In this run, six nodes were added to the same tree. For example: it happened everywhere, not just in one place; we live in this universe too; it started longer ago than the dinosaurs; nobody was there to watch it; we look at light that has traveled a very long time; and the name sounds like a bang, but it wasn't a bomb. If you run this step again, the new points may be different. This step only adds content; the base color is still the same blue.
 
 ## Make the wording easier for a child
 
@@ -60,19 +68,21 @@ The wording is still a bit hard for a child. Please rewrite the node text so it 
 
 ![The mind map after the wording was simplified](../../assets/163-v3.png)
 
-The structure stayed the same; only the wording changed. For example, "Later, atoms, stars, and galaxies" became "Later came tiny bits, then stars and galaxies"; "It started longer ago than the dinosaurs" became "It started long before the dinosaurs"; and the line about what came before changed from "still unclear" to "still a puzzle".
+The structure stayed the same; only the wording changed. For example, "Later, atoms, stars, and galaxies" became "Later came tiny bits, then stars and galaxies"; "It started longer ago than the dinosaurs" became "It started long before the dinosaurs"; and the line about what came before changed from "still unclear" to "still a puzzle". The colors are not refined yet, so the map is still all blue.
 
 ## Add color and a few emoji
 
-The map can already be used to tell the story. Next, make it a little friendlier and easier to remember:
+The map can already be used to tell the story. Next, dress it up so it feels more appealing for a child:
 
 ```
-Please adjust it a bit more for children: use color to mark what matters, and you can add a few emoji in the text, so the map feels friendlier and easier to remember.
+Please dress this map up a bit more for children: use different colors for different parts, and you can add a few emoji where they help, so a child will want to look at it and find it easier to remember.
 ```
 
 ![The mind map after color and emoji were added](../../assets/163-result.png)
 
-The same prompt may use different colors, or mark different nodes; that is expected. In this run, only three nodes were changed: the root, "The Big Bang", uses `primary` (blue) and a 🌌; "How do we know?" uses `info` (light blue) and a 🔭; and "Easy mix-ups" uses `warning` (orange) and a 🤔. The other nodes were left alone, so they stay `default` (white). A tone applies only to the node you change; it does not pass down to the children. The emoji are part of the node text, and this run kept them to a few, rather than adding one on every node.
+The same prompt may use different colors, or mark different nodes; that is expected. In this run, the document-level default tone is still `primary` (blue). The root, "The Big Bang", uses `primary` (blue) and a 🌌; "What is it?" uses `accent` (purple) and a 🪐; "How did it happen?" uses `success` (green) and a ✨; "How do we know?" uses `info` (light blue) and a 🔭; and "Easy mix-ups" uses `warning` (orange) and a 🤔.
+
+The child nodes have no tone of their own, so they stay the document-level `primary` (blue), not white. A tone applies only to the node you change; it does not pass down to the children. Emoji were added only on these five nodes, not on every node.
 
 In the document, `default` is white; `primary` is blue. If you later want a closer look at coloring specific nodes, see [Color specific nodes to mark what matters](./162-color-nodes-with-tones).
 

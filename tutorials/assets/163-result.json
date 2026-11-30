@@ -31,7 +31,7 @@
       "id": "jm-mx2zmo8q",
       "content": {
         "type": "text",
-        "value": "What is it?"
+        "value": "🪐 What is it?"
       },
       "parent": "root",
       "children": [
@@ -43,13 +43,16 @@
       ],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
     },
     "jm-mx2zmo9v": {
       "id": "jm-mx2zmo9v",
       "content": {
         "type": "text",
-        "value": "How did it happen?"
+        "value": "✨ How did it happen?"
       },
       "parent": "root",
       "children": [
@@ -61,7 +64,10 @@
       ],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
     },
     "jm-mx2zmobe": {
       "id": "jm-mx2zmobe",
@@ -320,5 +326,8 @@
       "data": {}
     }
   },
-  "edges": {}
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
 }

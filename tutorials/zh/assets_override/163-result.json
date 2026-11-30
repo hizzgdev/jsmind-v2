@@ -31,7 +31,7 @@
       "id": "jm-mx2zmo8q",
       "content": {
         "type": "text",
-        "value": "这是什么？"
+        "value": "🪐 这是什么？"
       },
       "parent": "root",
       "children": [
@@ -43,13 +43,16 @@
       ],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
     },
     "jm-mx2zmo9v": {
       "id": "jm-mx2zmo9v",
       "content": {
         "type": "text",
-        "value": "大概怎么发生的？"
+        "value": "✨ 大概怎么发生的？"
       },
       "parent": "root",
       "children": [
@@ -61,7 +64,10 @@
       ],
       "folded": false,
       "side": 1,
-      "data": {}
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
     },
     "jm-mx2zmobe": {
       "id": "jm-mx2zmobe",
@@ -320,5 +326,8 @@
       "data": {}
     }
   },
-  "edges": {}
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
 }
