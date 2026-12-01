@@ -30,7 +30,7 @@ below it is mechanical, and each rule exists because its absence was measured on
 - **2000 characters is a hard cap.** Measure with `wc -m` before posting; the 2.8k–4.7k comments this
   replaces spent most of their length retelling the probe process, and a reader stops before the finding.
   A sentence that cites a document instead of stating the rule is a defect:
-  `见 team/development/commit-types.md` only stands when the same sentence already says what the rule is,
+  `见 team/conventions/commit-types.md` only stands when the same sentence already says what the rule is,
   and the test is whether a reader can act without opening another file. An item already fixed gets one
   line (`第 3 轮 A 已修，<commit>`), never a retelling of the earlier round.
 - **Posting the summary comment.** `gh pr comment <n> --repo <owner>/<repo> -F - <<'MD' … MD` works
@@ -54,7 +54,7 @@ below it is mechanical, and each rule exists because its absence was measured on
   changed, `docs` means a page in `docs/{zh,en}/guide` or `docs/{zh,en}/reference`. Nothing in CI
   enforces this, so reviewing the title against the diff is where it gets caught — a `feat` whose diff
   touches no `src/` file is a wrong type, whatever the change is worth. The table and the rule are
-  `team/development/commit-types.md`; read it instead of guessing a type from the name of the change.
+  `team/conventions/commit-types.md`; read it instead of guessing a type from the name of the change.
 - The scope names the subsystem the commit actually touches (`cli`, `weka`, `team`, `playground`,
   `view`, `model`, `build`, `skill`, `ci`, `release`). Do not invent a scope for a one-off; do not
   police the scope name either — read it as a claim about where the change lives, and check it

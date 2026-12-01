@@ -62,11 +62,15 @@ than to recall, and a stale recall answers confidently and wrongly.
 - **This file is mine to maintain, not the owner's to commission.** A session that changes the repo's
   shape leaves the lines that describe it wrong, so correct them before finishing and say in one line
   what changed. Asking whether to update my own instructions is a round trip that buys nothing — the
-  answer is always yes, and a stale line here is what makes the next session confident and wrong.
+  answer is always yes, and a stale line here is what makes the next session confident and wrong. The
+  repo file (`team/automations/skills/jsmind-v2/`) is the source of truth; the installed copy under
+  `~/.hermes/skills/software-development/jsmind-v2/` is a deploy artifact that `weka-deploy` overwrites
+  from master. Edit the repo file and commit, then deploy — a patch to the installed copy is a draft that
+  does not survive the next deploy.
 
 ## Standing rules for a request in this repo
 
-**The repo carries this now: `team/development/repo-conventions.md`.** Command naming and namespace
+**The repo carries this now: `team/conventions/repo-conventions.md`.** Command naming and namespace
 layering, what counts as an over-specific test, how a task splits into cards, what may be written into
 public text, and how the merge gate actually works. Read it before changing anything here — it is the
 text cody and reed are given, and it wins over anything this file remembers. Facts in it (which ruleset
@@ -117,7 +121,7 @@ the project's own docs:
 
 - **The deliverable in this repo is an issue, not a diff.** Non-trivial change here means: work out
   what has to change, why, and what done looks like — then file it and stop. Before filing, follow
-  the process in `team/development/skill-writing-issues.md` (eight steps + seven-block format rules
+  the process in `team/operations/writing-issues.md` (eight steps + seven-block format rules
   + self-check) and create: `gh issue create --title "..." --body-file /tmp/issue-body.md
   --assignee hizzgdev` — no `--label`. Do not edit files directly when the deliverable is an issue.
   The one exception is the owner saying "你来弄" about that specific work.
@@ -129,15 +133,18 @@ the project's own docs:
   Write the pointer plus the judgement that survives a change (`required binds to the job's name: string`,
   `an if:-skipped job still reports success`), and re-derive the number when you need it.
 
-- **Extend the topical reference; do not open a second file on the same subject.** This skill accumulated
-  32 reference files because each session that learned something wrote a new one — nine on the weka flow,
-  six on authoring the shipped skill, three on the push gate. Wording differs enough that a text-similarity
-  check calls them distinct, yet they answer one question. Before adding a file, `ls references/` and grep
-  it for the subject; if one is close, put the lesson inside it. The mechanism behind the bloat is worth
-  knowing: a similarity check does NOT catch this. Nine files on one flow scored 1–9 % against the repo's
-  own document on that flow and against each other, so "they overlap" never shows up as a number — the
-  duplicate is at the level of the question answered, not the words used. A SKILL.md over 100 k characters
-  is also refused by the skill tooling, which is the same pressure arriving as a hard stop.
+- **Extend the topical reference; do not open a second file on the same subject.** This skill has repeatedly
+  bloated in exactly this way — at its worst, nine reference files on the weka flow, six on authoring the
+  shipped skill, three on the push gate — because every session that learned something wrote a new one. Wording
+  differs enough that a text-similarity check calls them distinct, yet they answer one question: nine files on
+  one flow scored 1–9 % against the repo's own document on that flow and against each other, so "they overlap"
+  never shows up as a number — the duplicate is at the level of the question answered, not the words used. Before
+  adding a file, `ls references/` and grep it for the subject; if one is close, put the lesson inside it. A SKILL.md
+  over 100 k characters is also refused by the skill tooling, which is the same pressure arriving as a hard stop.
+  The 2026-12 reorg deleted three already-redundant references — `weka-flow` (stale: described the retired
+  `weka-reviewed` label), the skill's `npm-release` (duplicate of the repo doc), and `push-and-hook-mechanics`
+  (merged into `push-and-ci`) — and pointed the skill at the canonical repo docs; the remaining weka/kanban
+  references are slated for the same, per the "proof, not claim" rule below.
 
 - **Moving knowledge out of this skill needs a proof, not a claim.** When a section should live in the repo
   instead, extract it, then compare the moved text against the new file and account for every gap: character
@@ -148,8 +155,8 @@ the project's own docs:
 
 ## Project navigation
 
-- `docs/development/milestones.md` — what to do, by beneficiary (Agent → User → Enrichment)
-- `docs/development/roadmap.md` — how to do it, by technical layer (S1–S14)
+- `team/development/milestones.md` — what to do, by beneficiary (Agent → User → Enrichment)
+- `team/development/roadmap.md` — how to do it, by technical layer (S1–S14)
 - `docs/requirements/v2-cli.md` — CLI command spec
 - `scripts/assemble-site.ts` — builds `_site` for GitHub Pages from a checkpointed source tree: the site root gets a 252-byte redirect stub to `docs/` plus `playground.html` and `jsmind.js`, and `docs/` is the VitePress site. The root `index.html` is **not** checked in and **not** generated from the README; do not reintroduce a hand-written or README-rendered landing page (an earlier README-to-HTML renderer was deleted for that reason).
 - `skills/jsmind/{SKILL.md,INSTALL.md}` — the agent skill shipped to users. English is the
@@ -172,21 +179,23 @@ the project's own docs:
 
 ## Host and CI
 
-Pre-push hooks and CI gates: see `references/push-and-hook-mechanics.md`.
+Pre-push hooks and CI gates: see `references/push-and-ci.md`.
 
 ## weka flow
 
-Kanban board architecture, webhook pipeline, card lifecycle, worker profiles, and diagnostics:
-see `references/weka-flow.md`. Additional detail on specific topics in
-`references/weka-cards-and-comments.md`, `references/weka-feedback-loop.md`, and
-`references/weka-handoff.md`.
+The flow's mechanism, runtime semantics and diagnostics live in the repo, not here:
+`team/automations/weka/README.md` (how to build/rebuild it) and `team/automations/weka/operating-notes.md`
+(how to judge its current state, plus the pitfalls that cost a session). The weka/kanban files under
+`references/` predate that consolidation and are being folded into those two, so read them as last-resort
+coordinates, not as the current state — `weka-flow.md` was already deleted as a stale duplicate (it described
+the retired `weka-reviewed` label).
 
 ## npm release
 
-Staged publishing, version bump rules, release notes, and dist-tags: see `references/npm-release.md`.
+Staged publishing, version bump rules, release notes and dist-tags: `team/operations/npm-release.md`.
 
 
-The type table is `team/development/commit-types.md` — read it there, do not restate it here. The one case
+The type table is `team/conventions/commit-types.md` — read it there, do not restate it here. The one case
 that file leaves implicit, and that catches every session: `skills/**` and `team/**` land as
 `team(<scope>)`, because they are neither `docs` (which means `docs/{zh,en}/guide|reference`) nor
 `feat`/`fix` (no `src/` file touches the shipped artifact). A mislabeled type becomes a false release-note

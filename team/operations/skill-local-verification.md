@@ -1,6 +1,6 @@
 # 本地验证与推送：实际在发生什么
 
-> **分工。** [`ci-classification.md`](ci-classification.md) 管 CI 里哪些检查拦合并、哪些只是信息；[`commit-types.md`](commit-types.md) 管提交类型与 PR 标题；本文管**本地**：推送前该跑什么、钩子怎么判定、推送和开 PR 时哪几种失败是假象。本文链接到那两份，不互相复述；反过来的入链（含 `AGENTS.md` 里的入口行）要等后续改动补——那两份与 `AGENTS.md` 都不在本文的改动范围里。
+> **分工。** [`ci-classification.md`](../conventions/ci-classification.md) 管 CI 里哪些检查拦合并、哪些只是信息；[`commit-types.md`](../conventions/commit-types.md) 管提交类型与 PR 标题；本文管**本地**：推送前该跑什么、钩子怎么判定、推送和开 PR 时哪几种失败是假象。本文链接到那两份，不互相复述；反过来的入链（含 `AGENTS.md` 里的入口行）要等后续改动补——那两份与 `AGENTS.md` 都不在本文的改动范围里。
 >
 > **事实会漂。** 钩子跑几步、缓存文件长什么样、哪些 diff 会触发 CI job，这些都会变。本文里与脚本、配置有关的判定（第 1、2、4、5、6、11 节）都能用文末「怎么核对」里的命令重跑；其余各节靠推理或工具层行为得出，重跑不了——按各节标的「依据」核对。重跑对不上，以命令为准，然后改本文——一份过期的文档比没有更危险，它会让人为了躲一个已经不存在的问题做出错误操作。
 
@@ -177,7 +177,7 @@ ALLOW_LOCAL_UI_TESTS=1 npm run build && ALLOW_LOCAL_UI_TESTS=1 npm run test:ui
 
 ## 8. 推送和开 PR
 
-**分支命名**：`<type>/<short-slug>`，type 取自 [`commit-types.md`](commit-types.md)（`feat` / `fix` / `docs` / `team` …）。自动化流程给的分支名（形如 `jsmind-v2/t_<task>-<n>-<slug>`）照用，不要为了改成规范名重开分支——分支名不是交付物，重开会丢掉 PR 与看板的对应关系。
+**分支命名**：`<type>/<short-slug>`，type 取自 [`commit-types.md`](../conventions/commit-types.md)（`feat` / `fix` / `docs` / `team` …）。自动化流程给的分支名（形如 `jsmind-v2/t_<task>-<n>-<slug>`）照用，不要为了改成规范名重开分支——分支名不是交付物，重开会丢掉 PR 与看板的对应关系。
 
 **语言**：commit message 与 PR 标题用英文 Conventional Commits（`<type>(<scope>): <subject>`），PR 描述可以中文。理由是索引与叙述分开：`git log` 和 PR 列表是可扫的索引，描述是给人读的说明。
 
@@ -273,7 +273,7 @@ gh pr view <n> --json mergeable,mergeStateStatus
 
 `CLEAN` **不等于可以合并**：draft 的 PR 也报 `MERGEABLE` / `CLEAN`（实测一个 draft PR 就是这个组合）。合并还受 draft 状态与规则集约束。
 
-required 名单本身现查，别背：规则在哪个 ruleset 里、哪几条是 required，机制见 [`repo-conventions.md`](repo-conventions.md) 的「合并门」一节，可重跑的命令在本文第 13 节。查的时候注意 **ruleset 不止一个，只有带 `required_status_checks` 的那个说明问题**——去查不带它的那个（比如只管禁删除和 force push 的那个），输出是空的，看上去像「没有门」，实际是查错了对象。`/branches/master/protection` 那个接口更糟：它因权限返回 404，同样长得像「没有保护」。
+required 名单本身现查，别背：规则在哪个 ruleset 里、哪几条是 required，机制见 [`repo-conventions.md`](../conventions/repo-conventions.md) 的「合并门」一节，可重跑的命令在本文第 13 节。查的时候注意 **ruleset 不止一个，只有带 `required_status_checks` 的那个说明问题**——去查不带它的那个（比如只管禁删除和 force push 的那个），输出是空的，看上去像「没有门」，实际是查错了对象。`/branches/master/protection` 那个接口更糟：它因权限返回 404，同样长得像「没有保护」。
 
 一条红的检查是对**这条分支**的断言，诊断前先问：**这个 job 的输入被这次 diff 碰到了吗？** 分类在 `ci.yml` 的 `changes` job，`render` 只由这些路径触发：
 

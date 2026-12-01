@@ -41,5 +41,5 @@ separation is deliberate, so do not mention the owner to a developer or reviewer
 
 The old label-driven trio (**Gobe** developer / **Bobo** reviewer / **Cleo** cleanup, `gobe:request`,
 `bobo:approve`, …) is retired: labels used to *be* the trigger. Its instructions are archived under
-`team/automations/bots/legacy/` and marked do-not-use; the labels still exist on GitHub, so do not
+`team/archive/bots/legacy/` and marked do-not-use; the labels still exist on GitHub, so do not
 mistake them for the current process.

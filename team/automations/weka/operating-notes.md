@@ -285,20 +285,20 @@ not expressible in current Hermes. That needs a Hermes worktree-root config
   restart the user unit; `config.yaml` → gateway restart.
 - **A deploy step that lives only in a checklist will be skipped — delete it or make it announce itself.**
   Both deploy failures on this flow were silent staleness (a process older than its code, a profile copy
-  older than the repo), and both read as "the fix didn't work". Prefer removing the step: symlinking
-  `~/.hermes/profiles/<name>/SOUL.md` at the repo file makes `git pull` *be* the deploy (the loader is
-  `path.exists()` + read, so a symlink is fine) — at the cost of the main checkout having to stay on
-  master, so if branches are worked locally, point the link at a master-only deploy clone instead. What
-  the owner declined, and why it stays declined: **no auto-restart on file change** — no `systemd.path`
-  unit, no self-exec — because the service is a single-threaded `HTTPServer`, so a restart landing
-  mid-request drops that GitHub delivery and GitHub does not redeliver on its own. Do not "improve" this
-  later without making the service finish in-flight work first.
+  older than the repo), and both read as "the fix didn't work". The fix that stuck is copy-everything-
+  unconditionally: the deploy overwrites every SOUL and every skill from master and verifies by hash, so
+  there is no "did it change?" gate to forget. (A symlink was considered — it makes `git pull` the deploy —
+  and rejected: it couples the live skill to the repo's working tree, and the 2026-12 reorg removed the last
+  of them.) What the owner declined, and why it stays declined: **no auto-restart on file change** — no
+  `systemd.path` unit, no self-exec — because the service is a single-threaded `HTTPServer`, so a restart
+  landing mid-request drops that GitHub delivery and GitHub does not redeliver on its own. Do not "improve"
+  this later without making the service finish in-flight work first.
 - **Deployment has a written procedure in the repo: `team/automations/skills/weka-deploy/SKILL.md`**
-  (installed locally as the `weka-deploy` skill under `~/.hermes/skills/devops/`, a symlink into the main
-  clone, so step 2's `git switch master && git pull --ff-only` is what updates it and the deploy only
-  hash-checks the live file against `git show master:`). Follow it rather than
+  (installed locally as the `weka-deploy` skill under `~/.hermes/skills/devops/` — a copy, deployed from
+  master like every other skill, so the deploy overwrites it and hash-checks the live file against
+  `git show master:`). Follow it rather than
   improvising the order. It is a **reset**, not a merge: `origin/master` is the whole desired state, so
-  every run overwrites the profile SOUL and the profile skills and restarts the unit — no "did anything
+  every run overwrites the three SOUL files and the three skills and restarts the unit — no "did anything
   change?" gate, and no diffing a live copy to see which side is ahead. Behind that is the owner's rule:
   a live copy has no standing, so a step that inspects it before acting is the same judgement that let a
   stale process serve old code for a day. Verify by equality, never by metadata: `md5sum` both paths for

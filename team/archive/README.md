@@ -42,6 +42,12 @@
 | [`v1-api-checklist.md`](v1-api-checklist.md) | v1 全部 API 的逐项清单，178 项、14 个系统 | 清单的**结论**已过期（写着 theme 和曲线边没做，其实都做了），放在 `development/` 下会误导人。但那张 178 项的表没过期，做 v1 兼容层时要照着它核对 |
 | [`tslib-explanation.md`](tslib-explanation.md) | `tslib` 是什么、为什么需要 | 通用的 TypeScript 知识，不是项目特有。但本仓库开了 `importHelpers`，产物依赖它 |
 
+### 退役流程
+
+| 文件 | 内容 | 为什么退役 |
+|---|---|---|
+| [`bots/`](bots/) | 更早的 label 驱动 bot 流程（Gobe/Bobo/Cleo） | 被 hubie、再被 weka 取代；只作历史参考 |
+
 ## 怎么用这个目录
 
 **想查「这个 API 怎么用」** → 看新版文档，别在这里翻。

@@ -6,7 +6,7 @@
 
 | 文档 | 管什么 |
 |---|---|
-| [ci-verification.md](ci-verification.md) | 为什么要有这些层、每层证明什么、在线 e2e 什么时候做 |
+| [ci-verification.md](../development/ci-verification.md) | 为什么要有这些层、每层证明什么、在线 e2e 什么时候做 |
 | 本文 | 现在的做法、原理、为什么是它、走过的弯路；供别的项目照抄 |
 | `ci.yml` 里的注释 | 已经配好之后，这一步为什么这么写 |
 

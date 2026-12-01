@@ -96,7 +96,7 @@ tags:
 - 正文：目标、需要的准备、步骤、结果
 - 图片、链接，以及可下载或可打开的示例文件
 
-不写还没发布的能力。命令、参数和 Skill 用法必须和当时的产品文档一致。公开正文避免写死三位版本号（例如 `2.0.1`），版本规则仍按 [versioning-conventions.md](versioning-conventions.md)。
+不写还没发布的能力。命令、参数和 Skill 用法必须和当时的产品文档一致。公开正文避免写死三位版本号（例如 `2.0.1`），版本规则仍按 [versioning-conventions.md](../conventions/versioning-conventions.md)。
 
 可以用一个很短的模板文件（例如 `tutorials/_template.md`），第一批文章按它写。不必一上来做复杂的内容系统。
 
