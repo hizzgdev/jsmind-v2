@@ -1184,27 +1184,37 @@ describe('pages site assembly', () => {
         );
     });
 
-    it('offers the tone templates and wires every template button to one', () => {
+    it('offers the tone and view templates and wires every select option to the list', () => {
         const html = readFileSync(join(ROOT, 'example/playground.html'), 'utf8');
 
-        // A button whose `data-template` names no key in `CODE_TEMPLATES` fails
-        // only on the published page, and only when someone clicks it:
-        // `loadTemplate` logs "Template not found" and leaves the editor alone.
-        const keys = [...html.matchAll(/data-template="([^"]+)"/g)].map(([, key = '']) => key);
-        assert.ok(keys.length > 0, 'the playground should carry template buttons');
-        for (const key of new Set(keys)) {
-            assert.match(
-                html,
-                new RegExp(`\\b${key}:\\s*` + '`'),
-                `template button ${key} should have a CODE_TEMPLATES entry`
+        // Templates live in one list (`id`, `label`, `category`, `code`). The
+        // <select> is filled from that list, plus a placeholder option in the
+        // markup. An option whose value is not in the list would fail only when
+        // someone picked it (`loadTemplate` logs "Template not found").
+        const listStart = html.indexOf('const CODE_TEMPLATES = [');
+        assert.ok(listStart >= 0, 'the playground should declare a single CODE_TEMPLATES list');
+        const listEnd = html.indexOf('];', listStart);
+        const listBlock = html.slice(listStart, listEnd);
+        const listIds = [...listBlock.matchAll(/\bid:\s*['"]([^'"]+)['"]/g)].map(([, id = '']) => id);
+        assert.ok(listIds.length > 0, 'the template list should register at least one template');
+
+        const optionValues = [...html.matchAll(/<option\b[^>]*\bvalue="([^"]*)"/g)].map(([, value = '']) => value);
+        assert.ok(optionValues.length > 0, 'the playground should include a template <select> with a placeholder option');
+        for (const value of optionValues) {
+            if (value === '') {
+                continue;
+            }
+            assert.ok(
+                listIds.includes(value),
+                `select option ${value} should have a CODE_TEMPLATES entry`
             );
         }
 
-        // Per-node tone is the reason the model repaints on a style change, so
-        // the page has to show both halves: the whole map at once, and one node
-        // without touching its siblings.
-        for (const key of ['toneAll', 'toneNode']) {
-            assert.ok(new Set(keys).has(key), `the Code Editor should offer a ${key} template`);
+        // The dropdown is generated from the list, so the registered ids are
+        // the options a reader can pick. Tone and View templates must all be
+        // in that set.
+        for (const key of ['toneAll', 'toneNode', 'pan', 'zoom', 'center']) {
+            assert.ok(listIds.includes(key), `the Code Editor should offer a ${key} template`);
         }
     });
 

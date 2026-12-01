@@ -585,7 +585,9 @@ testWithShot('ui - the code editor paints a highlighted copy under a transparent
             await sleep(100);
             const trailing = measure();
 
-            document.querySelector('a[data-template="addNode"]').click();
+            const templates = document.querySelector('#code-templates-select');
+            templates.value = 'addNode';
+            templates.dispatchEvent(new Event('change', { bubbles: true }));
             await sleep(150);
             const template = measure();
 
@@ -790,6 +792,129 @@ testWithShot('ui - playground reset then a node click does not warn Node not fou
         `reset should not stack click listeners; got ${clickedLogs.length} "Clicked node" logs: ${
             clickedLogs.map(line => line.text).join(' | ')
         }`
+    );
+});
+
+testWithShot('ui - playground opens in viewport mode and the init code does not ask for native', async () => {
+    const state = await browser.evaluate<{ mode: string; initText: string }>(`({
+        mode: window.jm.commands.getViewport().mode,
+        initText: document.querySelector('#init-code-editor code').textContent,
+    })`);
+    assert.strictEqual(state.mode, 'viewport', 'the playground should use the library default viewport mode');
+    assert.ok(
+        !state.initText.includes('viewportMode: \'native\''),
+        'the initialization code must not pass viewportMode: native'
+    );
+});
+
+testWithShot('ui - playground wheel zoom changes the viewport scale', async () => {
+    const before = await browser.evaluate<{ scale: number; x: number; y: number }>(`(() => {
+        const box = document.getElementById('jsmind_container').getBoundingClientRect();
+        return {
+            scale: window.jm.commands.getViewport().scale,
+            x: box.left + box.width / 2,
+            y: box.top + box.height / 2,
+        };
+    })()`);
+    await browser.wheelAt(before.x, before.y, -160);
+    await browser.settle();
+    const after = await browser.evaluate<{ scale: number }>('window.jm.commands.getViewport()');
+    assert.notStrictEqual(
+        after.scale,
+        before.scale,
+        `wheel zoom should change the scale, still ${before.scale}`
+    );
+});
+
+testWithShot('ui - playground drag pans the map once it can pan', async () => {
+    const box = await browser.evaluate<{ x: number; y: number; canPan: boolean }>(`(() => {
+        const commands = window.jm.commands;
+        if (!commands.getViewport().canPan) {
+            commands.zoomTo(2);
+        }
+        const area = document.getElementById('jsmind_container').getBoundingClientRect();
+        return {
+            x: area.left + area.width / 2,
+            y: area.top + area.height / 2,
+            canPan: commands.getViewport().canPan,
+        };
+    })()`);
+    assert.ok(box.canPan, 'zoom-to-2 should leave a map that can pan');
+
+    const travel = { dx: 80, dy: 40 };
+    const before = await browser.evaluate<{ x: number; y: number; scale: number }>(
+        'window.jm.commands.getViewport()'
+    );
+    await browser.dragBy({ x: box.x, y: box.y }, travel.dx, travel.dy);
+    let after = await browser.evaluate<{ x: number; y: number; scale: number }>(
+        'window.jm.commands.getViewport()'
+    );
+    let sign = 1;
+    if (after.x === before.x && after.y === before.y) {
+        // Already against an edge: drag the other way so the origin can move.
+        sign = -1;
+        await browser.dragBy({ x: box.x, y: box.y }, -travel.dx, -travel.dy);
+        after = await browser.evaluate<{ x: number; y: number; scale: number }>(
+            'window.jm.commands.getViewport()'
+        );
+    }
+    const movedX = after.x !== before.x;
+    const movedY = after.y !== before.y;
+    assert.ok(
+        movedX || movedY,
+        'dragging after canPan should move the viewport origin'
+    );
+    // The map follows the pointer, so the origin moves opposite the travel.
+    // A small map may only have room on one axis; the clamped axis may stay put.
+    if (movedX) {
+        assert.ok(
+            sign * (before.x - after.x) > 0,
+            `origin x should move opposite the pointer; went from ${before.x} to ${after.x}`
+        );
+    }
+    if (movedY) {
+        assert.ok(
+            sign * (before.y - after.y) > 0,
+            `origin y should move opposite the pointer; went from ${before.y} to ${after.y}`
+        );
+    }
+});
+
+testWithShot('ui - playground double-click fits the map the way fitToView shrink does', async () => {
+    await browser.evaluate('window.jm.commands.zoomTo(2)');
+    await browser.settle();
+    const zoomed = await browser.evaluate<{ scale: number; canPan: boolean }>(
+        'window.jm.commands.getViewport()'
+    );
+    assert.ok(zoomed.scale > 1 || zoomed.canPan, 'the map should be zoomed in before the double-click');
+
+    const point = await browser.evaluate<{ x: number; y: number }>(`(() => {
+        const box = document.getElementById('jsmind_container').getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    })()`);
+    await browser.doubleClickAt(point.x, point.y);
+    const afterClick = await browser.evaluate<{ x: number; y: number; scale: number }>(
+        '({ x: window.jm.commands.getViewport().x, y: window.jm.commands.getViewport().y, scale: window.jm.commands.getViewport().scale })'
+    );
+    await browser.evaluate('window.jm.commands.fitToView(\'shrink\')');
+    await browser.settle();
+    const fitted = await browser.evaluate<{ x: number; y: number; scale: number }>(
+        '({ x: window.jm.commands.getViewport().x, y: window.jm.commands.getViewport().y, scale: window.jm.commands.getViewport().scale })'
+    );
+    assert.strictEqual(
+        afterClick.scale,
+        fitted.scale,
+        'double-click should leave the same scale as fitToView shrink'
+    );
+    assert.strictEqual(
+        afterClick.x,
+        fitted.x,
+        'double-click should leave the same origin x as fitToView shrink'
+    );
+    assert.strictEqual(
+        afterClick.y,
+        fitted.y,
+        'double-click should leave the same origin y as fitToView shrink'
     );
 });
 
