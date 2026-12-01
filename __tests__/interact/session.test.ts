@@ -106,23 +106,54 @@ function dispatch<T extends Event>(target: EventTarget, event: T): T {
 
 function pointerEvent(
     type: string,
-    init: { clientX?: number; clientY?: number; button?: number; pointerId?: number } = {}
+    init: {
+        clientX?: number;
+        clientY?: number;
+        button?: number;
+        pointerId?: number;
+        pointerType?: string;
+        timeStamp?: number;
+    } = {}
 ): PointerEvent {
     const values = {
         bubbles: true,
         cancelable: true,
         button: init.button ?? 0,
         pointerId: init.pointerId ?? 1,
+        pointerType: init.pointerType,
         clientX: init.clientX ?? 0,
         clientY: init.clientY ?? 0,
         view: window,
     };
+    let event: PointerEvent;
     if (typeof PointerEvent === 'function') {
-        return new PointerEvent(type, values);
+        event = new PointerEvent(type, values);
     }
-    const event = new MouseEvent(type, values) as PointerEvent;
-    Object.defineProperty(event, 'pointerId', { value: values.pointerId });
+    else {
+        event = new MouseEvent(type, values) as PointerEvent;
+        Object.defineProperty(event, 'pointerId', { value: values.pointerId });
+    }
+    if (init.pointerType !== undefined && event.pointerType !== init.pointerType) {
+        Object.defineProperty(event, 'pointerType', { value: init.pointerType });
+    }
+    if (init.timeStamp !== undefined) {
+        Object.defineProperty(event, 'timeStamp', { value: init.timeStamp });
+    }
     return event;
+}
+
+function stubBox(element: HTMLElement, left = 10, top = 20, size = 200): void {
+    element.getBoundingClientRect = (): DOMRect => ({
+        x: left,
+        y: top,
+        left,
+        top,
+        right: left + size,
+        bottom: top + size,
+        width: size,
+        height: size,
+        toJSON: () => ({}),
+    }) as DOMRect;
 }
 
 describe('interact session', () => {
@@ -220,7 +251,7 @@ describe('interact session', () => {
 
         assert.deepStrictEqual(captures, []);
         assert.deepStrictEqual(log.panBy, []);
-        assert.strictEqual(container.style.touchAction, '');
+        assert.strictEqual(container.style.touchAction, 'none');
     });
 
     it('zooms about the pointer with the existing formula', () => {
@@ -283,10 +314,10 @@ describe('interact session', () => {
         assert.deepStrictEqual(log.zoomTo[0]?.anchor, { x: 8, y: 12 });
     });
 
-    it('fits to view on double-click and syncs touch-action after zoom and fit', () => {
+    it('fits to view on double-click and keeps touch-action none after zoom and fit', () => {
         const { jm, log, setViewport } = stubJm(container, { canPan: false });
         bind(jm);
-        assert.strictEqual(container.style.touchAction, '');
+        assert.strictEqual(container.style.touchAction, 'none');
 
         setViewport({ canPan: true });
         dispatch(container, new WheelEvent('wheel', {
@@ -301,7 +332,7 @@ describe('interact session', () => {
         setViewport({ canPan: false });
         dispatch(container, new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
         assert.deepStrictEqual(log.fitToView, ['shrink']);
-        assert.strictEqual(container.style.touchAction, '');
+        assert.strictEqual(container.style.touchAction, 'none');
     });
 
     it('does not throw viewport commands onto the page in native mode', () => {
@@ -503,6 +534,281 @@ describe('interact session', () => {
         assert.deepStrictEqual(log.zoomTo, []);
         assert.deepStrictEqual(log.panBy, []);
         assert.deepStrictEqual(log.fitToView, []);
+    });
+
+    it('pans a touch pointer only after it moves 10px', () => {
+        const { jm, log } = stubJm(container);
+        const { captures } = polyfillPointerCapture(container);
+
+        bind(jm);
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            clientX: 10,
+            clientY: 10,
+        }));
+        dispatch(container, pointerEvent('pointermove', {
+            pointerType: 'touch',
+            clientX: 16,
+            clientY: 10,
+        }));
+        assert.deepStrictEqual(captures, []);
+        assert.deepStrictEqual(log.panBy, []);
+
+        dispatch(container, pointerEvent('pointermove', {
+            pointerType: 'touch',
+            clientX: 20,
+            clientY: 10,
+        }));
+        assert.deepStrictEqual(captures, [1]);
+        assert.deepStrictEqual(log.panBy, [{ dx: 10, dy: 0 }]);
+    });
+
+    it('does not pan a 9px touch jitter, and a following click can still fold', () => {
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'n1');
+        container.append(expander);
+        const node = { folded: false };
+        const { jm, log } = stubJm(container, {}, {
+            findNodeById: (id: string) => (id === 'n1' ? node : null),
+        });
+        const { captures } = polyfillPointerCapture(container);
+
+        bind(jm);
+        const down = dispatch(expander, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            clientX: 40,
+            clientY: 40,
+        }));
+        const move = dispatch(expander, pointerEvent('pointermove', {
+            pointerType: 'touch',
+            clientX: 49,
+            clientY: 40,
+        }));
+        const up = dispatch(expander, pointerEvent('pointerup', {
+            pointerType: 'touch',
+            clientX: 49,
+            clientY: 40,
+        }));
+        dispatch(expander, new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            clientX: 49,
+            clientY: 40,
+        }));
+
+        assert.strictEqual(down.defaultPrevented, false);
+        assert.strictEqual(move.defaultPrevented, false);
+        assert.strictEqual(up.defaultPrevented, false);
+        assert.deepStrictEqual(captures, []);
+        assert.deepStrictEqual(log.panBy, []);
+        assert.strictEqual(node.folded, true);
+    });
+
+    it('still pans a mouse pointer on any non-zero movement', () => {
+        const { jm, log } = stubJm(container);
+        const { captures } = polyfillPointerCapture(container);
+
+        bind(jm);
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'mouse',
+            clientX: 10,
+            clientY: 10,
+        }));
+        dispatch(container, pointerEvent('pointermove', {
+            pointerType: 'mouse',
+            clientX: 11,
+            clientY: 10,
+        }));
+        assert.deepStrictEqual(captures, [1]);
+        assert.deepStrictEqual(log.panBy, [{ dx: 1, dy: 0 }]);
+    });
+
+    it('pinches around the midpoint using the scale at the start of the gesture', () => {
+        const { jm, log } = stubJm(container, { scale: 2 });
+        polyfillPointerCapture(container);
+        stubBox(container, 10, 20, 200);
+
+        bind(jm);
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            pointerId: 1,
+            clientX: 10,
+            clientY: 40,
+        }));
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            pointerId: 2,
+            clientX: 110,
+            clientY: 40,
+        }));
+        assert.deepStrictEqual(log.zoomTo, []);
+        assert.deepStrictEqual(log.panBy, []);
+
+        dispatch(container, pointerEvent('pointermove', {
+            pointerType: 'touch',
+            pointerId: 2,
+            clientX: 210,
+            clientY: 40,
+        }));
+        assert.strictEqual(log.zoomTo.length, 1);
+        assert.strictEqual(log.zoomTo[0]?.scale, 4);
+        assert.deepStrictEqual(log.zoomTo[0]?.anchor, { x: 100, y: 20 });
+        assert.deepStrictEqual(log.panBy, []);
+    });
+
+    it('still pinches when canPan is false, and does not pinch in native mode', () => {
+        polyfillPointerCapture(container);
+        stubBox(container, 0, 0, 200);
+
+        const blocked = stubJm(container, { canPan: false, scale: 1 });
+        bind(blocked.jm);
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            pointerId: 1,
+            clientX: 0,
+            clientY: 0,
+        }));
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            pointerId: 2,
+            clientX: 40,
+            clientY: 0,
+        }));
+        dispatch(container, pointerEvent('pointermove', {
+            pointerType: 'touch',
+            pointerId: 2,
+            clientX: 80,
+            clientY: 0,
+        }));
+        assert.strictEqual(blocked.log.zoomTo.length, 1);
+        assert.strictEqual(blocked.log.zoomTo[0]?.scale, 2);
+        assert.deepStrictEqual(blocked.log.zoomTo[0]?.anchor, { x: 40, y: 0 });
+        assert.deepStrictEqual(blocked.log.panBy, []);
+
+        detachAll();
+        const native = stubJm(container, { mode: 'native', canPan: true, scale: 1 });
+        bind(native.jm);
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            pointerId: 1,
+            clientX: 0,
+            clientY: 0,
+        }));
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            pointerId: 2,
+            clientX: 40,
+            clientY: 0,
+        }));
+        dispatch(container, pointerEvent('pointermove', {
+            pointerType: 'touch',
+            pointerId: 2,
+            clientX: 80,
+            clientY: 0,
+        }));
+        assert.deepStrictEqual(native.log.zoomTo, []);
+        assert.deepStrictEqual(native.log.panBy, []);
+    });
+
+    it('fits on a touch double-tap but not on a single touch click', () => {
+        const { jm, log } = stubJm(container);
+        polyfillPointerCapture(container);
+        bind(jm);
+
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            clientX: 30,
+            clientY: 30,
+            timeStamp: 1000,
+        }));
+        dispatch(container, pointerEvent('pointerup', {
+            pointerType: 'touch',
+            clientX: 30,
+            clientY: 30,
+            timeStamp: 1080,
+        }));
+        dispatch(container, new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            clientX: 30,
+            clientY: 30,
+        }));
+        assert.deepStrictEqual(log.fitToView, []);
+
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            clientX: 34,
+            clientY: 32,
+            timeStamp: 1200,
+        }));
+        dispatch(container, pointerEvent('pointerup', {
+            pointerType: 'touch',
+            clientX: 34,
+            clientY: 32,
+            timeStamp: 1260,
+        }));
+        assert.deepStrictEqual(log.fitToView, ['shrink']);
+    });
+
+    it('does not synthesize a second fit for a real mouse dblclick', () => {
+        const { jm, log } = stubJm(container);
+        polyfillPointerCapture(container);
+        bind(jm);
+
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'mouse',
+            clientX: 20,
+            clientY: 20,
+            timeStamp: 1000,
+        }));
+        dispatch(container, pointerEvent('pointerup', {
+            pointerType: 'mouse',
+            clientX: 20,
+            clientY: 20,
+            timeStamp: 1040,
+        }));
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'mouse',
+            clientX: 21,
+            clientY: 20,
+            timeStamp: 1120,
+        }));
+        dispatch(container, pointerEvent('pointerup', {
+            pointerType: 'mouse',
+            clientX: 21,
+            clientY: 20,
+            timeStamp: 1160,
+        }));
+        dispatch(container, new MouseEvent('dblclick', {
+            bubbles: true,
+            cancelable: true,
+            clientX: 21,
+            clientY: 20,
+        }));
+        assert.deepStrictEqual(log.fitToView, ['shrink']);
+    });
+
+    it('sets touch-action to none whenever pan or zoom will be handled, and restores it on detach', () => {
+        container.style.touchAction = 'pan-y';
+        const locked = stubJm(container, { canPan: false });
+        const ui = bind(locked.jm);
+        assert.strictEqual(container.style.touchAction, 'none');
+        ui.detach();
+        assert.strictEqual(container.style.touchAction, 'pan-y');
+
+        const browseOnly = stubJm(container, { canPan: false });
+        const browse = bind(browseOnly.jm, { groups: ['browse'] });
+        assert.strictEqual(container.style.touchAction, 'pan-y');
+        browse.detach();
+        assert.strictEqual(container.style.touchAction, 'pan-y');
+
+        const native = stubJm(container, { mode: 'native', canPan: true });
+        const nativeUi = bind(native.jm);
+        assert.strictEqual(container.style.touchAction, 'pan-y');
+        nativeUi.detach();
+        assert.strictEqual(container.style.touchAction, 'pan-y');
     });
 
 });

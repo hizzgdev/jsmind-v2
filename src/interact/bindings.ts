@@ -22,6 +22,25 @@ export const ZOOM_PER_WHEEL_PIXEL = 0.0015;
 /** `deltaMode === 1` reports lines; browsers treat a line as 16 CSS pixels. */
 export const PIXELS_PER_WHEEL_LINE = 16;
 
+/**
+ * Touch and pen pointers must move this far, in CSS pixels, before a
+ * one-finger pan starts. Mouse and unmarked pointers keep the existing
+ * any-nonzero-movement rule and do not use this slop.
+ */
+export const TOUCH_PAN_SLOP_PX = 10;
+
+/**
+ * Maximum interval, in milliseconds, between two touch or pen lifts that
+ * count as a double-tap and fire the existing `dblclick` binding.
+ */
+export const TOUCH_DOUBLE_TAP_MS = 300;
+
+/**
+ * Maximum distance, in CSS pixels, between two touch or pen lifts that
+ * count as a double-tap.
+ */
+export const TOUCH_DOUBLE_TAP_PX = 24;
+
 /** Bindings for the `viewport` group. */
 const VIEWPORT_BINDINGS: readonly InteractBinding[] = [
     { action: 'wheel', command: 'zoom' },

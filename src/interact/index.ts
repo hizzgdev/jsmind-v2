@@ -27,6 +27,9 @@ export {
 export {
     PIXELS_PER_WHEEL_LINE,
     PRESET_GROUPS,
+    TOUCH_DOUBLE_TAP_MS,
+    TOUCH_DOUBLE_TAP_PX,
+    TOUCH_PAN_SLOP_PX,
     ZOOM_PER_WHEEL_PIXEL,
     bindingKey,
     matchBinding,
