@@ -790,6 +790,185 @@ describe('interact session', () => {
         assert.deepStrictEqual(log.fitToView, ['shrink']);
     });
 
+    // A `dblclick` fits only when its series started on the background. The
+    // event itself cannot say where the series started - its target is whatever
+    // is under the pointer when it fires, and a fold relayouts the map between
+    // the two clicks - so the clicks before it are the only evidence.
+
+    it('does not fit when both clicks of a double-click land on an expander', () => {
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'n1');
+        container.append(expander);
+        const node = { folded: false };
+        const { jm, log } = stubJm(container, {}, {
+            findNodeById: (id: string) => (id === 'n1' ? node : null),
+        });
+        bind(jm);
+
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        dispatch(expander, new MouseEvent('dblclick', { bubbles: true, cancelable: true, composed: true }));
+
+        assert.deepStrictEqual(log.fitToView, []);
+    });
+
+    it('does not fit when the double-click lands on the background but its series began on an expander', () => {
+        // The measured sequence: folding moves the expander out from under the
+        // pointer, so the second click and the `dblclick` both report the
+        // background. Fitting here throws away the zoom the reader had set.
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'n1');
+        container.append(expander);
+        const node = { folded: false };
+        const { jm, log } = stubJm(container, {}, {
+            findNodeById: (id: string) => (id === 'n1' ? node : null),
+        });
+        bind(jm);
+
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        dispatch(container, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        dispatch(container, new MouseEvent('dblclick', { bubbles: true, cancelable: true, composed: true }));
+
+        assert.strictEqual(node.folded, true);
+        assert.deepStrictEqual(log.fitToView, []);
+    });
+
+    it('fits on a double-click that starts and ends on the background', () => {
+        const { jm, log } = stubJm(container);
+        bind(jm);
+
+        dispatch(container, new MouseEvent('click', { bubbles: true, cancelable: true }));
+        dispatch(container, new MouseEvent('click', { bubbles: true, cancelable: true }));
+        dispatch(container, new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+
+        assert.deepStrictEqual(log.fitToView, ['shrink']);
+    });
+
+    it('does not fit on a double-click on a node', () => {
+        const nodeEl = document.createElement('div');
+        nodeEl.className = 'jsmind-node';
+        nodeEl.setAttribute('data-jm-node-id', 'n1');
+        container.append(nodeEl);
+        const { jm, log } = stubJm(container);
+        bind(jm);
+
+        dispatch(nodeEl, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        dispatch(nodeEl, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        dispatch(nodeEl, new MouseEvent('dblclick', { bubbles: true, cancelable: true, composed: true }));
+
+        assert.deepStrictEqual(log.fitToView, []);
+    });
+
+    it('does not fit on a touch double-tap on an expander', () => {
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'n1');
+        container.append(expander);
+        const node = { folded: false };
+        const { jm, log } = stubJm(container, {}, {
+            findNodeById: (id: string) => (id === 'n1' ? node : null),
+        });
+        polyfillPointerCapture(container);
+        bind(jm);
+
+        // Two taps inside `TOUCH_DOUBLE_TAP_MS`. The synthesized `dblclick` is
+        // dispatched on the container, whose hit is always the background, so
+        // the lifted finger's own hit has to travel with it.
+        dispatch(expander, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            clientX: 40,
+            clientY: 40,
+            timeStamp: 1000,
+        }));
+        dispatch(expander, pointerEvent('pointerup', {
+            pointerType: 'touch',
+            clientX: 40,
+            clientY: 40,
+            timeStamp: 1080,
+        }));
+        dispatch(expander, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            clientX: 41,
+            clientY: 40,
+            timeStamp: 1200,
+        }));
+        dispatch(expander, pointerEvent('pointerup', {
+            pointerType: 'touch',
+            clientX: 41,
+            clientY: 40,
+            timeStamp: 1250,
+        }));
+
+        assert.deepStrictEqual(log.fitToView, []);
+    });
+
+    it('still folds on a single click on an expander', () => {
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'n1');
+        container.append(expander);
+        const node = { folded: false };
+        let lookups = 0;
+        const { jm } = stubJm(container, {}, {
+            findNodeById: (id: string) => {
+                lookups += 1;
+                return id === 'n1' ? node : null;
+            },
+        });
+        bind(jm);
+
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+
+        assert.strictEqual(lookups, 1);
+        assert.strictEqual(node.folded, true);
+    });
+
+    it('still folds on both clicks of a double-click on an expander', () => {
+        // The rule suppresses the upgrade to a viewport gesture, not the click
+        // itself: swallowing the second click would make a double-click on a
+        // control do nothing, which is a different decision.
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'n1');
+        container.append(expander);
+        const node = { folded: false };
+        let lookups = 0;
+        const { jm } = stubJm(container, {}, {
+            findNodeById: (id: string) => {
+                lookups += 1;
+                return id === 'n1' ? node : null;
+            },
+        });
+        bind(jm);
+
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+
+        assert.strictEqual(lookups, 2);
+        assert.strictEqual(node.folded, false);
+    });
+
+    it('still fits when a claimed click has slid out of the two-click history', () => {
+        // The pair belongs to one double-click; the expander click before it is
+        // a separate series the browser never paired, so it must not suppress
+        // this fit. Only the last two clicks are remembered.
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'n1');
+        container.append(expander);
+        const { jm, log } = stubJm(container);
+        bind(jm);
+
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        dispatch(container, new MouseEvent('click', { bubbles: true, cancelable: true }));
+        dispatch(container, new MouseEvent('click', { bubbles: true, cancelable: true }));
+        dispatch(container, new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+
+        assert.deepStrictEqual(log.fitToView, ['shrink']);
+    });
+
     it('sets touch-action to none whenever pan or zoom will be handled, and restores it on detach', () => {
         container.style.touchAction = 'pan-y';
         const locked = stubJm(container, { canPan: false });

@@ -46,7 +46,7 @@ const VIEWPORT_BINDINGS: readonly InteractBinding[] = [
     { action: 'wheel', command: 'zoom' },
     { action: 'drag', target: 'background', command: 'pan' },
     { action: 'drag', target: 'node', command: 'pan' },
-    { action: 'dblclick', command: 'fit' },
+    { action: 'dblclick', target: 'background', command: 'fit' },
 ];
 
 /** Bindings for the `browse` group. */

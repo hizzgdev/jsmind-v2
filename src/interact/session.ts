@@ -22,6 +22,8 @@ import type {
     InteractContext,
     InteractHandle,
     InteractOptions,
+    InteractTarget,
+    JmHitTargetResult,
 } from './types.ts';
 
 /** One live attachment: listeners on one container, talking to one instance. */
@@ -45,6 +47,15 @@ interface TrackedPointer {
     y: number;
     startHit: InteractContext['hit'];
     consumed: boolean;
+}
+
+/**
+ * One click, kept so a `dblclick` can see whether its series began on a
+ * control. `handled` means a binding matched that click.
+ */
+interface ClickRecord {
+    target: InteractTarget;
+    handled: boolean;
 }
 
 /**
@@ -274,8 +285,12 @@ function installListeners(sessionRef: Session): Array<() => void> {
     const has = (action: InteractBinding['action']): boolean =>
         bindings.some((binding) => binding.action === action);
 
-    const context = (action: InteractContext['action'], event: Event): InteractContext => {
-        const hit = hitTargetFromEvent(jm.commands, event);
+    const context = (
+        action: InteractContext['action'],
+        event: Event,
+        hitOverride?: JmHitTargetResult
+    ): InteractContext => {
+        const hit = hitOverride ?? hitTargetFromEvent(jm.commands, event);
         return {
             action,
             hit,
@@ -286,6 +301,23 @@ function installListeners(sessionRef: Session): Array<() => void> {
             container,
         };
     };
+
+    /**
+     * The last two clicks, so a `dblclick` can tell whether its series began
+     * on a control. A `dblclick` does not carry where the series started: its
+     * target is whatever sits under the pointer when it fires, and a fold
+     * relayouts the map between the two clicks. Keeping only two entries makes
+     * `previousClick` the first click of the pair the browser paired, so the
+     * double-click window itself stays the browser's business.
+     */
+    let previousClick: ClickRecord | null = null;
+    let lastClick: ClickRecord | null = null;
+    /**
+     * The hit of a touch double-tap, handed over by `recognizeDoubleTap`. The
+     * synthesized event is dispatched on the container, whose hit is always
+     * `background`, so the handler must not recompute it from that event.
+     */
+    let pendingDoubleClickHit: JmHitTargetResult | null = null;
 
     if (has('wheel')) {
         const onWheel = (event: WheelEvent): void => {
@@ -301,7 +333,17 @@ function installListeners(sessionRef: Session): Array<() => void> {
 
     if (has('dblclick')) {
         const onDblClick = (event: MouseEvent): void => {
-            const ctx = context('dblclick', event);
+            const hit = pendingDoubleClickHit ?? undefined;
+            const firstClick = previousClick;
+            pendingDoubleClickHit = null;
+            previousClick = null;
+            lastClick = null;
+            if (firstClick?.handled) {
+                // The series began on a control, so it is that control's
+                // gesture and does not escalate into a viewport one.
+                return;
+            }
+            const ctx = context('dblclick', event, hit);
             const binding = matchBinding(bindings, 'dblclick', ctx.target);
             if (binding) {
                 invoke(binding, ctx);
@@ -318,6 +360,8 @@ function installListeners(sessionRef: Session): Array<() => void> {
             if (binding) {
                 invoke(binding, ctx);
             }
+            previousClick = lastClick;
+            lastClick = { target: ctx.target, handled: Boolean(binding) };
         };
         container.addEventListener('click', onClick);
         teardown.push(() => container.removeEventListener('click', onClick));
@@ -327,7 +371,13 @@ function installListeners(sessionRef: Session): Array<() => void> {
         || has('dblclick')
         || hasCommand(bindings, 'zoom');
     if (needsPointers) {
-        teardown.push(...installPointers(sessionRef, context));
+        teardown.push(...installPointers(
+            sessionRef,
+            context,
+            (hit) => {
+                pendingDoubleClickHit = hit;
+            }
+        ));
     }
 
     return teardown;
@@ -342,11 +392,14 @@ function installListeners(sessionRef: Session): Array<() => void> {
  *
  * @param sessionRef - The live session.
  * @param context - Builds an {@link InteractContext} for an event.
+ * @param rememberDoubleTapHit - Hands the lifted finger's hit to the
+ * synthesized `dblclick`, whose own target is always the container.
  * @returns Removers for the pointer and touch listeners.
  */
 function installPointers(
     sessionRef: Session,
-    context: (action: InteractContext['action'], event: Event) => InteractContext
+    context: (action: InteractContext['action'], event: Event) => InteractContext,
+    rememberDoubleTapHit: (hit: InteractContext['hit']) => void
 ): Array<() => void> {
     const { container, bindings, jm } = sessionRef;
     const pointers = new Map<number, TrackedPointer>();
@@ -497,6 +550,7 @@ function installPointers(
             && distance(lastTap.x, lastTap.y, x, y) <= TOUCH_DOUBLE_TAP_PX
         ) {
             lastTap = null;
+            rememberDoubleTapHit(pointer.startHit);
             container.dispatchEvent(new MouseEvent('dblclick', {
                 bubbles: true,
                 cancelable: true,
