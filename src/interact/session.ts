@@ -50,8 +50,9 @@ interface TrackedPointer {
 }
 
 /**
- * One click, kept so a `dblclick` can see whether its series began on a
- * control. `handled` means a binding matched that click.
+ * One click, kept so a `dblclick` can see where its series began. `handled`
+ * means a binding matched that click; `target` records what it landed on,
+ * which is the only evidence there is when no click is bound at all.
  */
 interface ClickRecord {
     target: InteractTarget;
@@ -338,8 +339,11 @@ function installListeners(sessionRef: Session): Array<() => void> {
             pendingDoubleClickHit = null;
             previousClick = null;
             lastClick = null;
-            if (firstClick?.handled) {
-                // The series began on a control, so it is that control's
+            if (firstClick && (firstClick.handled || firstClick.target !== 'background')) {
+                // The series began on a control: either a binding claimed that
+                // click, or it simply landed off the background - which is the
+                // whole story when the attachment binds no click at all, as
+                // `groups: ['viewport']` does. Either way it is that control's
                 // gesture and does not escalate into a viewport one.
                 return;
             }
@@ -353,7 +357,10 @@ function installListeners(sessionRef: Session): Array<() => void> {
         teardown.push(() => container.removeEventListener('dblclick', onDblClick));
     }
 
-    if (has('click')) {
+    // The click history belongs to the `dblclick` rule, so it is recorded
+    // whenever either gesture is bound: with no click binding `matchBinding`
+    // finds nothing, `invoke` never runs, and only the history is kept.
+    if (has('click') || has('dblclick')) {
         const onClick = (event: MouseEvent): void => {
             const ctx = context('click', event);
             const binding = matchBinding(bindings, 'click', ctx.target);

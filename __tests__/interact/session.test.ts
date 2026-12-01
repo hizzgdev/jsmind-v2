@@ -835,6 +835,28 @@ describe('interact session', () => {
         assert.deepStrictEqual(log.fitToView, []);
     });
 
+    it('does not fit when a viewport-only attachment sees the same series', () => {
+        // `groups: ['viewport']` binds no click at all, so nothing claims the
+        // expander click; the history still has to say where the series
+        // started, or this series escalates into a viewport gesture.
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'n1');
+        container.append(expander);
+        const node = { folded: false };
+        const { jm, log } = stubJm(container, {}, {
+            findNodeById: (id: string) => (id === 'n1' ? node : null),
+        });
+        bind(jm, { groups: ['viewport'] });
+
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        dispatch(container, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        dispatch(container, new MouseEvent('dblclick', { bubbles: true, cancelable: true, composed: true }));
+
+        assert.strictEqual(node.folded, false);
+        assert.deepStrictEqual(log.fitToView, []);
+    });
+
     it('fits on a double-click that starts and ends on the background', () => {
         const { jm, log } = stubJm(container);
         bind(jm);
