@@ -6,7 +6,8 @@ import { JmEdgeView } from './edge.ts';
 import { attachViewShadowRoot, applyThemeToHost } from './shadow.ts';
 import { resolveJmStyle, JmTone, JmLinePattern, JmLineCurve, JSMIND_THEME_DEFAULT } from '../model/data/style.ts';
 import { captureShadowContent, type JmExportImageOptions, type JmExportImageResult } from './export.ts';
-import type { JmFitToViewMode, JmViewHandle, JmViewport, JmViewportAnchor, JmViewportMode } from './handle.ts';
+import type { JmFitToViewMode, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor, JmViewportMode } from './handle.ts';
+import { hitTargetView } from './hit-target.ts';
 import { viewportCssTransform, panViewport, panViewportTo, viewportOriginFor, zoomViewport, fitViewport, viewportCanPan, type JmViewportBounds, type JmViewportTransform } from './viewport.ts';
 import type { JmTheme } from '../model/data/style.ts';
 import type { JmResolvedLineStyle } from './edge.ts';
@@ -515,6 +516,18 @@ export class JmView implements JmViewHandle {
         return this.container;
     }
 
+
+    /**
+     * Classifies what sits at an element or a viewport point: a node, its expander, or the background.
+     *
+     * This is a query, not a DOM listener. See {@link JmViewHandle.hitTarget}.
+     *
+     * @param input - An element, or CSS viewport coordinates. Not an `Event`.
+     * @returns The most specific target at that element or point.
+     */
+    hitTarget(input: JmHitTargetInput): JmHitTargetResult {
+        return hitTargetView(input, this.container, this.shadowRoot);
+    }
 
     /**
      * Puts a map-space point at the viewport's top-left corner.

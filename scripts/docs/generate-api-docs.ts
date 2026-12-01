@@ -71,6 +71,8 @@ const INCLUDE = new Set([
     'JmViewportMode',
     'JmViewportAnchor',
     'JmFitToViewMode',
+    'JmHitTargetInput',
+    'JmHitTargetResult',
 ]);
 
 const PAGE_SYMBOLS: Record<string, string[]> = {
@@ -87,7 +89,7 @@ const PAGE_SYMBOLS: Record<string, string[]> = {
     ],
     'serialization': ['JmMindSerializerFactory', 'JmMindSerializer'],
     'export': ['JmExportImageOptions', 'JmExportImageResult', 'JmImageType'],
-    'viewport': ['JmCommander', 'JmViewHandle', 'JmViewport', 'JmViewportMode', 'JmViewportAnchor', 'JmFitToViewMode'],
+    'viewport': ['JmCommander', 'JmViewHandle', 'JmViewport', 'JmViewportMode', 'JmViewportAnchor', 'JmFitToViewMode', 'JmHitTargetInput', 'JmHitTargetResult'],
     'style': [
         'JmNodeStyle', 'JmLineStyle', 'JmStyle', 'JmThemeNode', 'JmThemeLine',
         'JmThemeExpander', 'JmThemeShadow', 'JmThemeShadowLayer',

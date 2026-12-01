@@ -43,6 +43,14 @@
     "summary": "返回传给 `jsMind.create` 的宿主元素。绑定输入监听的调用方用这个查询，不必持有视图或再传一次容器；视图本身并不监听。可选模块 [`jsmind/interact`](/zh/reference/interact) 把监听绑在这里。",
     "returns": "宿主容器元素。"
   },
+  "JmCommander.hitTarget": {
+    "summary": "判断某个元素或视口坐标上是节点、它的 expander，还是背景。",
+    "remarks": "这是一次查询，不是 DOM 监听，也是宿主和 `jsmind/interact` 的官方入口。与 {@link JmCommander.getContainer} 在同一层，调用方不必持有视图。与 {@link JmViewHandle.hitTarget} 是同一次查询。\n\n传入 `Element` 时，从该元素开始向上走，必要时穿过 shadow root，到 {@link JmCommander.getContainer} 给出的宿主为止。`jsmind-node-expander` 优先于 `jsmind-node`。`nodeId` 取自命中元素的 `data-jm-node-id`；没有 id 则报告为 `background`。\n\n传入 `{ x, y }` 时，用这个视图自己的 `shadowRoot.elementFromPoint` 查找，而不是 `document.elementFromPoint`，再用同一套规则分类。点在宿主外面、该处什么都没碰到、或碰到 `visibility: hidden` 的 expander / 节点（包括停在 `(0, 0)` 的隐藏 expander），都是 `{ target: 'background' }`。",
+    "params": {
+      "input": "一个元素，或 CSS 视口坐标。不要传 `Event`。"
+    },
+    "returns": "该元素或坐标上最具体的目标。"
+  },
   "JmCommander.panTo": {
     "summary": "把一个导图坐标系中的点放到视口左上角。",
     "params": {
@@ -179,6 +187,14 @@
   },
   "JmFontWeight.Normal": {
     "summary": "常规字重。"
+  },
+  "JmHitTargetInput": {
+    "summary": "要分类的元素，或 CSS 视口坐标中的一个点。",
+    "remarks": "`x` / `y` 与 `MouseEvent.clientX` / `clientY` 以及 `ShadowRoot.elementFromPoint` 使用的是同一套坐标。它们不是导图坐标系，默认也不是相对容器的偏移；调用方如果拿到的是容器偏移，需要先换算。这次查询不接受 `Event`。"
+  },
+  "JmHitTargetResult": {
+    "summary": "{@link JmViewHandle.hitTarget} 在某个元素或坐标上找到的目标。",
+    "remarks": "`expander` 和 `node` 会带上命中元素 `data-jm-node-id` 里的 id。没有命中、点在宿主外面、命中元素没有 id、或碰到 `visibility: hidden` 的 expander / 节点（包括停在 `(0, 0)` 的隐藏 expander），都是 `{ target: 'background' }`。"
   },
   "JmLineCurve": {
     "summary": "线条在两个端点之间的走线方式。",
@@ -759,6 +775,14 @@
   "JmViewHandle.getContainer": {
     "summary": "返回创建这个视图时使用的宿主元素。绑定输入监听的调用方用这个查询，不必持有视图或再传一次容器；视图本身并不监听。可选模块 [`jsmind/interact`](/zh/reference/interact) 把监听绑在这里。与 {@link JmCommander.getContainer} 是同一次查询。",
     "returns": "宿主容器元素。"
+  },
+  "JmViewHandle.hitTarget": {
+    "summary": "判断某个元素或视口坐标上是节点、它的 expander，还是背景。",
+    "remarks": "这是一次查询，不是 DOM 监听。官方入口是 {@link JmCommander.hitTarget}，与 {@link JmCommander.getContainer} 在同一层，调用方不必持有视图。\n\n传入 `Element` 时，从该元素开始向上走，必要时穿过 shadow root，到 {@link JmViewHandle.getContainer} 给出的宿主为止。`jsmind-node-expander` 优先于 `jsmind-node`。`nodeId` 取自命中元素的 `data-jm-node-id`；没有 id 则报告为 `background`。\n\n传入 `{ x, y }` 时，用这个视图自己的 `shadowRoot.elementFromPoint` 查找，而不是 `document.elementFromPoint`，再用同一套规则分类。点在宿主外面、该处什么都没碰到、或碰到 `visibility: hidden` 的 expander / 节点（包括停在 `(0, 0)` 的隐藏 expander），都是 `{ target: 'background' }`。",
+    "params": {
+      "input": "一个元素，或 CSS 视口坐标。不要传 `Event`。"
+    },
+    "returns": "该元素或坐标上最具体的目标。"
   },
   "JmViewHandle.getViewport": {
     "summary": "读取当前视口。",

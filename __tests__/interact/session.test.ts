@@ -1,5 +1,5 @@
 /**
- * @fileoverview attach / detach behaviour for the viewport group.
+ * @fileoverview attach / detach behaviour for the viewport and browse groups.
  */
 
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import {
     ZOOM_PER_WHEEL_PIXEL,
     attach,
 } from '../../src/interact/index.ts';
-import type { Interactable, InteractCommands, InteractHandle, InteractViewport } from '../../src/interact/index.ts';
+import type { Interactable, InteractCommands, InteractHandle, InteractViewport, JmHitTargetInput, JmHitTargetResult } from '../../src/interact/index.ts';
 import { initDom } from '../setup/jsdom.ts';
 
 interface ZoomCall {
@@ -42,9 +42,30 @@ function polyfillPointerCapture(element: HTMLElement): { captures: number[] } {
     return { captures };
 }
 
+function classifyStub(input: JmHitTargetInput, container: HTMLElement): JmHitTargetResult {
+    if (typeof input === 'object' && input !== null && (input as Node).nodeType === 1) {
+        let current: Node | null = input as Element;
+        while (current && current !== container) {
+            if (current.nodeType === 1) {
+                const element = current as Element;
+                if (element.classList.contains('jsmind-node-expander')) {
+                    return { target: 'expander', nodeId: element.getAttribute('data-jm-node-id') ?? 'node' };
+                }
+                if (element.classList.contains('jsmind-node')) {
+                    return { target: 'node', nodeId: element.getAttribute('data-jm-node-id') ?? 'node' };
+                }
+            }
+            current = current.parentNode;
+        }
+        return { target: 'background' };
+    }
+    return { target: 'background' };
+}
+
 function stubJm(
     container: HTMLElement,
-    viewport: Partial<InteractViewport> = {}
+    viewport: Partial<InteractViewport> = {},
+    mind: Interactable['mind'] = { findNodeById: () => null }
 ): { jm: Interactable; log: CommandLog; setViewport: (next: Partial<InteractViewport>) => void } {
     let current: InteractViewport = {
         mode: 'viewport',
@@ -58,6 +79,7 @@ function stubJm(
     const commands: InteractCommands = {
         getContainer: () => container,
         getViewport: () => current,
+        hitTarget: (input) => classifyStub(input, container),
         zoomTo: (scale, anchor) => {
             log.zoomTo.push({ scale, anchor });
         },
@@ -69,7 +91,7 @@ function stubJm(
         },
     };
     return {
-        jm: { commands },
+        jm: { commands, mind },
         log,
         setViewport: (next) => {
             current = { ...current, ...next };
@@ -410,6 +432,77 @@ describe('interact session', () => {
         assert.deepStrictEqual(first.log.zoomTo, []);
         assert.strictEqual(replacement.log.zoomTo.length, 1);
         assert.strictEqual(neighbour.log.zoomTo.length, 1);
+    });
+
+
+    it('toggles folded when a default attach clicks an expander', () => {
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'n1');
+        container.append(expander);
+        const node = { folded: false };
+        const { jm } = stubJm(container, {}, {
+            findNodeById: (id: string) => (id === 'n1' ? node : null),
+        });
+        bind(jm);
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        assert.strictEqual(node.folded, true);
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        assert.strictEqual(node.folded, false);
+    });
+
+    it('does not toggle folded when a click lands on a node', () => {
+        const nodeEl = document.createElement('div');
+        nodeEl.className = 'jsmind-node';
+        nodeEl.setAttribute('data-jm-node-id', 'n1');
+        container.append(nodeEl);
+        const node = { folded: false };
+        const { jm } = stubJm(container, {}, {
+            findNodeById: (id: string) => (id === 'n1' ? node : null),
+        });
+        bind(jm);
+        dispatch(nodeEl, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        assert.strictEqual(node.folded, false);
+    });
+
+    it('does not throw when mind is null or the node is missing', () => {
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'missing');
+        container.append(expander);
+        const missing = stubJm(container);
+        bind(missing.jm);
+        assert.doesNotThrow(() => {
+            dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        });
+
+        const empty = stubJm(container, {}, null);
+        bind(empty.jm);
+        assert.doesNotThrow(() => {
+            dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        });
+    });
+
+    it('still toggles folded in native mode and does not call open', () => {
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'n1');
+        container.append(expander);
+        const node = { folded: false };
+        let openCalls = 0;
+        const { jm, log } = stubJm(container, { mode: 'native', canPan: true }, {
+            findNodeById: (id: string) => (id === 'n1' ? node : null),
+        });
+        (jm as Interactable & { open?: () => void }).open = () => {
+            openCalls += 1;
+        };
+        bind(jm);
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        assert.strictEqual(node.folded, true);
+        assert.strictEqual(openCalls, 0);
+        assert.deepStrictEqual(log.zoomTo, []);
+        assert.deepStrictEqual(log.panBy, []);
+        assert.deepStrictEqual(log.fitToView, []);
     });
 
 });

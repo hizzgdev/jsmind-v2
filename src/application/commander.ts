@@ -16,7 +16,7 @@
  */
 
 import type { JmExportImageOptions, JmExportImageResult } from '../view/export.ts';
-import type { JmFitToViewMode, JmViewHandle, JmViewport, JmViewportAnchor } from '../view/handle.ts';
+import type { JmFitToViewMode, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor } from '../view/handle.ts';
 
 /**
  * Issues commands that change what is displayed, never what is stored.
@@ -79,6 +79,32 @@ export class JmCommander {
      */
     getContainer(): HTMLElement {
         return this.view.getContainer();
+    }
+
+    /**
+     * Classifies what sits at an element or a viewport point: a node, its expander, or the background.
+     *
+     * This is a query, not a DOM listener, and the official entry for hosts and
+     * for `jsmind/interact`. Same layer as {@link JmCommander.getContainer};
+     * callers do not hold the view. Same query as {@link JmViewHandle.hitTarget}.
+     *
+     * Given an `Element`, the walk starts at that element, continues through a
+     * shadow root if needed, and stops at the host from {@link JmCommander.getContainer}.
+     * A `jsmind-node-expander` wins over a `jsmind-node`. The `nodeId` is read
+     * from the winning element's `data-jm-node-id`; a missing id is reported as
+     * `background`.
+     *
+     * Given `{ x, y }`, the point is looked up with `elementFromPoint` on the
+     * view's own `shadowRoot`, never on `document`, then classified by the same
+     * rules. A point outside the host, nothing at that point, or a
+     * `visibility: hidden` expander or node (including hidden expanders parked
+     * at `(0, 0)`) is `{ target: 'background' }`.
+     *
+     * @param input - An element, or CSS viewport coordinates. Not an `Event`.
+     * @returns The most specific target at that element or point.
+     */
+    hitTarget(input: JmHitTargetInput): JmHitTargetResult {
+        return this.view.hitTarget(input);
     }
 
     /**

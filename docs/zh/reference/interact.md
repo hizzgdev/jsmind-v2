@@ -23,7 +23,9 @@ ui.detach();
 
 `attach` 把监听绑在 `jm.commands.getContainer()` 返回的宿主元素上。不要把 `container` 变成必传参数。每次调用都返回一个独立的 `{ detach() }` 句柄，同一页上的两张图可以各自持有自己的绑定。卸掉其中一个不会影响另一个。如果在同一个容器上再次调用 `attach`，会替换该容器上一次的绑定，避免监听叠加；不会卸掉另一个容器上的绑定。
 
-当 `getViewport().mode` 是 `'native'` 时，模块不会去调那五条视口命令，因此这些抛错不会在滚轮或拖动时变成未捕获的异常。
+`jm.commands.hitTarget` 是官方的命中查询，和 `getContainer()` 在同一层。传入一个元素，或 CSS 视口坐标 `{ x, y }`（与 `MouseEvent.clientX` / `clientY` 相同）。不要传入 `Event`。返回值是 `node` 或 `expander`（两者都带 `nodeId`），或者 `background`。`attach` 通过这次查询来分类事件。
+
+当 `getViewport().mode` 是 `'native'` 时，模块不会去调那五条视口命令，因此这些抛错不会在滚轮或拖动时变成未捕获的异常。折叠是文档数据，不是视口命令：点 expander 仍然会切换 `folded`。
 
 ## 选项
 
@@ -33,7 +35,7 @@ attach(jm, {
     bindings?: Array<{
         action: 'click' | 'dblclick' | 'drag' | 'wheel';
         target?: 'node' | 'expander' | 'background';
-        command?: 'zoom' | 'pan' | 'fit';
+        command?: 'zoom' | 'pan' | 'fit' | 'toggleFold';
         run?: (context) => void;
     }>,
 });
@@ -51,7 +53,9 @@ attach(jm, {
 
 指针捕捉会等到指针真正移动之后。没有移动的 `pointerdown` 不会 `preventDefault`，也不会 `setPointerCapture`，所以 click 仍然能到达容器。`canPan` 为 false 时，拖动不会平移。缩放或适应之后，如果图还可以平移，就把 `touch-action` 设为 `'none'`，否则清掉。
 
-`browse` 和 `editing` 这两个组已经注册，但本轮是空的。默认列表里已经包含 `browse`，所以点 expander 仍然不会折叠节点，要等后面的子任务填上绑定。
+本轮的 `browse` 组有一条绑定：点击 expander 会切换该节点的 `folded`（`node.folded = !node.folded`）。已经打开的视图会走既有的 coordinator 重排，不必再调用 `open()`。默认列表里已经包含 `browse`，所以已经调用 `attach(jm)` 的官方宿主，点 expander 就会折叠。
+
+`editing` 组仍然注册，但本轮仍是空的。
 
 ## 相关页面
 

@@ -113,6 +113,30 @@ getViewport(): JmViewport
 
 **返回值:** 原点、缩放系数、可见尺寸和模式。
 
+### hitTarget {#JmCommander.hitTarget}
+
+```ts
+hitTarget(input: JmHitTargetInput): JmHitTargetResult
+```
+
+判断某个元素或视口坐标上是节点、它的 expander，还是背景。
+
+**说明**
+
+这是一次查询，不是 DOM 监听，也是宿主和 `jsmind/interact` 的官方入口。与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 在同一层，调用方不必持有视图。与 [JmViewHandle.hitTarget](/zh/reference/api/viewport#JmViewHandle.hitTarget) 是同一次查询。
+
+传入 `Element` 时，从该元素开始向上走，必要时穿过 shadow root，到 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 给出的宿主为止。`jsmind-node-expander` 优先于 `jsmind-node`。`nodeId` 取自命中元素的 `data-jm-node-id`；没有 id 则报告为 `background`。
+
+传入 `{ x, y }` 时，用这个视图自己的 `shadowRoot.elementFromPoint` 查找，而不是 `document.elementFromPoint`，再用同一套规则分类。点在宿主外面、该处什么都没碰到、或碰到 `visibility: hidden` 的 expander / 节点（包括停在 `(0, 0)` 的隐藏 expander），都是 `{ target: 'background' }`。
+
+**返回值:** 该元素或坐标上最具体的目标。
+
+**参数**
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `input` | [JmHitTargetInput](/zh/reference/api/viewport#JmHitTargetInput) | 一个元素，或 CSS 视口坐标。不要传 `Event`。 |
+
 ### panBy {#JmCommander.panBy}
 
 ```ts
@@ -276,6 +300,30 @@ getViewport(): JmViewport
 
 **返回值:** 原点、缩放系数、可见尺寸和模式。
 
+### hitTarget {#JmViewHandle.hitTarget}
+
+```ts
+hitTarget(input: JmHitTargetInput): JmHitTargetResult
+```
+
+判断某个元素或视口坐标上是节点、它的 expander，还是背景。
+
+**说明**
+
+这是一次查询，不是 DOM 监听。官方入口是 [JmCommander.hitTarget](/zh/reference/api/viewport#JmCommander.hitTarget)，与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 在同一层，调用方不必持有视图。
+
+传入 `Element` 时，从该元素开始向上走，必要时穿过 shadow root，到 [JmViewHandle.getContainer](/zh/reference/api/viewport#JmViewHandle.getContainer) 给出的宿主为止。`jsmind-node-expander` 优先于 `jsmind-node`。`nodeId` 取自命中元素的 `data-jm-node-id`；没有 id 则报告为 `background`。
+
+传入 `{ x, y }` 时，用这个视图自己的 `shadowRoot.elementFromPoint` 查找，而不是 `document.elementFromPoint`，再用同一套规则分类。点在宿主外面、该处什么都没碰到、或碰到 `visibility: hidden` 的 expander / 节点（包括停在 `(0, 0)` 的隐藏 expander），都是 `{ target: 'background' }`。
+
+**返回值:** 该元素或坐标上最具体的目标。
+
+**参数**
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `input` | [JmHitTargetInput](/zh/reference/api/viewport#JmHitTargetInput) | 一个元素，或 CSS 视口坐标。不要传 `Event`。 |
+
 ### panBy {#JmViewHandle.panBy}
 
 ```ts
@@ -409,3 +457,23 @@ zoomTo(scale: number, anchor?: JmViewportAnchor): void
 **说明**
 
 导图和盒子可能以两种方式不一致，而它们要的答案不同：大到显示不全的导图必须缩小，比盒子小的导图可以放大填满——也可以保持自然尺寸，那是要展示文字的查看器所用的做法。[JmViewHandle.fitToView](/zh/reference/api/viewport#JmViewHandle.fitToView) 接受其中一个值，只做那一件事，绝不做另一件；省略则两者都纠正。
+
+## JmHitTargetInput {#JmHitTargetInput}
+
+*类型*
+
+要分类的元素，或 CSS 视口坐标中的一个点。
+
+**说明**
+
+`x` / `y` 与 `MouseEvent.clientX` / `clientY` 以及 `ShadowRoot.elementFromPoint` 使用的是同一套坐标。它们不是导图坐标系，默认也不是相对容器的偏移；调用方如果拿到的是容器偏移，需要先换算。这次查询不接受 `Event`。
+
+## JmHitTargetResult {#JmHitTargetResult}
+
+*类型*
+
+[JmViewHandle.hitTarget](/zh/reference/api/viewport#JmViewHandle.hitTarget) 在某个元素或坐标上找到的目标。
+
+**说明**
+
+`expander` 和 `node` 会带上命中元素 `data-jm-node-id` 里的 id。没有命中、点在宿主外面、命中元素没有 id、或碰到 `visibility: hidden` 的 expander / 节点（包括停在 `(0, 0)` 的隐藏 expander），都是 `{ target: 'background' }`。

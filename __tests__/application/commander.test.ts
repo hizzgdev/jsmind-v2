@@ -11,7 +11,7 @@ import assert from 'node:assert';
 
 import { JmCommander } from '../../src/application/commander.ts';
 import { JsMindError } from '../../src/common/error.ts';
-import type { JmFitToViewMode, JmViewHandle, JmViewport, JmViewportAnchor } from '../../src/view/handle.ts';
+import type { JmFitToViewMode, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor } from '../../src/view/handle.ts';
 import type { JmExportImageOptions, JmExportImageResult } from '../../src/view/export.ts';
 
 /** A zoom request the fake view received. */
@@ -32,11 +32,13 @@ function fakeView(result: Partial<JmExportImageResult> = {}): {
     zooms: ZoomCall[];
     centres: string[];
     fits: (JmFitToViewMode | undefined)[];
+    hits: JmHitTargetInput[];
 } {
     const calls: (JmExportImageOptions | undefined)[] = [];
     const zooms: ZoomCall[] = [];
     const centres: string[] = [];
     const fits: (JmFitToViewMode | undefined)[] = [];
+    const hits: JmHitTargetInput[] = [];
     const viewport: JmViewport = { x: 4, y: 5, scale: 2, width: 640, height: 480, canPan: true, mode: 'viewport' };
     const container = {} as HTMLElement;
     const view: JmViewHandle = {
@@ -73,8 +75,12 @@ function fakeView(result: Partial<JmExportImageResult> = {}): {
         getContainer(): HTMLElement {
             return container;
         },
+        hitTarget(input: JmHitTargetInput): JmHitTargetResult {
+            hits.push(input);
+            return { target: 'background' };
+        },
     };
-    return { view, calls, zooms, centres, fits };
+    return { view, calls, zooms, centres, fits, hits };
 }
 
 test('commander - exportImage passes the options through to the view', async () => {
@@ -126,6 +132,9 @@ test('commander - exportImage surfaces a view failure to the caller', async () =
         },
         getContainer(): HTMLElement {
             return {} as HTMLElement;
+        },
+        hitTarget(): JmHitTargetResult {
+            return { target: 'background' };
         },
         panTo(): void {
             // Not exercised here.
@@ -188,6 +197,25 @@ test('commander - getContainer returns what the view reports', () => {
     const commander = new JmCommander(view);
 
     assert.strictEqual(commander.getContainer(), view.getContainer());
+});
+
+
+test('commander - hitTarget forwards the input and returns the view result', () => {
+    const { view, hits } = fakeView();
+    const original = view.hitTarget.bind(view);
+    const expected: JmHitTargetResult = { target: 'expander', nodeId: 'jm-3' };
+    view.hitTarget = (input: JmHitTargetInput): JmHitTargetResult => {
+        original(input);
+        return expected;
+    };
+    const commander = new JmCommander(view);
+    const point = { x: 12, y: 34 };
+
+    const result = commander.hitTarget(point);
+
+    assert.deepStrictEqual(hits, [point]);
+    assert.strictEqual(result, expected);
+    assert.deepStrictEqual(result, { target: 'expander', nodeId: 'jm-3' });
 });
 
 test('commander - centerOn forwards the node id to the view', () => {

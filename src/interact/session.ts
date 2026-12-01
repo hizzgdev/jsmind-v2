@@ -5,7 +5,7 @@
  */
 
 import { matchBinding, PIXELS_PER_WHEEL_LINE, resolveBindings, ZOOM_PER_WHEEL_PIXEL } from './bindings.ts';
-import { hitTarget } from './hit.ts';
+import { hitTargetFromEvent } from './hit.ts';
 import type {
     Interactable,
     InteractBinding,
@@ -96,13 +96,18 @@ function invoke(binding: InteractBinding, context: InteractContext): void {
 }
 
 /**
- * Dispatches a built-in viewport command. No-ops in `'native'` mode so the
- * five viewport commands are never thrown onto the page.
+ * Dispatches a built-in command. `'native'` mode skips only `zoom`, `pan`
+ * and `fit`, so those throws never surface as uncaught errors. `toggleFold`
+ * is document data and still runs.
  *
  * @param command - The built-in command name.
  * @param context - The event context.
  */
 function runCommand(command: InteractCommand, context: InteractContext): void {
+    if (command === 'toggleFold') {
+        toggleFold(context);
+        return;
+    }
     const { commands, container, event } = context;
     if (isNative(commands)) {
         return;
@@ -133,6 +138,29 @@ function runCommand(command: InteractCommand, context: InteractContext): void {
     // `pan` is driven from the pointermove loop so it can repeat panBy.
 }
 
+
+/**
+ * Toggles `node.folded` from the hit on this event. No-ops when the hit is
+ * not an expander, the map is not open, or the id is not in the map.
+ *
+ * @param context - The event context, including the hit from `hitTarget`.
+ */
+function toggleFold(context: InteractContext): void {
+    const { hit, jm } = context;
+    if (hit.target !== 'expander') {
+        return;
+    }
+    const mind = jm.mind;
+    if (!mind) {
+        return;
+    }
+    const node = mind.findNodeById(hit.nodeId);
+    if (!node) {
+        return;
+    }
+    node.folded = !node.folded;
+}
+
 /**
  * Binds listeners for the resolved bindings and returns a list of removers.
  *
@@ -145,14 +173,18 @@ function installListeners(sessionRef: Session): Array<() => void> {
     const has = (action: InteractBinding['action']): boolean =>
         bindings.some((binding) => binding.action === action);
 
-    const context = (action: InteractContext['action'], event: Event): InteractContext => ({
-        action,
-        target: hitTarget(event, container),
-        event,
-        jm,
-        commands: jm.commands,
-        container,
-    });
+    const context = (action: InteractContext['action'], event: Event): InteractContext => {
+        const hit = hitTargetFromEvent(jm.commands, event);
+        return {
+            action,
+            hit,
+            target: hit.target,
+            event,
+            jm,
+            commands: jm.commands,
+            container,
+        };
+    };
 
     if (has('wheel')) {
         const onWheel = (event: WheelEvent): void => {
@@ -215,7 +247,7 @@ function installDrag(
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
-    let startTarget: InteractContext['target'] = 'background';
+    let startHit: InteractContext['hit'] = { target: 'background' };
 
     const onDown = (event: PointerEvent): void => {
         if (pointerId !== null || event.button !== 0) {
@@ -225,7 +257,8 @@ function installDrag(
         if (!commands || isNative(commands) || !commands.getViewport().canPan) {
             return;
         }
-        const binding = matchBinding(bindings, 'drag', hitTarget(event, container));
+        const hit = hitTargetFromEvent(commands, event);
+        const binding = matchBinding(bindings, 'drag', hit.target);
         if (!binding || (binding.command !== 'pan' && !binding.run)) {
             return;
         }
@@ -233,7 +266,7 @@ function installDrag(
         dragging = false;
         lastX = event.clientX;
         lastY = event.clientY;
-        startTarget = hitTarget(event, container);
+        startHit = hit;
         // Do not capture or preventDefault here: that would swallow a click
         // (the playground info bar depends on it) and capturing on the
         // container can drop the node from the click's composedPath.
@@ -260,10 +293,11 @@ function installDrag(
         lastY = event.clientY;
         event.preventDefault();
         const ctx = context('drag', event);
-        // Keep the target from pointerdown: a drag that starts on a node
+        // Keep the hit from pointerdown: a drag that starts on a node
         // should stay a node-drag even if the pointer leaves that node.
-        ctx.target = startTarget;
-        const binding = matchBinding(bindings, 'drag', startTarget);
+        ctx.hit = startHit;
+        ctx.target = startHit.target;
+        const binding = matchBinding(bindings, 'drag', startHit.target);
         if (!binding) {
             return;
         }
