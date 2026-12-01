@@ -1184,13 +1184,12 @@ describe('pages site assembly', () => {
         );
     });
 
-    it('offers the tone and view templates and wires every select option to the list', () => {
+    it('offers the tone and view templates and builds the menu from the list', () => {
         const html = readFileSync(join(ROOT, 'example/playground.html'), 'utf8');
 
         // Templates live in one list (`id`, `label`, `category`, `code`). The
-        // <select> is filled from that list, plus a placeholder option in the
-        // markup. An option whose value is not in the list would fail only when
-        // someone picked it (`loadTemplate` logs "Template not found").
+        // menu rows are generated from that list rather than written out, so a
+        // row can only exist for an id `loadTemplate` can resolve.
         const listStart = html.indexOf('const CODE_TEMPLATES = [');
         assert.ok(listStart >= 0, 'the playground should declare a single CODE_TEMPLATES list');
         const listEnd = html.indexOf('];', listStart);
@@ -1198,21 +1197,30 @@ describe('pages site assembly', () => {
         const listIds = [...listBlock.matchAll(/\bid:\s*['"]([^'"]+)['"]/g)].map(([, id = '']) => id);
         assert.ok(listIds.length > 0, 'the template list should register at least one template');
 
-        const optionValues = [...html.matchAll(/<option\b[^>]*\bvalue="([^"]*)"/g)].map(([, value = '']) => value);
-        assert.ok(optionValues.length > 0, 'the playground should include a template <select> with a placeholder option');
-        for (const value of optionValues) {
-            if (value === '') {
-                continue;
-            }
-            assert.ok(
-                listIds.includes(value),
-                `select option ${value} should have a CODE_TEMPLATES entry`
-            );
-        }
+        // The picker is the page's own listbox, not a native <select>: a
+        // <select> popup cannot be capped in height across browsers.
+        assert.ok(
+            !html.includes('id="code-templates-select"') && !html.includes('<option'),
+            'the template picker must not go back to a native <select> the page cannot size'
+        );
+        assert.match(
+            html,
+            /<button\b[^>]*\bid="code-templates-button"[^>]*>Templates…<\/button>/,
+            'the closed control should read Templates… until a template is picked'
+        );
+        assert.match(
+            html,
+            /<div\b[^>]*\bid="code-templates-menu"[^>]*\brole="listbox"/,
+            'the menu should be a listbox the page can cap in height'
+        );
+        assert.match(
+            html,
+            /setAttribute\('data-template',\s*template\.id\)/,
+            'menu rows should be keyed by CODE_TEMPLATES id, not hand-written'
+        );
 
-        // The dropdown is generated from the list, so the registered ids are
-        // the options a reader can pick. Tone and View templates must all be
-        // in that set.
+        // Tone and View templates must all be in the list the menu is built
+        // from.
         for (const key of ['toneAll', 'toneNode', 'pan', 'zoom', 'center']) {
             assert.ok(listIds.includes(key), `the Code Editor should offer a ${key} template`);
         }
