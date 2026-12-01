@@ -70,38 +70,6 @@
     }
 
     /**
-     * Claims touch drags for the map while a pan has room, and gives them back
-     * to the page otherwise.
-     *
-     * @remarks
-     * On a touch screen this is the only lever there is: `preventDefault`
-     * cannot cancel a pan the browser has already started, so `touch-action`
-     * has to say what a finger on the map means *before* the gesture begins.
-     * Which means it also has to be re-decided after everything that changes
-     * the zoom - the wheel, the double-click that fits the map - because
-     * whether a drag can move the map is a function of the zoom.
-     *
-     * The test is the library's own: `canPan` is the same "is there a band to
-     * pan inside" that the pan itself checks. It used to be `scale > 1` here,
-     * which was true only while this shell grew the host to the map's own size
-     * - at that size a band opens as soon as the zoom passes 1. The host is now
-     * the viewport, so the band is about the content and the box: a map a
-     * little larger than the window fits at 0.9, and at 1.0 it is already
-     * overflowing while the old test still said the drag belonged to the page.
-     * Nothing scrolls the page any more, so that answer left a region no finger
-     * could move.
-     *
-     * Asking rather than measuring: the content's size is the library's, and
-     * measuring it here would fork the layout from the one being drawn.
-     *
-     * @param {HTMLElement} container - Element to listen on.
-     * @param {object} commands - The library's command surface.
-     */
-    function syncPanTouchAction(container, commands) {
-        container.style.touchAction = commands.getViewport().canPan ? 'none' : '';
-    }
-
-    /**
      * Says which end of the zoom range the buttons have reached.
      *
      * @remarks
@@ -133,16 +101,13 @@
      * Brings the page's controls up to date with the view.
      *
      * @remarks
-     * Every path that changes the zoom ends here: the wheel, the double-click
-     * and the toolbar buttons all move the same factor, and a control that
-     * showed a stale state would be describing a view the reader is not
-     * looking at.
+     * Toolbar zoom ends here so the buttons read the scale the library just
+     * clamped to. The host's `touch-action` is left alone: `attach()` owns
+     * that for the whole attachment, and it must not flip with `canPan`.
      *
-     * @param container - Element to listen on.
      * @param commands - The library's command surface.
      */
-    function syncViewportUi(container, commands) {
-        syncPanTouchAction(container, commands);
+    function syncViewportUi(commands) {
         syncZoomButtons(commands);
     }
 
@@ -228,7 +193,7 @@
             }
             element.addEventListener('click', () => {
                 command();
-                syncViewportUi(container, commands);
+                syncViewportUi(commands);
             });
         }
 
@@ -265,14 +230,14 @@
         // whoever is showing the map, not for the page that renders one. The
         // double-click below is this page's answer to "show me all of it", and
         // it is only made when the reader asks.
-        // The touch rule still has to be decided up front, from the state the
-        // map opens in: the box does not scroll any more, so without it the
-        // browser keeps a finger drag for itself and the map never sees it.
+        // Gestures, including the host's touch-action, come from attach():
+        // whenever the attachment handles pan or zoom and is not native,
+        // touch-action stays none for the whole attachment, even if the map
+        // cannot currently pan. The shell must not overwrite that from canPan.
         jsMind.interact.attach(jm);
-        // Last, so the buttons read the state decided above rather than an
-        // empty one. attach() already syncs touch-action; this also updates
-        // the zoom buttons.
-        syncViewportUi(container, jm.commands);
+        // Last, so the zoom buttons read the state decided above rather than
+        // an empty one.
+        syncViewportUi(jm.commands);
         installToolbar(container, jm);
         return jm;
     }

@@ -275,14 +275,14 @@ async function paintedNodes(harness: BrowserHarness): Promise<
 }
 
 /**
- * Reads the touch behaviour the shell has put on the map's host.
+ * Reads the touch behaviour attach() has put on the map's host.
  *
  * @remarks
- * What the browser will let a finger do on the map: `none` means a drag is the
- * map's, `auto` means it is the page's. Reading it through `getComputedStyle`
- * rather than the inline value keeps the assertion about the behaviour a device
- * sees, and it is the only state that decides this - `preventDefault` on the
- * press cannot stop a touch pan.
+ * What the browser will let a finger do on the map: `none` means a drag or a
+ * pinch is the map's, `auto` means those gestures are the page's. Reading it
+ * through `getComputedStyle` rather than the inline value keeps the assertion
+ * about the behaviour a device sees, and it is the only state that decides
+ * this - `preventDefault` on the press cannot stop a touch pan.
  *
  * @param harness - Browser to read from.
  * @returns The computed `touch-action` of the host element.
@@ -474,21 +474,20 @@ testWithShot('ui - a drag pans the map on an exported page', async () => {
     });
 });
 
-testWithShot('ui - the map claims touch drags only while a pan has room', async (t: TestContext) => {
-    // `touch-action: none` is what turns a finger drag into a pan instead of a
-    // page scroll, and the browser settles it before the gesture starts - so it
-    // has to be decided from the state the reader is in, not once at load.
+testWithShot('ui - the map keeps touch-action none for the whole attachment', async (t: TestContext) => {
+    // `touch-action: none` is what turns a finger drag into a pan, and a pinch
+    // into a zoom, instead of giving those gestures to the page. The browser
+    // settles it before the gesture starts, so attach() writes it once for the
+    // whole attachment: whenever pan or zoom will be handled and the mode is
+    // not native, the host stays `none`, even when `canPan` is false. A fitted
+    // map still needs the pinch to enlarge it. The shell must not overwrite
+    // that from `canPan` after open, a wheel, a toolbar zoom, or a fit.
     //
     // The page opens unfitted, at the map's natural size, and this map is
-    // larger than the window - so the first answer is `none`: a finger drag is
-    // the map's, and nothing else would move it. Zooming out far enough closes
-    // the band and hands the gesture back to the page; zooming back in opens it
-    // again.
-    //
-    // The factor in the middle of that range is the case a `scale > 1` rule
-    // gets wrong: below 1x the content already overflows, nothing on the page
-    // can scroll, and a drag handed to the page would be a region no finger can
-    // move. The rule is the view's own `canPan` for exactly that reason.
+    // larger than the window - so the first answer is `none`. Zooming out until
+    // the map fits, and fitting with a double-click, leave it `none` as well;
+    // zooming back to a factor that overflows does not have to turn it on
+    // again, because it never came off.
     const { document: data } = bigMap();
 
     await withExportedPage(data, async ({ output }) => {
@@ -503,13 +502,14 @@ testWithShot('ui - the map claims touch drags only while a pan has room', async 
             );
             assert.strictEqual(await touchActionOf(harness), 'none', 'overflowing at 1x, a finger drag belongs to the map');
 
-            // Out until the whole map is inside the window: the band closes and
-            // the gesture goes back to the page.
+            // Out until the whole map is inside the window: the band closes, so
+            // a drag would no longer pan, but touch-action stays none so a
+            // pinch can still enlarge the map.
             await harness.wheelAt(600, 400, 4000);
             await harness.settle();
             const out = translateOf(await innerTransform(harness));
             assert.ok(out.scale < 1, `zoomed far out the whole map is inside, got ${out.scale}`);
-            assert.strictEqual(await touchActionOf(harness), 'auto', 'fitted, the touch scroll is the page\'s');
+            assert.strictEqual(await touchActionOf(harness), 'none', 'fitted, a pinch should still belong to the map');
 
             // And back in, but only part of the way: a factor below 1x that
             // still overflows the window. The wheel is asked for the factor
@@ -563,20 +563,19 @@ testWithShot('ui - the map claims touch drags only while a pan has room', async 
                 );
             }
 
-            // The double-click - the other path that changes the zoom - is
-            // re-decided too, and it is the one gesture that fits the page: from
-            // this zoomed-in state it puts the whole map inside the window and
-            // hands the gesture back to the page.
+            // The double-click is the other path that changes the zoom, and the
+            // one gesture that fits the page: from this zoomed-in state it puts
+            // the whole map inside the window. touch-action stays none.
             await harness.doubleClickAt(600, 400);
             const returned = translateOf(await innerTransform(harness));
             const touchReturned = await touchActionOf(harness);
 
             assert.ok(returned.scale < 1, `a map larger than the window fits below 1x, got ${returned.scale}`);
-            assert.strictEqual(touchReturned, 'auto', 'and the fit handed the gesture back to the page');
+            assert.strictEqual(touchReturned, 'none', 'and the fit still leaves touch-action on the map');
 
             t.diagnostic(
                 'touch-action: open 1x -> none, ' +
-                    `wheel out ${out.scale.toFixed(4)} -> auto, ` +
+                    `wheel out ${out.scale.toFixed(4)} -> none, ` +
                     `wheel ${zoomed.scale.toFixed(4)} -> none, ` +
                     `dblclick ${returned.scale.toFixed(4)} -> ${touchReturned}`
             );
@@ -807,8 +806,8 @@ function viewportState(transform: string): { x: number; y: number; scale: number
  * The union of the node boxes, read while the page is still at the identity:
  * `transform` is what moves them, so at `none` a box's viewport rectangle is
  * its map rectangle. The size is the test's, not the page's - a host that
- * needed it would have to measure the layout the view is drawing, which is the
- * fork `syncPanTouchAction` exists to avoid.
+ * needed it would have to measure the layout the view is drawing, which would
+ * fork the layout from the one being drawn.
  *
  * @param harness - Browser to read from.
  * @returns The content's extent, in map pixels.
@@ -995,6 +994,7 @@ testWithShot('ui - the toolbar zooms in steps, back again, and stops at the ends
 
             const opened = viewportState(await innerTransform(harness));
             assert.strictEqual(opened.scale, 1, 'the page opens at the map\'s natural size');
+            assert.strictEqual(await touchActionOf(harness), 'none', 'attach leaves touch-action none on open');
 
             // A drag that starts on a control belongs to the control. The
             // buttons sit outside the box the pan handler listens on, and a
@@ -1062,6 +1062,11 @@ testWithShot('ui - the toolbar zooms in steps, back again, and stops at the ends
             );
             assert.strictEqual(await controlDisabled(harness, ZOOM_OUT_ID), true, 'the zoom-out button says the range has ended');
             assert.strictEqual(await controlDisabled(harness, ZOOM_IN_ID), false, 'the way back up is still open');
+            assert.strictEqual(
+                await touchActionOf(harness),
+                'none',
+                'toolbar zoom must not clear touch-action when the map fits'
+            );
 
             await clickControl(harness, ZOOM_OUT_ID);
             const pastBottom = await innerTransform(harness);

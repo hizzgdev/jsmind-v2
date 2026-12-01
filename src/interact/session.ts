@@ -4,7 +4,15 @@
  * @packageDocumentation
  */
 
-import { matchBinding, PIXELS_PER_WHEEL_LINE, resolveBindings, ZOOM_PER_WHEEL_PIXEL } from './bindings.ts';
+import {
+    matchBinding,
+    PIXELS_PER_WHEEL_LINE,
+    resolveBindings,
+    TOUCH_DOUBLE_TAP_MS,
+    TOUCH_DOUBLE_TAP_PX,
+    TOUCH_PAN_SLOP_PX,
+    ZOOM_PER_WHEEL_PIXEL,
+} from './bindings.ts';
 import { hitTargetFromEvent } from './hit.ts';
 import type {
     Interactable,
@@ -22,6 +30,21 @@ interface Session {
     container: HTMLElement;
     bindings: readonly InteractBinding[];
     teardown: Array<() => void>;
+    savedTouchAction: string;
+}
+
+/** A pointer being tracked for pan, pinch, or a possible touch double-tap. */
+interface TrackedPointer {
+    id: number;
+    pointerType: string;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+    x: number;
+    y: number;
+    startHit: InteractContext['hit'];
+    consumed: boolean;
 }
 
 /**
@@ -32,7 +55,8 @@ interface Session {
 const sessions = new WeakMap<HTMLElement, Session>();
 
 /**
- * Removes the listeners of one session. Safe to call more than once.
+ * Removes the listeners of one session and restores the host's previous
+ * inline `touch-action`. Safe to call more than once.
  *
  * @param session - The session to tear down.
  */
@@ -41,6 +65,7 @@ function release(session: Session): void {
         remove();
     }
     session.teardown.length = 0;
+    session.container.style.touchAction = session.savedTouchAction;
 }
 
 /**
@@ -69,13 +94,74 @@ function isNative(commands: InteractCommands): boolean {
 }
 
 /**
- * Sets `touch-action` from `canPan`, the same rule the previous host pages used.
+ * Whether the resolved bindings include a built-in command.
+ *
+ * @param bindings - The resolved list from `attach`.
+ * @param command - The command to look for.
+ * @returns Whether at least one binding names that command.
+ */
+function hasCommand(bindings: readonly InteractBinding[], command: InteractCommand): boolean {
+    return bindings.some((binding) => binding.command === command);
+}
+
+/**
+ * Whether this attachment should set the host `touch-action` to `'none'`.
+ *
+ * The lock follows the resolved bindings, not the live `canPan` flag:
+ * pinch still needs to zoom when the map cannot yet pan.
+ *
+ * @param bindings - The resolved list from `attach`.
+ * @param commands - The instance's command surface.
+ * @returns Whether the host should be `'none'`.
+ */
+function shouldLockTouchAction(
+    bindings: readonly InteractBinding[],
+    commands: InteractCommands
+): boolean {
+    return !isNative(commands) && (hasCommand(bindings, 'zoom') || hasCommand(bindings, 'pan'));
+}
+
+/**
+ * Sets the host `touch-action` to `'none'` when this attachment will handle
+ * pan or zoom and the mode is not `'native'`. Does not clear the property
+ * when the map cannot currently pan, and does not write `'none'` in
+ * `'native'` mode or when only browse bindings are present.
  *
  * @param container - The host element.
  * @param commands - The instance's command surface.
+ * @param bindings - The resolved list from `attach`.
  */
-function syncTouchAction(container: HTMLElement, commands: InteractCommands): void {
-    container.style.touchAction = commands.getViewport().canPan ? 'none' : '';
+function syncTouchAction(
+    container: HTMLElement,
+    commands: InteractCommands,
+    bindings: readonly InteractBinding[]
+): void {
+    if (shouldLockTouchAction(bindings, commands)) {
+        container.style.touchAction = 'none';
+    }
+}
+
+/**
+ * Euclidean distance between two CSS-pixel points.
+ *
+ * @param ax - First point x.
+ * @param ay - First point y.
+ * @param bx - Second point x.
+ * @param by - Second point y.
+ * @returns The distance in CSS pixels.
+ */
+function distance(ax: number, ay: number, bx: number, by: number): number {
+    return Math.hypot(bx - ax, by - ay);
+}
+
+/**
+ * Whether a pointer should use the touch slop and the synthetic double-tap.
+ *
+ * @param pointerType - The event's `pointerType`, or an empty string if unmarked.
+ * @returns Whether the pointer is `'touch'` or `'pen'`.
+ */
+function isTouchLike(pointerType: string): boolean {
+    return pointerType === 'touch' || pointerType === 'pen';
 }
 
 /**
@@ -108,7 +194,7 @@ function runCommand(command: InteractCommand, context: InteractContext): void {
         toggleFold(context);
         return;
     }
-    const { commands, container, event } = context;
+    const { commands, container, event, jm } = context;
     if (isNative(commands)) {
         return;
     }
@@ -127,17 +213,32 @@ function runCommand(command: InteractCommand, context: InteractContext): void {
             x: wheel.clientX - box.left,
             y: wheel.clientY - box.top,
         });
-        syncTouchAction(container, commands);
+        syncTouchAction(container, commands, resolveSessionBindings(container, jm));
         return;
     }
     if (command === 'fit') {
         commands.fitToView('shrink');
-        syncTouchAction(container, commands);
+        syncTouchAction(container, commands, resolveSessionBindings(container, jm));
         return;
     }
     // `pan` is driven from the pointermove loop so it can repeat panBy.
 }
 
+/**
+ * The resolved bindings of the live session on this container, if any.
+ * Fallbacks to an empty list so a detached host is a no-op for sync.
+ *
+ * @param container - The host element.
+ * @param jm - The instance the event belongs to.
+ * @returns The session bindings, or an empty list.
+ */
+function resolveSessionBindings(container: HTMLElement, jm: Interactable): readonly InteractBinding[] {
+    const session = sessions.get(container);
+    if (session && session.jm === jm) {
+        return session.bindings;
+    }
+    return [];
+}
 
 /**
  * Toggles `node.folded` from the hit on this event. No-ops when the hit is
@@ -222,82 +323,152 @@ function installListeners(sessionRef: Session): Array<() => void> {
         teardown.push(() => container.removeEventListener('click', onClick));
     }
 
-    if (has('drag')) {
-        teardown.push(...installDrag(sessionRef, context));
+    const needsPointers = has('drag')
+        || has('dblclick')
+        || hasCommand(bindings, 'zoom');
+    if (needsPointers) {
+        teardown.push(...installPointers(sessionRef, context));
     }
 
     return teardown;
 }
 
 /**
- * Wires delayed-capture panning: no capture or `preventDefault` on
- * `pointerdown`; no pan while `!canPan`; `setPointerCapture` only after the
- * pointer actually moves.
+ * Wires pointer and touch listeners for delayed-capture panning, two-finger
+ * pinch zoom, and touch double-tap. No capture or `preventDefault` on the
+ * first finger's `pointerdown`. Single-finger pan is skipped while
+ * `'native'` or `!canPan`. Pinch still runs when `canPan` is false, as
+ * long as a `zoom` command is bound and the mode is not `'native'`.
  *
  * @param sessionRef - The live session.
  * @param context - Builds an {@link InteractContext} for an event.
- * @returns Removers for the pointer listeners.
+ * @returns Removers for the pointer and touch listeners.
  */
-function installDrag(
+function installPointers(
     sessionRef: Session,
     context: (action: InteractContext['action'], event: Event) => InteractContext
 ): Array<() => void> {
     const { container, bindings, jm } = sessionRef;
-    let pointerId: number | null = null;
+    const pointers = new Map<number, TrackedPointer>();
     let dragging = false;
-    let lastX = 0;
-    let lastY = 0;
-    let startHit: InteractContext['hit'] = { target: 'background' };
+    let pinching = false;
+    let pinchIds: [number, number] | null = null;
+    let scaleAtStart = 1;
+    let distanceAtStart = 0;
+    let lastTap: { time: number; x: number; y: number } | null = null;
 
-    const onDown = (event: PointerEvent): void => {
-        if (pointerId !== null || event.button !== 0) {
-            return;
-        }
-        const commands = jm.commands;
-        if (!commands || isNative(commands) || !commands.getViewport().canPan) {
-            return;
-        }
-        const hit = hitTargetFromEvent(commands, event);
+    const canPinchNow = (commands: InteractCommands): boolean =>
+        !isNative(commands) && hasCommand(bindings, 'zoom');
+
+    const canPanNow = (commands: InteractCommands): boolean =>
+        !isNative(commands) && commands.getViewport().canPan;
+
+    const panBindingFor = (hit: InteractContext['hit']): InteractBinding | undefined => {
         const binding = matchBinding(bindings, 'drag', hit.target);
         if (!binding || (binding.command !== 'pan' && !binding.run)) {
-            return;
+            return undefined;
         }
-        pointerId = event.pointerId;
-        dragging = false;
-        lastX = event.clientX;
-        lastY = event.clientY;
-        startHit = hit;
-        // Do not capture or preventDefault here: that would swallow a click
-        // (the playground info bar depends on it) and capturing on the
-        // container can drop the node from the click's composedPath.
+        return binding;
     };
 
-    const onMove = (event: PointerEvent): void => {
-        if (event.pointerId !== pointerId) {
+    const beginPinch = (
+        commands: InteractCommands,
+        first: TrackedPointer,
+        second: TrackedPointer,
+        event: PointerEvent
+    ): void => {
+        dragging = false;
+        pinching = true;
+        pinchIds = [first.id, second.id];
+        first.consumed = true;
+        second.consumed = true;
+        scaleAtStart = commands.getViewport().scale;
+        distanceAtStart = distance(first.x, first.y, second.x, second.y);
+        event.preventDefault();
+        container.setPointerCapture(first.id);
+        container.setPointerCapture(second.id);
+    };
+
+    const updatePinch = (commands: InteractCommands): void => {
+        if (!pinchIds) {
             return;
         }
-        const commands = jm.commands;
-        if (!commands) {
+        const first = pointers.get(pinchIds[0]);
+        const second = pointers.get(pinchIds[1]);
+        if (!first || !second) {
             return;
         }
-        const dx = event.clientX - lastX;
-        const dy = event.clientY - lastY;
+        if (distanceAtStart === 0) {
+            distanceAtStart = distance(first.x, first.y, second.x, second.y);
+            return;
+        }
+        const currentDistance = distance(first.x, first.y, second.x, second.y);
+        const newScale = scaleAtStart * (currentDistance / distanceAtStart);
+        const midX = (first.x + second.x) / 2;
+        const midY = (first.y + second.y) / 2;
+        const box = container.getBoundingClientRect();
+        commands.zoomTo(newScale, {
+            x: midX - box.left,
+            y: midY - box.top,
+        });
+        syncTouchAction(container, commands, bindings);
+    };
+
+    const endPinch = (liftedId: number): void => {
+        pinching = false;
+        pinchIds = null;
+        dragging = false;
+        const remaining = [...pointers.values()].find((pointer) => pointer.id !== liftedId);
+        if (!remaining) {
+            return;
+        }
+        remaining.startX = remaining.x;
+        remaining.startY = remaining.y;
+        remaining.lastX = remaining.x;
+        remaining.lastY = remaining.y;
+        remaining.consumed = true;
+    };
+
+    const startPanIfNeeded = (
+        event: PointerEvent,
+        pointer: TrackedPointer,
+        commands: InteractCommands
+    ): boolean => {
+        if (dragging) {
+            return true;
+        }
+        if (!canPanNow(commands) || !panBindingFor(pointer.startHit)) {
+            return false;
+        }
+        const dx = event.clientX - pointer.lastX;
+        const dy = event.clientY - pointer.lastY;
+        if (dx === 0 && dy === 0) {
+            return false;
+        }
+        if (isTouchLike(pointer.pointerType) && !pointer.consumed) {
+            if (distance(pointer.startX, pointer.startY, event.clientX, event.clientY) < TOUCH_PAN_SLOP_PX) {
+                return false;
+            }
+        }
+        dragging = true;
+        pointer.consumed = true;
+        container.setPointerCapture(event.pointerId);
+        return true;
+    };
+
+    const panWith = (event: PointerEvent, pointer: TrackedPointer, commands: InteractCommands): void => {
+        const dx = event.clientX - pointer.lastX;
+        const dy = event.clientY - pointer.lastY;
+        pointer.lastX = event.clientX;
+        pointer.lastY = event.clientY;
         if (dx === 0 && dy === 0) {
             return;
         }
-        if (!dragging) {
-            dragging = true;
-            container.setPointerCapture(event.pointerId);
-        }
-        lastX = event.clientX;
-        lastY = event.clientY;
         event.preventDefault();
         const ctx = context('drag', event);
-        // Keep the hit from pointerdown: a drag that starts on a node
-        // should stay a node-drag even if the pointer leaves that node.
-        ctx.hit = startHit;
-        ctx.target = startHit.target;
-        const binding = matchBinding(bindings, 'drag', startHit.target);
+        ctx.hit = pointer.startHit;
+        ctx.target = pointer.startHit.target;
+        const binding = panBindingFor(pointer.startHit);
         if (!binding) {
             return;
         }
@@ -310,24 +481,158 @@ function installDrag(
         }
     };
 
-    const onEnd = (event: PointerEvent): void => {
-        if (event.pointerId === pointerId) {
-            pointerId = null;
+    const recognizeDoubleTap = (event: PointerEvent, pointer: TrackedPointer): void => {
+        if (pointer.consumed || !isTouchLike(pointer.pointerType)) {
+            return;
+        }
+        if (!bindings.some((binding) => binding.action === 'dblclick')) {
+            return;
+        }
+        const time = event.timeStamp;
+        const x = event.clientX;
+        const y = event.clientY;
+        if (
+            lastTap
+            && time - lastTap.time <= TOUCH_DOUBLE_TAP_MS
+            && distance(lastTap.x, lastTap.y, x, y) <= TOUCH_DOUBLE_TAP_PX
+        ) {
+            lastTap = null;
+            container.dispatchEvent(new MouseEvent('dblclick', {
+                bubbles: true,
+                cancelable: true,
+                clientX: x,
+                clientY: y,
+                view: window,
+            }));
+            return;
+        }
+        lastTap = { time, x, y };
+    };
+
+    const onDown = (event: PointerEvent): void => {
+        if (event.button !== 0) {
+            return;
+        }
+        const commands = jm.commands;
+        if (!commands || isNative(commands)) {
+            return;
+        }
+        if (pointers.has(event.pointerId)) {
+            return;
+        }
+        if (pinching || pointers.size >= 2) {
+            if (pinching) {
+                event.preventDefault();
+            }
+            return;
+        }
+
+        const hit = hitTargetFromEvent(commands, event);
+        const tracked: TrackedPointer = {
+            id: event.pointerId,
+            pointerType: event.pointerType ?? '',
+            startX: event.clientX,
+            startY: event.clientY,
+            lastX: event.clientX,
+            lastY: event.clientY,
+            x: event.clientX,
+            y: event.clientY,
+            startHit: hit,
+            consumed: false,
+        };
+
+        if (pointers.size === 1 && canPinchNow(commands)) {
+            const first = [...pointers.values()][0];
+            pointers.set(event.pointerId, tracked);
+            beginPinch(commands, first, tracked, event);
+            return;
+        }
+
+        const mayPan = canPanNow(commands) && !!panBindingFor(hit);
+        const mayPinch = canPinchNow(commands);
+        const mayDoubleTap = bindings.some((binding) => binding.action === 'dblclick');
+        if (!mayPan && !mayPinch && !mayDoubleTap) {
+            return;
+        }
+        // Do not capture or preventDefault here: that would swallow a click
+        // (the playground info bar depends on it) and capturing on the
+        // container can drop the node from the click's composedPath.
+        pointers.set(event.pointerId, tracked);
+    };
+
+    const onMove = (event: PointerEvent): void => {
+        const pointer = pointers.get(event.pointerId);
+        if (!pointer) {
+            return;
+        }
+        const commands = jm.commands;
+        if (!commands) {
+            return;
+        }
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+
+        if (pinching) {
+            if (pinchIds && (event.pointerId === pinchIds[0] || event.pointerId === pinchIds[1])) {
+                event.preventDefault();
+                updatePinch(commands);
+            }
+            return;
+        }
+
+        if (!startPanIfNeeded(event, pointer, commands)) {
+            return;
+        }
+        panWith(event, pointer, commands);
+    };
+
+    const onEnd = (event: PointerEvent, cancelled: boolean): void => {
+        const pointer = pointers.get(event.pointerId);
+        if (!pointer) {
+            return;
+        }
+        pointers.delete(event.pointerId);
+
+        if (pinching && pinchIds && (event.pointerId === pinchIds[0] || event.pointerId === pinchIds[1])) {
+            endPinch(event.pointerId);
+            return;
+        }
+
+        if (dragging) {
             dragging = false;
+            return;
+        }
+
+        if (!cancelled) {
+            recognizeDoubleTap(event, pointer);
+        }
+    };
+
+    const onUp = (event: PointerEvent): void => {
+        onEnd(event, false);
+    };
+    const onCancel = (event: PointerEvent): void => {
+        onEnd(event, true);
+    };
+    const onTouchMove = (event: TouchEvent): void => {
+        if (dragging || pinching) {
+            event.preventDefault();
         }
     };
 
     container.addEventListener('pointerdown', onDown);
     container.addEventListener('pointermove', onMove);
-    container.addEventListener('pointerup', onEnd);
-    container.addEventListener('pointercancel', onEnd);
-    container.addEventListener('lostpointercapture', onEnd);
+    container.addEventListener('pointerup', onUp);
+    container.addEventListener('pointercancel', onCancel);
+    container.addEventListener('lostpointercapture', onCancel);
+    container.addEventListener('touchmove', onTouchMove, { passive: false });
     return [
         () => container.removeEventListener('pointerdown', onDown),
         () => container.removeEventListener('pointermove', onMove),
-        () => container.removeEventListener('pointerup', onEnd),
-        () => container.removeEventListener('pointercancel', onEnd),
-        () => container.removeEventListener('lostpointercapture', onEnd),
+        () => container.removeEventListener('pointerup', onUp),
+        () => container.removeEventListener('pointercancel', onCancel),
+        () => container.removeEventListener('lostpointercapture', onCancel),
+        () => container.removeEventListener('touchmove', onTouchMove),
     ];
 }
 
@@ -356,12 +661,16 @@ export function attach(jm: Interactable, options?: InteractOptions): InteractHan
         sessions.delete(container);
     }
     const bindings = resolveBindings(options);
-    const next: Session = { jm, container, bindings, teardown: [] };
+    const next: Session = {
+        jm,
+        container,
+        bindings,
+        teardown: [],
+        savedTouchAction: container.style.touchAction,
+    };
     next.teardown = installListeners(next);
     sessions.set(container, next);
-    if (!isNative(jm.commands)) {
-        syncTouchAction(container, jm.commands);
-    }
+    syncTouchAction(container, jm.commands, bindings);
     return {
         detach(): void {
             if (sessions.get(container) !== next) {
