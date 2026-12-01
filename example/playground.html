@@ -1587,9 +1587,8 @@ if (jm && mind) {
                     try {
                         await CodeExecutor.execute(INIT_CODE + '\n' + INIT_WINDOW_VARIABLES);
                         console.log('Initialization code execution completed, mind map created');
-                        if (App.interact) {
-                            App.interact.detach();
-                        }
+                        // attach() releases any session already bound to the same container
+                        // (src/interact/session.ts:656), so there is nothing to detach here.
                         App.interact = jsMind.interact.attach(window.jm);
                         // Wait for DOM rendering to complete before setting up node click listener
                         setTimeout(() => {
