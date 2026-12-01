@@ -1198,9 +1198,11 @@ describe('pages site assembly', () => {
         assert.ok(listIds.length > 0, 'the template list should register at least one template');
 
         // The picker is the page's own listbox, not a native <select>: a
-        // <select> popup cannot be capped in height across browsers.
+        // <select> popup cannot be capped in height across browsers. Only this
+        // one control is pinned — a native <select> elsewhere on the page is
+        // not this test's business.
         assert.ok(
-            !html.includes('id="code-templates-select"') && !html.includes('<option'),
+            !html.includes('id="code-templates-select"'),
             'the template picker must not go back to a native <select> the page cannot size'
         );
         assert.match(

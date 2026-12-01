@@ -163,6 +163,10 @@ interface TemplatePicker {
         editorValue: string;
     };
     closedByEscape: boolean;
+    /** Whether the row really held focus before Escape, so the check below bites. */
+    rowFocused: boolean;
+    /** Where focus landed after Escape closed the menu from a focused row. */
+    focusAfterEscape: string;
 }
 
 /** The code each View template puts in the editor after it is picked. */
@@ -808,8 +812,23 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
                 reachableBottom: reachesMenu(box.bottom - 4),
             };
 
+            // Keyboard users close the menu from inside it. Hiding the focused
+            // row must not drop focus onto <body>, or the next Tab restarts
+            // from the top of the page.
+            const row = menu.querySelector('[data-template="addNode"]');
+            row.focus();
+            const rowFocused = document.activeElement === row;
             document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
             const closedByEscape = menu.hidden;
+            // Chromium re-homes focus on its own once the focused row is
+            // display:none, so read it a tick later — that is the state the
+            // next Tab starts from.
+            await sleep(50);
+            const focusAfterEscape = document.activeElement === button
+                ? 'button'
+                : document.activeElement === document.body
+                    ? 'body'
+                    : (document.activeElement && document.activeElement.getAttribute('id')) || 'other';
 
             const before = textarea.value;
             button.click();
@@ -827,7 +846,7 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
             textarea.dispatchEvent(new Event('input', { bubbles: true }));
             await sleep(50);
 
-            return { present: true, closed, open, picked, closedByEscape };
+            return { present: true, closed, open, picked, closedByEscape, rowFocused, focusAfterEscape };
         })()`,
         true
     );
@@ -862,6 +881,12 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
     );
 
     assert.ok(picker.closedByEscape, 'Escape closes the menu');
+    assert.ok(picker.rowFocused, 'a menu row should be able to take focus before Escape is pressed');
+    assert.strictEqual(
+        picker.focusAfterEscape,
+        'button',
+        'closing the menu from a focused row should hand focus back to the control, not <body>'
+    );
     assert.ok(picker.picked.hidden, 'picking a template closes the menu');
     assert.strictEqual(picker.picked.expanded, 'false', 'the closed control reports itself collapsed again');
     assert.strictEqual(picker.picked.buttonText, 'Add Node', 'the closed control names the template that was loaded');

@@ -367,6 +367,7 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            font-family: inherit;
             cursor: pointer;
         }
 
@@ -1609,6 +1610,13 @@ if (jm && mind) {
                         return;
                     }
                     this.menu.hidden = true;
+                    // Hiding the focused row would drop focus onto <body>, and
+                    // the next Tab would restart from the top of the page.
+                    // Closing from a click elsewhere leaves focus outside the
+                    // menu, so that path is untouched.
+                    if (this.menu.contains(document.activeElement)) {
+                        this.button.focus();
+                    }
                     this.button.setAttribute('aria-expanded', 'false');
                 },
 
