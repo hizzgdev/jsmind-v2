@@ -143,6 +143,40 @@ export class JmNodeView {
         return new JmSize(rect.width, rect.height);
     }
 
+    /**
+     * Writes a node's current content onto its already-painted element and
+     * re-measures it.
+     *
+     * @remarks
+     * The element is reused rather than rebuilt. `createAndMeasure` returns the
+     * cached box when the element already exists, so a content change would
+     * otherwise keep the old width. The text has to be written before the
+     * measurement, or the layout would be computed from a box that no longer
+     * matches what is painted.
+     *
+     * A node that has no element yet is created and measured like any new node.
+     * A node that stopped being rendered while its measurement was in flight
+     * reports `null`, for the same reason {@link refreshNodeStyle} does.
+     *
+     * @param node - Node whose content changed.
+     * @returns The size the node occupies after the write, or `null` if the
+     *          node stopped being rendered before the measurement landed.
+     */
+    async refreshNodeContent(node: JmNode): Promise<JmSize | null> {
+        const element = node._data.view.element;
+        if (!element) {
+            return await this.createAndMeasure(node);
+        }
+        element.innerHTML = node.content.getText();
+        const rect = await JmDomUtility.measureElement(element, this.container);
+        if (node._data.view.element !== element) {
+            return null;
+        }
+        element.cachedRect = rect;
+        this.container.appendChild(element.element);
+        return new JmSize(rect.width, rect.height);
+    }
+
     removeNode(node: JmNode): void {
         const element = node._data.view.element;
         if (element) {
@@ -190,11 +224,8 @@ export class JmNodeView {
 
         const element = node._data.view.expander!;
         if(this.options.expander.style === ViewExpanderStyle.Char) {
-            if(node.folded) {
-                element.classList.add('jsmind-node-expander-collapsed');
-            } else {
-                element.classList.add('jsmind-node-expander-expanded');
-            }
+            element.classList.toggle('jsmind-node-expander-collapsed', node.folded);
+            element.classList.toggle('jsmind-node-expander-expanded', !node.folded);
         } else if(this.options.expander.style === ViewExpanderStyle.Number) {
             element.classList.add('jsmind-node-expander-number');
             element.innerHTML = `${node.children.length}`;

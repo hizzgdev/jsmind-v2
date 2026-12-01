@@ -212,6 +212,36 @@ export class JmView implements JmViewHandle {
     }
 
     /**
+     * Writes a node's current content onto its already-painted element and
+     * re-measures it, then records the new size.
+     *
+     * @remarks
+     * `createAndMeasure` cannot do this job: when the element already exists it
+     * returns `cachedRect` and never reads the new text. `refreshNodeStyle`
+     * re-measures, but it does not update the text either - it is the style
+     * batch path, and routing content through it would skip the write the
+     * layout needs.
+     *
+     * The measurement sits inside {@link _whileUnscaled} for the same reason a
+     * style batch does: a rect includes the viewport transform, so a node
+     * measured at 2x would be recorded as twice its size.
+     *
+     * A node that stopped being rendered while its measurement was in flight
+     * reports no size, and recording one would hand the layout a box for an
+     * element that is not on the canvas.
+     *
+     * @param node - The node whose content changed.
+     */
+    async refreshNodeContent(node: JmNode): Promise<void> {
+        await this._whileUnscaled(async () => {
+            const size = await this.nodeView.refreshNodeContent(node);
+            if (size) {
+                this.arranger.recordNodeSize(node, size);
+            }
+        });
+    }
+
+    /**
      * Removes everything rendered for a mind map and forgets it.
      *
      * @remarks

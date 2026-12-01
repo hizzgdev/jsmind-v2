@@ -36,6 +36,7 @@ export class MindmapArranger implements Arranger {
 
         const rootNode = mind._root;
         this._arrange(rootNode);
+        this._resetVisibility(rootNode);
         this._markInvisibleNodes(rootNode);
         this._calculateOffset(rootNode);
     }
@@ -128,6 +129,22 @@ export class MindmapArranger implements Arranger {
     private _arrangeSide(node: JmNode, side: JmNodeSide) {
         node._data.layout.side = side;
         node.children.forEach((n: JmNode)=>this._arrangeSide(n, side));
+    }
+
+    /**
+     * Marks every node visible before folded subtrees are hidden.
+     *
+     * @remarks
+     * `_markInvisibleNodes` only writes `visible = false`. A second `calculate`
+     * after a node is unfolded would otherwise leave those descendants hidden.
+     * Resetting first makes unfold a layout change like any other, instead of
+     * a one-way hide.
+     *
+     * @param node - Root of the subtree to show.
+     */
+    private _resetVisibility(node: JmNode): void {
+        node._data.layout.visible = true;
+        node.children.forEach((n: JmNode)=>this._resetVisibility(n));
     }
 
     private _markInvisibleNodes(node: JmNode) {

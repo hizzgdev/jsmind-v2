@@ -215,24 +215,38 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         await this.view.settle(mind);
     }
 
-    onNodeUpdated(mind: JmMind, event: JmMindEventDataOnNodeUpdated): void {
+    async onNodeUpdated(mind: JmMind, event: JmMindEventDataOnNodeUpdated): Promise<void> {
         // No debug() here, unlike the other handlers: a style change is the one
         // node event a caller makes in a loop (recolouring a whole map), and that
         // dump prints the entire node graph per call - enough to bury the console
         // it is meant to help.
-        // Only a style change is repaintable on its own. Everything else the
-        // model can report on a node - content, folded, side - still needs a
-        // full pass, and that is what `open` is for.
-        if (event.property !== 'style') {
+        if (event.property === 'style') {
+            let pending = this.pendingStyleNodes.get(mind);
+            if (!pending) {
+                pending = new Set<JmNode>();
+                this.pendingStyleNodes.set(mind, pending);
+            }
+            pending.add(event.node);
+            this._scheduleStyleRepaint();
             return;
         }
-        let pending = this.pendingStyleNodes.get(mind);
-        if (!pending) {
-            pending = new Set<JmNode>();
-            this.pendingStyleNodes.set(mind, pending);
+        if (this.activeMind !== mind) {
+            return;
         }
-        pending.add(event.node);
-        this._scheduleStyleRepaint();
+        if (event.property === 'content') {
+            // The painted element still holds the old text, and createAndMeasure
+            // returns the cached box when the element already exists. The new
+            // width is only visible after the text is written and the node is
+            // measured again, unscaled, before the layout runs.
+            await this._queueMeasurement(()=>this.view.refreshNodeContent(event.node));
+            if (this.activeMind !== mind) {
+                return;
+            }
+        } else if (event.property !== 'folded' && event.property !== 'side') {
+            return;
+        }
+        this.arranger.calculate(mind);
+        await this.view.settle(mind);
     }
 
     /**
