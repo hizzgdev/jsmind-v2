@@ -38,6 +38,7 @@ function fakeView(result: Partial<JmExportImageResult> = {}): {
     const centres: string[] = [];
     const fits: (JmFitToViewMode | undefined)[] = [];
     const viewport: JmViewport = { x: 4, y: 5, scale: 2, width: 640, height: 480, canPan: true, mode: 'viewport' };
+    const container = {} as HTMLElement;
     const view: JmViewHandle = {
         async capture(options?: JmExportImageOptions): Promise<JmExportImageResult> {
             calls.push(options);
@@ -68,6 +69,9 @@ function fakeView(result: Partial<JmExportImageResult> = {}): {
         },
         getViewport(): JmViewport {
             return viewport;
+        },
+        getContainer(): HTMLElement {
+            return container;
         },
     };
     return { view, calls, zooms, centres, fits };
@@ -120,6 +124,18 @@ test('commander - exportImage surfaces a view failure to the caller', async () =
         getViewport(): JmViewport {
             return { x: 0, y: 0, scale: 1, width: 0, height: 0, canPan: false, mode: 'native' };
         },
+        getContainer(): HTMLElement {
+            return {} as HTMLElement;
+        },
+        panTo(): void {
+            // Not exercised here.
+        },
+        panBy(): void {
+            // Not exercised here.
+        },
+        centerOn(): void {
+            // Not exercised here.
+        },
     };
     const commander = new JmCommander(view);
 
@@ -164,6 +180,14 @@ test('commander - getViewport returns what the view reports', () => {
         commander.getViewport(),
         { x: 4, y: 5, scale: 2, width: 640, height: 480, canPan: true, mode: 'viewport' }
     );
+});
+
+
+test('commander - getContainer returns what the view reports', () => {
+    const { view } = fakeView();
+    const commander = new JmCommander(view);
+
+    assert.strictEqual(commander.getContainer(), view.getContainer());
 });
 
 test('commander - centerOn forwards the node id to the view', () => {

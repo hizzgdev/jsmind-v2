@@ -7,11 +7,10 @@
  * from, so the same shell serves a page that was exported to disk and one an
  * editor fills in memory — only the data source changes.
  *
- * Gestures are reported, not implemented: the shell says what the reader did
- * ("turned the wheel there") and the library decides what that means for the
- * map. Measuring the rendered tree here instead would fork the layout from the
- * library's, and the editor this shell is meant to serve later would inherit
- * the fork.
+ * Gestures come from the optional `jsmind/interact` module, inlined in the
+ * same bundle slot as the core UMD and attached with `jsMind.interact.attach`.
+ * The shell keeps the toolbar, the data source and the PNG export; it does
+ * not install its own wheel, drag or double-click listeners.
  */
 /* global jsMind */
 (function () {
@@ -52,25 +51,6 @@
      */
     const ZOOM_MIN = 0.1;
     const ZOOM_MAX = 4;
-
-    /**
-     * How hard the wheel zooms, per pixel of reported scroll.
-     *
-     * Exponential rather than additive so that scrolling up then down by the
-     * same amount returns to the same zoom, whatever the current level. 0.0015
-     * puts a 100-pixel mouse notch at about 1.16x.
-     */
-    const ZOOM_PER_WHEEL_PIXEL = 0.0015;
-
-    /**
-     * Pixels in one line of a line-mode wheel event.
-     *
-     * Firefox reports `deltaMode === 1` (lines) while Chrome and Safari report
-     * pixels, and a bare line count fed to the ratio below would zoom by a
-     * rounding error. 16 is the height browsers assume for a line in wheel
-     * units.
-     */
-    const PIXELS_PER_WHEEL_LINE = 16;
 
     /**
      * Reads the mind map document embedded in this page.
@@ -119,146 +99,6 @@
      */
     function syncPanTouchAction(container, commands) {
         container.style.touchAction = commands.getViewport().canPan ? 'none' : '';
-    }
-
-    /**
-     * Zooms with the wheel, about the pointer.
-     *
-     * @remarks
-     * Anchored on the pointer, so the map point under the cursor stays under
-     * the cursor: the reader aims at a branch and the branch comes closer.
-     * Zooming about the middle of the view instead would drift whatever was
-     * being looked at out of the window. Which point stays still is passed in
-     * rather than inferred, which is what keeps a trackpad pinch - it arrives
-     * here as ctrl+wheel - on this same path instead of needing its own.
-     *
-     * @param {HTMLElement} container - Element to listen on.
-     * @param {object} commands - The library's command surface.
-     */
-    function installWheel(container, commands) {
-        container.addEventListener(
-            'wheel',
-            event => {
-                if (event.deltaY === 0) {
-                    return;
-                }
-                // Keeps the browser from scrolling the page or zooming the whole
-                // page itself: the wheel over a map means "zoom the map".
-                event.preventDefault();
-
-                const delta = event.deltaMode === 1 ? event.deltaY * PIXELS_PER_WHEEL_LINE : event.deltaY;
-                const current = commands.getViewport().scale;
-                const box = container.getBoundingClientRect();
-                commands.zoomTo(current * Math.exp(-delta * ZOOM_PER_WHEEL_PIXEL), {
-                    x: event.clientX - box.left,
-                    y: event.clientY - box.top,
-                });
-                // The zoom is what opens and closes the band a pan needs, so
-                // what a finger on the map means is re-decided here.
-                syncViewportUi(container, commands);
-            },
-            { passive: false }
-        );
-    }
-
-    /**
-     * Pans with a drag.
-     *
-     * @remarks
-     * One handler for mouse, pen and touch: a pointer event carries all three,
-     * and `setPointerCapture` keeps the moves arriving after the pointer leaves
-     * the map - without it a fast drag stops at the element's edge and the map
-     * lags behind the hand for the rest of the gesture.
-     *
-     * The shell reports travel and nothing else. How far the pointer moved is
-     * all it knows; turning that into a map offset is the library's arithmetic,
-     * because `panBy` divides by the zoom and clamps to the content. Measuring a
-     * size here would fork the layout from the library's own.
-     *
-     * @param {HTMLElement} container - Element to listen on.
-     * @param {object} commands - The library's command surface.
-     */
-    function installPan(container, commands) {
-        /** Pointer the gesture belongs to, or null when nothing is being dragged. */
-        let draggedPointer = null;
-        /** Last pointer position, in viewport pixels. */
-        let lastX = 0;
-        let lastY = 0;
-
-        container.addEventListener('pointerdown', event => {
-            // Left button only, and one pointer at a time: a second finger on a
-            // map that is already being dragged would fight the first.
-            if (draggedPointer !== null || event.button !== 0) {
-                return;
-            }
-            draggedPointer = event.pointerId;
-            lastX = event.clientX;
-            lastY = event.clientY;
-            container.setPointerCapture(event.pointerId);
-            // Suppresses the default the press would otherwise start: a text
-            // selection, or a native drag of whatever is under the pointer.
-            event.preventDefault();
-        });
-
-        container.addEventListener('pointermove', event => {
-            if (event.pointerId !== draggedPointer) {
-                return;
-            }
-            const dx = event.clientX - lastX;
-            const dy = event.clientY - lastY;
-            if (dx === 0 && dy === 0) {
-                return;
-            }
-            lastX = event.clientX;
-            lastY = event.clientY;
-            commands.panBy(dx, dy);
-        });
-
-        const endDrag = event => {
-            if (event.pointerId === draggedPointer) {
-                draggedPointer = null;
-            }
-        };
-        container.addEventListener('pointerup', endDrag);
-        container.addEventListener('pointercancel', endDrag);
-        // Capture can be lost without an up (the element was removed, the tab
-        // lost focus); the next press has to start a new gesture regardless.
-        container.addEventListener('lostpointercapture', endDrag);
-    }
-
-    /**
-     * Double-click returns the map to the whole of itself.
-     *
-     * @remarks
-     * The page opens on the map as it was laid out - not fitted, because which
-     * view a reader should see first is the page's decision and, on a large
-     * map, a fit is a wall of unreadable text. This gesture is the way to the
-     * whole of it from there, and the way back from a zoom that went into a
-     * corner; it is the only one a page without a toolbar can offer.
-     *
-     * `'shrink'` and not `'expand'`: the reader is asking to see everything,
-     * so the fit may only scale down. Blowing a small map up to the size of the
-     * window would answer a different question than the one the gesture asked,
-     * and the page opens unfitted, so a reader who wanted that would not be
-     * looking at a fitted map in the first place.
-     *
-     * The presses that make a double-click also reach `installPan`, so the
-     * first two can move the map by a pixel or two before the click lands.
-     * Nothing has to be done about that: this runs after the second press has
-     * ended and writes the whole viewport, so whatever those drags did is
-     * replaced by the fit. A movement threshold would only stop small drags
-     * from working.
-     *
-     * @param {HTMLElement} container - Element to listen on.
-     * @param {object} commands - The library's command surface.
-     */
-    function installDoubleClick(container, commands) {
-        container.addEventListener('dblclick', () => {
-            commands.fitToView('shrink');
-            // A fit is a zoom change, so what a finger on the map means is
-            // re-decided here exactly as it is after a wheel turn.
-            syncViewportUi(container, commands);
-        });
     }
 
     /**
@@ -428,12 +268,11 @@
         // The touch rule still has to be decided up front, from the state the
         // map opens in: the box does not scroll any more, so without it the
         // browser keeps a finger drag for itself and the map never sees it.
-        syncViewportUi(container, jm.commands);
-        installWheel(container, jm.commands);
-        installPan(container, jm.commands);
-        installDoubleClick(container, jm.commands);
+        jsMind.interact.attach(jm);
         // Last, so the buttons read the state decided above rather than an
-        // empty one.
+        // empty one. attach() already syncs touch-action; this also updates
+        // the zoom buttons.
+        syncViewportUi(container, jm.commands);
         installToolbar(container, jm);
         return jm;
     }

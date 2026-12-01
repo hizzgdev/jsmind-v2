@@ -160,6 +160,7 @@ const DOCS_PAGES = [
     'reference/api/serialization.html',
     'reference/api/export.html',
     'reference/api/viewport.html',
+    'reference/api/interact.html',
     'reference/api/style.html',
     'reference/node-content.html',
     'reference/node-move.html',
@@ -418,7 +419,7 @@ function imgSrcByAlt(html: string, alt: string): string | null {
 function fixturePlayground(): string {
     const icons = SITE_ICON_FILES.map((name) => `<link rel="icon" href="${LOCAL_ICON_HREF_PREFIX}${name}">`)
         .join('\n');
-    return `${icons}\n<script src="../dist/jsmind.js" type="module"></script>\n`;
+    return `${icons}\n<script src="../dist/jsmind.js" type="module"></script>\n<script defer src="../dist/jsmind.interact.umd.js"></script>\n`;
 }
 
 /**
@@ -452,6 +453,7 @@ function writeRootSiteFixture(dir: string, options: { skill?: boolean; page?: bo
     mkdirSync(join(dir, PUBLIC_DIR), { recursive: true });
     mkdirSync(join(dir, SKILL_DIR, 'jsmind', 'references'), { recursive: true });
     writeFileSync(join(dir, 'dist', 'jsmind.js'), 'export {}\n');
+    writeFileSync(join(dir, 'dist', 'jsmind.interact.umd.js'), '/* interact */\n');
     writeFileSync(join(dir, 'example', 'playground.html'), fixturePlayground());
     if (options.page !== false) {
         mkdirSync(join(dir, SITE_SRC_DIR), { recursive: true });
@@ -1142,10 +1144,13 @@ describe('pages site assembly', () => {
     it('keeps the source playground on the local bundle path', () => {
         const html = readFileSync(join(ROOT, 'example/playground.html'), 'utf8');
         assert.deepStrictEqual(moduleScriptSrcs(html), ['../dist/jsmind.js']);
+        assert.ok(html.includes('../dist/jsmind.interact.umd.js'));
 
         const published = rewritePlayground(html);
         assert.deepStrictEqual(moduleScriptSrcs(published), ['jsmind.js']);
         assert.ok(!published.includes('../dist/jsmind.js'));
+        assert.ok(!published.includes('../dist/jsmind.interact.umd.js'));
+        assert.ok(published.includes('src="jsmind.interact.umd.js"'));
     });
 
     it('puts Home before Docs and GitHub in the playground header', () => {
@@ -1259,14 +1264,16 @@ describe('pages site assembly', () => {
             .join('');
         const publishedIcons = SITE_ICON_FILES.map((name) => `<link rel="icon" href="${name}">`)
             .join('');
-        const reversed = `${icons}<script src="../dist/jsmind.js" type="module"></script>`;
+        const interact = '<script defer src="../dist/jsmind.interact.umd.js"></script>';
+        const publishedInteract = '<script defer src="jsmind.interact.umd.js"></script>';
+        const reversed = `${icons}<script src="../dist/jsmind.js" type="module"></script>${interact}`;
         assert.strictEqual(
             rewritePlayground(reversed),
-            `${publishedIcons}<script src="jsmind.js" type="module"></script>`
+            `${publishedIcons}<script src="jsmind.js" type="module"></script>${publishedInteract}`
         );
 
         assert.throws(
-            () => rewritePlayground(`${icons}<script src="../dist/jsmind.js"></script>`),
+            () => rewritePlayground(`${icons}<script src="../dist/jsmind.js"></script>${interact}`),
             /does not load jsmind\.js as a module/
         );
         assert.throws(
@@ -1274,8 +1281,12 @@ describe('pages site assembly', () => {
             /has no script/
         );
         assert.throws(
-            () => rewritePlayground('<script src="../dist/jsmind.js" type="module"></script>'),
+            () => rewritePlayground(`<script src="../dist/jsmind.js" type="module"></script>${interact}`),
             /does not link favicon\.svg/
+        );
+        assert.throws(
+            () => rewritePlayground(`${icons}<script src="../dist/jsmind.js" type="module"></script>`),
+            /has no script/
         );
     });
 
@@ -1297,12 +1308,17 @@ describe('pages site assembly', () => {
             assert.ok(!index.includes('{{'), 'no slot should reach the published page');
             assert.ok(index.includes('href="docs/"'), 'the published index should keep the page links');
             assert.strictEqual(readFileSync(join(dir, '_site', 'jsmind.js'), 'utf8'), 'export {}\n');
+            assert.strictEqual(
+                readFileSync(join(dir, '_site', 'jsmind.interact.umd.js'), 'utf8'),
+                '/* interact */\n'
+            );
             const publishedIcons = SITE_ICON_FILES.map((name) => `<link rel="icon" href="${name}">`)
                 .join('\n');
             const publishedPlayground = readFileSync(join(dir, '_site', 'playground.html'), 'utf8');
             assert.strictEqual(
                 publishedPlayground,
                 `${publishedIcons}\n<script src="jsmind.js" type="module"></script>\n`
+                + '<script defer src="jsmind.interact.umd.js"></script>\n'
             );
             assert.deepStrictEqual(iconHrefs(publishedPlayground), [...SITE_ICON_FILES]);
             // Every published icon is the `docs/public/` file itself, so the two

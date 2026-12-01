@@ -32,6 +32,13 @@ const PUBLISHED_FILES = [
     'dist/jsmind.umd.js',
     'dist/jsmind.umd.js.map',
     'dist/jsmind.d.ts',
+    'dist/jsmind.interact.js',
+    'dist/jsmind.interact.js.map',
+    'dist/jsmind.interact.cjs',
+    'dist/jsmind.interact.cjs.map',
+    'dist/jsmind.interact.umd.js',
+    'dist/jsmind.interact.umd.js.map',
+    'dist/jsmind.interact.d.ts',
     'dist/artifact.html',
 ];
 
@@ -49,6 +56,11 @@ interface PackageJson {
     engines: { node: string };
     exports: {
         '.': {
+            types: string;
+            import: string;
+            require: string;
+        };
+        './interact': {
             types: string;
             import: string;
             require: string;
@@ -107,6 +119,9 @@ const PUBLISHED_JS = [
     'dist/jsmind.js',
     'dist/jsmind.cjs',
     'dist/jsmind.umd.js',
+    'dist/jsmind.interact.js',
+    'dist/jsmind.interact.cjs',
+    'dist/jsmind.interact.umd.js',
 ] as const;
 
 const LICENSE_BANNER = `/**
@@ -158,6 +173,9 @@ describe('npm package contents', () => {
         assert.strictEqual(pkg.exports['.'].import, './dist/jsmind.js');
         assert.strictEqual(pkg.exports['.'].require, './dist/jsmind.cjs');
         assert.strictEqual(pkg.exports['.'].types, './dist/jsmind.d.ts');
+        assert.strictEqual(pkg.exports['./interact'].import, './dist/jsmind.interact.js');
+        assert.strictEqual(pkg.exports['./interact'].require, './dist/jsmind.interact.cjs');
+        assert.strictEqual(pkg.exports['./interact'].types, './dist/jsmind.interact.d.ts');
         // doc/example pointed at folders this package does not publish.
         assert.strictEqual(pkg.directories, undefined);
     });
@@ -244,6 +262,9 @@ describe('built package entry', () => {
         assertSourcesEmbedded('dist/jsmind.cjs.map');
         assertSourcesEmbedded('dist/jsmind.umd.js.map');
         assertSourcesEmbedded('dist/cli.js.map');
+        assertSourcesEmbedded('dist/jsmind.interact.js.map');
+        assertSourcesEmbedded('dist/jsmind.interact.cjs.map');
+        assertSourcesEmbedded('dist/jsmind.interact.umd.js.map');
         const libraryMap = readFileSync(join(ROOT, 'dist/jsmind.js.map'), 'utf8');
         assert.ok(libraryMap.includes('class JsMind'));
     });
@@ -276,7 +297,36 @@ describe('built package entry', () => {
         vm.runInNewContext(umdSource, sandbox, { filename: 'jsmind.umd.js' });
         assertLibrary(sandbox.jsMind, 'classic script');
 
-        for (const file of ['dist/jsmind.js', 'dist/jsmind.cjs', 'dist/jsmind.umd.js', 'dist/cli.js', 'dist/jsmind.d.ts']) {
+        const interactImported = await import(
+            pathToFileURL(join(ROOT, 'dist/jsmind.interact.js')).href
+        ) as { attach: unknown; detach: unknown };
+        assert.strictEqual(typeof interactImported.attach, 'function', 'import() interact.attach');
+        assert.strictEqual(typeof interactImported.detach, 'function', 'import() interact.detach');
+
+        const interactRequired = loadCjs(join(ROOT, 'dist/jsmind.interact.cjs')) as {
+            attach: unknown;
+            detach: unknown;
+        };
+        assert.strictEqual(typeof interactRequired.attach, 'function', 'require() interact.attach');
+
+        const interactUmd = readFileSync(join(ROOT, 'dist/jsmind.interact.umd.js'), 'utf8');
+        vm.runInNewContext(interactUmd, sandbox, { filename: 'jsmind.interact.umd.js' });
+        const interactApi = (sandbox.jsMind as JsMindLibrary & {
+            interact?: { attach?: unknown };
+        }).interact;
+        assert.strictEqual(typeof interactApi?.attach, 'function', 'classic script jsMind.interact.attach');
+
+        for (const file of [
+            'dist/jsmind.js',
+            'dist/jsmind.cjs',
+            'dist/jsmind.umd.js',
+            'dist/cli.js',
+            'dist/jsmind.d.ts',
+            'dist/jsmind.interact.js',
+            'dist/jsmind.interact.cjs',
+            'dist/jsmind.interact.umd.js',
+            'dist/jsmind.interact.d.ts',
+        ]) {
             const text = readFileSync(join(ROOT, file), 'utf8');
             assert.ok(text.includes(V2_HOME), `${file} banner is not the v2 repo`);
             assert.ok(!text.includes('https://github.com/hizzgdev/jsmind/'), `${file} still names v1`);
@@ -317,6 +367,14 @@ describe('built package entry', () => {
         const sandbox: { jsMind?: JsMindLibrary } = {};
         vm.runInNewContext(scripts[1]?.textContent ?? '', sandbox, { filename: 'artifact-bundle.js' });
         assertLibrary(sandbox.jsMind, 'the inlined UMD bundle');
+        const interactApi = (sandbox.jsMind as JsMindLibrary & {
+            interact?: { attach?: unknown };
+        }).interact;
+        assert.strictEqual(
+            typeof interactApi?.attach,
+            'function',
+            'the inlined bundle exposes jsMind.interact.attach'
+        );
     });
 
     it('resolves import and require through the package exports', () => {
@@ -328,13 +386,13 @@ describe('built package entry', () => {
 
             const imported = execFileSync(
                 process.execPath,
-                ['--input-type=module', '-e', 'import jsmind from "jsmind"; if (typeof jsmind.create !== "function" || typeof jsmind.Mind !== "function") process.exit(1);'],
+                ['--input-type=module', '-e', 'import jsmind from "jsmind"; if (typeof jsmind.create !== "function" || typeof jsmind.Mind !== "function") process.exit(1); import { attach } from "jsmind/interact"; if (typeof attach !== "function") process.exit(1);'],
                 { cwd: dir, encoding: 'utf8' }
             );
             assert.strictEqual(imported, '');
 
             // A CommonJS child, so the `require` export condition is selected.
-            writeFileSync(join(dir, 'load.cjs'), 'const jsmind = require("jsmind"); if (typeof jsmind.create !== "function" || typeof jsmind.Mind !== "function") process.exit(1);\n');
+            writeFileSync(join(dir, 'load.cjs'), 'const jsmind = require("jsmind"); if (typeof jsmind.create !== "function" || typeof jsmind.Mind !== "function") process.exit(1); const interact = require("jsmind/interact"); if (typeof interact.attach !== "function") process.exit(1);\n');
             execFileSync(process.execPath, [join(dir, 'load.cjs')], { cwd: dir, encoding: 'utf8' });
         }
         finally {

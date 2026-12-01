@@ -35,10 +35,10 @@ const CLI = join(REPO_ROOT, 'dist/cli.js');
  * How hard one pixel of wheel scroll zooms the shell's map.
  *
  * @remarks
- * `artifact/shell.js` holds the same number as `ZOOM_PER_WHEEL_PIXEL`. A test
- * that asks for a particular factor has to speak the shell's units, and this is
- * the one place the two numbers are compared: if the shell's constant changes,
- * the factor assertions below move with it.
+ * `jsmind/interact` holds the same number as `ZOOM_PER_WHEEL_PIXEL`. A test
+ * that asks for a particular factor has to speak the module's units, and this
+ * is the one place the two numbers are compared: if the constant changes, the
+ * factor assertions below move with it.
  */
 const ZOOM_PER_WHEEL_PIXEL = 0.0015;
 
@@ -402,10 +402,11 @@ async function innerTransform(harness: BrowserHarness): Promise<string> {
 }
 
 testWithShot('ui - a drag pans the map on an exported page', async () => {
-    // The shell owns the gesture (`artifact/shell.js`), so this is the only
-    // place the shipped pointer handling is exercised: a real mouse, on the page
-    // a reader double-clicks. The library-level arithmetic is pinned in
-    // `viewport.test.ts`; here the claim is that pointer travel reaches it.
+    // `jsmind/interact` owns the gesture (inlined in the artifact bundle), so
+    // this is the only place the shipped pointer handling is exercised: a real
+    // mouse, on the page a reader double-clicks. The library-level arithmetic
+    // is pinned in `viewport.test.ts`; here the claim is that pointer travel
+    // reaches it.
     const { document: data } = bigMap();
 
     await withExportedPage(data, async ({ output }) => {

@@ -93,6 +93,16 @@ fitToView(mode?: JmFitToViewMode): void
 | --- | --- | --- |
 | `mode` (可选) | [JmFitToViewMode](/zh/reference/api/viewport#JmFitToViewMode) | `'shrink'` 用于比盒子大的导图，`'expand'` 用于比盒子小的导图。省略则两个方向都纠正。 |
 
+### getContainer {#JmCommander.getContainer}
+
+```ts
+getContainer(): HTMLElement
+```
+
+返回传给 `jsMind.create` 的宿主元素。像 [`jsmind/interact`](/zh/reference/api/interact) 这样的可选模块把监听绑在这里。视图本身并不公开。
+
+**返回值:** 宿主容器元素。
+
 ### getViewport {#JmCommander.getViewport}
 
 ```ts
@@ -245,6 +255,16 @@ fitToView(mode?: JmFitToViewMode): void
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
 | `mode` (可选) | [JmFitToViewMode](/zh/reference/api/viewport#JmFitToViewMode) | 要纠正哪一种不匹配。省略则两种都纠正。 |
+
+### getContainer {#JmViewHandle.getContainer}
+
+```ts
+getContainer(): HTMLElement
+```
+
+返回创建这个视图时使用的宿主元素。与 [`JmCommander.getContainer`](/zh/reference/api/viewport#JmCommander.getContainer) 是同一次查询。
+
+**返回值:** 宿主容器元素。
 
 ### getViewport {#JmViewHandle.getViewport}
 

@@ -161,6 +161,16 @@ export interface JmViewHandle {
     zoomTo(scale: number, anchor?: JmViewportAnchor): void;
 
     /**
+     * The host element this view was created in.
+     *
+     * Callers that bind input listeners use this query rather than holding the
+     * view or passing the container again. The view itself does not listen.
+     *
+     * @returns The container element given to `jsMind.create`.
+     */
+    getContainer(): HTMLElement;
+
+    /**
      * Reads the current viewport.
      *
      * @returns The origin, the zoom factor, the visible size and the mode.

@@ -474,6 +474,19 @@ export class JmView implements JmViewHandle {
     }
 
     /**
+     * The host element this view was created in.
+     *
+     * Callers that bind input listeners use this query rather than holding the
+     * view or passing the container again. The view itself does not listen.
+     *
+     * @returns The container element given to `jsMind.create`.
+     */
+    getContainer(): HTMLElement {
+        return this.container;
+    }
+
+
+    /**
      * Puts a map-space point at the viewport's top-left corner.
      *
      * @remarks

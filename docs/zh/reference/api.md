@@ -32,7 +32,7 @@ await jm.open(mind);
 
 `create` 接受一个容器元素或元素 id，以及可选的第二个参数作为选项。省略的字段使用库的默认值。默认根节点 id `root` 来自构造 `new jsMind.Mind()` 时的 `MindOptions`，而不是来自 `create`。
 
-这一行让实例处在默认的视口模式：盒子归库管，而本页没有接任何手势，所以比盒子大的图在这里既不能滚动也不能拖动。要保留原生滚动就传 `{ view: { viewportMode: 'native' } }`；要拖动就把 `jm.commands` 接到自己的手势上——导出的页面壳做的就是这件事。
+这一行让实例处在默认的视口模式：盒子归库管，库本身仍然不听输入事件。比盒子大的图在接上驱动 `jm.commands` 的手势之前，既不能滚动也不能拖动。要保留原生滚动就传 `{ view: { viewportMode: 'native' } }`；也可以 `import { attach } from 'jsmind/interact'`——产物页和 playground 做的就是这件事。
 
 用传统 script 标签时，应加载 UMD 构建（`dist/jsmind.umd.js`），它会在页面上赋值 `jsMind`。ESM 包（`dist/jsmind.js`）用于 `import` 和 `<script type="module">`。`require('jsmind')` 从 CommonJS 入口（`dist/jsmind.cjs`）直接得到这个类。
 
@@ -92,6 +92,7 @@ const copy = serializer.deserialize(data);
 - [序列化](./api/serialization) — `jsMind.Serializer`
 - [图片导出](./api/export) — `exportImage` 的选项和结果
 - [视口与显示命令](./api/viewport) — `jm.commands` 和它驱动的 `JmViewHandle`
+- [交互](./api/interact) — 可选的 `jsmind/interact` 手势：`attach` 与 `detach`
 - [样式与主题](./api/style) — 视觉覆盖和主题类型
 
 更详细说明磁盘文档的 [数据格式](./data-format) 页面仍在编写中。API 用到的类型会在本参考中说明，但那一页还不是完成态的指南。

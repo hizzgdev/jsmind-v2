@@ -1,0 +1,334 @@
+/**
+ * @fileoverview attach / detach behaviour for the viewport group.
+ */
+
+import assert from 'node:assert/strict';
+import { afterEach, before, beforeEach, describe, it } from 'node:test';
+
+import {
+    PIXELS_PER_WHEEL_LINE,
+    ZOOM_PER_WHEEL_PIXEL,
+    attach,
+    detach,
+} from '../../src/interact/index.ts';
+import type { Interactable, InteractCommands, InteractViewport } from '../../src/interact/index.ts';
+import { initDom } from '../setup/jsdom.ts';
+
+interface ZoomCall {
+    scale: number;
+    anchor?: { x: number; y: number };
+}
+
+interface CommandLog {
+    zoomTo: ZoomCall[];
+    panBy: Array<{ dx: number; dy: number }>;
+    fitToView: Array<string | undefined>;
+}
+
+function polyfillPointerCapture(element: HTMLElement): { captures: number[] } {
+    const captures: number[] = [];
+    if (typeof element.setPointerCapture !== 'function') {
+        element.setPointerCapture = (pointerId: number): void => {
+            captures.push(pointerId);
+        };
+        element.releasePointerCapture = (): void => {};
+        element.hasPointerCapture = (): boolean => false;
+        return { captures };
+    }
+    const original = element.setPointerCapture.bind(element);
+    element.setPointerCapture = (pointerId: number): void => {
+        captures.push(pointerId);
+        original(pointerId);
+    };
+    return { captures };
+}
+
+function stubJm(
+    container: HTMLElement,
+    viewport: Partial<InteractViewport> = {}
+): { jm: Interactable; log: CommandLog; setViewport: (next: Partial<InteractViewport>) => void } {
+    let current: InteractViewport = {
+        mode: 'viewport',
+        canPan: true,
+        scale: 1,
+        x: 0,
+        y: 0,
+        ...viewport,
+    };
+    const log: CommandLog = { zoomTo: [], panBy: [], fitToView: [] };
+    const commands: InteractCommands = {
+        getContainer: () => container,
+        getViewport: () => current,
+        zoomTo: (scale, anchor) => {
+            log.zoomTo.push({ scale, anchor });
+        },
+        panBy: (dx, dy) => {
+            log.panBy.push({ dx, dy });
+        },
+        fitToView: (mode) => {
+            log.fitToView.push(mode);
+        },
+    };
+    return {
+        jm: { commands },
+        log,
+        setViewport: (next) => {
+            current = { ...current, ...next };
+        },
+    };
+}
+
+function dispatch<T extends Event>(target: EventTarget, event: T): T {
+    target.dispatchEvent(event);
+    return event;
+}
+
+function pointerEvent(
+    type: string,
+    init: { clientX?: number; clientY?: number; button?: number; pointerId?: number } = {}
+): PointerEvent {
+    const values = {
+        bubbles: true,
+        cancelable: true,
+        button: init.button ?? 0,
+        pointerId: init.pointerId ?? 1,
+        clientX: init.clientX ?? 0,
+        clientY: init.clientY ?? 0,
+        view: window,
+    };
+    if (typeof PointerEvent === 'function') {
+        return new PointerEvent(type, values);
+    }
+    const event = new MouseEvent(type, values) as PointerEvent;
+    Object.defineProperty(event, 'pointerId', { value: values.pointerId });
+    return event;
+}
+
+describe('interact session', () => {
+    let container: HTMLElement;
+
+    before(() => {
+        initDom();
+        const view = window as Window & typeof globalThis;
+        for (const name of [
+            'Event',
+            'MouseEvent',
+            'WheelEvent',
+            'PointerEvent',
+            'Element',
+            'HTMLElement',
+            'DOMRect',
+        ] as const) {
+            const value = view[name];
+            if (value) {
+                (globalThis as unknown as Record<string, unknown>)[name] = value;
+            }
+        }
+    });
+
+    beforeEach(() => {
+        detach();
+        document.body.innerHTML = '';
+        container = document.createElement('div');
+        container.id = 'jsmind';
+        document.body.append(container);
+    });
+
+    afterEach(() => {
+        detach();
+    });
+
+    it('does not capture or preventDefault on a click without movement', () => {
+        const { jm, log } = stubJm(container);
+        const { captures } = polyfillPointerCapture(container);
+        let clicked = false;
+        container.addEventListener('click', () => {
+            clicked = true;
+        });
+
+        attach(jm);
+        const down = dispatch(container, pointerEvent('pointerdown', { clientX: 40, clientY: 40 }));
+        const up = dispatch(container, pointerEvent('pointerup', { clientX: 40, clientY: 40 }));
+        dispatch(container, new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 40, clientY: 40 }));
+
+        assert.strictEqual(down.defaultPrevented, false);
+        assert.strictEqual(up.defaultPrevented, false);
+        assert.deepStrictEqual(captures, []);
+        assert.deepStrictEqual(log.panBy, []);
+        assert.strictEqual(clicked, true);
+    });
+
+    it('captures and pans only after the pointer actually moves, including on a node', () => {
+        const node = document.createElement('div');
+        node.className = 'jsmind-node';
+        container.append(node);
+        const { jm, log } = stubJm(container);
+        const { captures } = polyfillPointerCapture(container);
+
+        attach(jm);
+        dispatch(node, pointerEvent('pointerdown', { clientX: 10, clientY: 10 }));
+        assert.deepStrictEqual(captures, []);
+        assert.deepStrictEqual(log.panBy, []);
+
+        dispatch(node, pointerEvent('pointermove', { clientX: 16, clientY: 22 }));
+        assert.deepStrictEqual(captures, [1]);
+        assert.deepStrictEqual(log.panBy, [{ dx: 6, dy: 12 }]);
+    });
+
+    it('does not pan when canPan is false', () => {
+        const { jm, log } = stubJm(container, { canPan: false });
+        const { captures } = polyfillPointerCapture(container);
+
+        attach(jm);
+        dispatch(container, pointerEvent('pointerdown', { clientX: 10, clientY: 10 }));
+        dispatch(container, pointerEvent('pointermove', { clientX: 40, clientY: 40 }));
+
+        assert.deepStrictEqual(captures, []);
+        assert.deepStrictEqual(log.panBy, []);
+        assert.strictEqual(container.style.touchAction, '');
+    });
+
+    it('zooms about the pointer with the existing formula', () => {
+        const { jm, log } = stubJm(container, { scale: 1 });
+        container.getBoundingClientRect = (): DOMRect => ({
+            x: 10,
+            y: 20,
+            left: 10,
+            top: 20,
+            right: 210,
+            bottom: 220,
+            width: 200,
+            height: 200,
+            toJSON: () => ({}),
+        }) as DOMRect;
+
+        attach(jm);
+        const event = new WheelEvent('wheel', {
+            bubbles: true,
+            cancelable: true,
+            deltaY: 100,
+            deltaMode: 0,
+            clientX: 40,
+            clientY: 50,
+        });
+        dispatch(container, event);
+
+        assert.strictEqual(event.defaultPrevented, true);
+        assert.strictEqual(log.zoomTo.length, 1);
+        assert.strictEqual(log.zoomTo[0]?.scale, Math.exp(-100 * ZOOM_PER_WHEEL_PIXEL));
+        assert.deepStrictEqual(log.zoomTo[0]?.anchor, { x: 30, y: 30 });
+    });
+
+    it('converts a line-mode wheel delta before zooming', () => {
+        const { jm, log } = stubJm(container, { scale: 2 });
+        container.getBoundingClientRect = (): DOMRect => ({
+            x: 0,
+            y: 0,
+            left: 0,
+            top: 0,
+            right: 100,
+            bottom: 100,
+            width: 100,
+            height: 100,
+            toJSON: () => ({}),
+        }) as DOMRect;
+
+        attach(jm);
+        dispatch(container, new WheelEvent('wheel', {
+            bubbles: true,
+            cancelable: true,
+            deltaY: 2,
+            deltaMode: 1,
+            clientX: 8,
+            clientY: 12,
+        }));
+
+        const delta = 2 * PIXELS_PER_WHEEL_LINE;
+        assert.strictEqual(log.zoomTo[0]?.scale, 2 * Math.exp(-delta * ZOOM_PER_WHEEL_PIXEL));
+        assert.deepStrictEqual(log.zoomTo[0]?.anchor, { x: 8, y: 12 });
+    });
+
+    it('fits to view on double-click and syncs touch-action after zoom and fit', () => {
+        const { jm, log, setViewport } = stubJm(container, { canPan: false });
+        attach(jm);
+        assert.strictEqual(container.style.touchAction, '');
+
+        setViewport({ canPan: true });
+        dispatch(container, new WheelEvent('wheel', {
+            bubbles: true,
+            cancelable: true,
+            deltaY: 16,
+            clientX: 0,
+            clientY: 0,
+        }));
+        assert.strictEqual(container.style.touchAction, 'none');
+
+        setViewport({ canPan: false });
+        dispatch(container, new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+        assert.deepStrictEqual(log.fitToView, ['shrink']);
+        assert.strictEqual(container.style.touchAction, '');
+    });
+
+    it('does not throw viewport commands onto the page in native mode', () => {
+        const { jm, log } = stubJm(container, { mode: 'native', canPan: true });
+        const { captures } = polyfillPointerCapture(container);
+        attach(jm);
+
+        dispatch(container, new WheelEvent('wheel', {
+            bubbles: true,
+            cancelable: true,
+            deltaY: 80,
+            clientX: 10,
+            clientY: 10,
+        }));
+        dispatch(container, pointerEvent('pointerdown', { clientX: 10, clientY: 10 }));
+        dispatch(container, pointerEvent('pointermove', { clientX: 30, clientY: 30 }));
+        dispatch(container, new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+
+        assert.deepStrictEqual(log.zoomTo, []);
+        assert.deepStrictEqual(log.panBy, []);
+        assert.deepStrictEqual(log.fitToView, []);
+        assert.deepStrictEqual(captures, []);
+    });
+
+    it('lets a custom run replace a viewport binding, even in native mode', () => {
+        const { jm, log } = stubJm(container, { mode: 'native' });
+        let ran = 0;
+        attach(jm, {
+            bindings: [{
+                action: 'wheel',
+                run: () => {
+                    ran += 1;
+                },
+            }],
+        });
+        dispatch(container, new WheelEvent('wheel', {
+            bubbles: true,
+            cancelable: true,
+            deltaY: 20,
+            clientX: 0,
+            clientY: 0,
+        }));
+        assert.strictEqual(ran, 1);
+        assert.deepStrictEqual(log.zoomTo, []);
+    });
+
+    it('stops calling commands after detach', () => {
+        const { jm, log } = stubJm(container);
+        attach(jm);
+        detach();
+        dispatch(container, new WheelEvent('wheel', {
+            bubbles: true,
+            cancelable: true,
+            deltaY: 40,
+            clientX: 0,
+            clientY: 0,
+        }));
+        dispatch(container, pointerEvent('pointerdown', { clientX: 1, clientY: 1 }));
+        dispatch(container, pointerEvent('pointermove', { clientX: 20, clientY: 20 }));
+        dispatch(container, new MouseEvent('dblclick', { bubbles: true }));
+        assert.deepStrictEqual(log.zoomTo, []);
+        assert.deepStrictEqual(log.panBy, []);
+        assert.deepStrictEqual(log.fitToView, []);
+    });
+});
