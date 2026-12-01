@@ -926,6 +926,107 @@ describe('interact session', () => {
         assert.deepStrictEqual(log.fitToView, []);
     });
 
+    it('does not fit when a touch double-tap starts on an expander that then moves away', () => {
+        // The touch version of the measured mouse sequence: the first tap
+        // folds the expander and the layout moves it out from under the
+        // finger, so the second tap lifts on the background. The synthesized
+        // `dblclick` fires inside that `pointerup`, before the browser emits
+        // the second tap's click - the first tap's click is still `lastClick`.
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'n1');
+        container.append(expander);
+        const node = { folded: false };
+        const { jm, log } = stubJm(container, {}, {
+            findNodeById: (id: string) => (id === 'n1' ? node : null),
+        });
+        polyfillPointerCapture(container);
+        bind(jm);
+
+        dispatch(expander, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            clientX: 40,
+            clientY: 40,
+            timeStamp: 1000,
+        }));
+        dispatch(expander, pointerEvent('pointerup', {
+            pointerType: 'touch',
+            clientX: 40,
+            clientY: 40,
+            timeStamp: 1080,
+        }));
+        dispatch(expander, new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            clientX: 40,
+            clientY: 40,
+        }));
+        assert.strictEqual(node.folded, true);
+
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            clientX: 41,
+            clientY: 40,
+            timeStamp: 1200,
+        }));
+        dispatch(container, pointerEvent('pointerup', {
+            pointerType: 'touch',
+            clientX: 41,
+            clientY: 40,
+            timeStamp: 1260,
+        }));
+
+        assert.deepStrictEqual(log.fitToView, []);
+    });
+
+    it('still fits when a touch double-tap on the background follows a claimed click', () => {
+        // The two taps are the pair; the expander click before them is a
+        // separate series that has slid out of the history. Reading the
+        // second-to-last entry on the touch path would let that stale click
+        // suppress a fit the pair is entitled to.
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'n1');
+        container.append(expander);
+        const node = { folded: false };
+        const { jm, log } = stubJm(container, {}, {
+            findNodeById: (id: string) => (id === 'n1' ? node : null),
+        });
+        polyfillPointerCapture(container);
+        bind(jm);
+
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            clientX: 60,
+            clientY: 60,
+            timeStamp: 2000,
+        }));
+        dispatch(container, pointerEvent('pointerup', {
+            pointerType: 'touch',
+            clientX: 60,
+            clientY: 60,
+            timeStamp: 2050,
+        }));
+        dispatch(container, new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 60, clientY: 60 }));
+        dispatch(container, pointerEvent('pointerdown', {
+            pointerType: 'touch',
+            clientX: 61,
+            clientY: 60,
+            timeStamp: 2200,
+        }));
+        dispatch(container, pointerEvent('pointerup', {
+            pointerType: 'touch',
+            clientX: 61,
+            clientY: 60,
+            timeStamp: 2260,
+        }));
+
+        assert.deepStrictEqual(log.fitToView, ['shrink']);
+    });
+
     it('still folds on a single click on an expander', () => {
         const expander = document.createElement('div');
         expander.className = 'jsmind-node-expander';

@@ -335,7 +335,11 @@ function installListeners(sessionRef: Session): Array<() => void> {
     if (has('dblclick')) {
         const onDblClick = (event: MouseEvent): void => {
             const hit = pendingDoubleClickHit ?? undefined;
-            const firstClick = previousClick;
+            // A touch double-tap is dispatched from the second tap's
+            // `pointerup`, before the browser emits that tap's click, so the
+            // pair's first click is still `lastClick` there. A mouse
+            // `dblclick` arrives after both clicks, so it is `previousClick`.
+            const firstClick = hit ? lastClick : previousClick;
             pendingDoubleClickHit = null;
             previousClick = null;
             lastClick = null;
