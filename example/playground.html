@@ -755,6 +755,8 @@ const newParentId = 'new-parent-id';
 if (mind) {
     try {
         mind.moveNode(nodeId, { parentId: newParentId });
+        // If you move a node under the root, you can use side to set the direction.
+        // mind.moveNode(nodeId, { parentId: mind.root.id, side: jsMind.NodeSide.Left });
         console.log('Moved node:', nodeId, 'to parent:', newParentId);
     } catch (error) {
         console.error('Failed to move node:', error);

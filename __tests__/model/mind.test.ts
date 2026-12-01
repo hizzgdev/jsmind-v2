@@ -874,3 +874,89 @@ test('addChildNode emits a node-added event', () => {
     assert.strictEqual(eventData.node.content.value, 'with event');
     assert.ok(eventData.node.parent!.equals(mind.root));
 });
+
+function invalidSideMessage(value: unknown): string {
+    return `side must be -1, 0 or 1 (jsMind.NodeSide.Left, Center, or Right), got ${JSON.stringify(value)}`;
+}
+
+test('addNode and moveNode reject string side left', () => {
+    const mind = new JmMind(metadata, options);
+
+    assert.throws(
+        () => mind.addNode(
+            JmNodeContent.createText('bad side'),
+            { parentId: mind.root.id },
+            { side: 'left' as unknown as JmNodeSide }
+        ),
+        (err: unknown) => {
+            assert.ok(err instanceof JsMindError);
+            assert.strictEqual(err.message, invalidSideMessage('left'));
+            return true;
+        }
+    );
+
+    const child = mind.addNode(JmNodeContent.createText('child'), { parentId: mind.root.id });
+    assert.throws(
+        () => mind.moveNode(child.id, { parentId: mind.root.id, side: 'left' as unknown as JmNodeSide }),
+        (err: unknown) => {
+            assert.ok(err instanceof JsMindError);
+            assert.strictEqual(err.message, invalidSideMessage('left'));
+            return true;
+        }
+    );
+});
+
+test('addNode and moveNode accept Left and numeric sides', () => {
+    const mind = new JmMind(metadata, options);
+
+    const left = mind.addNode(
+        JmNodeContent.createText('left'),
+        { parentId: mind.root.id },
+        { side: JmNodeSide.Left }
+    );
+    assert.strictEqual(left.side, JmNodeSide.Left);
+    assert.strictEqual(left.side, -1);
+
+    const right = mind.addNode(
+        JmNodeContent.createText('right'),
+        { parentId: mind.root.id },
+        { side: 1 }
+    );
+    assert.strictEqual(right.side, 1);
+
+    const movedNumeric = mind.moveNode(right.id, { parentId: mind.root.id, side: -1 });
+    assert.strictEqual(movedNumeric.side, -1);
+
+    const movedAlias = mind.moveNode(left.id, { parentId: mind.root.id, side: JmNodeSide.Left });
+    assert.strictEqual(movedAlias.side, JmNodeSide.Left);
+});
+
+test('setting a legal Left on a non-first-level child does not throw', () => {
+    const mind = new JmMind(metadata, options);
+    const parent = mind.addNode(JmNodeContent.createText('parent'), { parentId: mind.root.id });
+    const child = mind.addNode(JmNodeContent.createText('child'), { parentId: parent.id });
+
+    child.side = JmNodeSide.Left;
+    assert.strictEqual(child.side, JmNodeSide.Left);
+
+    const moved = mind.moveNode(child.id, { parentId: parent.id, side: JmNodeSide.Left });
+    assert.strictEqual(moved.side, JmNodeSide.Left);
+});
+
+test('lite proxy side assignment rejects invalid values', () => {
+    const mind = new JmMind(metadata, options);
+    const added = mind.addNode(JmNodeContent.createText('child'), { parentId: mind.root.id });
+    const node = mind.findNodeById(added.id);
+    assert.ok(node);
+
+    assert.throws(
+        () => {
+            node.side = 'left' as unknown as JmNodeSide;
+        },
+        (err: unknown) => {
+            assert.ok(err instanceof JsMindError);
+            assert.strictEqual(err.message, invalidSideMessage('left'));
+            return true;
+        }
+    );
+});

@@ -53,10 +53,10 @@ static NodeContent: typeof JmNodeContent
 ### NodeSide {#JsMind.NodeSide}
 
 ```ts
-static NodeSide: { Center: 0; SideA: 1; SideB: -1 }
+static NodeSide: { Center: 0; Left: -1; Right: 1; SideA: 1; SideB: -1 }
 ```
 
-将节点放在左侧、右侧或中间时使用的方向值。与类型声明中的 `JmNodeSide` 枚举是同一个对象。
+节点方向取值。`SideA`、`SideB` 和 `Center` 是与业务、朝向无关的规范模型值。运行时名是 `jsMind.NodeSide`，与类型名 `JmNodeSide` 是同一个对象。`Left` 和 `Right` 是当前水平导图的别名：`Left = SideB = -1`，`Right = SideA = 1`。若以后为垂直布局增加 `Up` / `Down`，它们同样只是别名，不是新的规范值。
 
 ### Serializer {#JsMind.Serializer}
 

@@ -85,14 +85,6 @@ parent: JmNode | null
 
 The parent node, or null if this is the root node.
 
-### side {#JmNode.side}
-
-```ts
-side: JmNodeSide
-```
-
-The direction of the node.
-
 ### style {#JmNode.style}
 
 ```ts
@@ -110,6 +102,18 @@ Always present, and always the node's own object: it starts as an empty
 style, so `node.style.tone = ...` and `node.style.incoming.color = ...`
 are writes that need no existence check. An empty style means "the theme
 decides" - the same thing `undefined` used to mean.
+
+### side {#JmNode.side}
+
+```ts
+get side(): JmNodeSide
+```
+
+The direction of the node.
+
+**Throws**
+
+- `JsMindError` If the value is not `-1`, `0`, or `1`.
 
 ### equals {#JmNode.equals}
 
@@ -292,15 +296,28 @@ Enumeration for content types of node.
 
 *Enumeration*
 
-Enumeration for directions of node.
+Enumeration for directions of a node.
+
+`SideA`, `SideB`, and `Center` are the canonical, business-agnostic,
+orientation-independent model values (`SideB = -1`, `Center = 0`,
+`SideA = 1`). Runtime access is `jsMind.NodeSide`; `JmNodeSide` is the
+typings name for the same object.
+
+`Left` and `Right` are aliases of those values for the current horizontal
+mind map: `Left = SideB = -1`, `Right = SideA = 1`. Docs and the playground
+may use `jsMind.NodeSide.Left` / `Right` as the preferred spelling for that
+layout. If `Up` / `Down` are added later for a vertical layout, they are
+also aliases of the same canonical values, not new model values.
 
 **Members**
 
 | Name | Value | Description |
 | --- | --- | --- |
-| `Center` | `0` | Center direction. |
-| `SideA` | `1` | Right direction. |
-| `SideB` | `-1` | Left direction. |
+| `Center` | `0` | Canonical, orientation-independent model value (`0`). Root only. |
+| `Left` | `-1` | Horizontal-layout alias of `SideB` (`-1`). Preferred spelling in docs and the playground for the current mind map. |
+| `Right` | `1` | Horizontal-layout alias of `SideA` (`1`). Preferred spelling in docs and the playground for the current mind map. |
+| `SideA` | `1` | Canonical, orientation-independent model value (`1`). Horizontal alias: `Right`. |
+| `SideB` | `-1` | Canonical, orientation-independent model value (`-1`). Horizontal alias: `Left`. |
 
 ## NodeCreationOptions {#NodeCreationOptions}
 

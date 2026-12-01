@@ -45,10 +45,11 @@ You can also try this flow in the [Playground](https://developers.jsmind.online/
 ```js
 const parentId = mind.root.id;
 
-mind.addChildNode('Left topic', parentId);
+const left = mind.addChildNode('Left topic', parentId);
+mind.moveNode(left.id, { parentId, side: jsMind.NodeSide.Left });
 
 const right = mind.addChildNode('Right topic', parentId);
-mind.moveNode(right.id, { parentId, side: jsMind.NodeSide.SideA });
+mind.moveNode(right.id, { parentId, side: jsMind.NodeSide.Right });
 
 mind.addChildNode('Detail', right.id);
 ```
@@ -57,7 +58,7 @@ mind.addChildNode('Detail', right.id);
 
 Other model methods include `findNodeById`, `moveNode`, `removeNode`, `addEdge`, `removeEdge`, and `getEdges`. `removeNode` removes a node and all of its descendants, and it refuses to remove the root. In the Playground samples that change structure, the examples call `open` again to refresh the view; a sample that only changes `node.style` needs no such call — the view repaints the nodes whose style changed on the next frame.
 
-`jsMind.NodeSide.SideB` is the left side (`-1`), `Center` is `0`, and `SideA` is the right side (`1`).
+If you move a node under the root, you can use side to set the direction. `SideA`, `SideB`, and `Center` are the canonical, orientation-independent model values (`SideB = -1`, `Center = 0`, `SideA = 1`). `Left` and `Right` are aliases for the current horizontal mind map (`Left = SideB = -1`, `Right = SideA = 1`) and are the preferred spelling in examples. The numbers `-1` / `1` stay valid. If `Up` / `Down` are added later for a vertical layout, they will also be aliases, not new model values.
 
 ## Serialize and export
 

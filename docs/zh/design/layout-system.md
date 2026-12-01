@@ -61,15 +61,15 @@ jsMind v2 的布局算法在 `src/arranger/mindmap.ts`（`MindmapArranger`）中
 
 ## 5. 方向
 
-`JmNodeSide` 决定节点往哪边铺：
+节点方向是一个数字，运行时通过 `jsMind.NodeSide` 访问（`JmNodeSide` 是同一个对象的类型名）。`SideA`、`SideB` 和 `Center` 是与朝向无关的规范模型值；`Left` 和 `Right` 是当前水平导图的别名（`Left = SideB = -1`，`Right = SideA = 1`）：
 
 | 值 | 含义 |
 |---|---|
-| `-1` (SideB) | 左侧 |
-| `0` (Center) | 居中——仅根节点允许 |
-| `1` (SideA) | 右侧 |
+| `-1`（`SideB`，水平别名 `Left`） | 当前水平布局中的左侧 |
+| `0`（`Center`） | 居中——仅根节点允许 |
+| `1`（`SideA`，水平别名 `Right`） | 当前水平布局中的右侧 |
 
-子节点默认继承父节点的方向。`side: 0` 不是「中间」，是「没有方向」——布局要靠它确定从哪一点向两边铺开。子节点带 `0` 时布局找不到落点，结果是不画。校验器（`E_NON_ROOT_SIDE_CENTER`）会拦截这种情况。
+子节点默认继承父节点的方向。如果把节点移到 root 下，可以用 `side` 来指定方向。若以后为垂直布局增加 `Up` / `Down`，它们同样只是 `SideA` / `SideB` 的别名，不是新的规范值。文档和示例在当前产品里用 `jsMind.NodeSide.Left` / `Right` 作为首选写法。`side: 0` 不是「中间」，是「没有方向」——布局要靠它确定从哪一点向两边铺开。子节点带 `0` 时布局找不到落点，结果是不画。校验器（`E_NON_ROOT_SIDE_CENTER`）会拦截这种情况。
 
 ## 6. Canvas 面积上限
 

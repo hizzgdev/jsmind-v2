@@ -55,11 +55,18 @@ Node content class. Construct a replacement with
 ### NodeSide {#JsMind.NodeSide}
 
 ```ts
-static NodeSide: { Center: 0; SideA: 1; SideB: -1 }
+static NodeSide: { Center: 0; Left: -1; Right: 1; SideA: 1; SideB: -1 }
 ```
 
-Node side values used when placing a node to the left, right, or center.
-Same object as the `JmNodeSide` enumeration in the typings.
+Node side values used when placing a node.
+
+`SideA`, `SideB`, and `Center` are the canonical, business-agnostic,
+orientation-independent model values. Runtime access is `jsMind.NodeSide`;
+`JmNodeSide` is the typings name for the same object.
+
+`Left` and `Right` are aliases for the current horizontal mind map:
+`Left = SideB = -1`, `Right = SideA = 1`. If `Up` / `Down` are added later
+for a vertical layout, they are also aliases, not new model values.
 
 ### Serializer {#JsMind.Serializer}
 

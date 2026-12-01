@@ -85,8 +85,26 @@ export class JmNode {
     /** Whether the node is folded (collapsed). */
     folded: boolean;
 
-    /** The direction of the node. */
-    side: JmNodeSide;
+    /** Backing field for {@link JmNode.side}. */
+    private _side!: JmNodeSide;
+
+    /**
+     * The direction of the node.
+     *
+     * @throws {@link JsMindError} If the value is not `-1`, `0`, or `1`.
+     */
+    get side(): JmNodeSide {
+        return this._side;
+    }
+
+    set side(value: JmNodeSide) {
+        if (value !== -1 && value !== 0 && value !== 1) {
+            throw new JsMindError(
+                `side must be -1, 0 or 1 (jsMind.NodeSide.Left, Center, or Right), got ${JSON.stringify(value)}`
+            );
+        }
+        this._side = value;
+    }
 
     /** Additional data associated with the node. */
     data: Record<string, unknown>;
@@ -200,17 +218,32 @@ export class JmNode {
 }
 
 /**
- * Enumeration for directions of node.
+ * Enumeration for directions of a node.
+ *
+ * `SideA`, `SideB`, and `Center` are the canonical, business-agnostic,
+ * orientation-independent model values (`SideB = -1`, `Center = 0`,
+ * `SideA = 1`). Runtime access is `jsMind.NodeSide`; `JmNodeSide` is the
+ * typings name for the same object.
+ *
+ * `Left` and `Right` are aliases of those values for the current horizontal
+ * mind map: `Left = SideB = -1`, `Right = SideA = 1`. Docs and the playground
+ * may use `jsMind.NodeSide.Left` / `Right` as the preferred spelling for that
+ * layout. If `Up` / `Down` are added later for a vertical layout, they are
+ * also aliases of the same canonical values, not new model values.
  *
  * @public
  */
 export const JmNodeSide = {
-    /** Left direction. */
+    /** Canonical, orientation-independent model value (`-1`). Horizontal alias: `Left`. */
     SideB: -1,
-    /** Center direction. */
+    /** Horizontal-layout alias of `SideB` (`-1`). Preferred spelling in docs and the playground for the current mind map. */
+    Left: -1,
+    /** Canonical, orientation-independent model value (`0`). Root only. */
     Center: 0,
-    /** Right direction. */
+    /** Canonical, orientation-independent model value (`1`). Horizontal alias: `Right`. */
     SideA: 1,
+    /** Horizontal-layout alias of `SideA` (`1`). Preferred spelling in docs and the playground for the current mind map. */
+    Right: 1,
 } as const;
 
 export type JmNodeSide = typeof JmNodeSide[keyof typeof JmNodeSide];
