@@ -19,6 +19,7 @@ import {
     fitViewport,
     panViewport,
     panViewportTo,
+    settleViewportOrigin,
     viewportCanPan,
     viewportCssTransform,
     viewportOriginFor,
@@ -710,4 +711,73 @@ test('viewport - the two zooms that stranded the map now keep it on screen', () 
     // A pan is still a no-op on a fitting map (#245), which is what makes this
     // a fix rather than a new escape hatch: the map is visible without one.
     assert.deepStrictEqual(panViewportTo(back, new JmPoint(0, 0), content, box), back);
+});
+
+test('viewport - a relayout compensation past the pan band is clamped back into it', () => {
+    // `settle` moves the origin by however far the canvas moved, and a large
+    // relayout can push that past the content. On an overflowing axis the band
+    // is the drag band, so the compensated origin stops at its ends instead of
+    // showing empty canvas.
+    const settled = settleViewportOrigin(
+        new JmPoint(INSIDE.x, INSIDE.y),
+        new JmPoint(5000, -5000),
+        CONTENT,
+        WINDOW,
+        INSIDE.scale
+    );
+
+    assert.ok(
+        Math.abs(settled.x - (CONTENT.left + CONTENT.width - WINDOW.width / INSIDE.scale)) < 1e-9,
+        `x should stop at the content's far edge, got ${settled.x}`
+    );
+    assert.strictEqual(settled.y, CONTENT.top, 'y should stop at the content\'s near edge');
+});
+
+test('viewport - a fitting axis keeps a compensated origin that already shows the whole content', () => {
+    // The content fits, so every origin from `contentStart + span` to
+    // `contentStart` puts all of it on screen. One already in that range is
+    // kept - in particular it is not rewritten to the middle, which would be
+    // the auto-recentring this change removes.
+    const fitting: JmViewportBounds = { left: 100, top: 50, width: 200, height: 100 };
+    const box = new JmSize(400, 300);
+
+    const settled = settleViewportOrigin(new JmPoint(-30, 25), new JmPoint(-30, 25), fitting, box, 1);
+
+    assert.deepStrictEqual(settled, new JmPoint(-30, 25));
+    assert.notDeepStrictEqual(settled, new JmPoint(0, -50), 'the middle would be (0, -50) here');
+});
+
+test('viewport - a fitting axis moves only as far as a fully visible origin', () => {
+    // Content 200 wide in a 400 box: the legal origins are -100..100. A
+    // compensated origin outside that range is moved to the nearest edge, not
+    // to the middle - the map must not be left half off its own screen.
+    const fitting: JmViewportBounds = { left: 100, top: 50, width: 200, height: 100 };
+    const box = new JmSize(400, 300);
+
+    const hangingRight = settleViewportOrigin(new JmPoint(0, 0), new JmPoint(150, 25), fitting, box, 1);
+    assert.deepStrictEqual(hangingRight, new JmPoint(100, 25), 'the content\'s left edge meets the box\'s left edge');
+
+    const hangingLeft = settleViewportOrigin(new JmPoint(0, 0), new JmPoint(-500, -500), fitting, box, 1);
+    assert.deepStrictEqual(hangingLeft, new JmPoint(-100, -150), 'and its right/bottom edges meet the far edges');
+});
+
+test('viewport - a compensation that is not a number falls back to the origin the settle found', () => {
+    // Same reasoning as `clampViewportAxis`: one NaN in the origin leaves every
+    // node unpainted with nothing to point at. Unmeasured content has no
+    // rectangle to keep visible, so there the candidate stands.
+    const naive = settleViewportOrigin(
+        new JmPoint(7, -3),
+        new JmPoint(Number.NaN, 5),
+        CONTENT,
+        WINDOW,
+        INSIDE.scale
+    );
+    assert.strictEqual(naive.x, 7, 'the non-finite axis keeps the previous origin');
+    assert.strictEqual(naive.y, CONTENT.top, 'and the finite one is still clamped normally');
+
+    const unmeasured: JmViewportBounds = { left: 0, top: 0, width: 0, height: 0 };
+    assert.deepStrictEqual(
+        settleViewportOrigin(new JmPoint(0, 0), new JmPoint(12, -34), unmeasured, WINDOW, 1),
+        new JmPoint(12, -34)
+    );
 });

@@ -54,7 +54,7 @@ mind.addNode(
 node.content = jsMind.NodeContent.createText('新的文字');
 ```
 
-整份替换会经过节点的 `content` 赋值，从而发出 `NodeUpdated`，已打开的视图会跟上。`node.content.value = '新的文字'` 只改对象内部，不会发出这个事件，画面也不会更新。
+整份替换会经过节点的 `content` 赋值，从而发出 `NodeUpdated`，已打开的视图会跟上，且视口不会自动重新居中。`node.content.value = '新的文字'` 只改对象内部，不会发出这个事件，画面也不会更新。
 
 这和 `node.style` 不同：style 是一组可以逐项改的可选覆盖；content 是一份完整的「类型 + 值」，只支持整份替换。
 
