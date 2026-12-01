@@ -162,6 +162,16 @@ interface TemplatePicker {
         buttonText: string;
         editorValue: string;
     };
+    /** A click inside the menu but not on a row must not collapse it. */
+    innerClick: {
+        hidden: boolean;
+        unchanged: boolean;
+    };
+    /** aria-selected of the picked row and of a row that was not picked. */
+    selection: {
+        picked: string | null;
+        other: string | null;
+    };
     closedByEscape: boolean;
     /** Whether the row really held focus before Escape, so the check below bites. */
     rowFocused: boolean;
@@ -812,6 +822,16 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
                 reachableBottom: reachesMenu(box.bottom - 4),
             };
 
+            // A group label is inside the menu but is not a row: clicking it
+            // must leave the menu open, not count as a click outside.
+            const beforeInner = textarea.value;
+            menu.querySelector('.code-templates-group').click();
+            await sleep(50);
+            const innerClick = {
+                hidden: menu.hidden,
+                unchanged: textarea.value === beforeInner,
+            };
+
             // Keyboard users close the menu from inside it. Hiding the focused
             // row must not drop focus onto <body>, or the next Tab restarts
             // from the top of the page.
@@ -842,11 +862,28 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
                 editorValue: textarea.value,
             };
 
+            // The menu is a listbox, so whichever row was picked has to report
+            // itself selected and the rest not.
+            const selection = {
+                picked: menu.querySelector('[data-template="addNode"]').getAttribute('aria-selected'),
+                other: menu.querySelector('[data-template="zoom"]').getAttribute('aria-selected'),
+            };
+
             textarea.value = before;
             textarea.dispatchEvent(new Event('input', { bubbles: true }));
             await sleep(50);
 
-            return { present: true, closed, open, picked, closedByEscape, rowFocused, focusAfterEscape };
+            return {
+                present: true,
+                closed,
+                open,
+                picked,
+                selection,
+                innerClick,
+                closedByEscape,
+                rowFocused,
+                focusAfterEscape,
+            };
         })()`,
         true
     );
@@ -880,6 +917,13 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
         'the menu must paint over the panels that hide overflow, down to its bottom edge'
     );
 
+    assert.strictEqual(
+        picker.innerClick.hidden,
+        false,
+        'a click on a group label is inside the menu and must not close it'
+    );
+    assert.ok(picker.innerClick.unchanged, 'a click on a group label must not change the editor');
+
     assert.ok(picker.closedByEscape, 'Escape closes the menu');
     assert.ok(picker.rowFocused, 'a menu row should be able to take focus before Escape is pressed');
     assert.strictEqual(
@@ -894,6 +938,8 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
         picker.picked.editorValue.includes('mind.addChildNode'),
         `picking a template fills the editor, got ${JSON.stringify(picker.picked.editorValue.slice(0, 60))}`
     );
+    assert.strictEqual(picker.selection.picked, 'true', 'the picked row should report itself selected');
+    assert.strictEqual(picker.selection.other, 'false', 'a row that was not picked should not report selected');
 });
 
 testWithShot('ui - each View template demonstrates only its own viewport command', async () => {

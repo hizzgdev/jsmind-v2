@@ -1507,11 +1507,16 @@ if (jm && mind) {
                     });
 
                     this.menu.addEventListener('click', function(event) {
+                        // Everything inside the menu belongs to the menu: the
+                        // group labels and the menu's own padding are not
+                        // options, and if those clicks reached the document
+                        // handler below they would close the menu exactly as a
+                        // click outside does.
+                        event.stopPropagation();
                         const option = event.target.closest('[data-template]');
                         if (!option) {
                             return;
                         }
-                        event.stopPropagation();
                         self.select(option.getAttribute('data-template'));
                     });
 
@@ -1634,6 +1639,15 @@ if (jm && mind) {
                         return;
                     }
                     this.close();
+                    // The list is a listbox, so the picked row has to say it is
+                    // the selected one; build() alone would leave every row
+                    // aria-selected="false" forever.
+                    this.menu.querySelectorAll('[data-template]').forEach(function(option) {
+                        option.setAttribute(
+                            'aria-selected',
+                            option.getAttribute('data-template') === templateId ? 'true' : 'false'
+                        );
+                    });
                     this.button.textContent = template.label;
                     this.button.setAttribute('title', template.label);
                     CodeEditor.loadTemplate(template.id);
