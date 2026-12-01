@@ -985,4 +985,137 @@ describe('JsMind', async () => {
             DomUtility.measureElement = originalMeasureElement;
         }
     });
+
+    it('relayouts the siblings when a node is added to an open map', async () => {
+        // jsdom has no layout engine, so without a fixed size every node would
+        // measure 0x0 and every coordinate would collapse onto the same value -
+        // the assertions below would then hold whatever an addition does.
+        const originalMeasureElement = DomUtility.measureElement;
+        DomUtility.measureElement = async (): Promise<DOMRect> => stubRect(60, 20);
+        try {
+            // No options: the default mode, which is what the reported case ran.
+            const jm = await JsMind.create(JSMIND_CONTAINER_ID);
+            const mind = new JmMind({ name: 'Added' }, { rootNodeId: 'added_root' });
+            mind.addNode(JmNodeContent.createText('A'), { parentId: 'added_root' }, { nodeId: 'added_a' });
+            mind.addNode(JmNodeContent.createText('C'), { parentId: 'added_root' }, { nodeId: 'added_c' });
+            await jm.open(mind);
+
+            const nodesBox = (): HTMLElement => {
+                const element = viewRoot().querySelector('.jsmind-nodes');
+                assert.ok(element, 'the nodes container should be painted');
+                return element as HTMLElement;
+            };
+
+            // The layout the addition has to change: two siblings stacked, the
+            // canvas tall enough for both of them.
+            assert.strictEqual(nodePosition('added_a').top, 50);
+            assert.strictEqual(nodePosition('added_c').top, 90);
+            assert.strictEqual(parseFloat(nodesBox().style.height), 160);
+            assert.strictEqual(paintedNodeCount(), 3);
+            assert.strictEqual(paintedLineCount(), 2);
+
+            // The reported call: change the model of a map that is already open,
+            // with no `open` in between to rebuild the picture.
+            mind.addNode(JmNodeContent.createText('B'), { parentId: 'added_root', position: 1 }, { nodeId: 'added_b' });
+
+            await waitFor(
+                () => viewRoot().querySelectorAll('[data-jm-node-id="added_b"]').length > 0
+                    && nodePosition('added_c').top === 130,
+                'the new node to be painted and the sibling below it to make room'
+            );
+
+            assert.strictEqual(nodePosition('added_b').top, 90, 'the new node should take the position it asked for');
+            assert.strictEqual(nodePosition('added_a').top, 50, 'the sibling above should stay put');
+            assert.strictEqual(nodePosition('added_c').top, 130, 'the sibling below should move down');
+            assert.strictEqual(parseFloat(nodesBox().style.height), 200, 'the canvas should grow with the new node');
+            assert.strictEqual(paintedNodeCount(), 4);
+            assert.strictEqual(paintedLineCount(), 3);
+        } finally {
+            DomUtility.measureElement = originalMeasureElement;
+        }
+    });
+
+    it('keeps the current zoom when a node is added to an open map', async () => {
+        const originalMeasureElement = DomUtility.measureElement;
+        DomUtility.measureElement = async (): Promise<DOMRect> => stubRect(60, 20);
+        try {
+            // The zoom is what this case is about, and it needs an instance that
+            // owns the box - which is the default mode.
+            const jm = await JsMind.create(JSMIND_CONTAINER_ID);
+            const mind = new JmMind({ name: 'Zoomed add' }, { rootNodeId: 'zoom_add_root' });
+            mind.addNode(JmNodeContent.createText('A'), { parentId: 'zoom_add_root' }, { nodeId: 'zoom_add_a' });
+            await jm.open(mind);
+            assert.strictEqual(paintedNodeCount(), 2);
+
+            jm.commands.zoomTo(2);
+            const inner = viewRoot().querySelector('.jsmind-inner') as HTMLElement;
+            assert.strictEqual(jm.commands.getViewport().scale, 2);
+            assert.notStrictEqual(inner.style.transform, 'none', 'the map should be zoomed before the addition');
+
+            // `addChildNode` is the call a host makes, and the id it generates is
+            // the model's business - the case reads the node it returned instead
+            // of guessing one.
+            const added = mind.addChildNode('B', mind.root.id);
+
+            await waitFor(
+                () => viewRoot().querySelectorAll(`[data-jm-node-id="${added.id}"]`).length > 0,
+                'the new node to be painted'
+            );
+
+            assert.strictEqual(paintedNodeCount(), 3);
+            assert.strictEqual(jm.commands.getViewport().scale, 2, 'adding a node must not reset the zoom');
+            assert.notStrictEqual(inner.style.transform, 'none', 'the inner transform must not return to identity');
+        } finally {
+            DomUtility.measureElement = originalMeasureElement;
+        }
+    });
+
+    it('does not paint a node added to a map that is closed while it is measured', async () => {
+        const originalMeasureElement = DomUtility.measureElement;
+        DomUtility.measureElement = async (): Promise<DOMRect> => stubRect(60, 20);
+        const { reasons, restore: stopTracking } = trackUnhandledRejections();
+        let measured = false;
+        let released = false;
+        let release: () => void = () => {};
+        try {
+            const jm = await JsMind.create(JSMIND_CONTAINER_ID);
+            const mind = new JmMind({ name: 'Closed mid-add' }, { rootNodeId: 'late_root' });
+            mind.addNode(JmNodeContent.createText('A'), { parentId: 'late_root' }, { nodeId: 'late_a' });
+            await jm.open(mind);
+            assert.strictEqual(paintedNodeCount(), 2);
+
+            // Hold the measurement of the node about to be added: that wait is
+            // the window in which the map can still be closed under it.
+            DomUtility.measureElement = async (): Promise<DOMRect> => {
+                if (released) {
+                    return stubRect(60, 20);
+                }
+                measured = true;
+                await new Promise<void>((resolve) => {
+                    release = (): void => {
+                        released = true;
+                        resolve();
+                    };
+                });
+                return stubRect(60, 20);
+            };
+
+            mind.addNode(JmNodeContent.createText('B'), { parentId: 'late_root' }, { nodeId: 'late_b' });
+            await waitFor(() => measured, 'the added node to be measured');
+            jm.close();
+            release();
+
+            // Give whatever the addition still had queued the chance to run.
+            await new Promise((resolve) => setTimeout(resolve, 50));
+
+            assert.strictEqual(paintedNodeCount(), 0, 'the closed map must not be painted back');
+            assert.strictEqual(paintedLineCount(), 0, 'nor may its line come back');
+            assert.strictEqual(viewRoot().querySelectorAll('[data-jm-node-id="late_b"]').length, 0,
+                'the node added before the close must not appear');
+            assert.deepStrictEqual(reasons, [], 'a node added to a map that is gone must not reject');
+        } finally {
+            DomUtility.measureElement = originalMeasureElement;
+            stopTracking();
+        }
+    });
 });
