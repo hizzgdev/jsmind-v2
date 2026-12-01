@@ -86,6 +86,37 @@ async function waitFor(condition: () => boolean, what: string): Promise<void> {
 
 
 /**
+ * Reads a painted node's layout position from its `style.left` / `style.top`.
+ *
+ * @param nodeId - Node to read.
+ * @returns The left and top the renderer wrote, in pixels.
+ */
+function nodePosition(nodeId: string): { left: number; top: number } {
+    const element = viewRoot().querySelector(`.jsmind-node[data-jm-node-id="${nodeId}"]`) as HTMLElement | null;
+    assert.ok(element, `node ${nodeId} should be rendered`);
+    return {
+        left: parseFloat(element.style.left),
+        top: parseFloat(element.style.top),
+    };
+}
+
+
+/**
+ * Distance between two painted positions, in pixels.
+ *
+ * @param a - First position.
+ * @param b - Second position.
+ * @returns Euclidean distance.
+ */
+function distance(
+    a: { left: number; top: number },
+    b: { left: number; top: number }
+): number {
+    return Math.hypot(a.left - b.left, a.top - b.top);
+}
+
+
+/**
  * Builds a fixed rect, so a stubbed measurement returns a size without layout.
  *
  * @param width - Rect width in pixels.
@@ -621,5 +652,113 @@ describe('JsMind', async () => {
             restoreMeasurement();
             stopTracking();
         }
+    });
+
+    it('relayouts a reparented node without opening the map again', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        const mind = new JmMind({ name: 'Reparent' }, { rootNodeId: 'move_root' });
+        mind.addNode(JmNodeContent.createText('A'), { parentId: 'move_root' }, { nodeId: 'move_a' });
+        mind.addNode(JmNodeContent.createText('B'), { parentId: 'move_root' }, { nodeId: 'move_b' });
+        mind.addNode(JmNodeContent.createText('C'), { parentId: 'move_a' }, { nodeId: 'move_c' });
+        mind.addNode(JmNodeContent.createText('D'), { parentId: 'move_c' }, { nodeId: 'move_d' });
+        await jm.open(mind);
+
+        const beforeC = nodePosition('move_c');
+        const beforeD = nodePosition('move_d');
+        const beforeA = nodePosition('move_a');
+        const beforeB = nodePosition('move_b');
+        assert.ok(
+            distance(beforeC, beforeA) < distance(beforeC, beforeB),
+            'C should start next to A, not B'
+        );
+
+        mind.moveNode('move_c', { parentId: 'move_b' });
+
+        await waitFor(() => {
+            const c = nodePosition('move_c');
+            const a = nodePosition('move_a');
+            const b = nodePosition('move_b');
+            return distance(c, b) < distance(c, a) && (c.left !== beforeC.left || c.top !== beforeC.top);
+        }, 'C to be painted next to its new parent B');
+
+        const afterC = nodePosition('move_c');
+        const afterD = nodePosition('move_d');
+        const afterA = nodePosition('move_a');
+        const afterB = nodePosition('move_b');
+        assert.ok(
+            distance(afterC, afterB) < distance(afterC, afterA),
+            `C should land near B, not A; C=${JSON.stringify(afterC)} A=${JSON.stringify(afterA)} B=${JSON.stringify(afterB)}`
+        );
+        assert.ok(
+            afterD.left !== beforeD.left || afterD.top !== beforeD.top,
+            'C\'s child should follow C to the new parent'
+        );
+        assert.ok(
+            distance(afterD, afterC) < distance(afterD, beforeC),
+            'C\'s child should stay with C after the move'
+        );
+    });
+
+    it('relayouts siblings when a node is reordered under the same parent', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        const mind = new JmMind({ name: 'Reorder' }, { rootNodeId: 'order_root' });
+        const ids = ['order_a', 'order_b', 'order_c'] as const;
+        for (const id of ids) {
+            mind.addNode(JmNodeContent.createText(id), { parentId: 'order_root' }, { nodeId: id });
+        }
+        await jm.open(mind);
+
+        const topsBefore = ids.map((id) => nodePosition(id).top);
+        const stackDirection = Math.sign(topsBefore[1] - topsBefore[0]);
+        assert.ok(
+            stackDirection !== 0 && Math.sign(topsBefore[2] - topsBefore[1]) === stackDirection,
+            `siblings should be stacked in insertion order before the move, got ${JSON.stringify(topsBefore)}`
+        );
+
+        mind.moveNode('order_c', { parentId: 'order_root', position: 0 });
+
+        const followsOrder = (order: readonly string[]): boolean => {
+            const tops = order.map((id) => nodePosition(id).top);
+            return Math.sign(tops[1] - tops[0]) === stackDirection
+                && Math.sign(tops[2] - tops[1]) === stackDirection;
+        };
+
+        await waitFor(
+            () => followsOrder(['order_c', 'order_a', 'order_b']),
+            'painted sibling order to follow the new model order'
+        );
+
+        assert.ok(
+            followsOrder(['order_c', 'order_a', 'order_b']),
+            `C, A, B should be painted in the new sibling order, got ${JSON.stringify(ids.map((id) => nodePosition(id).top))}`
+        );
+    });
+
+    it('keeps the current zoom after a node is moved', async () => {
+        // The zoom is what this case is about, and it needs an instance that
+        // owns the box - which is the default mode.
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID);
+        const mind = new JmMind({ name: 'Zoomed move' }, { rootNodeId: 'zoom_move_root' });
+        mind.addNode(JmNodeContent.createText('A'), { parentId: 'zoom_move_root' }, { nodeId: 'zoom_move_a' });
+        mind.addNode(JmNodeContent.createText('B'), { parentId: 'zoom_move_root' }, { nodeId: 'zoom_move_b' });
+        await jm.open(mind);
+
+        jm.commands.zoomTo(2);
+        const inner = viewRoot().querySelector('.jsmind-inner') as HTMLElement;
+        assert.strictEqual(jm.commands.getViewport().scale, 2);
+        assert.notStrictEqual(inner.style.transform, 'none', 'the map should be zoomed before the move');
+
+        const topA = nodePosition('zoom_move_a').top;
+        const topB = nodePosition('zoom_move_b').top;
+        mind.moveNode('zoom_move_b', { parentId: 'zoom_move_root', position: 0 });
+
+        await waitFor(() => {
+            const a = nodePosition('zoom_move_a');
+            const b = nodePosition('zoom_move_b');
+            return Math.sign(a.top - b.top) === Math.sign(topB - topA) && a.top !== b.top;
+        }, 'the reordered nodes to be painted');
+
+        assert.strictEqual(jm.commands.getViewport().scale, 2, 'moveNode must not reset the zoom');
+        assert.notStrictEqual(inner.style.transform, 'none', 'the inner transform must not return to identity');
     });
 });

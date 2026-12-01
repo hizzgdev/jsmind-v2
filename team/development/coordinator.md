@@ -39,7 +39,7 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 | `onMindMapClosed` | 完整 | 好 |
 | `onNodeRemoved` | `this.view.releaseNode(event.node)` + 清 pending | **完整**，其余五个照它的形状写 |
 | `onNodeUpdated` | `style` 进 `_scheduleStyleRepaint`；**其他属性 `return`**（`:116`） | 缺 `folded` / `content` / `side` |
-| `onNodeMoved` | 只有 `debug()`（`:184`） | 空 |
+| `onNodeMoved` | `arranger.calculate` + `view.settle`（不 `measure`，不 `open`） | **完整** |
 | `onEdgeAdded` | 只有 `debug()`（`:188`） | 空 |
 | `onEdgeRemoved` | 只有 `debug()`（`:192`） | 空 |
 | `onNodeAdded` | **没有这个方法** | 缺 |
@@ -77,11 +77,11 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 - **验收**：`mind.addChildNode(...)` 之后，新节点出现在画面上且 `getBoundingClientRect()` 非零。
 - **注意**：这是唯一一个**方法都不存在**的缺口，不是改现有回调。
 
-### 5 · `onNodeMoved`
+### 5 · `onNodeMoved`（已完成）
 
-- **做什么**：从 `debug()` 改成真的重排。
-- **验收**：`mind.moveNode(id, dest)` 之后该节点落在新父节点下方（比较 `y`），且旧父节点下的位置消失。
-- **注意**：这个比看起来麻烦——要先区分「换位置」和「换父子」，两者落点算法不同。放在后面做。
+- **做了什么**：回调在确认 `mind` 仍是当前打开的图之后，按当前树做一次全图 `arranger.calculate(mind)` + `await view.settle(mind)`。节点尺寸没变，所以不 `measureNodeSize`，也不走 `open` / `takeOverViewport`。
+- **验收**：`mind.moveNode(...)` 之后已打开的画面跟上模型（换父子、同父换序），且当前缩放和平移还在。
+- **说明**：模型在 `moveNode` 里已经改完树再发事件；coordinator 不必再区分「换位置」和「换父子」，一次全图重排即可同时覆盖这两种情况，以及 `moveNode` 传入新 `side` 的情况。
 
 ### 6 · 连线增删
 
