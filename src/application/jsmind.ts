@@ -6,6 +6,7 @@ import { JmView } from '../view/index.ts';
 import { MindmapArranger } from '../arranger/mindmap.ts';
 import { JmMindChangeCoordinator } from './mind-change-coordinator.ts';
 import { JmNodeSide } from '../model/data/node.ts';
+import { JmNodeContent } from '../model/data/node-content.ts';
 import type { JmExportImageOptions, JmExportImageResult } from '../view/export.ts';
 
 import { JmCommander } from './commander.ts';
@@ -48,6 +49,12 @@ class JsMind {
      * Same object as the `JmNodeSide` enumeration in the typings.
      */
     static NodeSide = JmNodeSide;
+
+    /**
+     * Node content class. Construct a replacement with
+     * `jsMind.NodeContent.createText('...')`, then assign it to `node.content`.
+     */
+    static NodeContent = JmNodeContent;
 
     /** The options for this jsMind instance. */
     options: JsMindOptions;
