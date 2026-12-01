@@ -136,6 +136,57 @@ interface OfflineEditor {
     completed: boolean;
 }
 
+/** The template picker, measured closed, open, and after a pick. */
+interface TemplatePicker {
+    present: boolean;
+    closed: {
+        controlWidth: number;
+        toolbarWidth: number;
+        expanded: string | null;
+    };
+    open: {
+        hidden: boolean;
+        expanded: string | null;
+        height: number;
+        maxHeight: string;
+        clientHeight: number;
+        scrollHeight: number;
+        scrollTop: number;
+        groups: (string | null)[];
+        reachableTop: boolean;
+        reachableBottom: boolean;
+    };
+    picked: {
+        hidden: boolean;
+        expanded: string | null;
+        buttonText: string;
+        editorValue: string;
+    };
+    /** A click inside the menu but not on a row must not collapse it. */
+    innerClick: {
+        hidden: boolean;
+        unchanged: boolean;
+    };
+    /** aria-selected of the picked row and of a row that was not picked. */
+    selection: {
+        picked: string | null;
+        other: string | null;
+    };
+    closedByEscape: boolean;
+    /** Whether the row really held focus before Escape, so the check below bites. */
+    rowFocused: boolean;
+    /** Where focus landed after Escape closed the menu from a focused row. */
+    focusAfterEscape: string;
+}
+
+/** The code each View template puts in the editor after it is picked. */
+interface ViewTemplates {
+    pan: string;
+    zoom: string;
+    center: string;
+    buttonText: string;
+}
+
 /**
  * Computed styles the two editor layers have to agree on.
  *
@@ -585,9 +636,11 @@ testWithShot('ui - the code editor paints a highlighted copy under a transparent
             await sleep(100);
             const trailing = measure();
 
-            const templates = document.querySelector('#code-templates-select');
-            templates.value = 'addNode';
-            templates.dispatchEvent(new Event('change', { bubbles: true }));
+            // The template picker is the page's own listbox, so a template is
+            // chosen the way a reader chooses it: open the menu, click the row.
+            document.querySelector('#code-templates-button').click();
+            await sleep(50);
+            document.querySelector('#code-templates-menu [data-template="addNode"]').click();
             await sleep(150);
             const template = measure();
 
@@ -692,6 +745,10 @@ testWithShot('ui - the code editor paints a highlighted copy under a transparent
     );
 
     assert.strictEqual(view.template.highlightText, view.template.value, 'loading a template should refresh the copy');
+    assert.ok(
+        view.template.value.includes('mind.addChildNode'),
+        `picking Add Node should fill the editor with that template's code, got ${JSON.stringify(view.template.value.slice(0, 60))}`
+    );
     assert.ok(view.executed, 'Execute Code should still run the textarea value');
     assert.ok(view.restored, 'the test should leave the editor as it found it');
 
@@ -709,6 +766,244 @@ testWithShot('ui - the code editor paints a highlighted copy under a transparent
         view.tokenColors.length > 1,
         `the editor tokens should use more than one colour, got ${view.tokenColors.join(', ')}`
     );
+});
+
+testWithShot('ui - the template picker stays narrow when closed and scrolls a capped, grouped menu', async () => {
+    const picker = await browser.evaluate<TemplatePicker>(
+        `(async () => {
+            const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+            const button = document.querySelector('#code-templates-button');
+            const menu = document.querySelector('#code-templates-menu');
+            const bar = document.querySelector('.code-templates-bar');
+            const textarea = document.querySelector('#code-editor textarea');
+            if (!button || !menu || !bar || !textarea) {
+                return { present: false };
+            }
+
+            // Whatever an earlier case left behind, start closed.
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+            await sleep(50);
+
+            const closed = {
+                controlWidth: button.getBoundingClientRect().width,
+                toolbarWidth: bar.getBoundingClientRect().width,
+                expanded: button.getAttribute('aria-expanded'),
+            };
+
+            button.click();
+            await sleep(100);
+
+            const style = getComputedStyle(menu);
+            const box = menu.getBoundingClientRect();
+            const probeX = box.left + Math.min(box.width / 2, 60);
+            // .right-panel and .code-section both hide overflow, so a point
+            // near each edge is what proves the fixed menu is not clipped.
+            const reachesMenu = y => {
+                const hit = document.elementFromPoint(probeX, y);
+                return Boolean(hit && hit.closest('#code-templates-menu'));
+            };
+            const clientHeight = menu.clientHeight;
+            const scrollHeight = menu.scrollHeight;
+            menu.scrollTop = 120;
+            const scrollTop = menu.scrollTop;
+            menu.scrollTop = 0;
+
+            const open = {
+                hidden: menu.hidden,
+                expanded: button.getAttribute('aria-expanded'),
+                height: box.height,
+                maxHeight: style.maxHeight,
+                clientHeight,
+                scrollHeight,
+                scrollTop,
+                groups: [...menu.querySelectorAll('.code-templates-group')].map(el => el.textContent),
+                reachableTop: reachesMenu(box.top + 8),
+                reachableBottom: reachesMenu(box.bottom - 4),
+            };
+
+            // A group label is inside the menu but is not a row: clicking it
+            // must leave the menu open, not count as a click outside.
+            const beforeInner = textarea.value;
+            menu.querySelector('.code-templates-group').click();
+            await sleep(50);
+            const innerClick = {
+                hidden: menu.hidden,
+                unchanged: textarea.value === beforeInner,
+            };
+
+            // Keyboard users close the menu from inside it. Hiding the focused
+            // row must not drop focus onto <body>, or the next Tab restarts
+            // from the top of the page.
+            const row = menu.querySelector('[data-template="addNode"]');
+            row.focus();
+            const rowFocused = document.activeElement === row;
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+            const closedByEscape = menu.hidden;
+            // Chromium re-homes focus on its own once the focused row is
+            // display:none, so read it a tick later — that is the state the
+            // next Tab starts from.
+            await sleep(50);
+            const focusAfterEscape = document.activeElement === button
+                ? 'button'
+                : document.activeElement === document.body
+                    ? 'body'
+                    : (document.activeElement && document.activeElement.getAttribute('id')) || 'other';
+
+            const before = textarea.value;
+            button.click();
+            await sleep(50);
+            menu.querySelector('[data-template="addNode"]').click();
+            await sleep(150);
+            const picked = {
+                hidden: menu.hidden,
+                expanded: button.getAttribute('aria-expanded'),
+                buttonText: button.textContent,
+                editorValue: textarea.value,
+            };
+
+            // The menu is a listbox, so whichever row was picked has to report
+            // itself selected and the rest not.
+            const selection = {
+                picked: menu.querySelector('[data-template="addNode"]').getAttribute('aria-selected'),
+                other: menu.querySelector('[data-template="zoom"]').getAttribute('aria-selected'),
+            };
+
+            textarea.value = before;
+            textarea.dispatchEvent(new Event('input', { bubbles: true }));
+            await sleep(50);
+
+            return {
+                present: true,
+                closed,
+                open,
+                picked,
+                selection,
+                innerClick,
+                closedByEscape,
+                rowFocused,
+                focusAfterEscape,
+            };
+        })()`,
+        true
+    );
+
+    assert.ok(picker.present, 'the playground should render a template button over a template menu');
+    assert.strictEqual(picker.closed.expanded, 'false', 'the picker starts closed');
+    assert.ok(
+        picker.closed.controlWidth < picker.closed.toolbarWidth / 2,
+        `the closed control should follow its content, by ${picker.closed.controlWidth}px of a ${picker.closed.toolbarWidth}px toolbar`
+    );
+
+    assert.strictEqual(picker.open.hidden, false, 'clicking the control should open the menu');
+    assert.strictEqual(picker.open.expanded, 'true', 'an open menu reports itself expanded');
+    assert.ok(
+        picker.open.height <= 200.5,
+        `the menu should be capped at about 200px, got ${picker.open.height}px`
+    );
+    assert.strictEqual(picker.open.maxHeight, '200px', 'the cap comes from the menu\'s own max-height');
+
+    // The harness starts Chromium with --hide-scrollbars, where an
+    // offsetWidth - clientWidth gap reads 0 either way; scrollHeight against
+    // clientHeight and a scrollTop read-back are what discriminate here.
+    assert.ok(
+        picker.open.scrollHeight > picker.open.clientHeight,
+        `the list should overflow its box, got ${picker.open.scrollHeight} of ${picker.open.clientHeight}`
+    );
+    assert.ok(picker.open.scrollTop > 0, 'the list should scroll inside the menu, not move the page');
+    assert.deepStrictEqual(picker.open.groups, ['Node', 'Style', 'View'], 'the three template groups are still there');
+    assert.ok(
+        picker.open.reachableTop && picker.open.reachableBottom,
+        'the menu must paint over the panels that hide overflow, down to its bottom edge'
+    );
+
+    assert.strictEqual(
+        picker.innerClick.hidden,
+        false,
+        'a click on a group label is inside the menu and must not close it'
+    );
+    assert.ok(picker.innerClick.unchanged, 'a click on a group label must not change the editor');
+
+    assert.ok(picker.closedByEscape, 'Escape closes the menu');
+    assert.ok(picker.rowFocused, 'a menu row should be able to take focus before Escape is pressed');
+    assert.strictEqual(
+        picker.focusAfterEscape,
+        'button',
+        'closing the menu from a focused row should hand focus back to the control, not <body>'
+    );
+    assert.ok(picker.picked.hidden, 'picking a template closes the menu');
+    assert.strictEqual(picker.picked.expanded, 'false', 'the closed control reports itself collapsed again');
+    assert.strictEqual(picker.picked.buttonText, 'Add Node', 'the closed control names the template that was loaded');
+    assert.ok(
+        picker.picked.editorValue.includes('mind.addChildNode'),
+        `picking a template fills the editor, got ${JSON.stringify(picker.picked.editorValue.slice(0, 60))}`
+    );
+    assert.strictEqual(picker.selection.picked, 'true', 'the picked row should report itself selected');
+    assert.strictEqual(picker.selection.other, 'false', 'a row that was not picked should not report selected');
+});
+
+testWithShot('ui - each View template demonstrates only its own viewport command', async () => {
+    const view = await browser.evaluate<ViewTemplates>(
+        `(async () => {
+            const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+            const button = document.querySelector('#code-templates-button');
+            const menu = document.querySelector('#code-templates-menu');
+            const textarea = document.querySelector('#code-editor textarea');
+            const original = textarea.value;
+
+            const load = async id => {
+                button.click();
+                await sleep(50);
+                menu.querySelector('[data-template="' + id + '"]').click();
+                await sleep(100);
+                return textarea.value;
+            };
+
+            const pan = await load('pan');
+            const zoom = await load('zoom');
+            const center = await load('center');
+            const buttonText = button.textContent;
+
+            textarea.value = original;
+            textarea.dispatchEvent(new Event('input', { bubbles: true }));
+            await sleep(50);
+
+            return { pan, zoom, center, buttonText };
+        })()`,
+        true
+    );
+
+    assert.ok(
+        view.pan.includes('jm.commands.panBy(80, 40)'),
+        `the Pan template should call panBy, got ${JSON.stringify(view.pan)}`
+    );
+    assert.doesNotMatch(
+        view.pan,
+        /zoomTo|panTo|fitToView|getViewport/,
+        'Pan must not warm up the zoom or teach a neighbouring command'
+    );
+
+    assert.ok(
+        view.zoom.includes('jm.commands.zoomTo(2)'),
+        `the Zoom template should call zoomTo, got ${JSON.stringify(view.zoom)}`
+    );
+    assert.doesNotMatch(
+        view.zoom,
+        /panBy|panTo|centerOn|fitToView|getViewport/,
+        'Zoom must not carry a neighbouring command'
+    );
+
+    assert.ok(
+        view.center.includes('jm.commands.centerOn(mind.root.id)'),
+        `the Center template should call centerOn on the root, got ${JSON.stringify(view.center)}`
+    );
+    assert.doesNotMatch(
+        view.center,
+        /zoomTo|panBy|panTo|fitToView|getViewport/,
+        'Center must not warm up the zoom or teach a neighbouring command'
+    );
+
+    assert.strictEqual(view.buttonText, 'Center', 'the closed control names the last template that was loaded');
 });
 
 testWithShot('ui - playground node clicks update the info bar under a shadow root, and a blank click clears it', async () => {

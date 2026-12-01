@@ -347,15 +347,84 @@
             white-space: nowrap;
         }
 
-        .code-templates-select {
-            font-size: 12px;
-            color: #2d3748;
+        /* The closed control follows its content and stops at 16em. It used to
+           be `flex: 1`, which stretched it across the whole editor toolbar. */
+        .template-menu {
+            flex: 0 1 auto;
+            max-width: 16em;
+            min-width: 0;
+        }
+
+        .code-templates-button {
+            max-width: 100%;
             padding: 2px 8px;
             border: 1px solid #e2e8f0;
             border-radius: 3px;
             background: #fff;
-            min-width: 0;
-            flex: 1 1 auto;
+            font-size: 12px;
+            color: #2d3748;
+            text-align: left;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .code-templates-button:focus-visible {
+            outline: 2px solid #4299e1;
+            outline-offset: 1px;
+        }
+
+        /* The template list is the page's own listbox: a native <select> popup
+           cannot be capped in height across browsers, and this list is longer
+           than the toolbar can hold. `position: fixed` keeps the menu out of
+           the clipping of .right-panel and .code-section, which both hide
+           overflow; TemplateMenu places it from the button's rect on open. */
+        .code-templates-menu {
+            position: fixed;
+            z-index: 1000;
+            max-height: 200px;
+            overflow-y: auto;
+            box-sizing: border-box;
+            padding: 4px 0;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+        }
+
+        .code-templates-menu[hidden] {
+            display: none;
+        }
+
+        .code-templates-group {
+            padding: 4px 10px 2px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #a0aec0;
+        }
+
+        .code-templates-option {
+            display: block;
+            width: 100%;
+            padding: 4px 12px;
+            border: none;
+            background: none;
+            font-size: 12px;
+            font-family: inherit;
+            color: #2d3748;
+            text-align: left;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .code-templates-option:hover,
+        .code-templates-option:focus-visible {
+            background: #ebf8ff;
+            outline: none;
         }
 
         .code-section {
@@ -542,10 +611,13 @@
             <div class="code-section code-section-editor">
                 <div class="panel-header">Code Editor</div>
                 <div class="code-templates-bar">
-                    <label class="template-label" for="code-templates-select">Templates</label>
-                    <select id="code-templates-select" class="code-templates-select">
-                        <option value="" selected disabled>Templates…</option>
-                    </select>
+                    <label class="template-label" for="code-templates-button">Templates</label>
+                    <div class="template-menu">
+                        <button id="code-templates-button" class="code-templates-button" type="button"
+                                aria-haspopup="listbox" aria-expanded="false">Templates…</button>
+                        <div id="code-templates-menu" class="code-templates-menu" role="listbox"
+                             aria-label="Templates" hidden></div>
+                    </div>
                 </div>
                 <div class="code-editor-wrapper">
                     <div id="code-editor" class="code-editor"></div>
@@ -754,57 +826,27 @@ if (mind) {
                     id: 'pan',
                     label: 'Pan',
                     category: 'View',
-                    code: `// panBy moves the map by a distance on screen (pixels).
-// panTo puts a map-space point at the viewport's top-left corner.
-// Both are no-ops while the whole map fits the box, so zoom in first.
+                    code: `// pan
 if (jm) {
-    let vp = jm.commands.getViewport();
-    if (!vp.canPan) {
-        jm.commands.zoomTo(2);
-        vp = jm.commands.getViewport();
-    }
-    if (vp.canPan) {
-        jm.commands.panBy(80, 40);
-        const after = jm.commands.getViewport();
-        console.log('Viewport origin is now ' + after.x + ', ' + after.y);
-    } else {
-        console.log('The map still fits the box, so panBy does nothing. Try a larger zoomTo first.');
-    }
-    // Absolute placement: jm.commands.panTo(x, y)
+    jm.commands.panBy(80, 40);
 }`
                 },
                 {
                     id: 'zoom',
                     label: 'Zoom',
                     category: 'View',
-                    code: `// Zoom the map. The factor is clamped to 0.1–4.
-// The second argument is optional: a point in the view's own box
-// that should stay still. Omit it to zoom about the centre.
+                    code: `// zoom
 if (jm) {
-    const before = jm.commands.getViewport();
-    jm.commands.zoomTo(before.scale * 1.25);
-    const after = jm.commands.getViewport();
-    console.log('Zoomed from ' + before.scale + ' to ' + after.scale);
-    // To zoom about a point: jm.commands.zoomTo(scale, { x, y })
-    // To show the whole map again: jm.commands.fitToView('shrink')
+    jm.commands.zoomTo(2);
 }`
                 },
                 {
                     id: 'center',
                     label: 'Center',
                     category: 'View',
-                    code: `// centerOn moves the map so that node's centre sits in the middle
-// of the viewport, without changing the zoom.
-// While the whole map fits the box, this is a no-op, so zoom in first.
+                    code: `// center
 if (jm && mind) {
-    const vp = jm.commands.getViewport();
-    if (!vp.canPan) {
-        jm.commands.zoomTo(2);
-    }
-    const nodeId = mind.root.id; // default is 'root'
-    jm.commands.centerOn(nodeId);
-    console.log('Centered on ' + nodeId);
-    // To show the whole map again: jm.commands.fitToView('shrink')
+    jm.commands.centerOn(mind.root.id);
 }`
                 }
             ];
@@ -1374,40 +1416,6 @@ if (jm && mind) {
                     codeEditorElement.appendChild(this.textarea);
 
                     this.syncHighlight();
-                    this.populateTemplateSelect();
-                },
-
-                /**
-                 * Fills the template <select> from the single CODE_TEMPLATES list.
-                 * The placeholder option is already in the markup; this only
-                 * appends optgroups. Selecting a template fills the editor and
-                 * does not execute or reset.
-                 */
-                populateTemplateSelect: function() {
-                    const select = document.getElementById('code-templates-select');
-                    if (!select) {
-                        return;
-                    }
-                    const groups = new Map();
-                    CODE_TEMPLATES.forEach(function(template) {
-                        let group = groups.get(template.category);
-                        if (!group) {
-                            group = document.createElement('optgroup');
-                            group.label = template.category;
-                            groups.set(template.category, group);
-                            select.appendChild(group);
-                        }
-                        const option = document.createElement('option');
-                        option.value = template.id;
-                        option.textContent = template.label;
-                        group.appendChild(option);
-                    });
-                    select.value = '';
-                    select.addEventListener('change', function() {
-                        if (select.value) {
-                            CodeEditor.loadTemplate(select.value);
-                        }
-                    });
                 },
 
                 /**
@@ -1468,6 +1476,181 @@ if (jm && mind) {
                         return;
                     }
                     this.setValue(template.code);
+                }
+            };
+
+            // ============================================================================
+            // Template menu
+            // ============================================================================
+            // The template picker is this page's own listbox rather than a
+            // native <select>: the popup of a <select> cannot be capped in
+            // height across browsers, and the list (3 groups, 10 templates) is
+            // taller than the editor toolbar should show. Picking a template
+            // still only fills the editor — it neither executes the code nor
+            // resets the map.
+            const TemplateMenu = {
+                button: null,
+                menu: null,
+
+                init: function() {
+                    this.button = document.getElementById('code-templates-button');
+                    this.menu = document.getElementById('code-templates-menu');
+                    if (!this.button || !this.menu) {
+                        return;
+                    }
+                    const self = this;
+                    this.build();
+
+                    this.button.addEventListener('click', function(event) {
+                        event.stopPropagation();
+                        self.toggle();
+                    });
+
+                    this.menu.addEventListener('click', function(event) {
+                        // Everything inside the menu belongs to the menu: the
+                        // group labels and the menu's own padding are not
+                        // options, and if those clicks reached the document
+                        // handler below they would close the menu exactly as a
+                        // click outside does.
+                        event.stopPropagation();
+                        const option = event.target.closest('[data-template]');
+                        if (!option) {
+                            return;
+                        }
+                        self.select(option.getAttribute('data-template'));
+                    });
+
+                    // A fixed menu would hang in place while the page under it
+                    // moved, so anything that closes or shifts the page closes
+                    // the menu too. The two handlers above stop propagation,
+                    // which is why this one cannot immediately close what they
+                    // just opened.
+                    document.addEventListener('click', function() {
+                        self.close();
+                    });
+                    document.addEventListener('keydown', function(event) {
+                        if (event.key === 'Escape') {
+                            self.close();
+                        }
+                    });
+                    document.addEventListener('scroll', function(event) {
+                        // The list scrolls inside itself; that is not the page
+                        // moving under the menu and must not close it.
+                        if (self.menu.contains(event.target)) {
+                            return;
+                        }
+                        self.close();
+                    }, true);
+                    window.addEventListener('resize', function() {
+                        self.close();
+                    });
+                },
+
+                /**
+                 * Fills the menu from the single CODE_TEMPLATES list, one group
+                 * per category. Runs once: Reset replaces the map, not this menu.
+                 */
+                build: function() {
+                    const groups = new Map();
+                    CODE_TEMPLATES.forEach(function(template) {
+                        let group = groups.get(template.category);
+                        if (!group) {
+                            const label = document.createElement('div');
+                            label.className = 'code-templates-group';
+                            label.setAttribute('role', 'presentation');
+                            label.textContent = template.category;
+                            this.menu.appendChild(label);
+
+                            group = document.createElement('div');
+                            group.setAttribute('role', 'group');
+                            group.setAttribute('aria-label', template.category);
+                            this.menu.appendChild(group);
+                            groups.set(template.category, group);
+                        }
+                        const option = document.createElement('button');
+                        option.type = 'button';
+                        option.className = 'code-templates-option';
+                        option.setAttribute('role', 'option');
+                        option.setAttribute('aria-selected', 'false');
+                        option.setAttribute('data-template', template.id);
+                        option.textContent = template.label;
+                        group.appendChild(option);
+                    }, this);
+                },
+
+                isOpen: function() {
+                    return Boolean(this.menu) && !this.menu.hidden;
+                },
+
+                toggle: function() {
+                    if (this.isOpen()) {
+                        this.close();
+                    } else {
+                        this.open();
+                    }
+                },
+
+                open: function() {
+                    if (!this.menu) {
+                        return;
+                    }
+                    const box = this.button.getBoundingClientRect();
+                    this.menu.style.left = box.left + 'px';
+                    this.menu.style.minWidth = box.width + 'px';
+                    this.menu.hidden = false;
+
+                    // A fixed menu is not scrolled back into view by the page,
+                    // so when the list would run off the bottom of the window
+                    // it opens above the button instead.
+                    const height = this.menu.getBoundingClientRect().height;
+                    const below = box.bottom + 4;
+                    const above = box.top - height - 4;
+                    this.menu.style.top = (below + height > window.innerHeight && above > 0 ? above : below) + 'px';
+
+                    this.button.setAttribute('aria-expanded', 'true');
+                },
+
+                close: function() {
+                    if (!this.menu || this.menu.hidden) {
+                        return;
+                    }
+                    this.menu.hidden = true;
+                    // Hiding the focused row would drop focus onto <body>, and
+                    // the next Tab would restart from the top of the page.
+                    // Closing from a click elsewhere leaves focus outside the
+                    // menu, so that path is untouched.
+                    if (this.menu.contains(document.activeElement)) {
+                        this.button.focus();
+                    }
+                    this.button.setAttribute('aria-expanded', 'false');
+                },
+
+                /**
+                 * Fills the editor with the template. Selecting does not
+                 * execute the code or reset the map; once the menu closes, the
+                 * button names the template that was loaded.
+                 */
+                select: function(templateId) {
+                    const template = CODE_TEMPLATES.find(function(item) {
+                        return item.id === templateId;
+                    });
+                    if (!template) {
+                        console.error('Template not found:', templateId);
+                        return;
+                    }
+                    this.close();
+                    // The list is a listbox, so the picked row has to say it is
+                    // the selected one; build() alone would leave every row
+                    // aria-selected="false" forever.
+                    this.menu.querySelectorAll('[data-template]').forEach(function(option) {
+                        option.setAttribute(
+                            'aria-selected',
+                            option.getAttribute('data-template') === templateId ? 'true' : 'false'
+                        );
+                    });
+                    this.button.textContent = template.label;
+                    this.button.setAttribute('title', template.label);
+                    CodeEditor.loadTemplate(template.id);
                 }
             };
 
@@ -1539,6 +1722,7 @@ if (jm && mind) {
                     ConsoleInterceptor.setup();
                     NodeInfoBar.init();
                     CodeEditor.init();
+                    TemplateMenu.init();
                     ViewportGestures.install();
 
                     // Setup event handlers using event delegation
