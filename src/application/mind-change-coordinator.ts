@@ -283,8 +283,13 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         await this.view.settle(mind);
     }
 
-    onNodeMoved(mind: JmMind, event: JmMindEventDataOnNodeMoved): void {
+    async onNodeMoved(mind: JmMind, event: JmMindEventDataOnNodeMoved): Promise<void> {
         debug('onNodeMoved', mind.meta.name, event);
+        if (this.activeMind !== mind) {
+            return;
+        }
+        this.arranger.calculate(mind);
+        await this.view.settle(mind);
     }
 
     onEdgeAdded(mind: JmMind, event: JmMindEventDataOnEdgeAdded): void {
