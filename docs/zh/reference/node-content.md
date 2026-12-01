@@ -46,7 +46,19 @@ mind.addNode(
 
 `addChildNode` 也接受字符串或 `JmNodeContent`，是在指定父节点下添加子节点的更短写法。
 
-## 5. 序列化
+## 5. 修改
+
+`JmNodeContent` 是不可变的值对象。不要改已经创建好的对象上的 `type` 或 `value`。要改节点上的文字或类型，就赋一个新的内容对象：
+
+```ts
+node.content = jsMind.NodeContent.createText('新的文字');
+```
+
+整份替换会经过节点的 `content` 赋值，从而发出 `NodeUpdated`，已打开的视图会跟上。`node.content.value = '新的文字'` 只改对象内部，不会发出这个事件，画面也不会更新。
+
+这和 `node.style` 不同：style 是一组可以逐项改的可选覆盖；content 是一份完整的「类型 + 值」，只支持整份替换。
+
+## 6. 序列化
 
 ```json
 {

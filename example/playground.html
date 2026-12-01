@@ -741,7 +741,7 @@ const nodeId = 'node-id-here';
 if (mind) {
     const node = mind.findNodeById(nodeId);
     if (node) {
-        node.content.value = 'Updated Content';
+        node.content = jsMind.NodeContent.createText('Updated Content');
         console.log('Updated node:', nodeId);
         // Refresh the mind map view
         await jm.open(mind);

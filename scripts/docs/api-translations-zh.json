@@ -39,6 +39,10 @@
     "summary": "读取当前视口。",
     "returns": "原点、缩放系数、可见尺寸和模式。"
   },
+  "JmCommander.getContainer": {
+    "summary": "返回传给 `jsMind.create` 的宿主元素。像 [`jsmind/interact`](/zh/reference/api/interact) 这样的可选模块把监听绑在这里。视图本身并不公开。",
+    "returns": "宿主容器元素。"
+  },
   "JmCommander.panTo": {
     "summary": "把一个导图坐标系中的点放到视口左上角。",
     "params": {
@@ -752,6 +756,10 @@
     },
     "throws": "{@link JsMindError} 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`。这时由原生滚动掌管，这条命令要做事就得换轨——而运行中的实例不会换轨。"
   },
+  "JmViewHandle.getContainer": {
+    "summary": "返回创建这个视图时使用的宿主元素。与 [`JmCommander.getContainer`](/zh/reference/api/viewport#JmCommander.getContainer) 是同一次查询。",
+    "returns": "宿主容器元素。"
+  },
   "JmViewHandle.getViewport": {
     "summary": "读取当前视口。",
     "returns": "原点、缩放系数、可见尺寸和模式。"
@@ -862,6 +870,9 @@
   },
   "JsMind.Mind": {
     "summary": "思维导图模型类。用 `new jsMind.Mind()` 构造一张图，再把它传给 {@link JsMind.open}。"
+  },
+  "JsMind.NodeContent": {
+    "summary": "节点内容类。用 `jsMind.NodeContent.createText('...')` 构造一份新内容，再赋给 `node.content`。"
   },
   "JsMind.NodeSide": {
     "summary": "将节点放在左侧、右侧或中间时使用的方向值。与类型声明中的 `JmNodeSide` 枚举是同一个对象。"

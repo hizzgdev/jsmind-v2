@@ -42,6 +42,14 @@ static Mind: typeof JmMind
 
 思维导图模型类。用 `new jsMind.Mind()` 构造一张图，再把它传给 [JsMind.open](/zh/reference/api/jsmind#JsMind.open)。
 
+### NodeContent {#JsMind.NodeContent}
+
+```ts
+static NodeContent: typeof JmNodeContent
+```
+
+节点内容类。用 `jsMind.NodeContent.createText('...')` 构造一份新内容，再赋给 `node.content`。
+
 ### NodeSide {#JsMind.NodeSide}
 
 ```ts

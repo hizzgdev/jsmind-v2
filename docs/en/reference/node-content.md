@@ -46,7 +46,19 @@ mind.addNode(
 
 `addChildNode` also accepts a string or a `JmNodeContent` and is a shorter way to add a child under a given parent.
 
-## 5. Serialization
+## 5. Updating
+
+`JmNodeContent` is an immutable value object. Do not change `type` or `value` on an object that already exists. To change the text or type on a node, assign a new content object:
+
+```ts
+node.content = jsMind.NodeContent.createText('new text');
+```
+
+Replacing the whole object goes through the node's `content` setter, which emits `NodeUpdated` so an already-open view can follow. `node.content.value = 'new text'` only mutates the object in place: it does not emit that event, and the view does not update.
+
+This is different from `node.style`. A style is a set of optional overrides you can patch field by field; content is one complete type-and-value and is only replaced as a whole.
+
+## 6. Serialization
 
 ```json
 {

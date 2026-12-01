@@ -43,6 +43,15 @@ static Mind: typeof JmMind
 The mind map model class. Construct a map with `new jsMind.Mind()`, then
 pass it to [JsMind.open](/en/reference/api/jsmind#JsMind.open).
 
+### NodeContent {#JsMind.NodeContent}
+
+```ts
+static NodeContent: typeof JmNodeContent
+```
+
+Node content class. Construct a replacement with
+`jsMind.NodeContent.createText('...')`, then assign it to `node.content`.
+
 ### NodeSide {#JsMind.NodeSide}
 
 ```ts
