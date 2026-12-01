@@ -483,9 +483,9 @@ testWithShot('ui viewport - an instance created without options takes the box ov
 });
 
 testWithShot('ui viewport - an instance created with viewportMode native keeps native scrolling', async () => {
-    // Native has to be asked for now. The playground, the demo and every other
-    // caller without its own gesture code passes this literal and keeps the
-    // layout it had before the viewport existed.
+    // Native has to be asked for now. The playground wires its own gestures
+    // and uses the library default `'viewport'`; `example/demo.html` still
+    // passes this literal and keeps the layout it had before the viewport existed.
     await open(fixture(10, 6), SMALL, { view: { viewportMode: 'native' } });
     const state = await snapshot();
 

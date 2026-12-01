@@ -338,27 +338,24 @@
             align-items: center;
             gap: 12px;
             flex-shrink: 0;
-            flex-wrap: wrap;
         }
 
         .template-label {
             font-size: 12px;
             color: #718096;
             font-weight: 500;
+            white-space: nowrap;
         }
 
-        .template-link {
+        .code-templates-select {
             font-size: 12px;
-            color: #4299e1;
-            text-decoration: none;
-            padding: 2px 6px;
+            color: #2d3748;
+            padding: 2px 8px;
+            border: 1px solid #e2e8f0;
             border-radius: 3px;
-            transition: background-color 0.2s, color 0.2s;
-        }
-
-        .template-link:hover {
-            background-color: #ebf8ff;
-            color: #2c5282;
+            background: #fff;
+            min-width: 0;
+            flex: 1 1 auto;
         }
 
         .code-section {
@@ -545,14 +542,10 @@
             <div class="code-section code-section-editor">
                 <div class="panel-header">Code Editor</div>
                 <div class="code-templates-bar">
-                    <span class="template-label">Templates:</span>
-                    <a href="#" class="template-link" data-template="addNode">Add Node</a>
-                    <a href="#" class="template-link" data-template="deleteNode">Delete Node</a>
-                    <a href="#" class="template-link" data-template="updateNode">Update Node</a>
-                    <a href="#" class="template-link" data-template="moveNode">Move Node</a>
-                    <a href="#" class="template-link" data-template="findNode">Find Node</a>
-                    <a href="#" class="template-link" data-template="toneAll">Tone: All Nodes</a>
-                    <a href="#" class="template-link" data-template="toneNode">Tone: One Node</a>
+                    <label class="template-label" for="code-templates-select">Templates</label>
+                    <select id="code-templates-select" class="code-templates-select">
+                        <option value="" selected disabled>Templates…</option>
+                    </select>
                 </div>
                 <div class="code-editor-wrapper">
                     <div id="code-editor" class="code-editor"></div>
@@ -598,9 +591,9 @@
 
             // Initialization code (read-only)
             const INIT_CODE = `// Create jsMind instance
-// Native scrolling: this page has no gesture code, so a map larger than the
-// container has to be reachable with the browser's own scrollbars.
-const jm = await jsMind.create('jsmind_container', { view: { viewportMode: 'native' } });
+// The library default is viewport mode. This page wires drag, wheel zoom
+// and double-click-to-fit, so a map larger than the container stays movable.
+const jm = await jsMind.create('jsmind_container');
 
 // Create mind map
 const mind = new jsMind.Mind();
@@ -633,15 +626,24 @@ if (mind && mind.root) {
             // ============================================================================
             // Code Templates
             // ============================================================================
-            const CODE_TEMPLATES = {
-            addNode: `// Add a new node as a child of root
+            const CODE_TEMPLATES = [
+                {
+                    id: 'addNode',
+                    label: 'Add Node',
+                    category: 'Node',
+                    code: `// Add a new node as a child of root
 if (mind && mind.root) {
     const newNode = mind.addChildNode('New Node', mind.root.id);
     console.log('Added node:', newNode.id);
     // Refresh the mind map view
     await jm.open(mind);
-}`,
-            deleteNode: `// Delete a node by ID
+}`
+                },
+                {
+                    id: 'deleteNode',
+                    label: 'Delete Node',
+                    category: 'Node',
+                    code: `// Delete a node by ID
 // Replace 'node-id-here' with the actual node ID
 const nodeId = 'node-id-here';
 if (mind) {
@@ -653,8 +655,13 @@ if (mind) {
     } catch (error) {
         console.error('Failed to remove node:', error);
     }
-}`,
-            updateNode: `// Update node content
+}`
+                },
+                {
+                    id: 'updateNode',
+                    label: 'Update Node',
+                    category: 'Node',
+                    code: `// Update node content
 // Replace 'node-id-here' with the actual node ID
 const nodeId = 'node-id-here';
 if (mind) {
@@ -667,8 +674,13 @@ if (mind) {
     } else {
         console.error('Node not found:', nodeId);
     }
-}`,
-            moveNode: `// Move a node to a new parent
+}`
+                },
+                {
+                    id: 'moveNode',
+                    label: 'Move Node',
+                    category: 'Node',
+                    code: `// Move a node to a new parent
 // Replace 'node-id-here' and 'new-parent-id' with actual IDs
 const nodeId = 'node-id-here';
 const newParentId = 'new-parent-id';
@@ -681,8 +693,13 @@ if (mind) {
     } catch (error) {
         console.error('Failed to move node:', error);
     }
-}`,
-            findNode: `// Find a node by ID
+}`
+                },
+                {
+                    id: 'findNode',
+                    label: 'Find Node',
+                    category: 'Node',
+                    code: `// Find a node by ID
 // Replace 'node-id-here' with the actual node ID
 const nodeId = 'node-id-here';
 if (mind) {
@@ -697,8 +714,13 @@ if (mind) {
     } else {
         console.log('Node not found:', nodeId);
     }
-}`,
-            toneAll: `// Give the whole map one tone
+}`
+                },
+                {
+                    id: 'toneAll',
+                    label: 'Tone: All Nodes',
+                    category: 'Style',
+                    code: `// Give the whole map one tone
 // 'tone' is the v2 semantic colour: default / primary / success / warning / danger / info / accent
 if (mind) {
     const tone = 'primary';
@@ -706,23 +728,87 @@ if (mind) {
     // without a tone of its own follows it and the view repaints the map.
     mind.style.defaultTone = tone;
     console.log('Applied tone ' + tone + ' to the whole map');
-}`,
-            toneNode: `// Give one node a tone and leave the rest alone
+}`
+                },
+                {
+                    id: 'toneNode',
+                    label: 'Tone: One Node',
+                    category: 'Style',
+                    code: `// Give one node a tone and leave the rest alone
 // Replace 'node-id-here' with the actual node ID
 const nodeId = 'node-id-here';
 const tone = 'danger';
 if (mind) {
     const node = mind.findNodeById(nodeId);
     if (node) {
-        // Both forms repaint the node on the next frame: assigning a style
-        // object, or writing one of its fields directly.
-        node.style = Object.assign({}, node.style, { tone: tone });
+        // node.style is always present and observable: a field write
+        // raises NodeUpdated and the view repaints the node on the next frame.
+        node.style.tone = tone;
         console.log('Node ' + nodeId + ' is now ' + tone);
     } else {
         console.error('Node not found:', nodeId);
     }
 }`
-        };
+                },
+                {
+                    id: 'pan',
+                    label: 'Pan',
+                    category: 'View',
+                    code: `// panBy moves the map by a distance on screen (pixels).
+// panTo puts a map-space point at the viewport's top-left corner.
+// Both are no-ops while the whole map fits the box, so zoom in first.
+if (jm) {
+    let vp = jm.commands.getViewport();
+    if (!vp.canPan) {
+        jm.commands.zoomTo(2);
+        vp = jm.commands.getViewport();
+    }
+    if (vp.canPan) {
+        jm.commands.panBy(80, 40);
+        const after = jm.commands.getViewport();
+        console.log('Viewport origin is now ' + after.x + ', ' + after.y);
+    } else {
+        console.log('The map still fits the box, so panBy does nothing. Try a larger zoomTo first.');
+    }
+    // Absolute placement: jm.commands.panTo(x, y)
+}`
+                },
+                {
+                    id: 'zoom',
+                    label: 'Zoom',
+                    category: 'View',
+                    code: `// Zoom the map. The factor is clamped to 0.1–4.
+// The second argument is optional: a point in the view's own box
+// that should stay still. Omit it to zoom about the centre.
+if (jm) {
+    const before = jm.commands.getViewport();
+    jm.commands.zoomTo(before.scale * 1.25);
+    const after = jm.commands.getViewport();
+    console.log('Zoomed from ' + before.scale + ' to ' + after.scale);
+    // To zoom about a point: jm.commands.zoomTo(scale, { x, y })
+    // To show the whole map again: jm.commands.fitToView('shrink')
+}`
+                },
+                {
+                    id: 'center',
+                    label: 'Center',
+                    category: 'View',
+                    code: `// centerOn moves the map so that node's centre sits in the middle
+// of the viewport, without changing the zoom.
+// While the whole map fits the box, this is a no-op, so zoom in first.
+if (jm && mind) {
+    const vp = jm.commands.getViewport();
+    if (!vp.canPan) {
+        jm.commands.zoomTo(2);
+    }
+    const nodeId = mind.root.id; // default is 'root'
+    jm.commands.centerOn(nodeId);
+    console.log('Centered on ' + nodeId);
+    // To show the whole map again: jm.commands.fitToView('shrink')
+}`
+                }
+            ];
+
 
             // ============================================================================
             // Utility Functions
@@ -1105,6 +1191,128 @@ if (mind) {
             };
 
             // ============================================================================
+            // Host viewport gestures
+            // ============================================================================
+            // Aligned with artifact/shell.js (drag, wheel zoom, double-click fit)
+            // but without the export-page toolbar. Listeners stay on the container
+            // and read window.jm.commands on each event, so Reset can replace the
+            // instance without stacking another set of listeners.
+            const ViewportGestures = {
+                ZOOM_PER_WHEEL_PIXEL: 0.0015,
+                PIXELS_PER_WHEEL_LINE: 16,
+                installed: false,
+
+                commands: function() {
+                    return (window.jm && window.jm.commands) ? window.jm.commands : null;
+                },
+
+                syncTouchAction: function() {
+                    const container = document.getElementById('jsmind_container');
+                    const commands = this.commands();
+                    if (!container || !commands) {
+                        return;
+                    }
+                    container.style.touchAction = commands.getViewport().canPan ? 'none' : '';
+                },
+
+                install: function() {
+                    const container = document.getElementById('jsmind_container');
+                    if (!container || this.installed) {
+                        return;
+                    }
+
+                    let draggedPointer = null;
+                    let dragging = false;
+                    let lastX = 0;
+                    let lastY = 0;
+                    const self = this;
+
+                    container.addEventListener('pointerdown', function(event) {
+                        if (draggedPointer !== null || event.button !== 0) {
+                            return;
+                        }
+                        const commands = self.commands();
+                        if (!commands || !commands.getViewport().canPan) {
+                            return;
+                        }
+                        draggedPointer = event.pointerId;
+                        dragging = false;
+                        lastX = event.clientX;
+                        lastY = event.clientY;
+                        // Do not capture or preventDefault here: that would
+                        // swallow the click the info bar relies on, and
+                        // capturing on the container can drop the node from
+                        // the click's composedPath. Start the drag only after
+                        // the pointer has actually moved.
+                    });
+
+                    container.addEventListener('pointermove', function(event) {
+                        if (event.pointerId !== draggedPointer) {
+                            return;
+                        }
+                        const commands = self.commands();
+                        if (!commands) {
+                            return;
+                        }
+                        const dx = event.clientX - lastX;
+                        const dy = event.clientY - lastY;
+                        if (dx === 0 && dy === 0) {
+                            return;
+                        }
+                        if (!dragging) {
+                            dragging = true;
+                            container.setPointerCapture(event.pointerId);
+                        }
+                        lastX = event.clientX;
+                        lastY = event.clientY;
+                        event.preventDefault();
+                        commands.panBy(dx, dy);
+                    });
+
+                    const endDrag = function(event) {
+                        if (event.pointerId === draggedPointer) {
+                            draggedPointer = null;
+                        }
+                    };
+                    container.addEventListener('pointerup', endDrag);
+                    container.addEventListener('pointercancel', endDrag);
+                    container.addEventListener('lostpointercapture', endDrag);
+
+                    container.addEventListener('wheel', function(event) {
+                        if (event.deltaY === 0) {
+                            return;
+                        }
+                        const commands = self.commands();
+                        if (!commands) {
+                            return;
+                        }
+                        event.preventDefault();
+                        const delta = event.deltaMode === 1
+                            ? event.deltaY * self.PIXELS_PER_WHEEL_LINE
+                            : event.deltaY;
+                        const current = commands.getViewport().scale;
+                        const box = container.getBoundingClientRect();
+                        commands.zoomTo(current * Math.exp(-delta * self.ZOOM_PER_WHEEL_PIXEL), {
+                            x: event.clientX - box.left,
+                            y: event.clientY - box.top
+                        });
+                        self.syncTouchAction();
+                    }, { passive: false });
+
+                    container.addEventListener('dblclick', function() {
+                        const commands = self.commands();
+                        if (!commands) {
+                            return;
+                        }
+                        commands.fitToView('shrink');
+                        self.syncTouchAction();
+                    });
+
+                    this.installed = true;
+                }
+            };
+
+            // ============================================================================
             // Code Editor Management
             // ============================================================================
             const CodeEditor = {
@@ -1166,6 +1374,40 @@ if (mind) {
                     codeEditorElement.appendChild(this.textarea);
 
                     this.syncHighlight();
+                    this.populateTemplateSelect();
+                },
+
+                /**
+                 * Fills the template <select> from the single CODE_TEMPLATES list.
+                 * The placeholder option is already in the markup; this only
+                 * appends optgroups. Selecting a template fills the editor and
+                 * does not execute or reset.
+                 */
+                populateTemplateSelect: function() {
+                    const select = document.getElementById('code-templates-select');
+                    if (!select) {
+                        return;
+                    }
+                    const groups = new Map();
+                    CODE_TEMPLATES.forEach(function(template) {
+                        let group = groups.get(template.category);
+                        if (!group) {
+                            group = document.createElement('optgroup');
+                            group.label = template.category;
+                            groups.set(template.category, group);
+                            select.appendChild(group);
+                        }
+                        const option = document.createElement('option');
+                        option.value = template.id;
+                        option.textContent = template.label;
+                        group.appendChild(option);
+                    });
+                    select.value = '';
+                    select.addEventListener('change', function() {
+                        if (select.value) {
+                            CodeEditor.loadTemplate(select.value);
+                        }
+                    });
                 },
 
                 /**
@@ -1218,11 +1460,14 @@ if (mind) {
                 },
 
                 loadTemplate: function(templateName) {
-                    if (!CODE_TEMPLATES[templateName]) {
+                    const template = CODE_TEMPLATES.find(function(item) {
+                        return item.id === templateName;
+                    });
+                    if (!template) {
                         console.error('Template not found:', templateName);
                         return;
                     }
-                    this.setValue(CODE_TEMPLATES[templateName]);
+                    this.setValue(template.code);
                 }
             };
 
@@ -1275,6 +1520,7 @@ if (mind) {
                     try {
                         await CodeExecutor.execute(INIT_CODE + '\n' + INIT_WINDOW_VARIABLES);
                         console.log('Initialization code execution completed, mind map created');
+                        ViewportGestures.syncTouchAction();
                         // Wait for DOM rendering to complete before setting up node click listener
                         setTimeout(() => {
                             NodeClickListener.setup();
@@ -1293,6 +1539,7 @@ if (mind) {
                     ConsoleInterceptor.setup();
                     NodeInfoBar.init();
                     CodeEditor.init();
+                    ViewportGestures.install();
 
                     // Setup event handlers using event delegation
                     this.setupEventHandlers();
@@ -1308,7 +1555,6 @@ if (mind) {
                     document.addEventListener('click', (event) => {
                         const target = event.target;
                         const action = target.getAttribute('data-action');
-                        const template = target.getAttribute('data-template');
 
                         if (action === 'clear-console') {
                             event.preventDefault();
@@ -1322,9 +1568,6 @@ if (mind) {
                         } else if (action === 'reset-mindmap') {
                             event.preventDefault();
                             App.resetMindMap();
-                        } else if (template) {
-                            event.preventDefault();
-                            CodeEditor.loadTemplate(template);
                         }
                     });
                 },
