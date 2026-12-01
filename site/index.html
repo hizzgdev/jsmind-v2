@@ -13,6 +13,12 @@
     --fg: #1b1b1f;
     --muted: #5c5f66;
     --line: #e2e2e6;
+    /* The two tokens the VitePress theme separates from --vp-c-divider:
+     * --vp-c-gutter draws the bar and footer rules (black in dark mode, not
+     * the grey the theme uses for in-content dividers), and --vp-c-text-2 is
+     * the colour those bars use for their secondary text. */
+    --gutter: #e2e2e7; /* --vp-c-gutter */
+    --text-2: #67676c; /* --vp-c-text-2 */
     --card: #f6f6f7;
     --accent: #3451b2;
 }
@@ -31,6 +37,8 @@ html.dark {
     --fg: #e5e5e6;
     --muted: #a8abb2;
     --line: #2e2e32;
+    --gutter: #000000; /* --vp-c-gutter (dark) */
+    --text-2: #98989f; /* --vp-c-text-2 (dark) */
     --card: #202024;
     --accent: #a8b8f0;
 }
@@ -50,7 +58,8 @@ a {
 /*
  * The reading column. It wraps <main>'s content only: the header and the
  * footer sit outside it and span the page, as the two VitePress bars do, each
- * supplying the same 24px horizontal padding itself.
+ * supplying its own horizontal padding (the header through the wrapper and
+ * container below, the footer on its own).
  */
 .wrap {
     max-width: 960px;
@@ -64,16 +73,38 @@ a {
  * Nothing here can use VitePress's own components, so the shape is repeated;
  * `__tests__/build/pages-site.test.ts` reads the same things out of all three
  * faces and fails when one of them drifts.
+ *
+ * Two nested elements repeat the theme's own two layers: `.VPNavBar .wrapper`
+ * owns the horizontal padding (24px, 32px from 768px up) and `.VPNavBar
+ * .container` caps the bar and centres it. Both are needed for the brand to sit
+ * where the docs and tutorials bars put it — with the padding alone it stays at
+ * 24px on a 1280 viewport instead of 32, and with no container it stays at 32
+ * on a 1920 one instead of 272.
  */
 .site-header {
+    border-bottom: 1px solid var(--gutter);
+}
+.site-header-wrapper {
+    padding: 0 24px;
+}
+@media (min-width: 768px) {
+    .site-header-wrapper {
+        padding: 0 32px;
+    }
+}
+.site-header-inner {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px 16px;
+    /* The 8px vertical padding stays inside the 64px bar, as the single-layer
+     * header had it, so the wrapped two-row state at 375px keeps its height. */
     min-height: 64px;
-    padding: 8px 24px;
-    border-bottom: 1px solid var(--line);
+    padding: 8px 0;
+    /* 1376 = 1440 (--vp-layout-max-width) − 2 × 32px of the wrapper padding. */
+    max-width: 1376px;
+    margin: 0 auto;
 }
 .brand {
     display: inline-flex;
@@ -490,11 +521,24 @@ h2 {
     font-size: 13px;
 }
 .site-footer {
+    /* The same bar the tutorials site ends with (`.jsmind-docs-ai-notice`):
+     * 24px of padding on a 24px line, 13px/500 centred, and the gutter rule
+     * and secondary text colour of the theme rather than the page's own
+     * --line / --muted, which the content below still uses. The <p> inside
+     * carries the browser's default margin unless it is reset, which is where
+     * the old footer's extra height came from. */
     margin-top: 48px;
-    padding: 20px 24px 40px;
-    border-top: 1px solid var(--line);
+    padding: 24px;
+    border-top: 1px solid var(--gutter);
+    background: var(--bg);
     font-size: 13px;
-    color: var(--muted);
+    font-weight: 500;
+    line-height: 24px;
+    text-align: center;
+    color: var(--text-2);
+}
+.site-footer p {
+    margin: 0;
 }
 </style>
 <script>
@@ -506,18 +550,31 @@ h2 {
  * site arrives here in dark, and a choice made here carries back. It has to run
  * in <head>: setting the class after the body paints is a white flash for a
  * dark-mode reader. 'auto' (or nothing stored) follows the desktop.
+ *
+ * The decision is a named function on `window` rather than logic written twice:
+ * the body listens for the storage and media-query changes that arrive after
+ * this run and has to resolve them the same way.
  */
 (function () {
+    function resolveAppearance(stored) {
+        if (stored === 'dark') {
+            return true;
+        }
+        if (stored === 'light') {
+            return false;
+        }
+        return typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    window.resolveAppearance = resolveAppearance;
+
     var stored = null;
     try {
         stored = localStorage.getItem('vitepress-theme-appearance');
     } catch (error) {
         stored = null;
     }
-    var dark = stored === 'dark' ||
-        (stored !== 'light' &&
-            typeof window.matchMedia === 'function' &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var dark = resolveAppearance(stored);
     document.documentElement.classList.toggle('dark', dark);
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
 })();
@@ -525,64 +582,68 @@ h2 {
 </head>
 <body>
 <header class="site-header">
-    <a class="brand" href="./">
-        <img class="brand-icon" src="favicon.svg" alt="" width="24" height="24">
-        <span>jsMind V2</span>
-    </a>
-    <div class="header-tools">
-        <!-- The two columns, in a new tab: the reader keeps this page. -->
-        <nav class="site-nav" aria-label="Main navigation">
-            <a href="docs/en/" target="_blank" rel="noopener noreferrer" data-href-en="docs/en/" data-href-zh="docs/zh/" data-en="Docs" data-zh="文档">Docs</a>
-            <a href="tutorials/en/" target="_blank" rel="noopener noreferrer" data-href-en="tutorials/en/" data-href-zh="tutorials/zh/" data-en="Tutorials" data-zh="教程">Tutorials</a>
-        </nav>
-        <!--
-            The language menu is the one the VitePress sites render — a
-            VPFlyout trigger with the same two glyphs, opening a VPMenu that
-            lists the language the reader is in as a title and offers the
-            other one, as VPNavBarTranslations.vue does. This page has one
-            address for both languages, so the entry switches it in place
-            instead of navigating; the names are the two the docs and
-            tutorials sites use.
-        -->
-        <div class="header-lang">
-            <button type="button" class="header-tool header-lang-button" aria-haspopup="true" aria-expanded="false" aria-label="Change language">
-                <svg class="header-lang-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
-                    <path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"></path>
-                </svg>
-                <svg class="header-lang-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
-                    <path d="m9 18 6-6-6-6"></path>
-                </svg>
-            </button>
-            <div class="header-lang-menu">
-                <p class="header-lang-title">English</p>
-                <button type="button" class="header-lang-option" data-lang="zh">简体中文</button>
+    <div class="site-header-wrapper">
+        <div class="site-header-inner">
+            <a class="brand" href="./">
+                <img class="brand-icon" src="favicon.svg" alt="" width="24" height="24">
+                <span>jsMind V2</span>
+            </a>
+            <div class="header-tools">
+                <!-- The two columns, in a new tab: the reader keeps this page. -->
+                <nav class="site-nav" aria-label="Main navigation">
+                    <a href="docs/en/" target="_blank" rel="noopener noreferrer" data-href-en="docs/en/" data-href-zh="docs/zh/" data-en="Docs" data-zh="文档">Docs</a>
+                    <a href="tutorials/en/" target="_blank" rel="noopener noreferrer" data-href-en="tutorials/en/" data-href-zh="tutorials/zh/" data-en="Tutorials" data-zh="教程">Tutorials</a>
+                </nav>
+                <!--
+                    The language menu is the one the VitePress sites render — a
+                    VPFlyout trigger with the same two glyphs, opening a VPMenu that
+                    lists the language the reader is in as a title and offers the
+                    other one, as VPNavBarTranslations.vue does. This page has one
+                    address for both languages, so the entry switches it in place
+                    instead of navigating; the names are the two the docs and
+                    tutorials sites use.
+                -->
+                <div class="header-lang">
+                    <button type="button" class="header-tool header-lang-button" aria-haspopup="true" aria-expanded="false" aria-label="Change language">
+                        <svg class="header-lang-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
+                            <path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"></path>
+                        </svg>
+                        <svg class="header-lang-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
+                            <path d="m9 18 6-6-6-6"></path>
+                        </svg>
+                    </button>
+                    <div class="header-lang-menu">
+                        <p class="header-lang-title">English</p>
+                        <button type="button" class="header-lang-option" data-lang="zh">简体中文</button>
+                    </div>
+                </div>
+                <!--
+                    The appearance switch: same storage key and same `dark` class as
+                    the VitePress sites, so the choice carries between the three
+                    faces. The head script sets the class before first paint. The
+                    sun and the moon are the two glyphs VPSwitchAppearance.vue
+                    stacks inside the knob.
+                -->
+                <button type="button" class="appearance-switch" role="switch" aria-checked="false" title="Switch to dark theme">
+                    <span class="appearance-knob">
+                        <span class="appearance-icons">
+                            <svg class="appearance-icon appearance-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
+                                <circle cx="12" cy="12" r="4"></circle>
+                                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                            </svg>
+                            <svg class="appearance-icon appearance-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
+                                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                            </svg>
+                        </span>
+                    </span>
+                </button>
+                <a class="header-tool header-social" href="https://github.com/hizzgdev/jsmind-v2" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+                    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path>
+                    </svg>
+                </a>
             </div>
         </div>
-        <!--
-            The appearance switch: same storage key and same `dark` class as
-            the VitePress sites, so the choice carries between the three
-            faces. The head script sets the class before first paint. The
-            sun and the moon are the two glyphs VPSwitchAppearance.vue
-            stacks inside the knob.
-        -->
-        <button type="button" class="appearance-switch" role="switch" aria-checked="false" title="Switch to dark theme">
-            <span class="appearance-knob">
-                <span class="appearance-icons">
-                    <svg class="appearance-icon appearance-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
-                        <circle cx="12" cy="12" r="4"></circle>
-                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-                    </svg>
-                    <svg class="appearance-icon appearance-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
-                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-                    </svg>
-                </span>
-            </span>
-        </button>
-        <a class="header-tool header-social" href="https://github.com/hizzgdev/jsmind-v2" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path>
-            </svg>
-        </a>
     </div>
 </header>
 <main>
@@ -708,6 +769,41 @@ h2 {
         root.style.colorScheme = dark ? 'dark' : 'light';
         appearanceButton.setAttribute('aria-checked', dark ? 'true' : 'false');
         appearanceButton.setAttribute('title', dark ? TEXTS[lang].switchToLight : TEXTS[lang].switchToDark);
+    }
+
+    function storedAppearance() {
+        try {
+            return localStorage.getItem(APPEARANCE_KEY);
+        } catch (error) {
+            return null;
+        }
+    }
+
+    // The two VitePress sites subscribe to `storage` and repaint when the
+    // choice changes in another tab; this page read the key once in <head>, so
+    // without the same listener a reader who switches theme on the docs tab
+    // returns to a page in the previous colour. The event carries the new
+    // value — read it, and never write storage here, or the tabs would echo
+    // each other.
+    window.addEventListener('storage', function (event) {
+        if (event.key !== APPEARANCE_KEY || !event.newValue) {
+            return;
+        }
+        dark = window.resolveAppearance(event.newValue);
+        applyAppearance();
+    });
+
+    // 'auto' is a live answer, not a stored one: VitePress re-reads the query
+    // when the desktop changes, and an explicit 'dark' / 'light' outranks it.
+    if (typeof window.matchMedia === 'function') {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+            var stored = storedAppearance();
+            if (stored === 'dark' || stored === 'light') {
+                return;
+            }
+            dark = window.resolveAppearance(stored);
+            applyAppearance();
+        });
     }
 
     function applyLanguage(next) {
