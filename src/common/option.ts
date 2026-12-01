@@ -97,14 +97,16 @@ export interface ViewOptions {
      * transform viewport: `overflow` becomes `visible` and zoom and pan write a
      * `transform`. The commands then own every movement of the map, and the
      * browser no longer scrolls it - so a host that takes the box over is the
-     * one that has to drive the gestures. The exported page's shell does that;
-     * the library itself does not listen to the browser's input events.
+     * one that has to drive the gestures. The library itself does not listen to
+     * the browser's input events. The optional
+     * [jsmind/interact](/en/reference/interact) module can attach those
+     * gestures with `attach(jm)`; the exported page and the playground do that.
      *
      * That is the warning that comes with the default: a host that only calls
      * `create()` and `open()` and shows a map larger than its box gets a canvas
      * the browser cannot scroll and the library cannot move. Call
-     * `getViewport()` to check `mode`, wire the gestures, or ask for
-     * `'native'`.
+     * `getViewport()` to check `mode`, `import { attach } from
+     * 'jsmind/interact'`, or ask for `'native'`.
      *
      * `'native'` keeps native scrolling: a map larger than the box overflows
      * it and the browser's own scrollbars reach the rest. The five viewport

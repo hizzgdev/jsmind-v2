@@ -116,9 +116,11 @@ shrinking.
 getContainer(): HTMLElement
 ```
 
-Returns the host element passed to `jsMind.create`. Optional modules such as [`jsmind/interact`](/en/reference/api/interact) bind listeners here. The view itself is not exposed.
+The host element this instance was created in.
 
-**Returns:** The host container element.
+Callers that bind input listeners use this query rather than holding the view or passing the container again. The view itself does not listen; optional modules such as [jsmind/interact](/en/reference/interact) bind their listeners here.
+
+**Returns:** The container element given to `jsMind.create`.
 
 ### getViewport {#JmCommander.getViewport}
 
@@ -323,9 +325,11 @@ the view keeps the last one it was shown, as it does for
 getContainer(): HTMLElement
 ```
 
-Returns the host element this view was created in. Same query as [`JmCommander.getContainer`](/en/reference/api/viewport#JmCommander.getContainer).
+The host element this view was created in.
 
-**Returns:** The host container element.
+Callers that bind input listeners use this query rather than holding the view or passing the container again. The view itself does not listen; optional modules such as [jsmind/interact](/en/reference/interact) bind their listeners here. Same query as [JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer).
+
+**Returns:** The container element given to `jsMind.create`.
 
 ### getViewport {#JmViewHandle.getViewport}
 

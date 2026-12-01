@@ -160,7 +160,7 @@ const DOCS_PAGES = [
     'reference/api/serialization.html',
     'reference/api/export.html',
     'reference/api/viewport.html',
-    'reference/api/interact.html',
+    'reference/interact.html',
     'reference/api/style.html',
     'reference/node-content.html',
     'reference/node-move.html',
