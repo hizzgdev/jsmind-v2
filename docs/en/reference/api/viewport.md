@@ -110,6 +110,16 @@ shrinking.
 | --- | --- | --- |
 | `mode` (optional) | [JmFitToViewMode](/en/reference/api/viewport#JmFitToViewMode) | `'shrink'` for a map too large for the box, `'expand'` for one too small. Omit it to correct both. |
 
+### getContainer {#JmCommander.getContainer}
+
+```ts
+getContainer(): HTMLElement
+```
+
+Returns the host element passed to `jsMind.create`. Optional modules such as [`jsmind/interact`](/en/reference/api/interact) bind listeners here. The view itself is not exposed.
+
+**Returns:** The host container element.
+
 ### getViewport {#JmCommander.getViewport}
 
 ```ts
@@ -306,6 +316,16 @@ the view keeps the last one it was shown, as it does for
 | Name | Type | Description |
 | --- | --- | --- |
 | `mode` (optional) | [JmFitToViewMode](/en/reference/api/viewport#JmFitToViewMode) | Which mismatch to correct. Omit it to correct both. |
+
+### getContainer {#JmViewHandle.getContainer}
+
+```ts
+getContainer(): HTMLElement
+```
+
+Returns the host element this view was created in. Same query as [`JmCommander.getContainer`](/en/reference/api/viewport#JmCommander.getContainer).
+
+**Returns:** The host container element.
 
 ### getViewport {#JmViewHandle.getViewport}
 

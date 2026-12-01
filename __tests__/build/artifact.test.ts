@@ -36,6 +36,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** A bundle that assigns the global the shell calls, and nothing else. */
 const STUB_BUNDLE = 'window.jsMind = { create: function () { return {}; } };\n';
+const STUB_INTERACT = 'jsMind.interact = { attach: function () {} };\n';
 
 /**
  * A template with every slot, for the cases that need one to break on purpose.
@@ -248,9 +249,12 @@ test('build - a missing source file names the path it looked for', () => {
         writeFileSync(join(dir, 'dist', 'jsmind.umd.js'), STUB_BUNDLE, 'utf8');
         writeFileSync(join(dir, 'artifact', ARTIFACT_CSS), '/* shell */\n', 'utf8');
         writeFileSync(join(dir, 'artifact', ARTIFACT_SHELL), '/* shell */\n', 'utf8');
+        assert.throws(() => loadArtifactSources(dir), /dist\/jsmind\.interact\.umd\.js is missing/);
+
+        writeFileSync(join(dir, 'dist', 'jsmind.interact.umd.js'), STUB_INTERACT, 'utf8');
 
         const sources = loadArtifactSources(dir);
-        assert.strictEqual(sources.bundle, STUB_BUNDLE);
+        assert.strictEqual(sources.bundle, `${STUB_BUNDLE}\n${STUB_INTERACT}`);
         assert.strictEqual(sources.page, template());
     } finally {
         rmSync(dir, { recursive: true, force: true });

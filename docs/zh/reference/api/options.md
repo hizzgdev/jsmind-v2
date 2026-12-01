@@ -58,7 +58,7 @@ JsMind 的选项。
 | --- | --- | --- |
 | `expander` | [ViewExpanderOptions](/zh/reference/api/options#ViewExpanderOptions) | 节点旁折叠控件的画法。 |
 | `padding` | [ViewPadding](/zh/reference/api/options#ViewPadding) | 导图四周保留的空隙，会加进最小画布尺寸。 |
-| `viewportMode` | [JmViewportMode](/zh/reference/api/viewport#JmViewportMode) | 容器内部那个盒子由哪种机制移动导图。`'viewport'`（默认）把容器的内部盒子交给 transform 视口：`overflow` 变成 `visible`，缩放和平移写入 `transform`。此后命令掌管导图的每一次移动，浏览器不再滚动它——所以接管了盒子的宿主，也是要自己驱动手势的那一方。产物页的壳这么做；库本身不听浏览器的输入事件。 默认带来的代价必须一起认：只做 `create()` 和 `open()`、又遇到比盒子大的导图的宿主，会拿到一块浏览器不能滚、库也移不动的画布。用 `getViewport()` 读 `mode` 自检、接上自己的手势，或者显式要 `'native'`。 `'native'` 保留原生滚动：比盒子大的导图溢出盒子，由浏览器自己的滚动条够到其余部分。此时那五条视口命令不可用，会抛错。 模式在这里定一次，之后永不改变：以后再切，会在读者手下移动画面。也不能「退回来」——接管把滚动偏移折进了原点、替换了 `overflow`，回退得把这两样都还原。 |
+| `viewportMode` | [JmViewportMode](/zh/reference/api/viewport#JmViewportMode) | 容器内部那个盒子由哪种机制移动导图。`'viewport'`（默认）把容器的内部盒子交给 transform 视口：`overflow` 变成 `visible`，缩放和平移写入 `transform`。此后命令掌管导图的每一次移动，浏览器不再滚动它——所以接管了盒子的宿主，也是要自己驱动手势的那一方。库本身不听浏览器的输入事件。可选模块 [`jsmind/interact`](/zh/reference/api/interact) 可以用 `attach(jm)` 接手势；产物页和 playground 就是这么做的。默认带来的代价必须一起认：只做 `create()` 和 `open()`、又遇到比盒子大的导图的宿主，会拿到一块浏览器不能滚、库也移不动的画布。用 `getViewport()` 读 `mode` 自检、`import { attach } from 'jsmind/interact'`，或者显式要 `'native'`。 `'native'` 保留原生滚动：比盒子大的导图溢出盒子，由浏览器自己的滚动条够到其余部分。此时那五条视口命令不可用，会抛错。 模式在这里定一次，之后永不改变：以后再切，会在读者手下移动画面。也不能「退回来」——接管把滚动偏移折进了原点、替换了 `overflow`，回退得把这两样都还原。 |
 
 ## ViewPadding {#ViewPadding}
 

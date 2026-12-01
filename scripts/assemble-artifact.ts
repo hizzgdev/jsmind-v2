@@ -74,7 +74,7 @@ export interface ArtifactSources {
     css: string;
     /** Shell script. */
     shellJs: string;
-    /** UMD bundle, which assigns `window.jsMind`. */
+    /** Core UMD followed by the interact UMD, which assigns `jsMind.interact`. */
     bundle: string;
 }
 
@@ -105,14 +105,18 @@ export function readArtifactSource(root: string, name: string): string {
  */
 export function loadArtifactSources(root: string): ArtifactSources {
     const bundlePath = join(root, 'dist', 'jsmind.umd.js');
+    const interactPath = join(root, 'dist', 'jsmind.interact.umd.js');
     if (!existsSync(bundlePath)) {
         throw new Error('dist/jsmind.umd.js is missing — run rollup before assembling the artifact');
+    }
+    if (!existsSync(interactPath)) {
+        throw new Error('dist/jsmind.interact.umd.js is missing — run rollup before assembling the artifact');
     }
     return {
         page: readArtifactSource(root, ARTIFACT_PAGE),
         css: readArtifactSource(root, ARTIFACT_CSS),
         shellJs: readArtifactSource(root, ARTIFACT_SHELL),
-        bundle: readFileSync(bundlePath, 'utf8'),
+        bundle: `${readFileSync(bundlePath, 'utf8')}\n${readFileSync(interactPath, 'utf8')}`,
     };
 }
 

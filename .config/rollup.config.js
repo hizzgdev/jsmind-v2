@@ -98,11 +98,58 @@ export default [
         external: [/^node:/],
         plugins: jsPlugins,
     },
+    // Optional interact module: a separate entry so the core bundles stay
+    // free of DOM listeners. UMD extends `jsMind.interact` and must be loaded
+    // after the core UMD.
+    {
+        input: 'src/interact/index.ts',
+        output: {
+            file: 'dist/jsmind.interact.js',
+            format: 'es',
+            banner: banner,
+            sourcemap: true,
+        },
+        plugins: jsPlugins,
+    },
+    {
+        input: 'src/interact/index.ts',
+        output: {
+            file: 'dist/jsmind.interact.cjs',
+            format: 'cjs',
+            exports: 'named',
+            esModule: true,
+            banner: banner,
+            sourcemap: true,
+        },
+        plugins: jsPlugins,
+    },
+    {
+        input: 'src/interact/index.ts',
+        output: {
+            file: 'dist/jsmind.interact.umd.js',
+            format: 'umd',
+            name: 'jsMind.interact',
+            extend: true,
+            exports: 'named',
+            banner: banner,
+            sourcemap: true,
+        },
+        plugins: jsPlugins,
+    },
     // TypeScript declaration files
     {
         input: 'src/application/jsmind.ts',
         output: {
             file: 'dist/jsmind.d.ts',
+            format: 'es',
+            banner: banner,
+        },
+        plugins: [dts()],
+    },
+    {
+        input: 'src/interact/index.ts',
+        output: {
+            file: 'dist/jsmind.interact.d.ts',
             format: 'es',
             banner: banner,
         },

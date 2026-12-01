@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Confirm `npm pack` would ship only the 9 published dist files plus
+ * Confirm `npm pack` would ship only the 16 published dist files plus
  * package.json, LICENSE, README.md, and README.zh.md.
  * npm always includes both README files even though `files` lists only dist/.
  */
@@ -20,6 +20,13 @@ const expected = new Set([
     "dist/jsmind.umd.js",
     "dist/jsmind.umd.js.map",
     "dist/jsmind.d.ts",
+    "dist/jsmind.interact.js",
+    "dist/jsmind.interact.js.map",
+    "dist/jsmind.interact.cjs",
+    "dist/jsmind.interact.cjs.map",
+    "dist/jsmind.interact.umd.js",
+    "dist/jsmind.interact.umd.js.map",
+    "dist/jsmind.interact.d.ts",
     "dist/artifact.html",
 ]);
 

@@ -72,21 +72,21 @@ interface JmViewport { x, y, scale, canPan, mode: 'native' | 'viewport' }
 
 **v1 与 v2 的分界就在这里。** owner 定这一条的原话是「它跟 v1 就是不一样」：v2 打开一张图，默认体验是 transform 视口，而不是 v1 的原生滚动条。
 
-代价必须一起认：**库不接管浏览器事件。** 手势（滚轮、拖拽、双击）住在 `artifact/shell.js` 里，不在库里——这是既有边界，不是遗漏。所以「默认视口模式」的后果是：任何一个只做 `jsMind.create(container)` 再 `open(mind)` 的宿主，遇到比窗口大的图会得到一块**既不能原生滚动、也没有手势**的画布。内容被裁掉且移不动。
+代价必须一起认：**核心库不接管浏览器事件。** 手势（滚轮、拖拽、双击）住在可选模块 `jsmind/interact` 里，不在核心里——这是既有边界，不是遗漏。所以「默认视口模式」的后果是：任何一个只做 `jsMind.create(container)` 再 `open(mind)`、却不调用 `attach` 的宿主，遇到比窗口大的图会得到一块**既不能原生滚动、也没有手势**的画布。内容被裁掉且移不动。
 
 这条决定因此带两个附带要求，缺一不可：
 
-1. **文档要把这件事写在最显眼的地方**：打开大图要先接手势，或者显式传 `viewportMode: 'native'`。
-2. **`getViewport().mode` 必须可读**，宿主能自检自己处在哪个模式。等库级手势 API 出现之前，这是唯一的自保手段。
+1. **文档要把这件事写在最显眼的地方**：打开大图要 `import { attach } from 'jsmind/interact'`，或者显式传 `viewportMode: 'native'`。
+2. **`getViewport().mode` 必须可读**，宿主能自检自己处在哪个模式。
 
-这条代价落在仓库自己的两个宿主上，所以两个例子页显式退回原生滚动：`example/playground.html` 与 `example/demo.html` 都没有手势代码、容器固定尺寸，大图在那里必须还能滚。产物壳有手势，走默认。
+仓库自己的宿主不再是同一种做法：`example/playground.html` 和产物页走默认视口，并用 `attach(jm)` 接手势；`example/demo.html` 仍然显式传 `viewportMode: 'native'`，不调用 `attach`，大图靠浏览器滚动条。
 
 ## 代价
 
 - **公开契约扩展一次**：构造参数多一个选项，五个命令多一种抛错。v2 未发布前做最便宜。
 - **测试迁移**：`__tests__` 里这五个命令的调用点，落地时实测 74 处、3 个文件（`ui/viewport.test.ts` 67、`commander.test.ts` 6、`jsmind.test.ts` 1；讨论时写的 56 是估算）。凡是经 `JsMind` 实例走视口的都要在 `create` 时给得起模式；`commander.test.ts` 那 6 处是转发层对假视图的调用，不经实例，只需要在假视图的 `JmViewport` 字面量里补上 `mode`。
 - **`artifact/shell.js` 删掉 `zoomTo(1)` 那一行**，构造改成不传选项——默认就是接管。`#278` 是先合进去的过渡：在旧形状下它是对的（接管必须发生，而当时只有命令能触发），新形状落地后它变成多余。
-- **默认 `'viewport'` 把代价推到没有手势的宿主上**：仓库自己的 playground 与 demo 要显式传 `'native'`，产物页则不再为模式传任何东西。前者是这一条默认值付出的实际改动，后者是它换来的简化。
+- **默认 `'viewport'` 把代价推到没有手势的宿主上**：仓库自己的 demo 仍显式传 `'native'` 且不接手势；playground 与产物页走默认，并调用 `jsmind/interact` 的 `attach`。
 - **测试里有一批用例随懒激活一起消失**：`__tests__/ui/viewport.test.ts` 原先有「第一次缩放 / 第一次平移 / 第一次居中顺手把读者已经滚到的偏移折进原点」三例。接管现在发生在 `open()` 之后（`await coordinator.onMindMapOpened(mind)` 已经把图渲染出来），那时盒子**已经溢出**、内容就在里面——偏移为 0 是因为从构造到 `open()` 之间没有人滚过它，不是因为盒子里没有内容（`__tests__/ui/viewport.test.ts` 里那条 native 用例在 `open()` 之后就能把同一个盒子滚到 `120/60`）。所以「读者先滚、第一次命令把它折进原点」这个场景在浏览器里再也构造不出来：库不再等命令才接管。接管代码里折 `scrollLeft/scrollTop` 的那两行保留（幂等应用要清掉上一个状态）。「reopen 另一张图回到 identity」那条用例走的正是这条零偏移路径；非零的那一半没有用例覆盖，是防御代码。
 
 ## 没选的三个形状

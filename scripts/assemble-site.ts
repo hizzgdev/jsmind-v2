@@ -191,6 +191,12 @@ export const LOCAL_BUNDLE_SRC = '../dist/jsmind.js';
 /** Script src once the page and the bundle share the site root. */
 export const SITE_BUNDLE_SRC = 'jsmind.js';
 
+/** Interact UMD src while the page still lives under `example/`. */
+export const LOCAL_INTERACT_SRC = '../dist/jsmind.interact.umd.js';
+
+/** Interact UMD src once the page and the script share the site root. */
+export const SITE_INTERACT_SRC = 'jsmind.interact.umd.js';
+
 /**
  * `docs/public/`: VitePress's static directory, and the repository's only copy
  * of the site's static assets.
@@ -235,6 +241,7 @@ const SITE_FILES = [
     'index.html',
     'playground.html',
     'jsmind.js',
+    'jsmind.interact.umd.js',
     ...SITE_ICON_FILES,
     SKILL_SITE_FILE,
 ] as const;
@@ -321,7 +328,12 @@ export function rewritePlayground(html: string): string {
     if (!html.includes(localSrc)) {
         throw new Error(`playground.html has no script ${localSrc}`);
     }
+    const localInteract = `src="${LOCAL_INTERACT_SRC}"`;
+    if (!html.includes(localInteract)) {
+        throw new Error(`playground.html has no script ${localInteract}`);
+    }
     let rewritten = html.replaceAll(localSrc, `src="${SITE_BUNDLE_SRC}"`);
+    rewritten = rewritten.replaceAll(localInteract, `src="${SITE_INTERACT_SRC}"`);
     for (const name of SITE_ICON_FILES) {
         rewritten = rewritten.replaceAll(
             `href="${LOCAL_ICON_HREF_PREFIX}${name}"`,
@@ -331,11 +343,17 @@ export function rewritePlayground(html: string): string {
     if (rewritten.includes(LOCAL_BUNDLE_SRC)) {
         throw new Error('playground.html still points at ../dist/jsmind.js');
     }
+    if (rewritten.includes(LOCAL_INTERACT_SRC)) {
+        throw new Error('playground.html still points at ../dist/jsmind.interact.umd.js');
+    }
     if (rewritten.includes(LOCAL_ICON_HREF_PREFIX)) {
         throw new Error(`playground.html still points at ${LOCAL_ICON_HREF_PREFIX}`);
     }
     if (!moduleScriptSrcs(rewritten).includes(SITE_BUNDLE_SRC)) {
         throw new Error('playground.html does not load jsmind.js as a module');
+    }
+    if (!rewritten.includes(`src="${SITE_INTERACT_SRC}"`)) {
+        throw new Error('playground.html does not load jsmind.interact.umd.js');
     }
     for (const name of SITE_ICON_FILES) {
         if (!rewritten.includes(`href="${name}"`)) {
@@ -367,6 +385,7 @@ export function assembleRootSite(root: string, siteDir: string): void {
 
     writeFileSync(join(siteDir, 'index.html'), landingPageHtml(root));
     copyFileSync(join(root, 'dist', 'jsmind.js'), join(siteDir, 'jsmind.js'));
+    copyFileSync(join(root, 'dist', 'jsmind.interact.umd.js'), join(siteDir, 'jsmind.interact.umd.js'));
 
     for (const name of SITE_ICON_FILES) {
         copyFileSync(join(root, PUBLIC_DIR, name), join(siteDir, name));

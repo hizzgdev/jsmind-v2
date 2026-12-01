@@ -71,6 +71,18 @@ export class JmCommander {
     }
 
     /**
+     * The host element this instance was created in.
+     *
+     * Callers that bind input listeners use this query rather than holding the
+     * view or passing the container again. The view itself does not listen.
+     *
+     * @returns The container element given to `jsMind.create`.
+     */
+    getContainer(): HTMLElement {
+        return this.view.getContainer();
+    }
+
+    /**
      * Puts a map-space point at the viewport's top-left corner.
      *
      * @param x - Map-space x to show at the left edge.

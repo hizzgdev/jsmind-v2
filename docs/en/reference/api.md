@@ -32,7 +32,7 @@ await jm.open(mind);
 
 `create` accepts a container element or the id of one, and an optional second argument of options. Omitted fields use the library defaults. The default root node id `root` comes from `MindOptions` when you construct `new jsMind.Mind()`, not from `create`.
 
-That call leaves the instance in the default viewport mode: the library owns the box, and this page wires no gestures, so a map larger than the box can be neither scrolled nor dragged here. Pass `{ view: { viewportMode: 'native' } }` to keep native scrolling, or drive `jm.commands` from your own gestures - the exported page's shell does the latter.
+That call leaves the instance in the default viewport mode: the library owns the box and still does not listen to input events. A map larger than the box can be neither scrolled nor dragged until something drives `jm.commands`. Pass `{ view: { viewportMode: 'native' } }` to keep native scrolling, or `import { attach } from 'jsmind/interact'` — the exported page and the playground do the latter.
 
 A classic script tag should load the UMD build (`dist/jsmind.umd.js`), which assigns `jsMind` on the page. The ESM bundle (`dist/jsmind.js`) is for `import` and `<script type="module">`. `require('jsmind')` receives the class itself from the CommonJS entry (`dist/jsmind.cjs`).
 
@@ -92,6 +92,7 @@ The following pages list the classes, interfaces, and methods from the published
 - [Serialization](./api/serialization) — `jsMind.Serializer`
 - [Image export](./api/export) — options and results for `exportImage`
 - [Viewport and display commands](./api/viewport) — `jm.commands` and the `JmViewHandle` it drives
+- [Interact](./api/interact) — optional `jsmind/interact` gestures: `attach` returns a handle with `detach()`
 - [Style and theme](./api/style) — visual overrides and theme types
 
 The [data format](./data-format) page, which will describe the on-disk document in more detail, is still being written. Types that the API uses are documented here, but that page is not a finished guide.

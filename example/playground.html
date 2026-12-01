@@ -632,6 +632,8 @@
 
     <!-- ES module. It also installs window.jsMind for the scripts below. -->
     <script type="module" src="../dist/jsmind.js"></script>
+    <!-- Classic UMD, deferred so it runs after the module and can extend jsMind.interact. -->
+    <script defer src="../dist/jsmind.interact.umd.js"></script>
 
     <!-- Use simple textarea as code editor -->
     <script type="text/javascript">
@@ -1233,128 +1235,6 @@ if (jm && mind) {
             };
 
             // ============================================================================
-            // Host viewport gestures
-            // ============================================================================
-            // Aligned with artifact/shell.js (drag, wheel zoom, double-click fit)
-            // but without the export-page toolbar. Listeners stay on the container
-            // and read window.jm.commands on each event, so Reset can replace the
-            // instance without stacking another set of listeners.
-            const ViewportGestures = {
-                ZOOM_PER_WHEEL_PIXEL: 0.0015,
-                PIXELS_PER_WHEEL_LINE: 16,
-                installed: false,
-
-                commands: function() {
-                    return (window.jm && window.jm.commands) ? window.jm.commands : null;
-                },
-
-                syncTouchAction: function() {
-                    const container = document.getElementById('jsmind_container');
-                    const commands = this.commands();
-                    if (!container || !commands) {
-                        return;
-                    }
-                    container.style.touchAction = commands.getViewport().canPan ? 'none' : '';
-                },
-
-                install: function() {
-                    const container = document.getElementById('jsmind_container');
-                    if (!container || this.installed) {
-                        return;
-                    }
-
-                    let draggedPointer = null;
-                    let dragging = false;
-                    let lastX = 0;
-                    let lastY = 0;
-                    const self = this;
-
-                    container.addEventListener('pointerdown', function(event) {
-                        if (draggedPointer !== null || event.button !== 0) {
-                            return;
-                        }
-                        const commands = self.commands();
-                        if (!commands || !commands.getViewport().canPan) {
-                            return;
-                        }
-                        draggedPointer = event.pointerId;
-                        dragging = false;
-                        lastX = event.clientX;
-                        lastY = event.clientY;
-                        // Do not capture or preventDefault here: that would
-                        // swallow the click the info bar relies on, and
-                        // capturing on the container can drop the node from
-                        // the click's composedPath. Start the drag only after
-                        // the pointer has actually moved.
-                    });
-
-                    container.addEventListener('pointermove', function(event) {
-                        if (event.pointerId !== draggedPointer) {
-                            return;
-                        }
-                        const commands = self.commands();
-                        if (!commands) {
-                            return;
-                        }
-                        const dx = event.clientX - lastX;
-                        const dy = event.clientY - lastY;
-                        if (dx === 0 && dy === 0) {
-                            return;
-                        }
-                        if (!dragging) {
-                            dragging = true;
-                            container.setPointerCapture(event.pointerId);
-                        }
-                        lastX = event.clientX;
-                        lastY = event.clientY;
-                        event.preventDefault();
-                        commands.panBy(dx, dy);
-                    });
-
-                    const endDrag = function(event) {
-                        if (event.pointerId === draggedPointer) {
-                            draggedPointer = null;
-                        }
-                    };
-                    container.addEventListener('pointerup', endDrag);
-                    container.addEventListener('pointercancel', endDrag);
-                    container.addEventListener('lostpointercapture', endDrag);
-
-                    container.addEventListener('wheel', function(event) {
-                        if (event.deltaY === 0) {
-                            return;
-                        }
-                        const commands = self.commands();
-                        if (!commands) {
-                            return;
-                        }
-                        event.preventDefault();
-                        const delta = event.deltaMode === 1
-                            ? event.deltaY * self.PIXELS_PER_WHEEL_LINE
-                            : event.deltaY;
-                        const current = commands.getViewport().scale;
-                        const box = container.getBoundingClientRect();
-                        commands.zoomTo(current * Math.exp(-delta * self.ZOOM_PER_WHEEL_PIXEL), {
-                            x: event.clientX - box.left,
-                            y: event.clientY - box.top
-                        });
-                        self.syncTouchAction();
-                    }, { passive: false });
-
-                    container.addEventListener('dblclick', function() {
-                        const commands = self.commands();
-                        if (!commands) {
-                            return;
-                        }
-                        commands.fitToView('shrink');
-                        self.syncTouchAction();
-                    });
-
-                    this.installed = true;
-                }
-            };
-
-            // ============================================================================
             // Code Editor Management
             // ============================================================================
             const CodeEditor = {
@@ -1659,6 +1539,12 @@ if (jm && mind) {
             // ============================================================================
             const App = {
                 /**
+                 * Handle from the last `attach`, so Reset can tear it down
+                 * before a new map is created on the same container.
+                 */
+                interact: null,
+
+                /**
                  * Execute user code
                  */
                 executeCode: async function() {
@@ -1678,6 +1564,10 @@ if (jm && mind) {
                  * Reset mind map and re-execute initialization code
                  */
                 resetMindMap: async function() {
+                    if (App.interact) {
+                        App.interact.detach();
+                        App.interact = null;
+                    }
                     if (window.jm) {
                         window.jm.close();
                         window.jm = null;
@@ -1695,7 +1585,7 @@ if (jm && mind) {
                  * Execute initialization code
                  */
                 executeInitCode: async function() {
-                    if (!window.jsMind) {
+                    if (!window.jsMind || !window.jsMind.interact) {
                         console.error('jsMind not loaded, cannot execute initialization code');
                         return;
                     }
@@ -1703,7 +1593,10 @@ if (jm && mind) {
                     try {
                         await CodeExecutor.execute(INIT_CODE + '\n' + INIT_WINDOW_VARIABLES);
                         console.log('Initialization code execution completed, mind map created');
-                        ViewportGestures.syncTouchAction();
+                        if (App.interact) {
+                            App.interact.detach();
+                        }
+                        App.interact = jsMind.interact.attach(window.jm);
                         // Wait for DOM rendering to complete before setting up node click listener
                         setTimeout(() => {
                             NodeClickListener.setup();
@@ -1723,7 +1616,7 @@ if (jm && mind) {
                     NodeInfoBar.init();
                     CodeEditor.init();
                     TemplateMenu.init();
-                    ViewportGestures.install();
+
 
                     // Setup event handlers using event delegation
                     this.setupEventHandlers();
@@ -1761,7 +1654,7 @@ if (jm && mind) {
                  */
                 waitForJsMind: function() {
                     function checkAndExecute() {
-                        if (window.jsMind) {
+                        if (window.jsMind && window.jsMind.interact) {
                             console.log('jsMind loaded, version:', window.jsMind.Version || 'unknown');
                             App.executeInitCode();
                         } else {
