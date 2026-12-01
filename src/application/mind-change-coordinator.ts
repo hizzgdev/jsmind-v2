@@ -184,14 +184,13 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         }
     }
 
-    onNodeRemoved(mind: JmMind, event: JmMindEventDataOnNodeRemoved): void {
+    async onNodeRemoved(mind: JmMind, event: JmMindEventDataOnNodeRemoved): Promise<void> {
         debug('onNodeRemoved', mind.meta.name, event);
         // The model has already dropped the node and its subtree, so `clear` -
         // which walks the model - can never reach what was painted for them.
         // Releasing them here, while the event still names them, is what keeps a
         // deleted node off the canvas: otherwise deleting a node and then
-        // reopening the map (the documented way to refresh a view) leaves a
-        // ghost sitting beside the new rendering.
+        // reopening the map leaves a ghost sitting beside the new rendering.
         const pending = this.pendingStyleNodes.get(mind);
         if (pending) {
             const removedIds = new Set(event.removedNodeIds);
@@ -205,6 +204,15 @@ export class JmMindChangeCoordinator extends JmMindObserver {
             }
         }
         this.view.releaseNode(event.node);
+        if (this.activeMind !== mind) {
+            return;
+        }
+        // The nodes that stayed close over the hole the removed subtree left,
+        // and the canvas shrinks with them. No size changed - every remaining
+        // node is the one that was already measured - so the layout is
+        // recomputed, not measured again.
+        this.arranger.calculate(mind);
+        await this.view.settle(mind);
     }
 
     onNodeUpdated(mind: JmMind, event: JmMindEventDataOnNodeUpdated): void {

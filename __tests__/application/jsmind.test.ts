@@ -571,6 +571,63 @@ describe('JsMind', async () => {
             'nothing painted for the deleted subtree should remain');
     });
 
+    it('relayouts an open map after a node is removed, keeping the last settle the only repaint', async () => {
+        // jsdom has no layout engine, so without a fixed size every node would
+        // measure 0x0 and every coordinate would collapse onto the same value -
+        // the assertions below would then hold no matter what a removal does.
+        const originalMeasureElement = DomUtility.measureElement;
+        DomUtility.measureElement = async (): Promise<DOMRect> => stubRect(60, 20);
+        try {
+            // No options: the instance a caller who only calls create()/open()
+            // gets, which is the default viewport mode the zoom below runs in.
+            const jm = await JsMind.create(JSMIND_CONTAINER_ID);
+            const mind = new JmMind({ name: 'Relayout' }, { rootNodeId: 'relayout_root' });
+            for (const id of ['relayout_a', 'relayout_b', 'relayout_c']) {
+                mind.addNode(JmNodeContent.createText(id), { parentId: 'relayout_root' }, { nodeId: id });
+            }
+            await jm.open(mind);
+
+            const nodesBox = (): HTMLElement => {
+                const element = viewRoot().querySelector('.jsmind-nodes');
+                assert.ok(element, 'the nodes container should be painted');
+                return element as HTMLElement;
+            };
+
+            // The layout the removal has to change: three siblings stacked, the
+            // canvas tall enough for all of them.
+            assert.strictEqual(nodePosition('relayout_a').top, 50);
+            assert.strictEqual(nodePosition('relayout_b').top, 90);
+            assert.strictEqual(nodePosition('relayout_c').top, 130);
+            assert.strictEqual(parseFloat(nodesBox().style.height), 200);
+
+            // Zoomed before the removal: refreshing the picture by reopening the
+            // map would clear this, which is the behaviour being removed here.
+            jm.commands.zoomTo(2);
+            const inner = viewRoot().querySelector('.jsmind-inner') as HTMLElement;
+            assert.strictEqual(jm.commands.getViewport().scale, 2);
+            assert.notStrictEqual(inner.style.transform, 'none');
+
+            mind.removeNode('relayout_b');
+
+            // The element leaving the canvas is what the old behaviour already
+            // did; the assertions below are about everything it left behind.
+            await waitFor(() => viewRoot().querySelectorAll('[data-jm-node-id="relayout_b"]').length === 0,
+                'the removed node to leave the canvas');
+
+            assert.strictEqual(nodePosition('relayout_a').top, 50, 'the first sibling should stay put');
+            assert.strictEqual(nodePosition('relayout_c').top, 90,
+                'the siblings below the removed node should move up into its place');
+            assert.strictEqual(parseFloat(nodesBox().style.height), 160,
+                'the canvas should shrink to the remaining nodes');
+            assert.strictEqual(jm.commands.getViewport().scale, 2, 'removing a node must not reset the zoom');
+            assert.notStrictEqual(inner.style.transform, 'none', 'the zoom should still be applied');
+
+            jm.close();
+        } finally {
+            DomUtility.measureElement = originalMeasureElement;
+        }
+    });
+
     it('a style change followed by close does not paint the closed map back', async () => {
         const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
         const mind = buildMap('Closed');
