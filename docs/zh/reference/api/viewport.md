@@ -113,17 +113,17 @@ getViewport(): JmViewport
 
 **返回值:** 原点、缩放系数、可见尺寸和模式。
 
-### hitTest {#JmCommander.hitTest}
+### hitTarget {#JmCommander.hitTarget}
 
 ```ts
-hitTest(input: JmHitTestInput): JmHitTestResult
+hitTarget(input: JmHitTargetInput): JmHitTargetResult
 ```
 
 判断某个元素或视口坐标上是节点、它的 expander，还是背景。
 
 **说明**
 
-这是一次查询，不是 DOM 监听，也是宿主和 `jsmind/interact` 的官方入口。与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 在同一层，调用方不必持有视图。与 [JmViewHandle.hitTest](/zh/reference/api/viewport#JmViewHandle.hitTest) 是同一次查询。
+这是一次查询，不是 DOM 监听，也是宿主和 `jsmind/interact` 的官方入口。与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 在同一层，调用方不必持有视图。与 [JmViewHandle.hitTarget](/zh/reference/api/viewport#JmViewHandle.hitTarget) 是同一次查询。
 
 传入 `Element` 时，从该元素开始向上走，必要时穿过 shadow root，到 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 给出的宿主为止。`jsmind-node-expander` 优先于 `jsmind-node`。`nodeId` 取自命中元素的 `data-jm-node-id`；没有 id 则报告为 `background`。
 
@@ -135,7 +135,7 @@ hitTest(input: JmHitTestInput): JmHitTestResult
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `input` | [JmHitTestInput](/zh/reference/api/viewport#JmHitTestInput) | 一个元素，或 CSS 视口坐标。不要传 `Event`。 |
+| `input` | [JmHitTargetInput](/zh/reference/api/viewport#JmHitTargetInput) | 一个元素，或 CSS 视口坐标。不要传 `Event`。 |
 
 ### panBy {#JmCommander.panBy}
 
@@ -300,17 +300,17 @@ getViewport(): JmViewport
 
 **返回值:** 原点、缩放系数、可见尺寸和模式。
 
-### hitTest {#JmViewHandle.hitTest}
+### hitTarget {#JmViewHandle.hitTarget}
 
 ```ts
-hitTest(input: JmHitTestInput): JmHitTestResult
+hitTarget(input: JmHitTargetInput): JmHitTargetResult
 ```
 
 判断某个元素或视口坐标上是节点、它的 expander，还是背景。
 
 **说明**
 
-这是一次查询，不是 DOM 监听。官方入口是 [JmCommander.hitTest](/zh/reference/api/viewport#JmCommander.hitTest)，与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 在同一层，调用方不必持有视图。
+这是一次查询，不是 DOM 监听。官方入口是 [JmCommander.hitTarget](/zh/reference/api/viewport#JmCommander.hitTarget)，与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 在同一层，调用方不必持有视图。
 
 传入 `Element` 时，从该元素开始向上走，必要时穿过 shadow root，到 [JmViewHandle.getContainer](/zh/reference/api/viewport#JmViewHandle.getContainer) 给出的宿主为止。`jsmind-node-expander` 优先于 `jsmind-node`。`nodeId` 取自命中元素的 `data-jm-node-id`；没有 id 则报告为 `background`。
 
@@ -322,7 +322,7 @@ hitTest(input: JmHitTestInput): JmHitTestResult
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `input` | [JmHitTestInput](/zh/reference/api/viewport#JmHitTestInput) | 一个元素，或 CSS 视口坐标。不要传 `Event`。 |
+| `input` | [JmHitTargetInput](/zh/reference/api/viewport#JmHitTargetInput) | 一个元素，或 CSS 视口坐标。不要传 `Event`。 |
 
 ### panBy {#JmViewHandle.panBy}
 
@@ -458,7 +458,7 @@ zoomTo(scale: number, anchor?: JmViewportAnchor): void
 
 导图和盒子可能以两种方式不一致，而它们要的答案不同：大到显示不全的导图必须缩小，比盒子小的导图可以放大填满——也可以保持自然尺寸，那是要展示文字的查看器所用的做法。[JmViewHandle.fitToView](/zh/reference/api/viewport#JmViewHandle.fitToView) 接受其中一个值，只做那一件事，绝不做另一件；省略则两者都纠正。
 
-## JmHitTestInput {#JmHitTestInput}
+## JmHitTargetInput {#JmHitTargetInput}
 
 *类型*
 
@@ -468,11 +468,11 @@ zoomTo(scale: number, anchor?: JmViewportAnchor): void
 
 `x` / `y` 与 `MouseEvent.clientX` / `clientY` 以及 `ShadowRoot.elementFromPoint` 使用的是同一套坐标。它们不是导图坐标系，默认也不是相对容器的偏移；调用方如果拿到的是容器偏移，需要先换算。这次查询不接受 `Event`。
 
-## JmHitTestResult {#JmHitTestResult}
+## JmHitTargetResult {#JmHitTargetResult}
 
 *类型*
 
-[JmViewHandle.hitTest](/zh/reference/api/viewport#JmViewHandle.hitTest) 在某个元素或坐标上找到的目标。
+[JmViewHandle.hitTarget](/zh/reference/api/viewport#JmViewHandle.hitTarget) 在某个元素或坐标上找到的目标。
 
 **说明**
 

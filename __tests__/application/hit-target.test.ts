@@ -1,5 +1,5 @@
 /**
- * @fileoverview `jm.commands.hitTest` on a really opened map, and expander
+ * @fileoverview `jm.commands.hitTarget` on a really opened map, and expander
  * clicks from the default `attach(jm)` browse binding.
  */
 
@@ -117,7 +117,7 @@ function stubHostBox(
     }) as DOMRect;
 }
 
-describe('commands.hitTest on an opened map', () => {
+describe('commands.hitTarget on an opened map', () => {
     const attached: InteractHandle[] = [];
 
     before(() => {
@@ -149,11 +149,11 @@ describe('commands.hitTest on an opened map', () => {
         assert.strictEqual(leafExpander.style.visibility, 'hidden', 'a leaf expander should stay hidden');
 
         assert.deepStrictEqual(
-            jm.commands.hitTest(parentExpander),
+            jm.commands.hitTarget(parentExpander),
             { target: 'expander', nodeId: 'hit_parent' }
         );
         assert.deepStrictEqual(
-            jm.commands.hitTest(parentNode),
+            jm.commands.hitTarget(parentNode),
             { target: 'node', nodeId: 'hit_parent' }
         );
 
@@ -175,25 +175,25 @@ describe('commands.hitTest on an opened map', () => {
         };
 
         assert.deepStrictEqual(
-            jm.commands.hitTest({ x: 50, y: 60 }),
+            jm.commands.hitTarget({ x: 50, y: 60 }),
             { target: 'expander', nodeId: 'hit_parent' }
         );
         assert.deepStrictEqual(
-            jm.commands.hitTest({ x: 80, y: 90 }),
+            jm.commands.hitTarget({ x: 80, y: 90 }),
             { target: 'node', nodeId: 'hit_parent' }
         );
         assert.deepStrictEqual(
-            jm.commands.hitTest({ x: 0, y: 0 }),
+            jm.commands.hitTarget({ x: 0, y: 0 }),
             { target: 'background' },
             'hidden-expander coordinates must not count as expander'
         );
         assert.deepStrictEqual(
-            jm.commands.hitTest({ x: 500, y: 10 }),
+            jm.commands.hitTarget({ x: 500, y: 10 }),
             { target: 'background' },
             'a point outside the host is background'
         );
         assert.deepStrictEqual(
-            jm.commands.hitTest({ x: 20, y: 20 }),
+            jm.commands.hitTarget({ x: 20, y: 20 }),
             { target: 'background' },
             'nothing at the point is background'
         );

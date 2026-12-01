@@ -1,40 +1,40 @@
 /**
  * Extracts an element or viewport coordinates from a browser event so `attach`
- * can call `jm.commands.hitTest`. This is not a second classifier: it does
+ * can call `jm.commands.hitTarget`. This is not a second classifier: it does
  * not walk the composed path to decide the target.
  *
  * @packageDocumentation
  */
 
-import type { JmHitTestInput, JmHitTestResult } from '../view/handle.ts';
+import type { JmHitTargetInput, JmHitTargetResult } from '../view/handle.ts';
 import type { InteractCommands } from './types.ts';
 
 /**
- * Classifies a browser event through `commands.hitTest`.
+ * Classifies a browser event through `commands.hitTarget`.
  *
  * Prefers the first `Element` in `composedPath()`. If there is no path and
  * the event has `clientX` / `clientY`, those viewport coordinates are used
  * instead. An event that yields neither is `background`.
  *
- * @param commands - The instance's command surface, which includes `hitTest`.
+ * @param commands - The instance's command surface, which includes `hitTarget`.
  * @param event - The pointer, click or wheel event.
- * @returns The result of `commands.hitTest`, or `background`.
+ * @returns The result of `commands.hitTarget`, or `background`.
  */
-export function hitTestFromEvent(commands: InteractCommands, event: Event): JmHitTestResult {
-    const input = hitTestInputFromEvent(event);
+export function hitTargetFromEvent(commands: InteractCommands, event: Event): JmHitTargetResult {
+    const input = hitTargetInputFromEvent(event);
     if (!input) {
         return { target: 'background' };
     }
-    return commands.hitTest(input);
+    return commands.hitTarget(input);
 }
 
 /**
  * Pulls an element or a coordinate pair out of a browser event.
  *
  * @param event - The event to read.
- * @returns An input for `hitTest`, or `null` when neither is available.
+ * @returns An input for `hitTarget`, or `null` when neither is available.
  */
-function hitTestInputFromEvent(event: Event): JmHitTestInput | null {
+function hitTargetInputFromEvent(event: Event): JmHitTargetInput | null {
     if (typeof event.composedPath === 'function') {
         for (const entry of event.composedPath()) {
             if (isElement(entry)) {

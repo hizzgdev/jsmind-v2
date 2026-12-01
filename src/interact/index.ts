@@ -20,8 +20,8 @@ export {
     type InteractOptions,
     type InteractTarget,
     type InteractViewport,
-    type JmHitTestInput,
-    type JmHitTestResult,
+    type JmHitTargetInput,
+    type JmHitTargetResult,
 } from './types.ts';
 
 export {

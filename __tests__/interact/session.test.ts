@@ -10,7 +10,7 @@ import {
     ZOOM_PER_WHEEL_PIXEL,
     attach,
 } from '../../src/interact/index.ts';
-import type { Interactable, InteractCommands, InteractHandle, InteractViewport, JmHitTestInput, JmHitTestResult } from '../../src/interact/index.ts';
+import type { Interactable, InteractCommands, InteractHandle, InteractViewport, JmHitTargetInput, JmHitTargetResult } from '../../src/interact/index.ts';
 import { initDom } from '../setup/jsdom.ts';
 
 interface ZoomCall {
@@ -42,7 +42,7 @@ function polyfillPointerCapture(element: HTMLElement): { captures: number[] } {
     return { captures };
 }
 
-function classifyStub(input: JmHitTestInput, container: HTMLElement): JmHitTestResult {
+function classifyStub(input: JmHitTargetInput, container: HTMLElement): JmHitTargetResult {
     if (typeof input === 'object' && input !== null && (input as Node).nodeType === 1) {
         let current: Node | null = input as Element;
         while (current && current !== container) {
@@ -79,7 +79,7 @@ function stubJm(
     const commands: InteractCommands = {
         getContainer: () => container,
         getViewport: () => current,
-        hitTest: (input) => classifyStub(input, container),
+        hitTarget: (input) => classifyStub(input, container),
         zoomTo: (scale, anchor) => {
             log.zoomTo.push({ scale, anchor });
         },

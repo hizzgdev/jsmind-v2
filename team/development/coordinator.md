@@ -91,7 +91,7 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 
 ## 不在本文件范围内
 
-宿主从 DOM 反查节点现在用 `jm.commands.hitTest`：传入元素或视口坐标 `{ x, y }`，不接受 `Event`。这是视图查询，经 commander 转发。手势层（`jsmind/interact` 的 `attach`）把浏览器事件翻译成上面两条通道的调用；视口组只走已有的 `jm.commands`，browse 组点击 expander 会切换 `node.folded`，已打开的视图走既有重排，不必再 `open()`。
+宿主从 DOM 反查节点现在用 `jm.commands.hitTarget`：传入元素或视口坐标 `{ x, y }`，不接受 `Event`。这是视图查询，经 commander 转发。手势层（`jsmind/interact` 的 `attach`）把浏览器事件翻译成上面两条通道的调用；视口组只走已有的 `jm.commands`，browse 组点击 expander 会切换 `node.folded`，已打开的视图走既有重排，不必再 `open()`。
 
 还没定、不要拿它当依据的是：
 

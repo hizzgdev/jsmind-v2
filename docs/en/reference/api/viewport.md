@@ -132,17 +132,17 @@ Reads the current viewport.
 
 **Returns:** The origin, the zoom factor, the visible size and the mode.
 
-### hitTest {#JmCommander.hitTest}
+### hitTarget {#JmCommander.hitTarget}
 
 ```ts
-hitTest(input: JmHitTestInput): JmHitTestResult
+hitTarget(input: JmHitTargetInput): JmHitTargetResult
 ```
 
 Classifies what sits at an element or a viewport point: a node, its expander, or the background.
 
 This is a query, not a DOM listener, and the official entry for hosts and
 for `jsmind/interact`. Same layer as [JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer);
-callers do not hold the view. Same query as [JmViewHandle.hitTest](/en/reference/api/viewport#JmViewHandle.hitTest).
+callers do not hold the view. Same query as [JmViewHandle.hitTarget](/en/reference/api/viewport#JmViewHandle.hitTarget).
 
 Given an `Element`, the walk starts at that element, continues through a
 shadow root if needed, and stops at the host from [JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer).
@@ -162,7 +162,7 @@ at `(0, 0)`) is `{ target: 'background' }`.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `input` | [JmHitTestInput](/en/reference/api/viewport#JmHitTestInput) | An element, or CSS viewport coordinates. Not an `Event`. |
+| `input` | [JmHitTargetInput](/en/reference/api/viewport#JmHitTargetInput) | An element, or CSS viewport coordinates. Not an `Event`. |
 
 ### panBy {#JmCommander.panBy}
 
@@ -373,16 +373,16 @@ Reads the current viewport.
 
 **Returns:** The origin, the zoom factor, the visible size and the mode.
 
-### hitTest {#JmViewHandle.hitTest}
+### hitTarget {#JmViewHandle.hitTarget}
 
 ```ts
-hitTest(input: JmHitTestInput): JmHitTestResult
+hitTarget(input: JmHitTargetInput): JmHitTargetResult
 ```
 
 Classifies what sits at an element or a viewport point: a node, its expander, or the background.
 
 This is a query, not a DOM listener. The official entry is
-[JmCommander.hitTest](/en/reference/api/viewport#JmCommander.hitTest), the same layer as [JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer).
+[JmCommander.hitTarget](/en/reference/api/viewport#JmCommander.hitTarget), the same layer as [JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer).
 Callers do not hold the view.
 
 Given an `Element`, the walk starts at that element, continues through a
@@ -403,7 +403,7 @@ at `(0, 0)`) is `{ target: 'background' }`.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `input` | [JmHitTestInput](/en/reference/api/viewport#JmHitTestInput) | An element, or CSS viewport coordinates. Not an `Event`. |
+| `input` | [JmHitTargetInput](/en/reference/api/viewport#JmHitTargetInput) | An element, or CSS viewport coordinates. Not an `Event`. |
 
 ### panBy {#JmViewHandle.panBy}
 
@@ -588,7 +588,7 @@ box may be scaled up to fill it - or left at its natural size, which is what
 a viewer showing text wants. [JmViewHandle.fitToView](/en/reference/api/viewport#JmViewHandle.fitToView) takes one of these
 and does that one thing, never the other; leaving it out corrects both.
 
-## JmHitTestInput {#JmHitTestInput}
+## JmHitTargetInput {#JmHitTargetInput}
 
 *Type*
 
@@ -601,11 +601,11 @@ An element, or a point in CSS viewport coordinates, to classify.
 are not offsets from the container; a caller that has container offsets
 converts them first. This query does not accept an `Event`.
 
-## JmHitTestResult {#JmHitTestResult}
+## JmHitTargetResult {#JmHitTargetResult}
 
 *Type*
 
-What [JmViewHandle.hitTest](/en/reference/api/viewport#JmViewHandle.hitTest) found at an element or a point.
+What [JmViewHandle.hitTarget](/en/reference/api/viewport#JmViewHandle.hitTarget) found at an element or a point.
 
 **Remarks**
 

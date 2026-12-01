@@ -1,13 +1,13 @@
 /**
  * Classifies a pointer hit as a node, an expander, or the background.
  *
- * This is a query used by {@link JmViewHandle.hitTest}. It does not register
+ * This is a query used by {@link JmViewHandle.hitTarget}. It does not register
  * listeners, and it does not accept an `Event`.
  *
  * @packageDocumentation
  */
 
-import type { JmHitTestInput, JmHitTestResult } from './handle.ts';
+import type { JmHitTargetInput, JmHitTargetResult } from './handle.ts';
 
 /** Class the view paints on a node element, including inside the shadow root. */
 const NODE_CLASS = 'jsmind-node';
@@ -26,15 +26,15 @@ const NODE_ID_ATTR = 'data-jm-node-id';
  * @param shadowRoot - This view's own shadow root.
  * @returns The most specific target at that element or point.
  */
-export function hitTestView(
-    input: JmHitTestInput,
+export function hitTargetView(
+    input: JmHitTargetInput,
     host: HTMLElement,
     shadowRoot: ShadowRoot
-): JmHitTestResult {
+): JmHitTargetResult {
     if (isElementInput(input)) {
         return classifyElement(input, host);
     }
-    return hitTestPoint(input.x, input.y, host, shadowRoot);
+    return hitTargetPoint(input.x, input.y, host, shadowRoot);
 }
 
 /**
@@ -43,10 +43,10 @@ export function hitTestView(
  * Uses `nodeType` so the check does not depend on which realm `Element` was
  * loaded from — tests and the page can disagree on that constructor.
  *
- * @param input - The value passed to {@link hitTestView}.
+ * @param input - The value passed to {@link hitTargetView}.
  * @returns Whether `input` is an element.
  */
-function isElementInput(input: JmHitTestInput): input is Element {
+function isElementInput(input: JmHitTargetInput): input is Element {
     return typeof input === 'object' && input !== null && (input as Node).nodeType === 1;
 }
 
@@ -79,12 +79,12 @@ function isShadowRoot(node: Node): node is ShadowRoot {
  * @param shadowRoot - This view's own shadow root.
  * @returns The classified hit, or `background` when nothing visible is there.
  */
-function hitTestPoint(
+function hitTargetPoint(
     x: number,
     y: number,
     host: HTMLElement,
     shadowRoot: ShadowRoot
-): JmHitTestResult {
+): JmHitTargetResult {
     if (!isPointInsideHost(x, y, host)) {
         return { target: 'background' };
     }
@@ -167,9 +167,9 @@ function isVisibilityHidden(element: Element): boolean {
  * @param host - The host that bounds the walk.
  * @returns The classified hit.
  */
-function classifyElement(start: Element, host: HTMLElement): JmHitTestResult {
+function classifyElement(start: Element, host: HTMLElement): JmHitTargetResult {
     let current: Node | null = start;
-    let result: JmHitTestResult | null = null;
+    let result: JmHitTargetResult | null = null;
     while (current && current !== host) {
         if (isShadowRoot(current)) {
             current = current.host;
@@ -200,7 +200,7 @@ function classifyElement(start: Element, host: HTMLElement): JmHitTestResult {
 function resultFrom(
     element: Element,
     target: 'expander' | 'node'
-): JmHitTestResult {
+): JmHitTargetResult {
     const nodeId = element.getAttribute(NODE_ID_ATTR);
     if (!nodeId) {
         return { target: 'background' };

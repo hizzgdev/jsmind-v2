@@ -132,10 +132,10 @@ export interface JmViewportAnchor {
  *
  * @public
  */
-export type JmHitTestInput = Element | { x: number; y: number };
+export type JmHitTargetInput = Element | { x: number; y: number };
 
 /**
- * What {@link JmViewHandle.hitTest} found at an element or a point.
+ * What {@link JmViewHandle.hitTarget} found at an element or a point.
  *
  * @remarks
  * `expander` and `node` include the id from the winning element's
@@ -145,7 +145,7 @@ export type JmHitTestInput = Element | { x: number; y: number };
  *
  * @public
  */
-export type JmHitTestResult =
+export type JmHitTargetResult =
     | { target: 'expander'; nodeId: string }
     | { target: 'node'; nodeId: string }
     | { target: 'background' };
@@ -203,7 +203,7 @@ export interface JmViewHandle {
      * Classifies what sits at an element or a viewport point: a node, its expander, or the background.
      *
      * This is a query, not a DOM listener. The official entry is
-     * {@link JmCommander.hitTest}, the same layer as {@link JmCommander.getContainer}.
+     * {@link JmCommander.hitTarget}, the same layer as {@link JmCommander.getContainer}.
      * Callers do not hold the view.
      *
      * Given an `Element`, the walk starts at that element, continues through a
@@ -221,7 +221,7 @@ export interface JmViewHandle {
      * @param input - An element, or CSS viewport coordinates. Not an `Event`.
      * @returns The most specific target at that element or point.
      */
-    hitTest(input: JmHitTestInput): JmHitTestResult;
+    hitTarget(input: JmHitTargetInput): JmHitTargetResult;
 
     /**
      * Reads the current viewport.

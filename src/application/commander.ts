@@ -16,7 +16,7 @@
  */
 
 import type { JmExportImageOptions, JmExportImageResult } from '../view/export.ts';
-import type { JmFitToViewMode, JmHitTestInput, JmHitTestResult, JmViewHandle, JmViewport, JmViewportAnchor } from '../view/handle.ts';
+import type { JmFitToViewMode, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor } from '../view/handle.ts';
 
 /**
  * Issues commands that change what is displayed, never what is stored.
@@ -86,7 +86,7 @@ export class JmCommander {
      *
      * This is a query, not a DOM listener, and the official entry for hosts and
      * for `jsmind/interact`. Same layer as {@link JmCommander.getContainer};
-     * callers do not hold the view. Same query as {@link JmViewHandle.hitTest}.
+     * callers do not hold the view. Same query as {@link JmViewHandle.hitTarget}.
      *
      * Given an `Element`, the walk starts at that element, continues through a
      * shadow root if needed, and stops at the host from {@link JmCommander.getContainer}.
@@ -103,8 +103,8 @@ export class JmCommander {
      * @param input - An element, or CSS viewport coordinates. Not an `Event`.
      * @returns The most specific target at that element or point.
      */
-    hitTest(input: JmHitTestInput): JmHitTestResult {
-        return this.view.hitTest(input);
+    hitTarget(input: JmHitTargetInput): JmHitTargetResult {
+        return this.view.hitTarget(input);
     }
 
     /**

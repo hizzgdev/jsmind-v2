@@ -5,7 +5,7 @@
  */
 
 import { matchBinding, PIXELS_PER_WHEEL_LINE, resolveBindings, ZOOM_PER_WHEEL_PIXEL } from './bindings.ts';
-import { hitTestFromEvent } from './hit.ts';
+import { hitTargetFromEvent } from './hit.ts';
 import type {
     Interactable,
     InteractBinding,
@@ -143,7 +143,7 @@ function runCommand(command: InteractCommand, context: InteractContext): void {
  * Toggles `node.folded` from the hit on this event. No-ops when the hit is
  * not an expander, the map is not open, or the id is not in the map.
  *
- * @param context - The event context, including the hit from `hitTest`.
+ * @param context - The event context, including the hit from `hitTarget`.
  */
 function toggleFold(context: InteractContext): void {
     const { hit, jm } = context;
@@ -174,7 +174,7 @@ function installListeners(sessionRef: Session): Array<() => void> {
         bindings.some((binding) => binding.action === action);
 
     const context = (action: InteractContext['action'], event: Event): InteractContext => {
-        const hit = hitTestFromEvent(jm.commands, event);
+        const hit = hitTargetFromEvent(jm.commands, event);
         return {
             action,
             hit,
@@ -257,7 +257,7 @@ function installDrag(
         if (!commands || isNative(commands) || !commands.getViewport().canPan) {
             return;
         }
-        const hit = hitTestFromEvent(commands, event);
+        const hit = hitTargetFromEvent(commands, event);
         const binding = matchBinding(bindings, 'drag', hit.target);
         if (!binding || (binding.command !== 'pan' && !binding.run)) {
             return;

@@ -5,9 +5,9 @@
  */
 
 import type { JmViewportMode } from '../common/option.ts';
-import type { JmHitTestInput, JmHitTestResult } from '../view/handle.ts';
+import type { JmHitTargetInput, JmHitTargetResult } from '../view/handle.ts';
 
-export type { JmHitTestInput, JmHitTestResult };
+export type { JmHitTargetInput, JmHitTargetResult };
 
 /**
  * The browser gesture a binding answers.
@@ -70,14 +70,14 @@ export interface Interactable {
 
 /**
  * Viewport commands, the host-container query `attach` binds listeners on,
- * and the hit-test query used to classify a pointer.
+ * and the hitTarget query used to classify a pointer.
  *
  * @public
  */
 export interface InteractCommands {
     getContainer(): HTMLElement;
     getViewport(): InteractViewport;
-    hitTest(input: JmHitTestInput): JmHitTestResult;
+    hitTarget(input: JmHitTargetInput): JmHitTargetResult;
     panBy(dx: number, dy: number): void;
     zoomTo(scale: number, anchor?: { x: number; y: number }): void;
     fitToView(mode?: 'shrink' | 'fit'): void;
@@ -142,7 +142,7 @@ export interface InteractHandle {
 export interface InteractContext {
     action: InteractAction;
     target: InteractTarget;
-    hit: JmHitTestResult;
+    hit: JmHitTargetResult;
     event: Event;
     jm: Interactable;
     commands: InteractCommands;

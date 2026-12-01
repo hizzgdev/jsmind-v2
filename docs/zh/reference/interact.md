@@ -23,7 +23,7 @@ ui.detach();
 
 `attach` 把监听绑在 `jm.commands.getContainer()` 返回的宿主元素上。不要把 `container` 变成必传参数。每次调用都返回一个独立的 `{ detach() }` 句柄，同一页上的两张图可以各自持有自己的绑定。卸掉其中一个不会影响另一个。如果在同一个容器上再次调用 `attach`，会替换该容器上一次的绑定，避免监听叠加；不会卸掉另一个容器上的绑定。
 
-`jm.commands.hitTest` 是官方的命中查询，和 `getContainer()` 在同一层。传入一个元素，或 CSS 视口坐标 `{ x, y }`（与 `MouseEvent.clientX` / `clientY` 相同）。不要传入 `Event`。返回值是 `node` 或 `expander`（两者都带 `nodeId`），或者 `background`。`attach` 通过这次查询来分类事件。
+`jm.commands.hitTarget` 是官方的命中查询，和 `getContainer()` 在同一层。传入一个元素，或 CSS 视口坐标 `{ x, y }`（与 `MouseEvent.clientX` / `clientY` 相同）。不要传入 `Event`。返回值是 `node` 或 `expander`（两者都带 `nodeId`），或者 `background`。`attach` 通过这次查询来分类事件。
 
 当 `getViewport().mode` 是 `'native'` 时，模块不会去调那五条视口命令，因此这些抛错不会在滚轮或拖动时变成未捕获的异常。折叠是文档数据，不是视口命令：点 expander 仍然会切换 `folded`。
 
