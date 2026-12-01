@@ -458,6 +458,95 @@ export function panViewport(
 }
 
 /**
+ * Keeps a relayout's viewport compensation inside the content, on each axis.
+ *
+ * @remarks
+ * `settle` recentres the map's canvas whenever the visible layout changes, and
+ * the viewport moves by the same amount to leave the picture where it was (see
+ * `JmView`). That compensation is unbounded on its own: a large relayout can
+ * push it far enough that the content is no longer inside the box, where a pan
+ * on an axis with no band cannot bring it back.
+ *
+ * So each axis is clamped into the origins that keep the content visible. The
+ * interval is the same one {@link clampViewportAxis} uses while the content
+ * overflows (`[contentStart, contentStart + span]`), but a fitting axis is not
+ * answered by dropping the candidate: the content is smaller than the box, and
+ * the origins that show all of it form the interval
+ * `[contentStart + span, contentStart]` - from "right edge against the right
+ * edge" to "left edge against the left edge". A candidate already inside that
+ * interval is kept, so a fit map does not snap to the middle; one hanging out
+ * moves only as far as the nearest edge.
+ *
+ * A candidate that is not a finite number falls back to `previous`, the origin
+ * the settle found, for the reason {@link clampViewportAxis} does the same: one
+ * `NaN` would leave every node unpainted with nothing to point at. Content that
+ * has not been measured yet has no rectangle to keep visible, so the candidate
+ * stands.
+ *
+ * @param previous - Origin before the compensation, used when the candidate is
+ * not finite.
+ * @param candidate - Compensated origin to keep inside the content.
+ * @param bounds - Content rectangle, in map pixels.
+ * @param viewport - Visible size, in viewport pixels.
+ * @param scale - Zoom factor, which turns viewport pixels into map pixels.
+ * @returns The origin to store.
+ *
+ * @private
+ */
+export function settleViewportOrigin(
+    previous: JmPoint,
+    candidate: JmPoint,
+    bounds: JmViewportBounds,
+    viewport: JmSize,
+    scale: number
+): JmPoint {
+    return new JmPoint(
+        settleViewportAxis(previous.x, candidate.x, bounds.left, bounds.width, viewport.width, scale),
+        settleViewportAxis(previous.y, candidate.y, bounds.top, bounds.height, viewport.height, scale)
+    );
+}
+
+/**
+ * Clamps one axis of a relayout compensation, keeping a fitting axis where it is.
+ *
+ * @remarks
+ * Both cases are one interval: the origins between the content's edges against
+ * the viewport's edges. While the content overflows (`span > 0`) that is the
+ * pan band; while it fits (`span <= 0`) it is the range in which the whole
+ * content is on screen, wider than the content by exactly the empty canvas.
+ *
+ * @param origin - Origin before the compensation, kept when the candidate is
+ * not finite.
+ * @param candidate - Compensated value on this axis.
+ * @param contentStart - Content's near edge, in map pixels.
+ * @param contentSize - Content's extent on this axis, in map pixels.
+ * @param viewportSize - Visible extent on this axis, in viewport pixels.
+ * @param scale - Zoom factor, which turns viewport pixels into map pixels.
+ * @returns The value to store.
+ *
+ * @private
+ */
+function settleViewportAxis(
+    origin: number,
+    candidate: number,
+    contentStart: number,
+    contentSize: number,
+    viewportSize: number,
+    scale: number
+): number {
+    if (!Number.isFinite(candidate)) {
+        return origin;
+    }
+    if (!(contentSize > 0)) {
+        return candidate;
+    }
+    const span = panSpan(contentSize, viewportSize, scale);
+    const near = contentStart + Math.min(span, 0);
+    const far = contentStart + Math.max(span, 0);
+    return Math.min(far, Math.max(near, candidate));
+}
+
+/**
  * Formats a viewport state as a CSS `transform`.
  *
  * @remarks

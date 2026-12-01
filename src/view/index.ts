@@ -8,7 +8,7 @@ import { resolveJmStyle, JmTone, JmLinePattern, JmLineCurve, JSMIND_THEME_DEFAUL
 import { captureShadowContent, type JmExportImageOptions, type JmExportImageResult } from './export.ts';
 import type { JmFitToViewMode, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor, JmViewportMode } from './handle.ts';
 import { hitTargetView } from './hit-target.ts';
-import { viewportCssTransform, panViewport, panViewportTo, viewportOriginFor, zoomViewport, fitViewport, viewportCanPan, type JmViewportBounds, type JmViewportTransform } from './viewport.ts';
+import { viewportCssTransform, panViewport, panViewportTo, viewportOriginFor, zoomViewport, fitViewport, viewportCanPan, settleViewportOrigin, type JmViewportBounds, type JmViewportTransform } from './viewport.ts';
 import type { JmTheme } from '../model/data/style.ts';
 import type { JmResolvedLineStyle } from './edge.ts';
 import { DomUtility, JmDomUtility, type JmElement } from '../common/dom.ts';
@@ -343,11 +343,61 @@ export class JmView implements JmViewHandle {
 
     async settle(mind: JmMind, _changedNodeIds: string[] = []): Promise<void> {
         this.mind = mind;
+        // The centring offset is about to be recomputed from the new layout.
+        // Keep the old one: the canvas is about to move under a viewport that
+        // has not, and the difference is exactly what the compensation below
+        // has to cancel.
+        const previousOffset = new JmPoint(this.viewOffset.x, this.viewOffset.y);
         this._updateViewSize(mind);
         this.nodeView.updateCanvasSize(this.viewSize);
         this.edgeView.updateEdgeViewsSize(this.viewSize);
         this._settleNode(mind, this.viewOffset);
         this._renderEdges(mind, this.viewOffset);
+        this._compensateViewport(previousOffset);
+    }
+
+    /**
+     * Moves the viewport by however far `settle` moved the map's canvas.
+     *
+     * @remarks
+     * A node's canvas coordinate is its layout point plus `viewOffset`, and the
+     * transform maps a canvas point `p` to `scale * (p - origin)` on screen.
+     * When a relayout rewrites `viewOffset`, leaving the origin alone would drag
+     * every node by the same amount - the jump a reader reports as "it went
+     * back to the centre". Adding the offset's change to the origin cancels it,
+     * so a layout point that did not move stays where it was on screen. The
+     * zoom is untouched: nothing here asks for another factor.
+     *
+     * The compensated origin then goes through {@link settleViewportOrigin},
+     * which keeps it in the origins that show the content: inside the pan band
+     * while the content overflows, and inside the (wider) fully-visible range
+     * while it fits. Without that, a relayout could leave a map that now fits
+     * hanging off the box, where no pan can reach it.
+     *
+     * Native instances have no transform to compensate - the browser scrolls,
+     * and that displacement is not this state - so they return before writing
+     * either the origin or a transform.
+     *
+     * @param previousOffset - The centring offset from before `_updateViewSize`.
+     */
+    private _compensateViewport(previousOffset: JmPoint): void {
+        if (this.viewportMode !== 'viewport') {
+            return;
+        }
+        const candidate = new JmPoint(
+            this.viewport.x + (this.viewOffset.x - previousOffset.x),
+            this.viewport.y + (this.viewOffset.y - previousOffset.y)
+        );
+        const settled = settleViewportOrigin(
+            new JmPoint(this.viewport.x, this.viewport.y),
+            candidate,
+            this.contentBounds,
+            this._viewportSize(),
+            this.viewport.scale
+        );
+        this.viewport.x = settled.x;
+        this.viewport.y = settled.y;
+        this._applyViewport();
     }
 
     private _settleNode(mind: JmMind, viewOffset: JmPoint): void {

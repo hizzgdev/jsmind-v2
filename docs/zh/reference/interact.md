@@ -55,7 +55,7 @@ attach(jm, {
 
 指针捕捉会等到指针真正移动之后。没有移动的 `pointerdown` 不会 `preventDefault`，也不会 `setPointerCapture`，所以 click 仍然能到达容器。如果 `canPan` 是 false，拖动不会平移。只要这次 attachment 会处理平移或缩放，且模式不是 `'native'`，宿主的 `touch-action` 就是 `'none'`（包括当前还不能平移时）。`'native'` 不设置它。`detach` 会恢复原来的内联值。鼠标滚轮、鼠标拖动和真实的鼠标 `dblclick` 保持不变。
 
-本轮的 `browse` 组有一条绑定：点击 expander 会切换该节点的 `folded`（`node.folded = !node.folded`）。已经打开的视图会走既有的 coordinator 重排，不必再调用 `open()`。默认列表里已经包含 `browse`，所以已经调用 `attach(jm)` 的官方宿主，点 expander 就会折叠。
+本轮的 `browse` 组有一条绑定：点击 expander 会切换该节点的 `folded`（`node.folded = !node.folded`）。已经打开的视图会走既有的 coordinator 重排，不必再调用 `open()`。重排之后视口保持原位：缩放不变，也不会把整张图重新居中。默认列表里已经包含 `browse`，所以已经调用 `attach(jm)` 的官方宿主，点 expander 就会折叠。
 
 `editing` 组仍然注册，但本轮仍是空的。
 

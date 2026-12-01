@@ -55,7 +55,7 @@ On a touch screen, those same bindings also cover a single-finger drag (still a 
 
 Pointer capture is delayed until the pointer actually moves. A `pointerdown` without movement does not call `preventDefault` or `setPointerCapture`, so a click can still reach the container. If `canPan` is false, a drag does not pan. Whenever the attachment will handle pan or zoom and the mode is not `'native'`, the host `touch-action` is `'none'`, including when the map cannot currently pan. `'native'` does not set it. `detach` restores the previous inline value. Mouse wheel, mouse drag, and a real mouse `dblclick` stay unchanged.
 
-The `browse` group, in this release, has one binding: a click on an expander toggles that node's `folded` (`node.folded = !node.folded`). An already-open view relayouts through the existing coordinator; calling `open()` again is not needed. The default list already includes `browse`, so official hosts that call `attach(jm)` fold on an expander click.
+The `browse` group, in this release, has one binding: a click on an expander toggles that node's `folded` (`node.folded = !node.folded`). An already-open view relayouts through the existing coordinator; calling `open()` again is not needed. After that relayout the viewport stays where it was: the scale does not change, and the map is not auto-recentered. The default list already includes `browse`, so official hosts that call `attach(jm)` fold on an expander click.
 
 The `editing` group is still registered but still empty in this release.
 
