@@ -709,8 +709,6 @@ if (mind && mind.root) {
 if (mind && mind.root) {
     const newNode = mind.addChildNode('New Node', mind.root.id);
     console.log('Added node:', newNode.id);
-    // Refresh the mind map view
-    await jm.open(mind);
 }`
                 },
                 {
@@ -724,8 +722,6 @@ if (mind) {
     try {
         mind.removeNode(nodeId);
         console.log('Removed node:', nodeId);
-        // Refresh the mind map view
-        await jm.open(mind);
     } catch (error) {
         console.error('Failed to remove node:', error);
     }
@@ -743,8 +739,6 @@ if (mind) {
     if (node) {
         node.content = jsMind.NodeContent.createText('Updated Content');
         console.log('Updated node:', nodeId);
-        // Refresh the mind map view
-        await jm.open(mind);
     } else {
         console.error('Node not found:', nodeId);
     }
@@ -762,8 +756,6 @@ if (mind) {
     try {
         mind.moveNode(nodeId, { parentId: newParentId });
         console.log('Moved node:', nodeId, 'to parent:', newParentId);
-        // Refresh the mind map view
-        await jm.open(mind);
     } catch (error) {
         console.error('Failed to move node:', error);
     }
