@@ -73,8 +73,7 @@ export class JmCommander {
     /**
      * The host element this instance was created in.
      *
-     * Callers that bind input listeners use this query rather than holding the
-     * view or passing the container again. The view itself does not listen.
+     * Callers that bind input listeners use this query rather than holding the view or passing the container again. The view itself does not listen; optional modules such as [jsmind/interact](/en/reference/interact) bind their listeners here.
      *
      * @returns The container element given to `jsMind.create`.
      */

@@ -99,7 +99,7 @@ fitToView(mode?: JmFitToViewMode): void
 getContainer(): HTMLElement
 ```
 
-返回传给 `jsMind.create` 的宿主元素。像 [`jsmind/interact`](/zh/reference/api/interact) 这样的可选模块把监听绑在这里。视图本身并不公开。
+返回传给 `jsMind.create` 的宿主元素。绑定输入监听的调用方用这个查询，不必持有视图或再传一次容器；视图本身并不监听。可选模块 [`jsmind/interact`](/zh/reference/interact) 把监听绑在这里。
 
 **返回值:** 宿主容器元素。
 
@@ -262,7 +262,7 @@ fitToView(mode?: JmFitToViewMode): void
 getContainer(): HTMLElement
 ```
 
-返回创建这个视图时使用的宿主元素。与 [`JmCommander.getContainer`](/zh/reference/api/viewport#JmCommander.getContainer) 是同一次查询。
+返回创建这个视图时使用的宿主元素。绑定输入监听的调用方用这个查询，不必持有视图或再传一次容器；视图本身并不监听。可选模块 [`jsmind/interact`](/zh/reference/interact) 把监听绑在这里。与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 是同一次查询。
 
 **返回值:** 宿主容器元素。
 

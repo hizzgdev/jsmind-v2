@@ -92,7 +92,7 @@ The following pages list the classes, interfaces, and methods from the published
 - [Serialization](./api/serialization) — `jsMind.Serializer`
 - [Image export](./api/export) — options and results for `exportImage`
 - [Viewport and display commands](./api/viewport) — `jm.commands` and the `JmViewHandle` it drives
-- [Interact](./api/interact) — optional `jsmind/interact` gestures: `attach` returns a handle with `detach()`
+- [Interact](./interact) — optional `jsmind/interact` gestures: `attach` returns a handle with `detach()`
 - [Style and theme](./api/style) — visual overrides and theme types
 
 The [data format](./data-format) page, which will describe the on-disk document in more detail, is still being written. Types that the API uses are documented here, but that page is not a finished guide.

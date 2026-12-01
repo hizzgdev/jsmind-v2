@@ -39,6 +39,10 @@
     "summary": "读取当前视口。",
     "returns": "原点、缩放系数、可见尺寸和模式。"
   },
+  "JmCommander.getContainer": {
+    "summary": "返回传给 `jsMind.create` 的宿主元素。绑定输入监听的调用方用这个查询，不必持有视图或再传一次容器；视图本身并不监听。可选模块 [`jsmind/interact`](/zh/reference/interact) 把监听绑在这里。",
+    "returns": "宿主容器元素。"
+  },
   "JmCommander.panTo": {
     "summary": "把一个导图坐标系中的点放到视口左上角。",
     "params": {
@@ -752,6 +756,10 @@
     },
     "throws": "{@link JsMindError} 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`。这时由原生滚动掌管，这条命令要做事就得换轨——而运行中的实例不会换轨。"
   },
+  "JmViewHandle.getContainer": {
+    "summary": "返回创建这个视图时使用的宿主元素。绑定输入监听的调用方用这个查询，不必持有视图或再传一次容器；视图本身并不监听。可选模块 [`jsmind/interact`](/zh/reference/interact) 把监听绑在这里。与 {@link JmCommander.getContainer} 是同一次查询。",
+    "returns": "宿主容器元素。"
+  },
   "JmViewHandle.getViewport": {
     "summary": "读取当前视口。",
     "returns": "原点、缩放系数、可见尺寸和模式。"
@@ -1012,7 +1020,7 @@
   },
   "ViewOptions.viewportMode": {
     "summary": "容器内部那个盒子由哪种机制移动导图。",
-    "remarks": "`'viewport'`（默认）把容器的内部盒子交给 transform 视口：`overflow` 变成 `visible`，缩放和平移写入 `transform`。此后命令掌管导图的每一次移动，浏览器不再滚动它——所以接管了盒子的宿主，也是要自己驱动手势的那一方。产物页的壳这么做；库本身不听浏览器的输入事件。\n\n默认带来的代价必须一起认：只做 `create()` 和 `open()`、又遇到比盒子大的导图的宿主，会拿到一块浏览器不能滚、库也移不动的画布。用 `getViewport()` 读 `mode` 自检、接上自己的手势，或者显式要 `'native'`。\n\n`'native'` 保留原生滚动：比盒子大的导图溢出盒子，由浏览器自己的滚动条够到其余部分。此时那五条视口命令不可用，会抛错。\n\n模式在这里定一次，之后永不改变：以后再切，会在读者手下移动画面。也不能「退回来」——接管把滚动偏移折进了原点、替换了 `overflow`，回退得把这两样都还原。"
+    "remarks": "`'viewport'`（默认）把容器的内部盒子交给 transform 视口：`overflow` 变成 `visible`，缩放和平移写入 `transform`。此后命令掌管导图的每一次移动，浏览器不再滚动它——所以接管了盒子的宿主，也是要自己驱动手势的那一方。库本身不听浏览器的输入事件。可选模块 [`jsmind/interact`](/zh/reference/interact) 可以用 `attach(jm)` 接手势；产物页和 playground 就是这么做的。\n\n默认带来的代价必须一起认：只做 `create()` 和 `open()`、又遇到比盒子大的导图的宿主，会拿到一块浏览器不能滚、库也移不动的画布。用 `getViewport()` 读 `mode` 自检、`import { attach } from 'jsmind/interact'`，或者显式要 `'native'`。\n\n`'native'` 保留原生滚动：比盒子大的导图溢出盒子，由浏览器自己的滚动条够到其余部分。此时那五条视口命令不可用，会抛错。\n\n模式在这里定一次，之后永不改变：以后再切，会在读者手下移动画面。也不能「退回来」——接管把滚动偏移折进了原点、替换了 `overflow`，回退得把这两样都还原。"
   },
   "ViewPadding": {
     "summary": "导图四周保留的空隙，每侧一个值。"
