@@ -10,16 +10,18 @@ The jsMind V2 programming API is currently a preview. The API will change in lat
 The core library does not listen to browser input events. Gestures live in the optional `jsmind/interact` module, published as a separate subpath, and they drive the existing [`jm.commands`](/en/reference/api/viewport) surface.
 
 ```ts
-import { attach, detach } from 'jsmind/interact';
+import { attach } from 'jsmind/interact';
 
 const jm = jsMind.create('jsmind');
 jm.open(mind);
-attach(jm);
+const ui = attach(jm);
+// later, if the map is torn down:
+ui.detach();
 ```
 
-In a classic script, load the interact UMD after the core UMD and call `jsMind.interact.attach(jm)`.
+In a classic script, load the interact UMD after the core UMD and call `jsMind.interact.attach(jm)`. The same call returns the handle: `const ui = jsMind.interact.attach(jm); ui.detach();`. Hosts that attach once and never need to tear down can ignore the return value.
 
-`attach` binds listeners to the host element returned by `jm.commands.getContainer()`. Do not pass the container as a required argument. Calling `attach` again replaces the previous attachment. `detach()` removes the listeners; it does nothing if nothing is attached.
+`attach` binds listeners to the host element returned by `jm.commands.getContainer()`. Do not pass the container as a required argument. Each call returns an independent `{ detach() }` handle, so two maps on the same page can each hold their own attachment. Detaching one does not affect the other. Calling `attach` again on the same container replaces that container's previous attachment so listeners are not stacked; it does not detach a different container.
 
 When `getViewport().mode` is `'native'`, the module does not call the five viewport commands, so those throws never surface as uncaught errors on a wheel or drag.
 

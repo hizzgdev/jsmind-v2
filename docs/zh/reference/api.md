@@ -92,7 +92,7 @@ const copy = serializer.deserialize(data);
 - [序列化](./api/serialization) — `jsMind.Serializer`
 - [图片导出](./api/export) — `exportImage` 的选项和结果
 - [视口与显示命令](./api/viewport) — `jm.commands` 和它驱动的 `JmViewHandle`
-- [交互](./api/interact) — 可选的 `jsmind/interact` 手势：`attach` 与 `detach`
+- [交互](./api/interact) — 可选的 `jsmind/interact` 手势：`attach` 返回带 `detach()` 的句柄
 - [样式与主题](./api/style) — 视觉覆盖和主题类型
 
 更详细说明磁盘文档的 [数据格式](./data-format) 页面仍在编写中。API 用到的类型会在本参考中说明，但那一页还不是完成态的指南。

@@ -299,13 +299,11 @@ describe('built package entry', () => {
 
         const interactImported = await import(
             pathToFileURL(join(ROOT, 'dist/jsmind.interact.js')).href
-        ) as { attach: unknown; detach: unknown };
+        ) as { attach: unknown };
         assert.strictEqual(typeof interactImported.attach, 'function', 'import() interact.attach');
-        assert.strictEqual(typeof interactImported.detach, 'function', 'import() interact.detach');
 
         const interactRequired = loadCjs(join(ROOT, 'dist/jsmind.interact.cjs')) as {
             attach: unknown;
-            detach: unknown;
         };
         assert.strictEqual(typeof interactRequired.attach, 'function', 'require() interact.attach');
 

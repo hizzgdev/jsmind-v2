@@ -5,10 +5,7 @@
  * @packageDocumentation
  */
 
-export {
-    attach,
-    detach,
-} from './session.ts';
+export { attach } from './session.ts';
 
 export {
     DEFAULT_GROUPS,
@@ -19,6 +16,7 @@ export {
     type InteractCommands,
     type InteractContext,
     type InteractGroupName,
+    type InteractHandle,
     type InteractOptions,
     type InteractTarget,
     type InteractViewport,

@@ -9,9 +9,8 @@ import {
     PIXELS_PER_WHEEL_LINE,
     ZOOM_PER_WHEEL_PIXEL,
     attach,
-    detach,
 } from '../../src/interact/index.ts';
-import type { Interactable, InteractCommands, InteractViewport } from '../../src/interact/index.ts';
+import type { Interactable, InteractCommands, InteractHandle, InteractViewport } from '../../src/interact/index.ts';
 import { initDom } from '../setup/jsdom.ts';
 
 interface ZoomCall {
@@ -106,6 +105,20 @@ function pointerEvent(
 
 describe('interact session', () => {
     let container: HTMLElement;
+    const attached: InteractHandle[] = [];
+
+    function bind(jm: Interactable, options?: Parameters<typeof attach>[1]): InteractHandle {
+        const ui = attach(jm, options);
+        attached.push(ui);
+        return ui;
+    }
+
+    function detachAll(): void {
+        for (const ui of attached) {
+            ui.detach();
+        }
+        attached.length = 0;
+    }
 
     before(() => {
         initDom();
@@ -127,7 +140,7 @@ describe('interact session', () => {
     });
 
     beforeEach(() => {
-        detach();
+        detachAll();
         document.body.innerHTML = '';
         container = document.createElement('div');
         container.id = 'jsmind';
@@ -135,7 +148,7 @@ describe('interact session', () => {
     });
 
     afterEach(() => {
-        detach();
+        detachAll();
     });
 
     it('does not capture or preventDefault on a click without movement', () => {
@@ -146,7 +159,7 @@ describe('interact session', () => {
             clicked = true;
         });
 
-        attach(jm);
+        bind(jm);
         const down = dispatch(container, pointerEvent('pointerdown', { clientX: 40, clientY: 40 }));
         const up = dispatch(container, pointerEvent('pointerup', { clientX: 40, clientY: 40 }));
         dispatch(container, new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 40, clientY: 40 }));
@@ -165,7 +178,7 @@ describe('interact session', () => {
         const { jm, log } = stubJm(container);
         const { captures } = polyfillPointerCapture(container);
 
-        attach(jm);
+        bind(jm);
         dispatch(node, pointerEvent('pointerdown', { clientX: 10, clientY: 10 }));
         assert.deepStrictEqual(captures, []);
         assert.deepStrictEqual(log.panBy, []);
@@ -179,7 +192,7 @@ describe('interact session', () => {
         const { jm, log } = stubJm(container, { canPan: false });
         const { captures } = polyfillPointerCapture(container);
 
-        attach(jm);
+        bind(jm);
         dispatch(container, pointerEvent('pointerdown', { clientX: 10, clientY: 10 }));
         dispatch(container, pointerEvent('pointermove', { clientX: 40, clientY: 40 }));
 
@@ -202,7 +215,7 @@ describe('interact session', () => {
             toJSON: () => ({}),
         }) as DOMRect;
 
-        attach(jm);
+        bind(jm);
         const event = new WheelEvent('wheel', {
             bubbles: true,
             cancelable: true,
@@ -233,7 +246,7 @@ describe('interact session', () => {
             toJSON: () => ({}),
         }) as DOMRect;
 
-        attach(jm);
+        bind(jm);
         dispatch(container, new WheelEvent('wheel', {
             bubbles: true,
             cancelable: true,
@@ -250,7 +263,7 @@ describe('interact session', () => {
 
     it('fits to view on double-click and syncs touch-action after zoom and fit', () => {
         const { jm, log, setViewport } = stubJm(container, { canPan: false });
-        attach(jm);
+        bind(jm);
         assert.strictEqual(container.style.touchAction, '');
 
         setViewport({ canPan: true });
@@ -272,7 +285,7 @@ describe('interact session', () => {
     it('does not throw viewport commands onto the page in native mode', () => {
         const { jm, log } = stubJm(container, { mode: 'native', canPan: true });
         const { captures } = polyfillPointerCapture(container);
-        attach(jm);
+        bind(jm);
 
         dispatch(container, new WheelEvent('wheel', {
             bubbles: true,
@@ -294,7 +307,7 @@ describe('interact session', () => {
     it('lets a custom run replace a viewport binding, even in native mode', () => {
         const { jm, log } = stubJm(container, { mode: 'native' });
         let ran = 0;
-        attach(jm, {
+        bind(jm, {
             bindings: [{
                 action: 'wheel',
                 run: () => {
@@ -315,8 +328,8 @@ describe('interact session', () => {
 
     it('stops calling commands after detach', () => {
         const { jm, log } = stubJm(container);
-        attach(jm);
-        detach();
+        const ui = bind(jm);
+        ui.detach();
         dispatch(container, new WheelEvent('wheel', {
             bubbles: true,
             cancelable: true,
@@ -331,4 +344,72 @@ describe('interact session', () => {
         assert.deepStrictEqual(log.panBy, []);
         assert.deepStrictEqual(log.fitToView, []);
     });
+
+    it('keeps one instance\'s gestures after the other is detached', () => {
+        const other = document.createElement('div');
+        document.body.append(other);
+        polyfillPointerCapture(container);
+        polyfillPointerCapture(other);
+        const first = stubJm(container);
+        const second = stubJm(other);
+        const uiFirst = bind(first.jm);
+        bind(second.jm);
+
+        uiFirst.detach();
+
+        dispatch(container, new WheelEvent('wheel', {
+            bubbles: true,
+            cancelable: true,
+            deltaY: 40,
+            clientX: 0,
+            clientY: 0,
+        }));
+        dispatch(other, new WheelEvent('wheel', {
+            bubbles: true,
+            cancelable: true,
+            deltaY: 40,
+            clientX: 0,
+            clientY: 0,
+        }));
+        dispatch(container, pointerEvent('pointerdown', { clientX: 1, clientY: 1 }));
+        dispatch(container, pointerEvent('pointermove', { clientX: 20, clientY: 20 }));
+        dispatch(other, pointerEvent('pointerdown', { clientX: 1, clientY: 1 }));
+        dispatch(other, pointerEvent('pointermove', { clientX: 20, clientY: 20 }));
+
+        assert.deepStrictEqual(first.log.zoomTo, []);
+        assert.deepStrictEqual(first.log.panBy, []);
+        assert.strictEqual(second.log.zoomTo.length, 1);
+        assert.deepStrictEqual(second.log.panBy, [{ dx: 19, dy: 19 }]);
+    });
+
+    it('replaces a previous attachment on the same container without evicting another', () => {
+        const other = document.createElement('div');
+        document.body.append(other);
+        const first = stubJm(container);
+        const replacement = stubJm(container);
+        const neighbour = stubJm(other);
+        bind(first.jm);
+        bind(neighbour.jm);
+        bind(replacement.jm);
+
+        dispatch(container, new WheelEvent('wheel', {
+            bubbles: true,
+            cancelable: true,
+            deltaY: 40,
+            clientX: 0,
+            clientY: 0,
+        }));
+        dispatch(other, new WheelEvent('wheel', {
+            bubbles: true,
+            cancelable: true,
+            deltaY: 40,
+            clientX: 0,
+            clientY: 0,
+        }));
+
+        assert.deepStrictEqual(first.log.zoomTo, []);
+        assert.strictEqual(replacement.log.zoomTo.length, 1);
+        assert.strictEqual(neighbour.log.zoomTo.length, 1);
+    });
+
 });

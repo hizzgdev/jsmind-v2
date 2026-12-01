@@ -1539,6 +1539,12 @@ if (jm && mind) {
             // ============================================================================
             const App = {
                 /**
+                 * Handle from the last `attach`, so Reset can tear it down
+                 * before a new map is created on the same container.
+                 */
+                interact: null,
+
+                /**
                  * Execute user code
                  */
                 executeCode: async function() {
@@ -1558,6 +1564,10 @@ if (jm && mind) {
                  * Reset mind map and re-execute initialization code
                  */
                 resetMindMap: async function() {
+                    if (App.interact) {
+                        App.interact.detach();
+                        App.interact = null;
+                    }
                     if (window.jm) {
                         window.jm.close();
                         window.jm = null;
@@ -1583,7 +1593,10 @@ if (jm && mind) {
                     try {
                         await CodeExecutor.execute(INIT_CODE + '\n' + INIT_WINDOW_VARIABLES);
                         console.log('Initialization code execution completed, mind map created');
-                        jsMind.interact.attach(window.jm);
+                        if (App.interact) {
+                            App.interact.detach();
+                        }
+                        App.interact = jsMind.interact.attach(window.jm);
                         // Wait for DOM rendering to complete before setting up node click listener
                         setTimeout(() => {
                             NodeClickListener.setup();

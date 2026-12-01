@@ -10,16 +10,18 @@ jsMind V2 的编程接口目前是预览版。后续更新中接口可能会变�
 核心库不监听浏览器的输入事件。手势住在可选模块 `jsmind/interact` 里，作为独立子路径发布，并且只驱动已有的 [`jm.commands`](/zh/reference/api/viewport)。
 
 ```ts
-import { attach, detach } from 'jsmind/interact';
+import { attach } from 'jsmind/interact';
 
 const jm = jsMind.create('jsmind');
 jm.open(mind);
-attach(jm);
+const ui = attach(jm);
+// 以后如果要卸掉这张图的监听：
+ui.detach();
 ```
 
-如果用经典脚本，在核心 UMD 之后加载 interact 的 UMD，然后调用 `jsMind.interact.attach(jm)`。
+如果用经典脚本，在核心 UMD 之后加载 interact 的 UMD，然后调用 `jsMind.interact.attach(jm)`。同一个调用会返回句柄：`const ui = jsMind.interact.attach(jm); ui.detach();`。如果宿主只 attach 一次、不需要卸掉，可以不接返回值。
 
-`attach` 把监听绑在 `jm.commands.getContainer()` 返回的宿主元素上。不要把 `container` 变成必传参数。再次调用 `attach` 会替换上一次绑定。`detach()` 卸掉监听；如果当前没有绑定，它什么也不做。
+`attach` 把监听绑在 `jm.commands.getContainer()` 返回的宿主元素上。不要把 `container` 变成必传参数。每次调用都返回一个独立的 `{ detach() }` 句柄，同一页上的两张图可以各自持有自己的绑定。卸掉其中一个不会影响另一个。如果在同一个容器上再次调用 `attach`，会替换该容器上一次的绑定，避免监听叠加；不会卸掉另一个容器上的绑定。
 
 当 `getViewport().mode` 是 `'native'` 时，模块不会去调那五条视口命令，因此这些抛错不会在滚轮或拖动时变成未捕获的异常。
 

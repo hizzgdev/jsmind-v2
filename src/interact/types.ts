@@ -4,6 +4,8 @@
  * @packageDocumentation
  */
 
+import type { JmViewportMode } from '../common/option.ts';
+
 /**
  * The browser gesture a binding answers.
  *
@@ -78,7 +80,7 @@ export interface InteractCommands {
  * @public
  */
 export interface InteractViewport {
-    mode: string;
+    mode: JmViewportMode;
     canPan: boolean;
     scale: number;
     x: number;
@@ -110,6 +112,17 @@ export interface InteractBinding {
 export interface InteractOptions {
     groups?: readonly InteractGroupName[];
     bindings?: readonly InteractBinding[];
+}
+
+/**
+ * The handle returned by `attach`. `detach()` removes only this attachment's
+ * listeners. Two maps on the same page each hold their own handle; detaching
+ * one does not affect the other.
+ *
+ * @public
+ */
+export interface InteractHandle {
+    detach(): void;
 }
 
 /**

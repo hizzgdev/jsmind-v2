@@ -12,6 +12,7 @@ import type {
     InteractCommand,
     InteractCommands,
     InteractContext,
+    InteractHandle,
     InteractOptions,
 } from './types.ts';
 
@@ -23,7 +24,24 @@ interface Session {
     teardown: Array<() => void>;
 }
 
-let session: Session | null = null;
+/**
+ * Live sessions keyed by host element. Used only so a second `attach` on the
+ * same container can replace that container's listeners and not stack them.
+ * A different container is never evicted.
+ */
+const sessions = new WeakMap<HTMLElement, Session>();
+
+/**
+ * Removes the listeners of one session. Safe to call more than once.
+ *
+ * @param session - The session to tear down.
+ */
+function release(session: Session): void {
+    for (const remove of session.teardown) {
+        remove();
+    }
+    session.teardown.length = 0;
+}
 
 /**
  * The host element `attach` should listen on.
@@ -283,34 +301,40 @@ function installDrag(
  * Binds the optional gesture module to a jsMind instance.
  *
  * Listeners go on `jm.commands.getContainer()`. The default groups are
- * {@link DEFAULT_GROUPS}. Calling `attach` again replaces the previous
- * attachment; there is no need to call {@link detach} first.
+ * {@link DEFAULT_GROUPS}. Each call returns an independent
+ * {@link InteractHandle}; two maps on the same page each keep their own
+ * listeners. `handle.detach()` removes only that attachment.
+ *
+ * Calling `attach` again on the same container replaces that container's
+ * previous attachment so listeners are not stacked. A different container's
+ * session is left alone. Hosts that attach once and never need to tear down
+ * can ignore the return value.
  *
  * @param jm - The instance to drive. A host does not pass the container.
  * @param options - Optional group list and additional or overriding bindings.
+ * @returns A handle whose `detach()` removes this attachment.
  */
-export function attach(jm: Interactable, options?: InteractOptions): void {
-    detach();
+export function attach(jm: Interactable, options?: InteractOptions): InteractHandle {
     const container = containerOf(jm);
+    const existing = sessions.get(container);
+    if (existing) {
+        release(existing);
+        sessions.delete(container);
+    }
     const bindings = resolveBindings(options);
     const next: Session = { jm, container, bindings, teardown: [] };
     next.teardown = installListeners(next);
-    session = next;
+    sessions.set(container, next);
     if (!isNative(jm.commands)) {
         syncTouchAction(container, jm.commands);
     }
-}
-
-/**
- * Removes the listeners installed by the last {@link attach}. Does nothing if
- * nothing is attached.
- */
-export function detach(): void {
-    if (!session) {
-        return;
-    }
-    for (const remove of session.teardown) {
-        remove();
-    }
-    session = null;
+    return {
+        detach(): void {
+            if (sessions.get(container) !== next) {
+                return;
+            }
+            release(next);
+            sessions.delete(container);
+        },
+    };
 }
