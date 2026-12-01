@@ -91,10 +91,11 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 
 ## 不在本文件范围内
 
-这两件还没定，不要拿它当依据：
+宿主从 DOM 反查节点现在用 `jm.commands.hitTest`：传入元素或视口坐标 `{ x, y }`，不接受 `Event`。这是视图查询，经 commander 转发。手势层（`jsmind/interact` 的 `attach`）把浏览器事件翻译成上面两条通道的调用；视口组只走已有的 `jm.commands`，browse 组点击 expander 会切换 `node.folded`，已打开的视图走既有重排，不必再 `open()`。
 
-- **`nodeIdOf(target)`**：从 DOM 元素反查节点 id。宿主绑自己的交互时需要它，但要先定它归「视图查询」还是「应用层 helper」——传 `Element` 不传 `Event` 是硬的，归哪层还没想好。
-- **手势层（`jsmind/interact` 的 `attach`）**：把浏览器事件翻译成上面两条通道的调用。视口组（滚轮缩放、拖动画布、双击适应）只走已有的 `jm.commands`，不依赖本文件 #1–#6 的缺口补齐；browse / editing 组仍是空的，要等后面的子任务。
+还没定、不要拿它当依据的是：
+
+- **手势层的 `editing` 组**仍是空的，要等后面的子任务。
 
 也没有视图通道的变更通知：`viewport.changed` 现在不存在，命令也不返回新状态（`zoomTo` 返回 `void`）。要不要补是另一件事。
 

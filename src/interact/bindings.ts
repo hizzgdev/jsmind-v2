@@ -30,14 +30,19 @@ const VIEWPORT_BINDINGS: readonly InteractBinding[] = [
     { action: 'dblclick', command: 'fit' },
 ];
 
+/** Bindings for the `browse` group. */
+const BROWSE_BINDINGS: readonly InteractBinding[] = [
+    { action: 'click', target: 'expander', command: 'toggleFold' },
+];
+
 /**
- * Preset bindings by group name. `browse` and `editing` are empty in this
- * release; they exist so `attach({ groups: ['editing'] })` is already a valid
- * call, not so those gestures are implemented.
+ * Preset bindings by group name. `editing` is empty in this release; it
+ * exists so `attach({ groups: ['editing'] })` is already a valid call, not so
+ * that group is implemented.
  */
 export const PRESET_GROUPS: Record<InteractGroupName, readonly InteractBinding[]> = {
     viewport: VIEWPORT_BINDINGS,
-    browse: [],
+    browse: BROWSE_BINDINGS,
     editing: [],
 };
 

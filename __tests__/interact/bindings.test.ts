@@ -20,14 +20,21 @@ describe('interact bindings', () => {
         const resolved = resolveBindings();
         assert.deepStrictEqual(
             resolved.map((binding) => bindingKey(binding.action, binding.target)),
-            ['wheel:*', 'drag:background', 'drag:node', 'dblclick:*']
+            ['wheel:*', 'drag:background', 'drag:node', 'dblclick:*', 'click:expander']
         );
     });
 
-    it('registers browse and editing as empty groups', () => {
-        assert.deepStrictEqual(PRESET_GROUPS.browse, []);
+    it('fills browse with toggleFold and keeps editing empty', () => {
+        assert.deepStrictEqual(PRESET_GROUPS.browse, [
+            { action: 'click', target: 'expander', command: 'toggleFold' },
+        ]);
         assert.deepStrictEqual(PRESET_GROUPS.editing, []);
-        assert.deepStrictEqual(resolveBindings({ groups: ['browse'] }), []);
+        const browse = resolveBindings({ groups: ['browse'] });
+        assert.deepStrictEqual(
+            browse.map((binding) => bindingKey(binding.action, binding.target)),
+            ['click:expander']
+        );
+        assert.strictEqual(browse[0]?.command, 'toggleFold');
         assert.deepStrictEqual(resolveBindings({ groups: ['editing'] }), []);
     });
 

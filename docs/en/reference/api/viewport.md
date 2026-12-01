@@ -132,6 +132,38 @@ Reads the current viewport.
 
 **Returns:** The origin, the zoom factor, the visible size and the mode.
 
+### hitTest {#JmCommander.hitTest}
+
+```ts
+hitTest(input: JmHitTestInput): JmHitTestResult
+```
+
+Classifies what sits at an element or a viewport point: a node, its expander, or the background.
+
+This is a query, not a DOM listener, and the official entry for hosts and
+for `jsmind/interact`. Same layer as [JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer);
+callers do not hold the view. Same query as [JmViewHandle.hitTest](/en/reference/api/viewport#JmViewHandle.hitTest).
+
+Given an `Element`, the walk starts at that element, continues through a
+shadow root if needed, and stops at the host from [JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer).
+A `jsmind-node-expander` wins over a `jsmind-node`. The `nodeId` is read
+from the winning element's `data-jm-node-id`; a missing id is reported as
+`background`.
+
+Given `{ x, y }`, the point is looked up with `elementFromPoint` on the
+view's own `shadowRoot`, never on `document`, then classified by the same
+rules. A point outside the host, nothing at that point, or a
+`visibility: hidden` expander or node (including hidden expanders parked
+at `(0, 0)`) is `{ target: 'background' }`.
+
+**Returns:** The most specific target at that element or point.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `input` | [JmHitTestInput](/en/reference/api/viewport#JmHitTestInput) | An element, or CSS viewport coordinates. Not an `Event`. |
+
 ### panBy {#JmCommander.panBy}
 
 ```ts
@@ -341,6 +373,38 @@ Reads the current viewport.
 
 **Returns:** The origin, the zoom factor, the visible size and the mode.
 
+### hitTest {#JmViewHandle.hitTest}
+
+```ts
+hitTest(input: JmHitTestInput): JmHitTestResult
+```
+
+Classifies what sits at an element or a viewport point: a node, its expander, or the background.
+
+This is a query, not a DOM listener. The official entry is
+[JmCommander.hitTest](/en/reference/api/viewport#JmCommander.hitTest), the same layer as [JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer).
+Callers do not hold the view.
+
+Given an `Element`, the walk starts at that element, continues through a
+shadow root if needed, and stops at the host from [JmViewHandle.getContainer](/en/reference/api/viewport#JmViewHandle.getContainer).
+A `jsmind-node-expander` wins over a `jsmind-node`. The `nodeId` is read
+from the winning element's `data-jm-node-id`; a missing id is reported as
+`background`.
+
+Given `{ x, y }`, the point is looked up with `elementFromPoint` on this
+view's own `shadowRoot`, never on `document`, then classified by the same
+rules. A point outside the host, nothing at that point, or a
+`visibility: hidden` expander or node (including hidden expanders parked
+at `(0, 0)`) is `{ target: 'background' }`.
+
+**Returns:** The most specific target at that element or point.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `input` | [JmHitTestInput](/en/reference/api/viewport#JmHitTestInput) | An element, or CSS viewport coordinates. Not an `Event`. |
+
 ### panBy {#JmViewHandle.panBy}
 
 ```ts
@@ -523,3 +587,29 @@ map too large to show whole has to be scaled down, and a map smaller than the
 box may be scaled up to fill it - or left at its natural size, which is what
 a viewer showing text wants. [JmViewHandle.fitToView](/en/reference/api/viewport#JmViewHandle.fitToView) takes one of these
 and does that one thing, never the other; leaving it out corrects both.
+
+## JmHitTestInput {#JmHitTestInput}
+
+*Type*
+
+An element, or a point in CSS viewport coordinates, to classify.
+
+**Remarks**
+
+`x` / `y` are the same coordinates as `MouseEvent.clientX` / `clientY` and
+`ShadowRoot.elementFromPoint`. They are not map-space coordinates, and they
+are not offsets from the container; a caller that has container offsets
+converts them first. This query does not accept an `Event`.
+
+## JmHitTestResult {#JmHitTestResult}
+
+*Type*
+
+What [JmViewHandle.hitTest](/en/reference/api/viewport#JmViewHandle.hitTest) found at an element or a point.
+
+**Remarks**
+
+`expander` and `node` include the id from the winning element's
+`data-jm-node-id`. A miss, a point outside the host, a hit with no id, or a
+`visibility: hidden` expander or node — including hidden expanders parked
+at `(0, 0)` — is `{ target: 'background' }`.

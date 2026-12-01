@@ -5,6 +5,9 @@
  */
 
 import type { JmViewportMode } from '../common/option.ts';
+import type { JmHitTestInput, JmHitTestResult } from '../view/handle.ts';
+
+export type { JmHitTestInput, JmHitTestResult };
 
 /**
  * The browser gesture a binding answers.
@@ -24,17 +27,21 @@ export type InteractAction = 'click' | 'dblclick' | 'drag' | 'wheel';
 export type InteractTarget = 'node' | 'expander' | 'background';
 
 /**
- * Built-in viewport commands this module can run through `jm.commands`.
+ * Built-in commands this module can run.
+ *
+ * `zoom`, `pan` and `fit` go through `jm.commands`. `toggleFold` is an
+ * interact-module command: it writes `node.folded` on the model and does not
+ * add a method to `jm.commands`.
  *
  * @public
  */
-export type InteractCommand = 'zoom' | 'pan' | 'fit';
+export type InteractCommand = 'zoom' | 'pan' | 'fit' | 'toggleFold';
 
 /**
  * Named preset groups that `attach` can enable.
  *
- * `viewport` is implemented in this release. `browse` and `editing` are
- * registered so callers can name them, but they ship with no bindings yet.
+ * `viewport` and `browse` have bindings in this release. `editing` is
+ * registered so callers can name it, but it still ships with no bindings.
  *
  * @public
  */
@@ -43,9 +50,8 @@ export type InteractGroupName = 'viewport' | 'browse' | 'editing';
 /**
  * Groups `attach(jm)` enables when the caller does not pass `groups`.
  *
- * `browse` is included so the default already names the next group, but that
- * group has no bindings in this release: clicking an expander still does not
- * fold a node.
+ * `browse` is included, so a default `attach(jm)` already folds a node when
+ * its expander is clicked.
  *
  * @public
  */
@@ -59,16 +65,19 @@ export const DEFAULT_GROUPS: readonly InteractGroupName[] = ['viewport', 'browse
  */
 export interface Interactable {
     readonly commands: InteractCommands;
+    readonly mind: { findNodeById(id: string): { folded: boolean } | null } | null;
 }
 
 /**
- * Viewport commands plus the host-container query `attach` binds listeners on.
+ * Viewport commands, the host-container query `attach` binds listeners on,
+ * and the hit-test query used to classify a pointer.
  *
  * @public
  */
 export interface InteractCommands {
     getContainer(): HTMLElement;
     getViewport(): InteractViewport;
+    hitTest(input: JmHitTestInput): JmHitTestResult;
     panBy(dx: number, dy: number): void;
     zoomTo(scale: number, anchor?: { x: number; y: number }): void;
     fitToView(mode?: 'shrink' | 'fit'): void;
@@ -133,6 +142,7 @@ export interface InteractHandle {
 export interface InteractContext {
     action: InteractAction;
     target: InteractTarget;
+    hit: JmHitTestResult;
     event: Event;
     jm: Interactable;
     commands: InteractCommands;

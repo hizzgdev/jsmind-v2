@@ -23,7 +23,9 @@ In a classic script, load the interact UMD after the core UMD and call `jsMind.i
 
 `attach` binds listeners to the host element returned by `jm.commands.getContainer()`. Do not pass the container as a required argument. Each call returns an independent `{ detach() }` handle, so two maps on the same page can each hold their own attachment. Detaching one does not affect the other. Calling `attach` again on the same container replaces that container's previous attachment so listeners are not stacked; it does not detach a different container.
 
-When `getViewport().mode` is `'native'`, the module does not call the five viewport commands, so those throws never surface as uncaught errors on a wheel or drag.
+`jm.commands.hitTest` is the official hit-test query, on the same layer as `getContainer()`. Pass an element or `{ x, y }` in CSS viewport coordinates — the same coordinates as `MouseEvent.clientX` / `clientY`. Do not pass an `Event`. The result is `node` or `expander` (both with `nodeId`) or `background`. `attach` classifies events through this query.
+
+When `getViewport().mode` is `'native'`, the module does not call the five viewport commands, so those throws never surface as uncaught errors on a wheel or drag. Fold is document data, not a viewport command: clicking an expander still toggles `folded`.
 
 ## Options
 
@@ -33,7 +35,7 @@ attach(jm, {
     bindings?: Array<{
         action: 'click' | 'dblclick' | 'drag' | 'wheel';
         target?: 'node' | 'expander' | 'background';
-        command?: 'zoom' | 'pan' | 'fit';
+        command?: 'zoom' | 'pan' | 'fit' | 'toggleFold';
         run?: (context) => void;
     }>,
 });
@@ -51,7 +53,9 @@ The `viewport` group, implemented in this release:
 
 Pointer capture is delayed until the pointer actually moves. A `pointerdown` without movement does not call `preventDefault` or `setPointerCapture`, so a click can still reach the container. If `canPan` is false, a drag does not pan. After zoom or fit, `touch-action` is set to `'none'` when the map can pan, and cleared otherwise.
 
-The `browse` and `editing` groups are registered but empty in this release. The default list already includes `browse`, so clicking an expander does not fold a node until that group is filled.
+The `browse` group, in this release, has one binding: a click on an expander toggles that node's `folded` (`node.folded = !node.folded`). An already-open view relayouts through the existing coordinator; calling `open()` again is not needed. The default list already includes `browse`, so official hosts that call `attach(jm)` fold on an expander click.
+
+The `editing` group is still registered but still empty in this release.
 
 ## Related pages
 

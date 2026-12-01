@@ -1,48 +1,73 @@
 /**
- * A small composedPath walk that tells `attach` whether a pointer landed on a
- * node, an expander, or the background.
- *
- * A later task may replace this with a fuller hit-test helper. For the
- * `viewport` group it is enough that a drag on a node and a drag on the
- * background can both be bound to pan.
+ * Extracts an element or viewport coordinates from a browser event so `attach`
+ * can call `jm.commands.hitTest`. This is not a second classifier: it does
+ * not walk the composed path to decide the target.
  *
  * @packageDocumentation
  */
 
-import type { InteractTarget } from './types.ts';
-
-/** Class the view paints on a node element, including inside the shadow root. */
-const NODE_CLASS = 'jsmind-node';
-
-/** Class the view paints on the expander control. */
-const EXPANDER_CLASS = 'jsmind-node-expander';
+import type { JmHitTestInput, JmHitTestResult } from '../view/handle.ts';
+import type { InteractCommands } from './types.ts';
 
 /**
- * Returns the most specific target on the event's composed path.
+ * Classifies a browser event through `commands.hitTest`.
  *
- * The walk stops at `container` so a click on a sibling of the map is not
- * treated as a node. Expander is checked first: it may sit next to a node and
- * must not be classified as `node`.
+ * Prefers the first `Element` in `composedPath()`. If there is no path and
+ * the event has `clientX` / `clientY`, those viewport coordinates are used
+ * instead. An event that yields neither is `background`.
  *
+ * @param commands - The instance's command surface, which includes `hitTest`.
  * @param event - The pointer, click or wheel event.
- * @param container - The host element listeners are bound on.
- * @returns `expander`, `node`, or `background`.
+ * @returns The result of `commands.hitTest`, or `background`.
  */
-export function hitTarget(event: Event, container: HTMLElement): InteractTarget {
-    const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
-    for (const entry of path) {
-        if (entry === container) {
-            break;
-        }
-        if (!(entry instanceof Element)) {
-            continue;
-        }
-        if (entry.classList.contains(EXPANDER_CLASS)) {
-            return 'expander';
-        }
-        if (entry.classList.contains(NODE_CLASS)) {
-            return 'node';
+export function hitTestFromEvent(commands: InteractCommands, event: Event): JmHitTestResult {
+    const input = hitTestInputFromEvent(event);
+    if (!input) {
+        return { target: 'background' };
+    }
+    return commands.hitTest(input);
+}
+
+/**
+ * Pulls an element or a coordinate pair out of a browser event.
+ *
+ * @param event - The event to read.
+ * @returns An input for `hitTest`, or `null` when neither is available.
+ */
+function hitTestInputFromEvent(event: Event): JmHitTestInput | null {
+    if (typeof event.composedPath === 'function') {
+        for (const entry of event.composedPath()) {
+            if (isElement(entry)) {
+                return entry;
+            }
         }
     }
-    return 'background';
+    if (hasClientPoint(event)) {
+        return { x: event.clientX, y: event.clientY };
+    }
+    return null;
+}
+
+/**
+ * Whether a composed-path entry is an element, without relying on a particular
+ * realm's `Element` constructor.
+ *
+ * @param entry - An entry from `composedPath()`.
+ * @returns Whether the entry is an element.
+ */
+function isElement(entry: EventTarget): entry is Element {
+    return typeof entry === 'object' && entry !== null && (entry as Node).nodeType === 1;
+}
+
+/**
+ * Whether an event carries CSS viewport coordinates.
+ *
+ * @param event - The event to inspect.
+ * @returns Whether `clientX` and `clientY` are numbers.
+ */
+function hasClientPoint(event: Event): event is Event & { clientX: number; clientY: number } {
+    return 'clientX' in event
+        && 'clientY' in event
+        && typeof (event as { clientX: unknown }).clientX === 'number'
+        && typeof (event as { clientY: unknown }).clientY === 'number';
 }

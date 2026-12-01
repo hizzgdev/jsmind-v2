@@ -20,6 +20,8 @@ export {
     type InteractOptions,
     type InteractTarget,
     type InteractViewport,
+    type JmHitTestInput,
+    type JmHitTestResult,
 } from './types.ts';
 
 export {
@@ -31,4 +33,3 @@ export {
     resolveBindings,
 } from './bindings.ts';
 
-export { hitTarget } from './hit.ts';

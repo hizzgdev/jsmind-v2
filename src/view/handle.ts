@@ -120,6 +120,36 @@ export interface JmViewportAnchor {
     y: number;
 }
 
+
+/**
+ * An element, or a point in CSS viewport coordinates, to classify.
+ *
+ * @remarks
+ * `x` / `y` are the same coordinates as `MouseEvent.clientX` / `clientY` and
+ * `ShadowRoot.elementFromPoint`. They are not map-space coordinates, and they
+ * are not offsets from the container; a caller that has container offsets
+ * converts them first. This query does not accept an `Event`.
+ *
+ * @public
+ */
+export type JmHitTestInput = Element | { x: number; y: number };
+
+/**
+ * What {@link JmViewHandle.hitTest} found at an element or a point.
+ *
+ * @remarks
+ * `expander` and `node` include the id from the winning element's
+ * `data-jm-node-id`. A miss, a point outside the host, a hit with no id, or a
+ * `visibility: hidden` expander or node — including hidden expanders parked
+ * at `(0, 0)` — is `{ target: 'background' }`.
+ *
+ * @public
+ */
+export type JmHitTestResult =
+    | { target: 'expander'; nodeId: string }
+    | { target: 'node'; nodeId: string }
+    | { target: 'background' };
+
 /**
  * What the application layer is allowed to ask of the view.
  *
@@ -168,6 +198,30 @@ export interface JmViewHandle {
      * @returns The container element given to `jsMind.create`.
      */
     getContainer(): HTMLElement;
+
+    /**
+     * Classifies what sits at an element or a viewport point: a node, its expander, or the background.
+     *
+     * This is a query, not a DOM listener. The official entry is
+     * {@link JmCommander.hitTest}, the same layer as {@link JmCommander.getContainer}.
+     * Callers do not hold the view.
+     *
+     * Given an `Element`, the walk starts at that element, continues through a
+     * shadow root if needed, and stops at the host from {@link JmViewHandle.getContainer}.
+     * A `jsmind-node-expander` wins over a `jsmind-node`. The `nodeId` is read
+     * from the winning element's `data-jm-node-id`; a missing id is reported as
+     * `background`.
+     *
+     * Given `{ x, y }`, the point is looked up with `elementFromPoint` on this
+     * view's own `shadowRoot`, never on `document`, then classified by the same
+     * rules. A point outside the host, nothing at that point, or a
+     * `visibility: hidden` expander or node (including hidden expanders parked
+     * at `(0, 0)`) is `{ target: 'background' }`.
+     *
+     * @param input - An element, or CSS viewport coordinates. Not an `Event`.
+     * @returns The most specific target at that element or point.
+     */
+    hitTest(input: JmHitTestInput): JmHitTestResult;
 
     /**
      * Reads the current viewport.
