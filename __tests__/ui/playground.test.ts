@@ -1183,10 +1183,7 @@ testWithShot('ui - playground double-click fits the map the way fitToView shrink
     );
     assert.ok(zoomed.scale > 1 || zoomed.canPan, 'the map should be zoomed in before the double-click');
 
-    const point = await browser.evaluate<{ x: number; y: number }>(`(() => {
-        const box = document.getElementById('jsmind_container').getBoundingClientRect();
-        return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-    })()`);
+    const point = await browser.backgroundPoint('jsmind_container');
     await browser.doubleClickAt(point.x, point.y);
     const afterClick = await browser.evaluate<{ x: number; y: number; scale: number }>(
         '({ x: window.jm.commands.getViewport().x, y: window.jm.commands.getViewport().y, scale: window.jm.commands.getViewport().scale })'
