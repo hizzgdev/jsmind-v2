@@ -253,6 +253,8 @@ describe('JsMind', async () => {
     it('static properties', () => {
         assert.ok(JsMind.Version);
         assert.ok(JsMind.Author);
+        assert.strictEqual(JsMind.NodeContent, JmNodeContent);
+        assert.strictEqual(JsMind.NodeContent.createText('hello').getText(), 'hello');
     });
 
     it('open mind map', async () => {

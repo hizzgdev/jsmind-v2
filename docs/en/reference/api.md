@@ -8,7 +8,7 @@ This page shows how to start calling the published 2.x API. It covers only capab
 
 Install the 2.x version with `npm i jsmind@2`. `npm i jsmind` still installs v1 (0.9.x). See [Getting Started](/en/guide/getting-started) for install details.
 
-The package's only export is the default `JsMind` class. In an ES module or from `require('jsmind')` you get that class; the UMD build also assigns the same value to the global `jsMind`. There are no named exports. Related constructors are available as static properties: `jsMind.Mind`, `jsMind.Serializer`, and `jsMind.NodeSide`.
+The package's only export is the default `JsMind` class. In an ES module or from `require('jsmind')` you get that class; the UMD build also assigns the same value to the global `jsMind`. There are no named exports. Related constructors are available as static properties: `jsMind.Mind`, `jsMind.Serializer`, `jsMind.NodeSide`, and `jsMind.NodeContent`.
 
 ## Create an instance and open a map
 
