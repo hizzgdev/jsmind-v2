@@ -38,7 +38,7 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 |---|---|---|
 | `onMindMapClosed` | 完整 | 好 |
 | `onNodeRemoved` | `this.view.releaseNode(event.node)` + 清 pending | **完整**，其余五个照它的形状写 |
-| `onNodeUpdated` | `style` 进 `_scheduleStyleRepaint`；**其他属性 `return`**（`:116`） | 缺 `folded` / `content` / `side` |
+| `onNodeUpdated` | `style` 进 `_scheduleStyleRepaint`；`content` / `folded` / `side` 走 `calculate` + `settle`（`content` 会先重测） | **完整** |
 | `onNodeMoved` | `arranger.calculate` + `view.settle`（不 `measure`，不 `open`） | **完整** |
 | `onEdgeAdded` | 只有 `debug()`（`:188`） | 空 |
 | `onEdgeRemoved` | 只有 `debug()`（`:192`） | 空 |
@@ -52,22 +52,21 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 
 第一个负责**建立机制**，后面五个各自往机制里加一项，互不冲突。
 
-### 1 · `folded` 变更后重绘
+### 1 · `folded` 变更后重绘（已完成）
 
-- **做什么**：把 `:116` 的 `if (event.property !== 'style')` 改成白名单集合判断，初始集合 `{'style', 'folded'}`；实现折叠后收起子树、展开后按原位置重排。
+- **做了什么**：`onNodeUpdated` 在确认图仍打开后，对 `folded` 做一次 `arranger.calculate` + `await view.settle`。不把 `folded` 放进 `_scheduleStyleRepaint`。arranger 在标记折叠子树前先把可见性复位，展开后子节点能回到画面。
 - **验收**：`node.folded = true` → 该节点的子节点**不在画面里**；改回 `false` → 回来。
 - **变红**：注掉新分支，第一条必红。
-- **边界**：只放宽「哪些属性可以触发重绘」这个机制。**不实现 `content` 和 `side` 的重排语义**——那是 #2 和 #3 的事。
 
-### 2 · `content` 变更后重绘
+### 2 · `content` 变更后重绘（已完成）
 
-- **做什么**：白名单加 `'content'`。改文字会改盒子宽度，需要重测 + 重排。
-- **验收**：改一个节点的文字后，它的 `getBoundingClientRect().width` 变化，且相邻节点让开。
-- **变红**：断言改前改后同一节点的宽度差，注掉 `content` 分支则相等。
+- **做了什么**：先把新文字写到已绘制的元素上，在未缩放窗口里重测并 `recordNodeSize`，再 `calculate` + `settle`。不走 `createAndMeasure` 的缓存短路，也不走 `_scheduleStyleRepaint`。
+- **验收**：改一个节点的文字后，画面文字更新，且在新宽度需要时相邻节点让开。
+- **变红**：注掉 `content` 分支，文字和位置都不会变。
 
-### 3 · `side` 变更后重绘
+### 3 · `side` 变更后重绘（已完成）
 
-- **做什么**：白名单加 `'side'`。
+- **做了什么**：与 `onNodeMoved` 相同，确认图仍打开后 `calculate` + `settle`。节点尺寸不变，不必重测。
 - **验收**：把节点从右换到左，它的 `x` 跨过根节点。
 - **变红**：不重排时 `x` 不变。
 

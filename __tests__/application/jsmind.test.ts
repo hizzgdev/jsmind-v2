@@ -5,6 +5,7 @@ import { DEFAULT_OPTIONS, type JsMindOptions } from '../../src/common/option.ts'
 import { DomUtility } from '../../src/common/dom.ts';
 import { JmMind } from '../../src/model/mind.ts';
 import { JmNodeContent } from '../../src/model/data/node-content.ts';
+import { JmNodeSide } from '../../src/model/data/node.ts';
 import { JSMIND_THEME_DEFAULT, JmTone, type JmNodeStyle } from '../../src/model/data/style.ts';
 import { JmView } from '../../src/view/index.ts';
 import { initDom, JSMIND_CONTAINER_ID } from '../setup/jsdom.ts';
@@ -98,6 +99,32 @@ function nodePosition(nodeId: string): { left: number; top: number } {
         left: parseFloat(element.style.left),
         top: parseFloat(element.style.top),
     };
+}
+
+
+/**
+ * Reads a painted node's text as written into the element.
+ *
+ * @param nodeId - Node to read.
+ * @returns The element's current HTML, which is the node's text content.
+ */
+function nodeText(nodeId: string): string {
+    const element = viewRoot().querySelector(`.jsmind-node[data-jm-node-id="${nodeId}"]`) as HTMLElement | null;
+    assert.ok(element, `node ${nodeId} should be rendered`);
+    return element.innerHTML;
+}
+
+
+/**
+ * Reads a painted node's CSS visibility.
+ *
+ * @param nodeId - Node to read.
+ * @returns The visibility the renderer wrote, such as `hidden` or `visible`.
+ */
+function nodeVisibility(nodeId: string): string {
+    const element = viewRoot().querySelector(`.jsmind-node[data-jm-node-id="${nodeId}"]`) as HTMLElement | null;
+    assert.ok(element, `node ${nodeId} should be rendered`);
+    return element.style.visibility;
 }
 
 
@@ -817,5 +844,145 @@ describe('JsMind', async () => {
 
         assert.strictEqual(jm.commands.getViewport().scale, 2, 'moveNode must not reset the zoom');
         assert.notStrictEqual(inner.style.transform, 'none', 'the inner transform must not return to identity');
+    });
+
+    it('updates painted text and moves neighbours when a node\'s content changes, without opening the map again', async () => {
+        // jsdom has no layout engine, so the measurement has to be stubbed: a
+        // content change only moves neighbours when the new text is measured
+        // wider than the old one. The stub starts at 60 and jumps to 180 after
+        // the assignment, so only the remasure of the updated node picks up
+        // the new width.
+        const originalMeasureElement = DomUtility.measureElement;
+        let width = 60;
+        DomUtility.measureElement = async (): Promise<DOMRect> => stubRect(width, 20);
+        try {
+            const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+            const mind = new JmMind({ name: 'Content' }, { rootNodeId: 'content_root' });
+            mind.addNode(JmNodeContent.createText('Short'), { parentId: 'content_root' }, { nodeId: 'content_parent' });
+            mind.addNode(JmNodeContent.createText('Child'), { parentId: 'content_parent' }, { nodeId: 'content_child' });
+            await jm.open(mind);
+
+            assert.strictEqual(nodeText('content_parent'), 'Short');
+            const childBefore = nodePosition('content_child');
+
+            width = 180;
+            const longer = 'a much longer label than before';
+            const node = mind.findNodeById('content_parent');
+            assert.ok(node, 'the parent should be findable by id');
+            node.content = JmNodeContent.createText(longer);
+
+            await waitFor(
+                () => nodeText('content_parent') === longer && nodePosition('content_child').left !== childBefore.left,
+                'the painted text to update and the child to move out of the way'
+            );
+
+            assert.strictEqual(nodeText('content_parent'), longer, 'the painted node should show the new text');
+            const childAfter = nodePosition('content_child');
+            assert.notStrictEqual(
+                childAfter.left,
+                childBefore.left,
+                `the child should move when its parent grows; before=${childBefore.left} after=${childAfter.left}`
+            );
+        } finally {
+            DomUtility.measureElement = originalMeasureElement;
+        }
+    });
+
+    it('hides and shows children when a node is folded and unfolded, without opening the map again', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        const mind = new JmMind({ name: 'Fold' }, { rootNodeId: 'fold_root' });
+        mind.addNode(JmNodeContent.createText('Parent'), { parentId: 'fold_root' }, { nodeId: 'fold_parent' });
+        mind.addNode(JmNodeContent.createText('Child'), { parentId: 'fold_parent' }, { nodeId: 'fold_child' });
+        await jm.open(mind);
+
+        assert.notStrictEqual(nodeVisibility('fold_child'), 'hidden', 'the child should be visible after open');
+
+        const node = mind.findNodeById('fold_parent');
+        assert.ok(node, 'the parent should be findable by id');
+        node.folded = true;
+        await waitFor(
+            () => nodeVisibility('fold_child') === 'hidden',
+            'the child to be hidden after its parent is folded'
+        );
+        assert.strictEqual(nodeVisibility('fold_child'), 'hidden');
+
+        node.folded = false;
+        await waitFor(
+            () => nodeVisibility('fold_child') !== 'hidden',
+            'the child to become visible again after its parent is unfolded'
+        );
+        assert.strictEqual(nodeVisibility('fold_child'), 'visible');
+    });
+
+    it('moves a node across the root when its side changes, without opening the map again', async () => {
+        const originalMeasureElement = DomUtility.measureElement;
+        DomUtility.measureElement = async (): Promise<DOMRect> => stubRect(60, 20);
+        try {
+            const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+            const mind = new JmMind({ name: 'Side' }, { rootNodeId: 'side_root' });
+            mind.addNode(JmNodeContent.createText('Leaf'), { parentId: 'side_root' }, { nodeId: 'side_leaf' });
+            await jm.open(mind);
+
+            const rootBefore = nodePosition('side_root').left;
+            const leftBefore = nodePosition('side_leaf').left;
+            const sideBefore = Math.sign(leftBefore - rootBefore);
+            assert.ok(sideBefore !== 0, `the node should start on one side of the root; leaf=${leftBefore} root=${rootBefore}`);
+
+            const node = mind.findNodeById('side_leaf');
+            assert.ok(node, 'the leaf should be findable by id');
+            node.side = JmNodeSide.SideB;
+
+            const crossedRoot = (): boolean => {
+                const root = nodePosition('side_root').left;
+                const leaf = nodePosition('side_leaf').left;
+                return Math.sign(leaf - root) === -sideBefore;
+            };
+            await waitFor(crossedRoot, 'the node to be painted on the other side of the root');
+
+            const rootAfter = nodePosition('side_root').left;
+            const leftAfter = nodePosition('side_leaf').left;
+            assert.ok(
+                crossedRoot(),
+                `the node should cross the root on the x axis; before leaf=${leftBefore} root=${rootBefore}, after leaf=${leftAfter} root=${rootAfter}`
+            );
+        } finally {
+            DomUtility.measureElement = originalMeasureElement;
+        }
+    });
+
+    it('keeps the current zoom after a node\'s content changes', async () => {
+        // The zoom is what this case is about, and it needs an instance that
+        // owns the box - which is the default mode. Content is the path that
+        // re-measures, so it is the one most likely to clear the transform if
+        // the refresh went through open() / takeOverViewport().
+        const originalMeasureElement = DomUtility.measureElement;
+        let width = 60;
+        DomUtility.measureElement = async (): Promise<DOMRect> => stubRect(width, 20);
+        try {
+            const jm = await JsMind.create(JSMIND_CONTAINER_ID);
+            const mind = new JmMind({ name: 'Zoomed content' }, { rootNodeId: 'zoom_content_root' });
+            mind.addNode(JmNodeContent.createText('A'), { parentId: 'zoom_content_root' }, { nodeId: 'zoom_content_a' });
+            await jm.open(mind);
+
+            jm.commands.zoomTo(2);
+            const inner = viewRoot().querySelector('.jsmind-inner') as HTMLElement;
+            assert.strictEqual(jm.commands.getViewport().scale, 2);
+            assert.notStrictEqual(inner.style.transform, 'none', 'the map should be zoomed before the content update');
+
+            width = 180;
+            const node = mind.findNodeById('zoom_content_a');
+            assert.ok(node, 'the node should be findable by id');
+            node.content = JmNodeContent.createText('a much longer label than before');
+
+            await waitFor(
+                () => nodeText('zoom_content_a') === 'a much longer label than before',
+                'the painted text to update after the content change'
+            );
+
+            assert.strictEqual(jm.commands.getViewport().scale, 2, 'a content update must not reset the zoom');
+            assert.notStrictEqual(inner.style.transform, 'none', 'the inner transform must not return to identity');
+        } finally {
+            DomUtility.measureElement = originalMeasureElement;
+        }
     });
 });
