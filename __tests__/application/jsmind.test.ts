@@ -255,6 +255,12 @@ describe('JsMind', async () => {
         assert.ok(JsMind.Author);
         assert.strictEqual(JsMind.NodeContent, JmNodeContent);
         assert.strictEqual(JsMind.NodeContent.createText('hello').getText(), 'hello');
+        assert.strictEqual(JsMind.NodeSide, JmNodeSide);
+        assert.strictEqual(JsMind.NodeSide.Left, -1);
+        assert.strictEqual(JsMind.NodeSide.Left, JmNodeSide.SideB);
+        assert.strictEqual(JsMind.NodeSide.Right, 1);
+        assert.strictEqual(JsMind.NodeSide.Right, JmNodeSide.SideA);
+        assert.strictEqual(JsMind.NodeSide.Center, 0);
     });
 
     it('open mind map', async () => {

@@ -61,15 +61,15 @@ The layout has these spacing parameters (in `LayoutOptions`):
 
 ## 5. Direction
 
-`JmNodeSide` decides which side a node is laid out on:
+Node side is a number accessed at runtime as `jsMind.NodeSide` (`JmNodeSide` is the typings name for the same object). `SideA`, `SideB`, and `Center` are the canonical, orientation-independent model values; `Left` and `Right` are aliases for the current horizontal mind map (`Left = SideB = -1`, `Right = SideA = 1`):
 
 | Value | Meaning |
 |---|---|
-| `-1` (SideB) | Left |
-| `0` (Center) | Centered — only the root is allowed to use this |
-| `1` (SideA) | Right |
+| `-1` (`SideB`, horizontal alias `Left`) | Left in the current horizontal layout |
+| `0` (`Center`) | Centered — only the root is allowed to use this |
+| `1` (`SideA`, horizontal alias `Right`) | Right in the current horizontal layout |
 
-Child nodes inherit the parent's direction by default. `side: 0` is not “in the middle”; it means “no direction” — the layout needs it to know the point from which both sides spread out. If a child carries `0`, the layout cannot find a landing point and the node is not drawn. The validator (`E_NON_ROOT_SIDE_CENTER`) intercepts this case.
+Child nodes inherit the parent's direction by default. If you move a node under the root, you can use side to set the direction. If `Up` / `Down` are added later for a vertical layout, they will also be aliases of `SideA` / `SideB`, not new model values. Docs and examples use `jsMind.NodeSide.Left` / `Right` as the preferred spelling for the current horizontal layout. `side: 0` is not “in the middle”; it means “no direction” — the layout needs it to know the point from which both sides spread out. If a child carries `0`, the layout cannot find a landing point and the node is not drawn. The validator (`E_NON_ROOT_SIDE_CENTER`) intercepts this case.
 
 ## 6. Canvas area limit
 

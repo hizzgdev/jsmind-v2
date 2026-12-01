@@ -426,7 +426,8 @@
     "summary": "父节点；如果是根节点则为 null。"
   },
   "JmNode.side": {
-    "summary": "节点的方向。"
+    "summary": "节点的方向。",
+    "throws": "{@link JsMindError} 如果取值不是 `-1`、`0` 或 `1`。"
   },
   "JmNode.style": {
     "summary": "该节点的视觉覆盖。",
@@ -486,16 +487,22 @@
     "summary": "文本内容类型。"
   },
   "JmNodeSide": {
-    "summary": "节点方向的枚举。"
+    "summary": "节点方向的枚举。\n\n`SideA`、`SideB` 和 `Center` 是与业务、朝向无关的规范模型值（`SideB = -1`，`Center = 0`，`SideA = 1`）。运行时入口是 `jsMind.NodeSide`；`JmNodeSide` 是同一个对象的类型名。\n\n`Left` 和 `Right` 是当前水平导图下这些值的别名：`Left = SideB = -1`，`Right = SideA = 1`。文档和 playground 在当前水平布局里可以用 `jsMind.NodeSide.Left` / `Right` 作为首选写法。若以后为垂直布局增加 `Up` / `Down`，它们同样只是这些规范值的别名，不是新的模型值。"
   },
   "JmNodeSide.Center": {
-    "summary": "居中方向。"
+    "summary": "与朝向无关的规范模型值（`0`）。仅用于根节点。"
+  },
+  "JmNodeSide.Left": {
+    "summary": "当前水平导图下 `SideB`（`-1`）的别名。文档和 playground 在当前产品里可以用它作为首选写法。"
+  },
+  "JmNodeSide.Right": {
+    "summary": "当前水平导图下 `SideA`（`1`）的别名。文档和 playground 在当前产品里可以用它作为首选写法。"
   },
   "JmNodeSide.SideA": {
-    "summary": "右侧方向。"
+    "summary": "与朝向无关的规范模型值（`1`）。水平别名：`Right`。"
   },
   "JmNodeSide.SideB": {
-    "summary": "左侧方向。"
+    "summary": "与朝向无关的规范模型值（`-1`）。水平别名：`Left`。"
   },
   "JmNodeStyle": {
     "summary": "单个节点的视觉覆盖。",
@@ -899,7 +906,7 @@
     "summary": "节点内容类。用 `jsMind.NodeContent.createText('...')` 构造一份新内容，再赋给 `node.content`。"
   },
   "JsMind.NodeSide": {
-    "summary": "将节点放在左侧、右侧或中间时使用的方向值。与类型声明中的 `JmNodeSide` 枚举是同一个对象。"
+    "summary": "节点方向取值。`SideA`、`SideB` 和 `Center` 是与业务、朝向无关的规范模型值。运行时名是 `jsMind.NodeSide`，与类型名 `JmNodeSide` 是同一个对象。`Left` 和 `Right` 是当前水平导图的别名：`Left = SideB = -1`，`Right = SideA = 1`。若以后为垂直布局增加 `Up` / `Down`，它们同样只是别名，不是新的规范值。"
   },
   "JsMind.Serializer": {
     "summary": "序列化器工厂。支持的格式是 `jsMind.Serializer.create('json')` 和 `jsMind.Serializer.create('freemind')`。"

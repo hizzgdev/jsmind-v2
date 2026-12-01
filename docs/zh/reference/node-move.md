@@ -14,7 +14,7 @@ moveNode(nodeId: string, destOptions: NodeDestinationOptions): JmNode
 interface NodeDestinationOptions {
     parentId: string;       // 目标父节点 id（必填）
     position?: number;      // 在兄弟中的位置索引（省略则放到末尾）
-    side?: JmNodeSide;      // 方向：-1（左）、0（居中，仅根节点）、1（右）
+    side?: JmNodeSide;      // 规范值 SideB/Center/SideA（-1/0/1）；水平别名 Left/Right。运行时名是 jsMind.NodeSide，类型名是 JmNodeSide。
 }
 ```
 
@@ -34,7 +34,7 @@ interface NodeDestinationOptions {
 
 ### 换方向
 
-`side` 影响视图布局，不影响数据树。`JmNodeSide.SideA`（1，右侧）、`JmNodeSide.SideB`（-1，左侧）。根节点不受此影响——它固定为 `Center`（0）。
+`side` 影响视图布局，不影响数据树。如果把节点移到 root 下，可以用 `side` 来指定方向。`SideA`、`SideB` 和 `Center` 是与朝向无关的规范模型值（`SideB = -1`，`Center = 0`，`SideA = 1`）。`Left` 和 `Right` 是当前水平导图的别名：`jsMind.NodeSide.Left = SideB = -1`，`jsMind.NodeSide.Right = SideA = 1`。文档和示例在当前产品里用 `jsMind.NodeSide.Left` / `Right` 作为首选写法；`SideA` / `SideB` 以及数字 `-1` / `1` 继续有效。若以后为垂直布局增加 `Up` / `Down`，它们同样只是别名，不是新的规范值。`Center`（`0`）仅用于根节点。根节点不受此影响——它固定为 `Center`。运行时名是 `jsMind.NodeSide`；`JmNodeSide` 是同一个对象的类型名。
 
 ### 根节点保护
 
@@ -59,9 +59,9 @@ mind.moveNode('jm-a1', { parentId: 'jm-b2', position: 0 });
 // 只改兄弟顺序（同一个 parentId）
 mind.moveNode('jm-a1', { parentId: 'jm-a1-parent', position: 2 });
 
-// 改方向
-mind.moveNode('jm-a1', { parentId: mind.root.id, side: -1 });
+// If you move a node under the root, you can use side to set the direction.
+mind.moveNode('jm-a1', { parentId: mind.root.id, side: jsMind.NodeSide.Left });
 
-// 三种一起
-mind.moveNode('jm-a1', { parentId: 'jm-c3', position: 1, side: -1 });
+// Change parent, position, and side when the new parent is the root
+mind.moveNode('jm-a1', { parentId: mind.root.id, position: 1, side: jsMind.NodeSide.Left });
 ```

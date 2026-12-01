@@ -45,10 +45,11 @@ await jm.open(mind);
 ```js
 const parentId = mind.root.id;
 
-mind.addChildNode('左侧主题', parentId);
+const left = mind.addChildNode('左侧主题', parentId);
+mind.moveNode(left.id, { parentId, side: jsMind.NodeSide.Left });
 
 const right = mind.addChildNode('右侧主题', parentId);
-mind.moveNode(right.id, { parentId, side: jsMind.NodeSide.SideA });
+mind.moveNode(right.id, { parentId, side: jsMind.NodeSide.Right });
 
 mind.addChildNode('细节', right.id);
 ```
@@ -57,7 +58,7 @@ mind.addChildNode('细节', right.id);
 
 模型上的其他方法包括 `findNodeById`、`moveNode`、`removeNode`、`addEdge`、`removeEdge` 和 `getEdges`。`removeNode` 会删除节点及其全部后代，并且拒绝删除根节点。在 Playground 的示例里，改结构的示例会再次调用 `open` 以刷新视图；只改 `node.style` 的示例不必——视图会在下一帧重绘样式变过的节点。
 
-`jsMind.NodeSide.SideB` 是左侧（`-1`），`Center` 是 `0`，`SideA` 是右侧（`1`）。
+如果把节点移到 root 下，可以用 `side` 来指定方向。`SideA`、`SideB` 和 `Center` 是与朝向无关的规范模型值（`SideB = -1`，`Center = 0`，`SideA = 1`）。`Left` 和 `Right` 是当前水平导图的别名（`Left = SideB`，`Right = SideA`），也是示例中的首选写法。数字 `-1` / `1` 继续有效。若以后为垂直布局增加 `Up` / `Down`，它们同样只是别名，不是新的规范值。
 
 ## 序列化与导出
 

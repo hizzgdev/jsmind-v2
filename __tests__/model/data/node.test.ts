@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JmNode, JmNodeSide } from '../../../src/model/data/node.ts';
 import { JmNodeContent } from '../../../src/model/data/node-content.ts';
+import { JsMindError } from '../../../src/common/error.ts';
 
 // Shared test content for tests
 const testContent = JmNodeContent.createText('');
@@ -119,3 +120,52 @@ test('JmNode.equals returns false', () => {
     assert.ok(!node1A.equals(node1B));
 });
 
+
+function invalidSideMessage(value: unknown): string {
+    return `side must be -1, 0 or 1 (jsMind.NodeSide.Left, Center, or Right), got ${JSON.stringify(value)}`;
+}
+
+test('JmNodeSide Left and Right are aliases of SideB and SideA', () => {
+    assert.strictEqual(JmNodeSide.Left, -1);
+    assert.strictEqual(JmNodeSide.Left, JmNodeSide.SideB);
+    assert.strictEqual(JmNodeSide.Right, 1);
+    assert.strictEqual(JmNodeSide.Right, JmNodeSide.SideA);
+    assert.strictEqual(JmNodeSide.Center, 0);
+});
+
+test('JmNode.side accepts legal numbers and NodeSide aliases', () => {
+    const node = new JmNode('1', testContent);
+    const values = [
+        1,
+        -1,
+        0,
+        JmNodeSide.Left,
+        JmNodeSide.Right,
+        JmNodeSide.SideA,
+        JmNodeSide.SideB,
+        JmNodeSide.Center,
+    ] as const;
+    for (const value of values) {
+        node.side = value;
+        assert.strictEqual(node.side, value);
+    }
+});
+
+test('JmNode.side rejects invalid values with the frozen message', () => {
+    const node = new JmNode('1', testContent);
+    const original = node.side;
+    const invalidValues: unknown[] = ['left', 'right', 2, null];
+    for (const value of invalidValues) {
+        assert.throws(
+            () => {
+                node.side = value as JmNodeSide;
+            },
+            (err: unknown) => {
+                assert.ok(err instanceof JsMindError);
+                assert.strictEqual(err.message, invalidSideMessage(value));
+                return true;
+            }
+        );
+        assert.strictEqual(node.side, original);
+    }
+});

@@ -85,14 +85,6 @@ parent: JmNode | null
 
 父节点；如果是根节点则为 null。
 
-### side {#JmNode.side}
-
-```ts
-side: JmNodeSide
-```
-
-节点的方向。
-
 ### style {#JmNode.style}
 
 ```ts
@@ -106,6 +98,18 @@ style: JmNodeStyle
 未设置的字段回退到主题。只保存与主题的差异，这样主题变更仍能作用于所有没有覆盖任何项的节点。
 
 该字段始终存在，且始终是节点自己的对象：它从一个空样式开始，因此 `node.style.tone = ...` 和 `node.style.incoming.color = ...` 都是无需先判断是否存在的写入。空样式表示「由主题决定」——与过去 `undefined` 表达的意思相同。
+
+### side {#JmNode.side}
+
+```ts
+get side(): JmNodeSide
+```
+
+节点的方向。
+
+**异常**
+
+- `JsMindError` 如果取值不是 `-1`、`0` 或 `1`。
 
 ### equals {#JmNode.equals}
 
@@ -290,13 +294,19 @@ static fromObject(obj: { type: "text"; value: unknown }): JmNodeContent
 
 节点方向的枚举。
 
+`SideA`、`SideB` 和 `Center` 是与业务、朝向无关的规范模型值（`SideB = -1`，`Center = 0`，`SideA = 1`）。运行时入口是 `jsMind.NodeSide`；`JmNodeSide` 是同一个对象的类型名。
+
+`Left` 和 `Right` 是当前水平导图下这些值的别名：`Left = SideB = -1`，`Right = SideA = 1`。文档和 playground 在当前水平布局里可以用 `jsMind.NodeSide.Left` / `Right` 作为首选写法。若以后为垂直布局增加 `Up` / `Down`，它们同样只是这些规范值的别名，不是新的模型值。
+
 **成员**
 
 | 名称 | 值 | 说明 |
 | --- | --- | --- |
-| `Center` | `0` | 居中方向。 |
-| `SideA` | `1` | 右侧方向。 |
-| `SideB` | `-1` | 左侧方向。 |
+| `Center` | `0` | 与朝向无关的规范模型值（`0`）。仅用于根节点。 |
+| `Left` | `-1` | 当前水平导图下 `SideB`（`-1`）的别名。文档和 playground 在当前产品里可以用它作为首选写法。 |
+| `Right` | `1` | 当前水平导图下 `SideA`（`1`）的别名。文档和 playground 在当前产品里可以用它作为首选写法。 |
+| `SideA` | `1` | 与朝向无关的规范模型值（`1`）。水平别名：`Right`。 |
+| `SideB` | `-1` | 与朝向无关的规范模型值（`-1`）。水平别名：`Left`。 |
 
 ## NodeCreationOptions {#NodeCreationOptions}
 

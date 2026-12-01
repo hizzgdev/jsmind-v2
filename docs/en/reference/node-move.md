@@ -14,7 +14,7 @@ moveNode(nodeId: string, destOptions: NodeDestinationOptions): JmNode
 interface NodeDestinationOptions {
     parentId: string;       // id of the destination parent (required)
     position?: number;      // index among siblings (omitted: append at the end)
-    side?: JmNodeSide;      // direction: -1 (left), 0 (center, root only), 1 (right)
+    side?: JmNodeSide;      // canonical SideB/Center/SideA (-1/0/1); horizontal aliases Left/Right. Runtime name: jsMind.NodeSide; typings name: JmNodeSide.
 }
 ```
 
@@ -34,7 +34,7 @@ Parent–child relationships are stored on the node itself (`parent` / `children
 
 ### Change side
 
-`side` affects view layout, not the data tree. `JmNodeSide.SideA` (1, right) and `JmNodeSide.SideB` (-1, left). The root is not affected — it is fixed as `Center` (0).
+`side` affects view layout, not the data tree. If you move a node under the root, you can use side to set the direction. `SideA`, `SideB`, and `Center` are the canonical, orientation-independent model values (`SideB = -1`, `Center = 0`, `SideA = 1`). `Left` and `Right` are aliases for the current horizontal mind map: `jsMind.NodeSide.Left = SideB = -1`, `jsMind.NodeSide.Right = SideA = 1`. Docs and examples use `jsMind.NodeSide.Left` / `Right` as the preferred spelling for that layout; `SideA` / `SideB` and the numbers `-1` / `1` stay valid. If `Up` / `Down` are added later for a vertical layout, they will also be aliases of these same canonical values, not new model values. `Center` (`0`) is the root only. The root is not affected — it is fixed as `Center`. Runtime access is `jsMind.NodeSide`; `JmNodeSide` is the typings name for the same object.
 
 ### Root protection
 
@@ -59,9 +59,9 @@ mind.moveNode('jm-a1', { parentId: 'jm-b2', position: 0 });
 // Reorder siblings only (same parentId)
 mind.moveNode('jm-a1', { parentId: 'jm-a1-parent', position: 2 });
 
-// Change side
-mind.moveNode('jm-a1', { parentId: mind.root.id, side: -1 });
+// If you move a node under the root, you can use side to set the direction.
+mind.moveNode('jm-a1', { parentId: mind.root.id, side: jsMind.NodeSide.Left });
 
-// All three at once
-mind.moveNode('jm-a1', { parentId: 'jm-c3', position: 1, side: -1 });
+// Change parent, position, and side when the new parent is the root
+mind.moveNode('jm-a1', { parentId: mind.root.id, position: 1, side: jsMind.NodeSide.Left });
 ```
