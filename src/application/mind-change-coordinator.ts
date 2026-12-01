@@ -176,7 +176,21 @@ export class JmMindChangeCoordinator extends JmMindObserver {
 
     async onNodeAdded(mind: JmMind, event: JmMindEventDataOnNodeAdded): Promise<void> {
         debug('onNodeAdded', mind.meta.name, event);
+        if (this.activeMind !== mind) {
+            return;
+        }
         await this._queueMeasurement(()=>this.view.measureNodeSize(event.node));
+        // Measuring waited a frame, and a frame is long enough for the map to be
+        // closed or replaced. The measurement has by now created this node's
+        // element, which `clear` could not reach - it walked a model the element
+        // did not exist under yet - so the element is sitting on a canvas that
+        // no longer shows this map. Release it here, where the event still names
+        // the node: settling instead would place it, or throw in `placeNode` on
+        // the elements `clear` already released.
+        if (this.activeMind !== mind) {
+            this.view.releaseNode(event.node);
+            return;
+        }
         this.arranger.calculate(mind);
         await this.view.settle(mind);
         if (this.arranger instanceof MindmapArranger) {

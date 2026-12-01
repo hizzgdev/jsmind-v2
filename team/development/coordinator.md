@@ -42,9 +42,9 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 | `onNodeMoved` | `arranger.calculate` + `view.settle`（不 `measure`，不 `open`） | **完整** |
 | `onEdgeAdded` | 只有 `debug()`（`:188`） | 空 |
 | `onEdgeRemoved` | 只有 `debug()`（`:192`） | 空 |
-| `onNodeAdded` | **没有这个方法** | 缺 |
+| `onNodeAdded` | 测新节点 → `arranger.calculate` + `view.settle`；测量前后都检查 `activeMind`，图已不在就释放刚建的元素 | **完整**（守卫与测试见 #356） |
 
-于是八个界面交互里只有三个真通：删节点、改颜色、缩放平移。其余五个（加节点、拖拽改父子、展开折叠、换边、改文字）都是「数据变了、画面不动」。
+于是八个界面交互现在都通了；剩下的缺口是连线增删——`onEdgeAdded` / `onEdgeRemoved` 仍只有 `debug()`。
 
 **已有可复用的机制**：`_scheduleStyleRepaint` 的注释写着「a style can change a node's box (font size, border width), so the nodes are re-measured and the map is re-arranged」——**「重测 + 重排」这套已经存在**，只是被 `style` 一个属性独占。改文字、折叠、换边本质同构，差别在于折叠还要收起子树。
 
@@ -70,11 +70,12 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 - **验收**：把节点从右换到左，它的 `x` 跨过根节点。
 - **变红**：不重排时 `x` 不变。
 
-### 4 · `onNodeAdded`
+### 4 · `onNodeAdded`（已完成）
 
-- **做什么**：新增回调：建元素、测量、重排。
-- **验收**：`mind.addChildNode(...)` 之后，新节点出现在画面上且 `getBoundingClientRect()` 非零。
-- **注意**：这是唯一一个**方法都不存在**的缺口，不是改现有回调。
+- **做了什么**：测量新节点、`arranger.calculate`、`await view.settle`，不走 `open` / `takeOverViewport`——已打开的图加上节点后画面跟上，缩放不动。
+- **守卫**：测量前后都检查 `this.activeMind !== mind`。测量要等一帧，这一帧里图可能被 `close` 或换掉；那之后测量已经建好了新节点的元素，而 `onMindMapClosed` 的 `view.clear` 走的是当时还没有这个元素的模型，于是元素会落在空白画布上。所以守卫里对事件里的节点调一次 `view.releaseNode` 再 return：不排版，也不在 `placeNode` 里对已释放的元素抛错。
+- **验收**：`open` 之后 `addNode`（中间不 `open`）新节点出现、后面的兄弟让开、画布变高；`zoomTo(2)` 之后 `addChildNode`，`getViewport().scale` 仍是 2；测量途中 `close`，画布上不留节点、也不抛未处理拒绝。三条都在 `__tests__/application/jsmind.test.ts`。
+- **变红**：回调只留 `debug()`，前两条必红；拿掉 `activeMind` 守卫，第三条必红。
 
 ### 5 · `onNodeMoved`（已完成）
 
