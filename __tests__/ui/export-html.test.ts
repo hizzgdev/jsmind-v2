@@ -737,7 +737,10 @@ testWithShot('ui - an exported page opens unfitted, and a double-click fits the 
             // uses, so the map is scaled down until it fits and centred; a page
             // that opened already fitted would land on these same numbers, which
             // is why the transform before this line had to be the identity.
-            await harness.doubleClickAt(600, 400);
+            // The gesture only counts on the background, and a fitted map is
+            // centred under the middle of the window, so the point is found.
+            const first = await harness.backgroundPoint('jsmind');
+            await harness.doubleClickAt(first.x, first.y);
             const fitted = await measurePage(harness);
 
             const scale = translateOf(fitted.transform).scale;
@@ -757,7 +760,8 @@ testWithShot('ui - an exported page opens unfitted, and a double-click fits the 
             await harness.dragBy({ x: 700, y: 550 }, -260, -180);
             assert.notStrictEqual(await innerTransform(harness), fitted.transform, 'the page really is showing something else');
 
-            await harness.doubleClickAt(600, 400);
+            const again = await harness.backgroundPoint('jsmind');
+            await harness.doubleClickAt(again.x, again.y);
             assert.strictEqual(await innerTransform(harness), fitted.transform, 'fitting twice gives the same view');
 
             t.diagnostic(

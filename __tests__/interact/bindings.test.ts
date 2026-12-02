@@ -20,7 +20,7 @@ describe('interact bindings', () => {
         const resolved = resolveBindings();
         assert.deepStrictEqual(
             resolved.map((binding) => bindingKey(binding.action, binding.target)),
-            ['wheel:*', 'drag:background', 'drag:node', 'dblclick:*', 'click:expander']
+            ['wheel:*', 'drag:background', 'drag:node', 'dblclick:background', 'click:expander']
         );
     });
 

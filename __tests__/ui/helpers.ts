@@ -600,6 +600,64 @@ export class BrowserHarness {
     }
 
     /**
+     * Finds a viewport point inside a host where a press reaches the map's
+     * background.
+     *
+     * @remarks
+     * A double-click fits the whole map only when its series starts and ends on
+     * the background. Once the map is fitted it is centred under the middle of
+     * the container, so a case that needs to double-click the background has to
+     * find one rather than assume the centre is blank.
+     *
+     * The probe asks the question the interaction asks: the topmost document
+     * element at the point must be the host (content inside its shadow root
+     * reports the host), and inside the shadow root neither the element nor an
+     * ancestor may be a node or an expander. A point just inside the edges is
+     * skipped, and a four-pixel cushion is required, so neither the map's
+     * border nor rounding decides the hit.
+     *
+     * @param hostId - Id of the element holding the map.
+     * @returns A viewport point in CSS pixels.
+     */
+    async backgroundPoint(hostId: string): Promise<{ x: number; y: number }> {
+        const point = await this.evaluate<{ x: number; y: number } | null>(`(() => {
+            const host = document.getElementById(${JSON.stringify(hostId)});
+            const root = host && host.shadowRoot;
+            if (!root) {
+                return null;
+            }
+            const area = host.getBoundingClientRect();
+            const inset = 8;
+            const step = 12;
+            const isBlank = (x, y) => {
+                if (document.elementFromPoint(x, y) !== host) {
+                    return false;
+                }
+                const hit = root.elementFromPoint(x, y);
+                return Boolean(hit) && !hit.closest('.jsmind-node, .jsmind-node-expander');
+            };
+            for (let y = area.top + inset; y < area.bottom - inset; y += step) {
+                for (let x = area.left + inset; x < area.right - inset; x += step) {
+                    if (
+                        isBlank(x, y)
+                        && isBlank(x - 4, y)
+                        && isBlank(x + 4, y)
+                        && isBlank(x, y - 4)
+                        && isBlank(x, y + 4)
+                    ) {
+                        return { x, y };
+                    }
+                }
+            }
+            return null;
+        })()`);
+        if (!point) {
+            throw new Error(`no background point inside #${hostId}`);
+        }
+        return point;
+    }
+
+    /**
      * Dispatches a real left click at a viewport point.
      *
      * @param x - CSS pixel X, as `getBoundingClientRect()` reports it.

@@ -49,11 +49,11 @@ The `viewport` group, implemented in this release:
 
 - wheel → `zoomTo`, about the pointer, with `ZOOM_PER_WHEEL_PIXEL = 0.0015` and 16 pixels per wheel line
 - drag on the background or a node → `panBy`, repeatedly while the pointer moves
-- double-click → `fitToView('shrink')`
+- double-click on the background → `fitToView('shrink')`
 
-On a touch screen, those same bindings also cover a single-finger drag (still a pan; touch and pen pointers use a 10px slop so a small jitter does not start a pan or cancel the following click), a two-finger pinch that calls `zoomTo` about the midpoint of the two fingers, with the same clamp as the wheel and still zooming when `canPan` is false, and a touch or pen double-tap that fires the existing `fit` binding. Click-to-fold is not delayed to wait for a second tap.
+On a touch screen, those same bindings also cover a single-finger drag (still a pan; touch and pen pointers use a 10px slop so a small jitter does not start a pan or cancel the following click), a two-finger pinch that calls `zoomTo` about the midpoint of the two fingers, with the same clamp as the wheel and still zooming when `canPan` is false, and a touch or pen double-tap on the background that fires the existing `fit` binding. Click-to-fold is not delayed to wait for a second tap.
 
-Pointer capture is delayed until the pointer actually moves. A `pointerdown` without movement does not call `preventDefault` or `setPointerCapture`, so a click can still reach the container. If `canPan` is false, a drag does not pan. Whenever the attachment will handle pan or zoom and the mode is not `'native'`, the host `touch-action` is `'none'`, including when the map cannot currently pan. `'native'` does not set it. `detach` restores the previous inline value. Mouse wheel, mouse drag, and a real mouse `dblclick` stay unchanged.
+Pointer capture is delayed until the pointer actually moves. A `pointerdown` without movement does not call `preventDefault` or `setPointerCapture`, so a click can still reach the container. If `canPan` is false, a drag does not pan. Whenever the attachment will handle pan or zoom and the mode is not `'native'`, the host `touch-action` is `'none'`, including when the map cannot currently pan. `'native'` does not set it. `detach` restores the previous inline value. Mouse wheel and mouse drag stay unchanged; a real mouse `dblclick` follows the same background-only rule, so one on a node or an expander does not fit.
 
 The `browse` group, in this release, has one binding: a click on an expander toggles that node's `folded` (`node.folded = !node.folded`). An already-open view relayouts through the existing coordinator; calling `open()` again is not needed. After that relayout the viewport stays where it was: the scale does not change, and the map is not auto-recentered. The default list already includes `browse`, so official hosts that call `attach(jm)` fold on an expander click.
 
