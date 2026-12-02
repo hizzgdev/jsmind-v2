@@ -883,6 +883,59 @@ describe('interact session', () => {
         assert.deepStrictEqual(log.fitToView, []);
     });
 
+    it('still runs a caller\'s dblclick binding on a node', () => {
+        // The rule holds back only the default background binding. A caller
+        // that binds `dblclick` on a node keeps firing, exactly as it does
+        // without the rule - the editing group will need this shape.
+        const nodeEl = document.createElement('div');
+        nodeEl.className = 'jsmind-node';
+        nodeEl.setAttribute('data-jm-node-id', 'n1');
+        container.append(nodeEl);
+        const { jm } = stubJm(container);
+        let runs = 0;
+        bind(jm, {
+            bindings: [{
+                action: 'dblclick',
+                target: 'node',
+                run: () => {
+                    runs += 1;
+                },
+            }],
+        });
+
+        dispatch(nodeEl, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        dispatch(nodeEl, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        dispatch(nodeEl, new MouseEvent('dblclick', { bubbles: true, cancelable: true, composed: true }));
+
+        assert.strictEqual(runs, 1);
+    });
+
+    it('still runs an unrestricted dblclick binding on an expander', () => {
+        // An unrestricted binding also loses to the rule if the rule runs
+        // before `matchBinding`, and such a binding is legal per the contract
+        // in types.ts: a missing target means "any hit".
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'n1');
+        container.append(expander);
+        const { jm } = stubJm(container);
+        let runs = 0;
+        bind(jm, {
+            bindings: [{
+                action: 'dblclick',
+                run: () => {
+                    runs += 1;
+                },
+            }],
+        });
+
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        dispatch(expander, new MouseEvent('dblclick', { bubbles: true, cancelable: true, composed: true }));
+
+        assert.strictEqual(runs, 1);
+    });
+
     it('does not fit on a touch double-tap on an expander', () => {
         const expander = document.createElement('div');
         expander.className = 'jsmind-node-expander';

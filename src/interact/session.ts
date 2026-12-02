@@ -343,16 +343,21 @@ function installListeners(sessionRef: Session): Array<() => void> {
             pendingDoubleClickHit = null;
             previousClick = null;
             lastClick = null;
-            if (firstClick && (firstClick.handled || firstClick.target !== 'background')) {
+            const ctx = context('dblclick', event, hit);
+            const binding = matchBinding(bindings, 'dblclick', ctx.target);
+            if (binding?.target === 'background'
+                && firstClick
+                && (firstClick.handled || firstClick.target !== 'background')) {
                 // The series began on a control: either a binding claimed that
                 // click, or it simply landed off the background - which is the
                 // whole story when the attachment binds no click at all, as
                 // `groups: ['viewport']` does. Either way it is that control's
-                // gesture and does not escalate into a viewport one.
+                // gesture and does not escalate into the default viewport one.
+                // Only the background binding is held back: a caller's own
+                // dblclick binding keeps firing, exactly as it does without
+                // this rule.
                 return;
             }
-            const ctx = context('dblclick', event, hit);
-            const binding = matchBinding(bindings, 'dblclick', ctx.target);
             if (binding) {
                 invoke(binding, ctx);
             }
