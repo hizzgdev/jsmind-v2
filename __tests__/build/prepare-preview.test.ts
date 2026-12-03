@@ -440,7 +440,7 @@ test('the deploy step documents the owner-side facts, token rotation included', 
     // error.
     const docs = stepComment('Deploy the preview');
     assert.match(docs, /jsmind-v2-pr-preview\.surge\.sh/, 'the domain is named');
-    assert.match(docs, /secret\s+SURGE_TOKEN/, 'the secret is named');
+    assert.match(docs, /secret\s+SURGE_PR_PREVIEW_TOKEN/, 'the secret is named');
     assert.match(
         docs,
         /surge tokens add --domain jsmind-v2-pr-preview\.surge\.sh -m ci/,
@@ -528,13 +528,13 @@ test('the deploy hands the token to the environment, never to argv', () => {
     // this job already holds two credentials, and a third readable by every
     // step buys nothing.
     const deploy = deployStep();
-    assert.match(deploy, /SURGE_TOKEN: \$\{\{ secrets\.SURGE_TOKEN \}\}/);
+    assert.match(deploy, /SURGE_TOKEN: \$\{\{ secrets\.SURGE_PR_PREVIEW_TOKEN \}\}/);
     assert.ok(!/--token/.test(deploy), 'the token travels in the environment, not on the command line');
 
     // Read in exactly one place: a second reference is either a copy that can
     // drift or a job-level `env:` that hands this credential to every step in a
     // job which already holds two others.
-    const refs = WORKFLOW.match(/secrets\.SURGE_TOKEN/g) ?? [];
+    const refs = WORKFLOW.match(/secrets\.SURGE_PR_PREVIEW_TOKEN/g) ?? [];
     assert.equal(refs.length, 1, 'only the deploy step reads the surge secret');
 
     // `--yes` because npx otherwise waits on a prompt no runner can answer, and
