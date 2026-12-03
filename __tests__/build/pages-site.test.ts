@@ -14,8 +14,8 @@
  * The page in `example/` is a module script whose src is `../dist/jsmind.js`.
  * That relative path is what `npm run server` needs. The command copies the
  * page to the site root and the bundle beside it, and rewrites only the src.
- * `type` may sit on either side of `src`. The Pages workflow runs the command
- * and does not check the tag itself.
+ * `type` may sit on either side of `src`. The Pages workflow checks the
+ * Release tag and runs the command; the command itself does not look at git.
  *
  * Docs and tutorials output are verified by running the VitePress build
  * against this repository into a temporary directory. The root-file fixture
@@ -31,6 +31,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
@@ -68,6 +69,7 @@ import {
     DOCS_BASE,
     DOCS_URL,
     HOME_URL,
+    PRODUCTION_URL,
     SITE_ORIGIN,
     SITE_PATH,
     TUTORIALS_BASE,
@@ -85,6 +87,31 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 // the version out (scripts/check-version-refs.mjs enforces that), so the value
 // has to come from here or the placeholder ships verbatim.
 const PACKAGE_VERSION = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string }).version;
+
+/**
+ * The preview origin, written out rather than read from `ENVS.preview`.
+ *
+ * A value derived from the profile table would follow a typo in that table
+ * instead of catching it; the table is what this pins.
+ */
+const PREVIEW_ORIGIN = 'http://preview.developers.jsmind.online';
+
+/**
+ * Builds the docs site under the preview profile and reports the addresses the
+ * build actually used.
+ *
+ * A child process, because `site.config.mjs` reads `JSMIND_SITE_ENV` once at
+ * module load — setting it here would pin every derived address in this file
+ * to the preview origin. The output directory goes through the environment:
+ * with `-e` there is no script path, so `assemble-site.ts`'s own entry check
+ * stays quiet and the probe assembles only what it asks for.
+ */
+const PREVIEW_PROFILE_PROBE = `
+    const { assembleDocsSite } = await import(${JSON.stringify(pathToFileURL(join(ROOT, 'scripts/assemble-site.ts')).href)});
+    const config = await import(${JSON.stringify(pathToFileURL(join(ROOT, 'site.config.mjs')).href)});
+    assembleDocsSite(${JSON.stringify(ROOT)}, process.env.JSMIND_PROBE_OUT);
+    console.log('PROFILE ' + JSON.stringify({ SITE_ORIGIN: config.SITE_ORIGIN, PRODUCTION_URL: config.PRODUCTION_URL }));
+`;
 
 const DOCS_README_BLOB = 'https://github.com/hizzgdev/jsmind-v2/blob/master/docs/README.md';
 
@@ -1356,20 +1383,64 @@ describe('pages site assembly', () => {
         assert.ok(!workflow.includes('assemble-pages'));
     });
 
-    it('publishes a CNAME file at the site root', () => {
-        // Part of what the deployed site serves (`/CNAME`), as #330's
-        // acceptance asks. The custom domain is mapped in the repository's
-        // Pages settings; an Actions build ignores this file.
-        const dir = mkdtempSync(join(tmpdir(), 'jsmind-site-cname-'));
+    it('publishes the default profile on the production origin', () => {
+        // The profile table only selects a row — the default row is the address
+        // the site has always had. Pin the literals instead of reading them
+        // back out of the table: an assertion derived from `ENVS` would follow
+        // any edit, including the one that moves the site.
+        assert.strictEqual(SITE_ORIGIN, 'https://developers.jsmind.online');
+        assert.strictEqual(PRODUCTION_URL, 'https://developers.jsmind.online');
+    });
+
+    it('builds the preview profile on the preview origin and keeps production for its back-link', () => {
+        // `site.config.mjs` reads the profile once, at module load, so the only
+        // way to exercise the other row is a child process: setting the
+        // variable here would pin every derived address in this file to the
+        // preview origin.
+        //
+        // The artifact is the docs site, because that is where the absolute
+        // cross-site addresses are: the header's Home entry and its tutorials
+        // entry are written from `site.config.mjs`, so a build that ignored the
+        // profile would send a preview reader to production.
+        const dir = mkdtempSync(join(tmpdir(), 'jsmind-preview-profile-'));
+        const docsDir = join(dir, 'docs');
         try {
-            writeRootSiteFixture(dir);
+            const probe = spawnSync(process.execPath, ['--input-type=module', '-e', PREVIEW_PROFILE_PROBE], {
+                cwd: ROOT,
+                env: { ...process.env, JSMIND_SITE_ENV: 'preview', JSMIND_PROBE_OUT: docsDir },
+                encoding: 'utf8',
+            });
+            assert.strictEqual(probe.status, 0, `the preview build should succeed:\n${probe.stderr}`);
 
-            assembleRootSite(dir, join(dir, '_site'));
+            const reported = /^PROFILE (.+)$/m.exec(probe.stdout);
+            assert.ok(reported, `the probe should report the profile it built with:\n${probe.stdout}`);
+            assert.deepStrictEqual(JSON.parse(reported[1] ?? ''), {
+                SITE_ORIGIN: PREVIEW_ORIGIN,
+                PRODUCTION_URL: 'https://developers.jsmind.online',
+            });
 
-            // A literal, not `SITE_HOST`: this test pins the published address
-            // itself. A derived expectation would follow any edit to the
-            // origin instead of catching the move failing.
-            assert.strictEqual(readFileSync(join(dir, '_site', 'CNAME'), 'utf8'), 'developers.jsmind.online\n');
+            const page = readFileSync(join(docsDir, 'en', DOCS_ENTRY_PATH, 'index.html'), 'utf8');
+            const header = headerHtml(page);
+            assert.ok(header.length > 0, 'the preview docs build should render a header');
+            // The nav entry a reader clicks, not the string "Home" somewhere in
+            // the page: the theme renders the label in a `<span>`, so the href
+            // has to come from the anchor around it.
+            const home = [...header.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)]
+                .find(([, body = '']) => textOf(body) === 'Home');
+            assert.ok(home, 'the header should reach the product page');
+            assert.strictEqual(
+                new URL(tagAttrs(home[0]).get('href') ?? '').origin,
+                PREVIEW_ORIGIN,
+                'Home should stay on the preview origin'
+            );
+            assert.ok(
+                header.includes(`${PREVIEW_ORIGIN}/tutorials/en/`),
+                'the tutorials entry should point at the preview origin'
+            );
+            assert.ok(
+                !header.includes('https://developers.jsmind.online'),
+                'no header entry may send a reader to production from the preview site'
+            );
         }
         finally {
             rmSync(dir, { recursive: true, force: true });

@@ -1,5 +1,6 @@
 /**
- * @fileoverview Where the published site lives: one origin, one mount path.
+ * @fileoverview Where the published site lives: one origin per profile, one
+ * mount path.
  *
  * Two facts, everything else derived. Both VitePress configs and
  * `__tests__/build/pages-site.test.ts` read them from here, so the address of
@@ -30,13 +31,45 @@
  * two-value edit here, but nothing in this file is a migration plan: the domain
  * and the mount path change on their own schedule.
  *
- * `SITE_ORIGIN` is also the one statement of the host: `scripts/assemble-site.ts`
- * derives the published `CNAME` from it, so a custom-domain move never becomes a
- * second copy of the address.
+ * A build picks an origin by profile, named by `JSMIND_SITE_ENV`: `production`
+ * when the variable is unset, `preview` for the master-tracking site. The
+ * variable selects a row of {@link ENVS}; it never carries the address itself,
+ * because a domain typed into CI is one letter away from pointing every
+ * cross-site link somewhere else while the build stays green. An unknown value
+ * exits non-zero instead of falling back to production — that fallback is
+ * exactly the silent degradation the profiles exist to prevent.
  */
 
+/**
+ * One row per environment the site is published to.
+ *
+ * `production` is first because it is the default, and its address is the one
+ * readers and search engines know.
+ */
+const ENVS = {
+    production: 'https://developers.jsmind.online',
+    preview: 'http://preview.developers.jsmind.online',
+};
+
+/** Profile this build publishes as. */
+const PROFILE = process.env.JSMIND_SITE_ENV ?? 'production';
+
+if (!Object.hasOwn(ENVS, PROFILE)) {
+    console.error(`Unknown JSMIND_SITE_ENV ${JSON.stringify(PROFILE)}: expected one of ${Object.keys(ENVS).join(', ')}`);
+    process.exit(1);
+}
+
 /** Host only: no mount path, no trailing slash. */
-export const SITE_ORIGIN = 'https://developers.jsmind.online';
+export const SITE_ORIGIN = ENVS[PROFILE];
+
+/**
+ * The production address, whatever profile this build publishes as.
+ *
+ * A preview page links a reader back to the real site, so that link cannot be
+ * derived from {@link SITE_ORIGIN}: in a preview build it would point at the
+ * preview site itself.
+ */
+export const PRODUCTION_URL = ENVS.production;
 
 /** Mount path of the site inside the origin. Leading and trailing slash. */
 export const SITE_PATH = '/';
