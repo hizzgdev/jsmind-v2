@@ -10,7 +10,7 @@ The jsMind v2 serialization layer turns an in-memory `JmMind` object into a file
 | `src/serialization/serializer-factory.ts` | `jsMind.Serializer.create('json' | 'freemind')` |
 | `src/serialization/validation.ts` | `validateMindData()` — structural validation with 22 error codes, separated from read/write (does not depend on a serializer) |
 
-See also the [serialization](/en/reference/api/serialization) API reference. The full on-disk schema is not reproduced here; it remains in the repository as [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md). The [Data Format](/en/reference/data-format) page on this site is still being written.
+See also the [serialization](/en/reference/api/serialization) API reference. The full on-disk schema is not reproduced here; it remains in the repository as [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md). The [Data Format](/en/reference/data-format) page on this site is still being written; the linked specification is the current source of truth.
 
 ## 1. Interface
 

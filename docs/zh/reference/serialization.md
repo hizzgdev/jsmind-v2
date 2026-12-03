@@ -10,7 +10,7 @@ jsMind v2 的序列化层把内存里的 `JmMind` 对象转成文件格式，以
 | `src/serialization/serializer-factory.ts` | `jsMind.Serializer.create('json' | 'freemind')` |
 | `src/serialization/validation.ts` | `validateMindData()`——22 个错误码的结构校验，读写分离（不依赖序列化器） |
 
-另见[序列化](/zh/reference/api/serialization) API 参考。完整的磁盘 schema 不在本页展开，仍保留在仓库的 [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md) 中。本站的[数据格式](/zh/reference/data-format)页面仍在编写中。
+另见[序列化](/zh/reference/api/serialization) API 参考。完整的磁盘 schema 不在本页展开，仍保留在仓库的 [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md) 中。本站的[数据格式](/zh/reference/data-format)页面仍在编写中，以上链接中的规范为准。
 
 ## 1. 接口
 
