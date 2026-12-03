@@ -6,7 +6,7 @@ import pkg from '../../../package.json'
 
 jsMind V2 是 jsMind 的下一代。它仍然是大家熟悉的思维导图，但做了一次重写：API 更合理，架构也更好。
 
-它同时面向人和 agent。人可以查看、编辑和导出导图，例如在 [Playground](https://developers.jsmind.online/playground.html) 里试用。Agent 可以通过 [CLI](./cli) 和仓库里的 [skill](./skill) 来创建、读取和修改结构化导图。库本身是两者共用的内核。
+它同时面向人和 agent。人可以查看、编辑和导出导图，例如在 <a href="../../../playground.html">Playground</a> 里试用。Agent 可以通过 [CLI](./cli) 和仓库里的 [skill](./skill) 来创建、读取和修改结构化导图。库本身是两者共用的内核。
 
 ## 与 v1 的关系
 

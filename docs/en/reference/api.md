@@ -36,7 +36,7 @@ That call leaves the instance in the default viewport mode: the library owns the
 
 A classic script tag should load the UMD build (`dist/jsmind.umd.js`), which assigns `jsMind` on the page. The ESM bundle (`dist/jsmind.js`) is for `import` and `<script type="module">`. `require('jsmind')` receives the class itself from the CommonJS entry (`dist/jsmind.cjs`).
 
-You can also try this flow in the [Playground](https://developers.jsmind.online/playground.html) without installing anything.
+You can also try this flow in the <a href="../../../playground.html">Playground</a> without installing anything.
 
 ## Build and edit a map
 

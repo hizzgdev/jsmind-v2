@@ -45,7 +45,7 @@
 |---|---|---|---|
 | 图片 | 一个**用户**身份的 token，对仓库有写权限 | 维护者 | secret `PR_PREVIEW_TOKEN` |
 | 图片 | 仓库的数字 id | Actions 自动 | `gh api repos/$REPO --jq .id` |
-| 页面 | surge 账号 + token | 维护者 | secret `SURGE_TOKEN` |
+| 页面 | surge 账号 + token | 维护者 | secret `SURGE_PR_PREVIEW_TOKEN` |
 | 页面 | 一个 `*.surge.sh` 域名 | 首次发布即占用 | 写死在 workflow 里 |
 
 两个 secret 都只用于**发布**，不参与测试；缺了它们 job 要警告并跳过，不能红。
@@ -116,7 +116,7 @@ surge login                       # 首次会创建账号，要填邮箱和密�
 surge tokens add --domain jsmind-v2-pr-preview.surge.sh -m "ci"
 ```
 
-上一条输出的 token 存成仓库 secret **`SURGE_TOKEN`**。
+上一条输出的 token 存成仓库 secret **`SURGE_PR_PREVIEW_TOKEN`**。
 
 - **验证邮箱**：未验证的账号发布速率减半。
 - **域名**：`*.surge.sh` 免费，第一次发布到哪里就占用哪个。

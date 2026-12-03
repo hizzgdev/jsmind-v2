@@ -743,9 +743,9 @@ jobs:
       # a revision lives:
       #
       #   domain    jsmind-v2-pr-preview.surge.sh
-      #   secret    SURGE_TOKEN, repository secret, read by this step alone
+      #   secret    SURGE_PR_PREVIEW_TOKEN, repository secret, read by this step alone
       #   re-issue  surge tokens add --domain jsmind-v2-pr-preview.surge.sh -m ci
-      #             then store the token it prints as SURGE_TOKEN again; nothing
+      #             then store the token it prints as SURGE_PR_PREVIEW_TOKEN again; nothing
       #             in this file changes when it is rotated
       #   lifetime  surge keeps the 100 most recent revisions per domain and
       #             drops older ones, so a preview link eventually 404s and a
@@ -773,14 +773,14 @@ jobs:
         id: surge
         continue-on-error: true
         env:
-          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+          SURGE_TOKEN: ${{ secrets.SURGE_PR_PREVIEW_TOKEN }}
         run: |
           set -euo pipefail
 
           DOMAIN=jsmind-v2-pr-preview.surge.sh
 
           if [ -z "${SURGE_TOKEN:-}" ]; then
-            echo "::warning::SURGE_TOKEN is not set; skipping the preview deploy."
+            echo "::warning::SURGE_PR_PREVIEW_TOKEN is not set; skipping the preview deploy."
             echo "::warning::Set it to a surge token for $DOMAIN, or forks never get a live preview."
             exit 0
           fi

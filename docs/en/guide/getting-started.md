@@ -62,6 +62,6 @@ The root id in this example is `root`, which is the default `create` picks. Take
 
 ## Try the Playground
 
-You can also open the [Playground](https://developers.jsmind.online/playground.html) to view, edit, and export a map in the browser — no install required.
+You can also open the <a href="../../../playground.html">Playground</a> to view, edit, and export a map in the browser — no install required.
 
 If you want an agent to draw or edit a map with the CLI, see the [Skill](./skill) page.

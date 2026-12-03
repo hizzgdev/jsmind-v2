@@ -62,6 +62,9 @@ import {
     tutorialsLanguageRedirectHtml,
     writeDocsPageRedirects,
 } from '../../scripts/assemble-site.ts';
+// The preview strip links the live site by design; the body-link assertion
+// below has to skip it, and the class name is the marker that identifies it.
+import { PREVIEW_BANNER_CLASS } from '../../scripts/preview-site.ts';
 // The published addresses come from the site's one source of truth, the same
 // file both VitePress configs read. A hand-copied origin here would be a
 // fourth place to edit on the day the site moves.
@@ -640,6 +643,37 @@ function tagAttrs(tag: string): Map<string, string> {
 function textOf(html: string): string {
     return html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ')
         .trim();
+}
+
+/**
+ * Every anchor in a built page, in document order.
+ *
+ * Body links are read as anchors rather than as text: VitePress embeds the
+ * whole theme config in each page's site data, so a plain substring search
+ * would also match addresses a reader never clicks.
+ */
+function anchorsOf(html: string): { href: string; text: string }[] {
+    return [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map(([, attrs = '', body = '']) => ({
+        href: tagAttrs(attrs).get('href') ?? '',
+        text: textOf(body),
+    }));
+}
+
+/**
+ * A built page with the preview strip removed.
+ *
+ * `applyPreviewMarking` runs over the assembled `_site` after both VitePress
+ * builds and links the live site from every page on purpose. This file builds
+ * the docs half only, but stripping the strip by its class keeps the body-link
+ * assertion meaningful on either output.
+ */
+function withoutPreviewBanner(html: string): string {
+    const start = html.indexOf(`class="${PREVIEW_BANNER_CLASS}"`);
+    if (start < 0) {
+        return html;
+    }
+    const end = html.indexOf('</style>', start);
+    return end < 0 ? html.slice(0, start) : html.slice(0, start) + html.slice(end + '</style>'.length);
 }
 
 /**
@@ -1231,9 +1265,10 @@ describe('pages site assembly', () => {
         const area = /<div class="header-links">([\s\S]*?)<\/div>/.exec(html)?.[1];
         assert.ok(area, 'the playground should carry the header links');
 
-        // The playground is its own header, not the VitePress one: it gets a
-        // Home entry written out on the product page's own address, and none
-        // of the theme's external-link arrow.
+        // The playground is its own header, not the VitePress one, and it
+        // publishes at the site root of whichever origin serves it. So Home is
+        // a root-relative link: the address a preview reader clicks has to stay
+        // on the preview origin, which an absolute production URL would not.
         const entries = [...area.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)].map(([tag = '', body = '']) => ({
             tag,
             text: textOf(body),
@@ -1252,7 +1287,12 @@ describe('pages site assembly', () => {
         assert.match(home.get('rel') ?? '', /\bnoopener\b/, 'Home should carry noopener');
         assert.match(home.get('rel') ?? '', /\bnoreferrer\b/, 'Home should carry noreferrer');
         assert.strictEqual(
-            new URL(home.get('href') ?? '').href,
+            home.get('href'),
+            SITE_PATH,
+            'Home should be the root-relative site path, not an absolute address'
+        );
+        assert.strictEqual(
+            new URL(home.get('href') ?? '', SITE_ORIGIN).href,
             HOME_URL,
             'Home should reach the product page at its published address'
         );
@@ -1486,6 +1526,57 @@ describe('pages site assembly', () => {
             assert.ok(
                 !header.includes('https://developers.jsmind.online'),
                 'no header entry may send a reader to production from the preview site'
+            );
+
+            // Body links are the part the header assertions could not see, and
+            // a hard-coded production address lived there in every guide page.
+            // A preview reader who clicks Playground or a skill page has to
+            // stay on the preview origin.
+            const pages = collectFiles(docsDir).filter((name) => name.endsWith('.html'));
+            assert.ok(pages.length > 0, 'the preview docs build should render pages');
+            const productionAnchors: string[] = [];
+            for (const name of pages) {
+                const html = withoutPreviewBanner(readFileSync(join(docsDir, name), 'utf8'));
+                for (const { href, text } of anchorsOf(html)) {
+                    if (!href.startsWith(PRODUCTION_URL)) {
+                        continue;
+                    }
+                    // The community page prints the docs address so a reader
+                    // can copy it; that one anchor keeps the absolute form on
+                    // purpose.
+                    if (href === `${PRODUCTION_URL}${DOCS_BASE}`) {
+                        continue;
+                    }
+                    productionAnchors.push(`${name}: ${href} (${text})`);
+                }
+            }
+            assert.deepStrictEqual(
+                productionAnchors,
+                [],
+                'body links in a preview build should not point at the production origin'
+            );
+
+            // ...and the relative form is what landed. Depth is not pinned: the
+            // rule is "the link is relative and names the playground", which is
+            // what keeps the reader on whichever origin served the page.
+            const guidePage = readFileSync(join(docsDir, 'en', DOCS_ENTRY_PATH, 'index.html'), 'utf8');
+            const playground = anchorsOf(guidePage).find((anchor) => anchor.text === 'Playground');
+            assert.ok(playground, 'the guide should link to the playground');
+            assert.match(playground.href, /^\.\.\//, 'the playground link should be relative');
+            assert.ok(
+                playground.href.endsWith('/playground.html'),
+                `the playground link should name playground.html, got ${playground.href}`
+            );
+
+            // A markdown link ending in `.md` is rewritten to `.html` by
+            // VitePress; the raw anchor is what keeps this one the file it
+            // names, so the built href is the thing to pin.
+            const skillPage = readFileSync(join(docsDir, 'en', DOCS_ENTRY_PATH, 'skill.html'), 'utf8');
+            const skill = anchorsOf(skillPage).find((anchor) => anchor.text === 'skills/jsmind/SKILL.md');
+            assert.ok(skill, 'the skill guide should link to SKILL.md');
+            assert.ok(
+                skill.href.endsWith('.md'),
+                `the SKILL.md link should keep its .md extension, got ${skill.href}`
             );
         }
         finally {

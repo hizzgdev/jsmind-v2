@@ -6,7 +6,7 @@ import pkg from '../../../package.json'
 
 jsMind V2 is the next generation of jsMind. It keeps the familiar idea of a mind map, but it is a rewrite: the API is more reasonable, and the architecture is better.
 
-It is built for both people and agents. People can view, edit, and export maps — for example in the [Playground](https://developers.jsmind.online/playground.html). Agents can create, read, and modify structured maps through the [CLI](./cli) and the [skill](./skill) in this repository. The library is the shared kernel behind both.
+It is built for both people and agents. People can view, edit, and export maps — for example in the <a href="../../../playground.html">Playground</a>. Agents can create, read, and modify structured maps through the [CLI](./cli) and the [skill](./skill) in this repository. The library is the shared kernel behind both.
 
 ## How it relates to v1
 
