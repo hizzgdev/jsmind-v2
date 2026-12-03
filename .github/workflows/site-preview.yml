@@ -13,10 +13,10 @@
 #   re-issue  surge tokens add --domain preview.developers.jsmind.online -m ci
 #             then store the token it prints as SURGE_PREVIEW_TOKEN again;
 #             nothing in this file changes when it is rotated
-#   scheme    http, not https: the site is ours to read, not a public surface,
-#             and a certificate is one more way for a deploy to fail. Links to
-#             it are written with the scheme (`http://...`) — a bare host may be
-#             upgraded to https and land on surge's wildcard certificate.
+#   scheme    https, and the certificate is surge's to manage: the host answers
+#             with its own certificate for this one name, so links to it are
+#             written with the scheme (`https://...`). Check it with
+#             `curl -vI https://preview.developers.jsmind.online/`.
 #   size      surge keeps a project under 450 MB and 10,100 files; the site is a
 #             few hundred files, measured on the first deploy.
 #
