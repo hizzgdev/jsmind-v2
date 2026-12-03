@@ -5,8 +5,6 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>jsMind V2 Playground</title>
-    <!-- The site assembly copies these beside the page; `rewritePlayground`
-         shortens the hrefs and checks that both files are still linked. -->
     <link rel="icon" type="image/svg+xml" href="../docs/public/favicon.svg" />
     <link rel="apple-touch-icon" href="../docs/public/favicon.png" />
     <style type="text/css">
@@ -561,13 +559,11 @@
     </div>
 
     <div class="container">
-        <!-- Left: Mind Map -->
         <div class="left-panel">
             <div class="panel-header">Mind Map</div>
             <div class="mindmap-container">
                 <div id="jsmind_container"></div>
             </div>
-            <!-- Node Info Bar -->
             <div id="node-info-bar" class="node-info-bar">
                 <div class="node-info-item">
                     <span class="node-info-label">Node ID:</span>
@@ -579,7 +575,6 @@
                     <span id="content-value" class="node-info-value">-</span>
                 </div>
             </div>
-            <!-- Console Output Area -->
             <div class="console-container">
                 <div class="panel-header console-header">
                     <span>Console Output</span>
@@ -589,17 +584,12 @@
             </div>
         </div>
 
-        <!-- Right: Code Area -->
         <div class="right-panel">
-            <!-- Setup (Read-only): the script tag a page needs, escaped so it
-                 reads as text. This page itself loads the local bundle below,
-                 so the playground works whether or not the CDN is reachable. -->
             <div class="code-section code-section-setup">
                 <div class="panel-header">Setup (Read-only)</div>
                 <pre class="code-display"><code id="setup-code" class="language-html">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.js"&gt;&lt;/script&gt;</code></pre>
             </div>
 
-            <!-- Middle: Initialization Code (Read-only) -->
             <div class="code-section code-section-init">
                 <div class="panel-header">Initialization Code (Read-only)</div>
                 <div class="code-editor-wrapper">
@@ -607,7 +597,6 @@
                 </div>
             </div>
 
-            <!-- Bottom: Editable Code Editor -->
             <div class="code-section code-section-editor">
                 <div class="panel-header">Code Editor</div>
                 <div class="code-templates-bar">
@@ -630,12 +619,9 @@
         </div>
     </div>
 
-    <!-- ES module. It also installs window.jsMind for the scripts below. -->
     <script type="module" src="../dist/jsmind.js"></script>
-    <!-- Classic UMD, deferred so it runs after the module and can extend jsMind.interact. -->
     <script defer src="../dist/jsmind.interact.umd.js"></script>
 
-    <!-- Use simple textarea as code editor -->
     <script type="text/javascript">
         /**
          * jsMind V2 Playground Application

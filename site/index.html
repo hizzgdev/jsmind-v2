@@ -13,23 +13,14 @@
     --fg: #1b1b1f;
     --muted: #5c5f66;
     --line: #e2e2e6;
-    /* The two tokens the VitePress theme separates from --vp-c-divider:
-     * --vp-c-gutter draws the bar and footer rules (black in dark mode, not
-     * the grey the theme uses for in-content dividers), and --vp-c-text-2 is
-     * the colour those bars use for their secondary text. */
     --gutter: #e2e2e7; /* --vp-c-gutter */
     --text-2: #67676c; /* --vp-c-text-2 */
     --card: #f6f6f7;
     --accent: #3451b2;
 }
 /*
- * Appearance is the `dark` class on <html>, the same class the two VitePress
- * sites toggle, read from the same storage key (`vitepress-theme-appearance`).
- * A reader who picks dark on one face finds dark on the others, and the choice
- * survives a reload. The class — not a `prefers-color-scheme` query — decides,
- * so an explicit light choice on a dark desktop stays light. The head script
- * sets the class before first paint; with JavaScript off the page is light,
- * exactly as a VitePress page is.
+ * Appearance is the `dark` class on <html>, the key and the class both VitePress
+ * sites use; the head script below sets it before first paint.
  */
 html.dark {
     color-scheme: dark;
@@ -55,32 +46,12 @@ body {
 a {
     color: var(--accent);
 }
-/*
- * The reading column. It wraps <main>'s content only: the header and the
- * footer sit outside it and span the page, as the two VitePress bars do, each
- * supplying its own horizontal padding (the header through the wrapper and
- * container below, the footer on its own).
- */
 .wrap {
     max-width: 960px;
     margin: 0 auto;
     padding: 0 24px;
 }
-/*
- * The header mirrors the bar the two VitePress sites render: the title with the
- * icon on the left, then the menu, the language menu, the appearance switch and
- * the GitHub link on the right, at the same sizes (16px title, 14px menu).
- * Nothing here can use VitePress's own components, so the shape is repeated;
- * `__tests__/build/pages-site.test.ts` reads the same things out of all three
- * faces and fails when one of them drifts.
- *
- * Two nested elements repeat the theme's own two layers: `.VPNavBar .wrapper`
- * owns the horizontal padding (24px, 32px from 768px up) and `.VPNavBar
- * .container` caps the bar and centres it. Both are needed for the brand to sit
- * where the docs and tutorials bars put it — with the padding alone it stays at
- * 24px on a 1280 viewport instead of 32, and with no container it stays at 32
- * on a 1920 one instead of 272.
- */
+/* The VitePress nav bar: brand and icon left; menu, language, appearance and GitHub right. */
 .site-header {
     border-bottom: 1px solid var(--gutter);
 }
@@ -98,11 +69,8 @@ a {
     align-items: center;
     justify-content: space-between;
     gap: 8px 16px;
-    /* The 8px vertical padding stays inside the 64px bar, as the single-layer
-     * header had it, so the wrapped two-row state at 375px keeps its height. */
     min-height: 64px;
     padding: 8px 0;
-    /* 1376 = 1440 (--vp-layout-max-width) − 2 × 32px of the wrapper padding. */
     max-width: 1376px;
     margin: 0 auto;
 }
@@ -158,16 +126,6 @@ html.dark .site-nav a {
 html.dark .site-nav a:hover {
     color: #a8b1ff; /* --vp-c-brand-1 (dark) */
 }
-/*
- * Both nav entries leave the site, so each carries the external-link arrow the
- * docs theme puts after such a link: VPLink.vue marks it
- * `.vp-external-link-icon`, and vp-doc.css draws the mark on its `::after`.
- * `target="_blank"` is what makes a link external here, the same thing VPLink
- * reads besides the absolute href. The mark is a mask over `currentColor`, so
- * it follows this rule's own colour rather than the text's and needs no second
- * asset; the theme gives it --vp-c-text-3, and the `color` it sets on the
- * `::after` also keeps it out of the link's hover colour.
- */
 .site-nav a[target="_blank"]::after {
     content: '';
     display: inline-block;
@@ -195,9 +153,6 @@ html.dark .site-nav a[target="_blank"]::after {
     border: 0;
     border-radius: 6px;
     background: transparent;
-    /* Each control names its own colour below, the one the VitePress part it
-     * copies uses: --vp-c-text-1 for the flyout trigger, --vp-c-text-2 for the
-     * GitHub link. */
     color: inherit;
     font: inherit;
     font-size: 14px;
@@ -219,27 +174,13 @@ html.dark .site-nav a[target="_blank"]::after {
 html.dark .header-lang-button {
     color: #dfdfd6; /* --vp-c-text-1 (dark) */
 }
-/* VPFlyout.vue: hovering the flyout drops its contents to --vp-c-text-2; the
- * trigger never turns brand-coloured, unlike the two column links beside it. */
 .header-lang:hover .header-lang-button {
     color: #67676c; /* .VPFlyout:hover .text → --vp-c-text-2 */
 }
 html.dark .header-lang:hover .header-lang-button {
     color: #98989f; /* --vp-c-text-2 (dark) */
 }
-/*
- * The language menu and the appearance switch are the ones the two VitePress
- * sites render, icons included: VPFlyout.vue, VPNavBarTranslations.vue,
- * VPMenu.vue, VPMenuLink.vue, VPSwitch.vue and VPSwitchAppearance.vue, with the
- * glyphs taken from the theme's icons.css. This page is standalone and cannot
- * import the theme's stylesheet, so the shapes are written out by hand; each
- * value names the VitePress token it came from, measured against
- * vitepress@1.6.4. On a theme upgrade, re-read those components under
- * `node_modules/vitepress/dist/client/theme-default/` and compare the two faces
- * again — the icons are the same path data, so a redrawn glyph is a mismatch.
- */
-/* VPFlyout.vue's two glyphs: .option-icon is 16px with no margin, .text-icon
- * is 14px and sits 4px to its left. icons.css rotates the chevron into place. */
+/* The language menu and the appearance switch, shaped like the theme's own. */
 .header-lang-glyph {
     width: 16px;
     height: 16px;
@@ -254,9 +195,6 @@ html.dark .header-lang:hover .header-lang-button {
 .header-lang-menu {
     position: absolute;
     right: 0;
-    /* VPFlyout.vue puts the menu at calc(var(--vp-nav-height) / 2 + 20px) in a
-     * 64px bar — level with the bottom edge of a 40px control, which is the
-     * height this page's controls have. */
     top: 100%;
     z-index: 20;
     min-width: 128px; /* VPMenu.vue */
@@ -267,8 +205,7 @@ html.dark .header-lang:hover .header-lang-button {
     border-radius: 12px;
     background: #ffffff; /* --vp-c-bg-elv */
     box-shadow: 0 12px 32px rgb(0 0 0 / 10%), 0 2px 6px rgb(0 0 0 / 8%); /* --vp-shadow-3 */
-    /* Closed by opacity and visibility rather than `display`, so opening and
-     * closing fades the way the docs menu does (VPFlyout.vue). */
+    /* Closed by opacity and visibility, not display, so opening and closing fades. */
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.25s, visibility 0.25s, background-color 0.5s;
@@ -282,19 +219,14 @@ html.dark .header-lang-menu {
     visibility: visible;
 }
 /*
- * The other half of VPFlyout.vue's `:hover` / `[aria-expanded="true"]` pair.
- * The two conditions are alternatives there, and they have to be here too: the
- * script toggles `aria-expanded` on click while the pointer still rests on the
- * flyout, so without this rule a hover-opened panel closes under the click that
- * lands on it — and the first tap of a touch screen, which fires `mouseenter`
- * and then `click`, cancels itself out.
+ * Shown on hover as well as on [aria-expanded="true"]: the script sets the
+ * attribute while the pointer still rests here, so one condition alone closes it.
  */
 .header-lang:hover .header-lang-menu {
     opacity: 1;
     visibility: visible;
 }
-/* VPNavBarTranslations.vue: the language the reader is already in is a title;
- * only the other one is an entry in the list. */
+/* VPNavBarTranslations.vue: the reader's own language is a title, the other a link. */
 .header-lang-title {
     margin: 0;
     padding: 0 24px 0 12px;
@@ -373,9 +305,6 @@ html.dark .appearance-knob {
     background: #000000; /* --vp-c-neutral-inverse (dark) → --vp-c-black */
     transform: translateX(18px);
 }
-/* VPSwitch.vue's .icon: an 18px circle that clips the two glyphs, which sit on
- * top of each other at 12px and cross-fade — VPSwitchAppearance.vue's opacity
- * swap, not a `display` toggle. */
 .appearance-icons {
     position: relative;
     display: block;
@@ -408,8 +337,7 @@ html.dark .appearance-sun {
 html.dark .appearance-moon {
     opacity: 1;
 }
-/* VPSocialLink.vue: a 20px mark in --vp-c-text-2 that goes to --vp-c-text-1 on
- * hover — the GitHub link does not take the brand colour. */
+/* VPSocialLink.vue: a 20px mark in --vp-c-text-2, --vp-c-text-1 on hover. */
 .header-social {
     width: 40px;
     padding: 0;
@@ -521,12 +449,6 @@ h2 {
     font-size: 13px;
 }
 .site-footer {
-    /* The same bar the tutorials site ends with (`.jsmind-docs-ai-notice`):
-     * 24px of padding on a 24px line, 13px/500 centred, and the gutter rule
-     * and secondary text colour of the theme rather than the page's own
-     * --line / --muted, which the content below still uses. The <p> inside
-     * carries the browser's default margin unless it is reset, which is where
-     * the old footer's extra height came from. */
     margin-top: 48px;
     padding: 24px;
     border-top: 1px solid var(--gutter);
@@ -543,17 +465,8 @@ h2 {
 </style>
 <script>
 /*
- * Appearance before first paint.
- *
- * VitePress stores 'dark' / 'light' / 'auto' under this key and toggles the
- * same `dark` class on <html>, so a reader who chose dark on either VitePress
- * site arrives here in dark, and a choice made here carries back. It has to run
- * in <head>: setting the class after the body paints is a white flash for a
- * dark-mode reader. 'auto' (or nothing stored) follows the desktop.
- *
- * The decision is a named function on `window` rather than logic written twice:
- * the body listens for the storage and media-query changes that arrive after
- * this run and has to resolve them the same way.
+ * Appearance before first paint: the `dark` class must be set in <head>, or a
+ * dark-mode reader sees a white flash. 'auto' or nothing stored follows the desktop.
  */
 (function () {
     function resolveAppearance(stored) {
@@ -589,20 +502,10 @@ h2 {
                 <span>jsMind V2</span>
             </a>
             <div class="header-tools">
-                <!-- The two columns, in a new tab: the reader keeps this page. -->
                 <nav class="site-nav" aria-label="Main navigation">
                     <a href="docs/en/" target="_blank" rel="noopener noreferrer" data-href-en="docs/en/" data-href-zh="docs/zh/" data-en="Docs" data-zh="文档">Docs</a>
                     <a href="tutorials/en/" target="_blank" rel="noopener noreferrer" data-href-en="tutorials/en/" data-href-zh="tutorials/zh/" data-en="Tutorials" data-zh="教程">Tutorials</a>
                 </nav>
-                <!--
-                    The language menu is the one the VitePress sites render — a
-                    VPFlyout trigger with the same two glyphs, opening a VPMenu that
-                    lists the language the reader is in as a title and offers the
-                    other one, as VPNavBarTranslations.vue does. This page has one
-                    address for both languages, so the entry switches it in place
-                    instead of navigating; the names are the two the docs and
-                    tutorials sites use.
-                -->
                 <div class="header-lang">
                     <button type="button" class="header-tool header-lang-button" aria-haspopup="true" aria-expanded="false" aria-label="Change language">
                         <svg class="header-lang-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true" focusable="false">
@@ -617,13 +520,6 @@ h2 {
                         <button type="button" class="header-lang-option" data-lang="zh">简体中文</button>
                     </div>
                 </div>
-                <!--
-                    The appearance switch: same storage key and same `dark` class as
-                    the VitePress sites, so the choice carries between the three
-                    faces. The head script sets the class before first paint. The
-                    sun and the moon are the two glyphs VPSwitchAppearance.vue
-                    stacks inside the knob.
-                -->
                 <button type="button" class="appearance-switch" role="switch" aria-checked="false" title="Switch to dark theme">
                     <span class="appearance-knob">
                         <span class="appearance-icons">
@@ -685,8 +581,6 @@ h2 {
 
         <section class="recent">
             <h2 data-en="Recent tutorials" data-zh="最近教程">Recent tutorials</h2>
-            <!-- Filled at assemble time from tutorials/*/posts/, newest first.
-                 The tutorials site owns the full list. -->
             <ul class="recent-list" id="recent-tutorials">{{RECENT_TUTORIALS}}</ul>
             {{RECENT_EMPTY}}
         </section>
@@ -698,13 +592,11 @@ h2 {
 <script>
 (function () {
     var LANG_KEY = '{{DOCS_LANG_STORAGE_KEY}}';
-    // VitePress's own appearance key. The page reads and writes it directly so
-    // the choice is shared with the docs and tutorials sites.
+    // VitePress's own appearance key, so the choice is shared with the two VitePress sites.
     var APPEARANCE_KEY = 'vitepress-theme-appearance';
     var root = document.documentElement;
 
-    // The two languages, as the page names them in the interface it already
-    // carries: the tab title and the two switch labels.
+    // The two languages the interface names: the tab title and the switch labels.
     var TEXTS = {
         en: {
             title: 'jsMind V2 — a mind-map kernel for people and agents',
@@ -720,9 +612,7 @@ h2 {
         },
     };
 
-    // The two names the docs and tutorials sites print in their own language
-    // menu (`docs/.vitepress/config.ts`, `tutorials/.vitepress/config.ts`), so
-    // the panel reads the same on all three faces.
+    // The names the docs and tutorials menus print, so the panel reads the same on all three faces.
     var LANGUAGE_LABELS = { en: 'English', zh: '简体中文' };
 
     var lang = 'en';
@@ -734,8 +624,7 @@ h2 {
         lang = 'en';
     }
 
-    // The head script has already decided; read the class back rather than
-    // repeating the storage-vs-desktop logic in a second place.
+    // The head script has already decided; read the class back instead of repeating it.
     var dark = root.classList.contains('dark');
 
     var langWrap = document.querySelector('.header-lang');
@@ -745,12 +634,8 @@ h2 {
     var langOption = document.querySelector('.header-lang-option');
     var appearanceButton = document.querySelector('.appearance-switch');
 
-    // The panel's visibility is a stylesheet decision, not this attribute's
-    // alone: the CSS shows it when the pointer is over the flyout *or* when
-    // `aria-expanded` is true, the two conditions VPFlyout.vue combines. So the
-    // attribute can say "closed" while the panel stays open under a resting
-    // pointer, which is exactly what makes a click — or the first tap of a
-    // touch screen, `mouseenter` then `click` — behave the way it does there.
+    // The CSS shows the panel on hover as well as on aria-expanded, so the
+    // attribute can say "closed" while a resting pointer keeps it open.
     function setLangMenuOpen(open) {
         langButton.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
@@ -778,12 +663,8 @@ h2 {
         }
     }
 
-    // The two VitePress sites subscribe to `storage` and repaint when the
-    // choice changes in another tab; this page read the key once in <head>, so
-    // without the same listener a reader who switches theme on the docs tab
-    // returns to a page in the previous colour. The event carries the new
-    // value — read it, and never write storage here, or the tabs would echo
-    // each other.
+    // The two VitePress sites repaint on `storage`; without the same listener a
+    // reader who switched theme in another tab comes back to the old colour.
     window.addEventListener('storage', function (event) {
         if (event.key !== APPEARANCE_KEY || !event.newValue) {
             return;
@@ -827,20 +708,16 @@ h2 {
             }
         }
 
-        // The panel names the language the reader is in as a title and offers the
-        // other one, the way VPNavBarTranslations.vue builds it.
+        // The panel names the reader's language as a title and offers the other one.
         var other = next === 'en' ? 'zh' : 'en';
         langTitle.textContent = LANGUAGE_LABELS[next];
         langOption.textContent = LANGUAGE_LABELS[other];
         langOption.setAttribute('data-lang', other);
 
-        // The two switch labels exist in both languages, so they move with the
-        // page rather than staying in the language the markup was written in.
         applyAppearance();
     }
 
-    // VPFlyout.vue opens on hover as well as on click, and closes when the
-    // pointer or the focus leaves the flyout.
+    // The flyout opens on hover as well as on click, and closes when the pointer or focus leaves.
     langWrap.addEventListener('mouseenter', function () {
         setLangMenuOpen(true);
     });
