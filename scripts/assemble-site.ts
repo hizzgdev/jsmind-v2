@@ -41,12 +41,6 @@
  * serve two mounts. `/tutorials/` is the same language redirect as `/docs/`,
  * reading the same key.
  *
- * The published `CNAME` is written from `site.config.mjs`'s origin so the
- * deployed site serves `/CNAME`, as #330's acceptance asks. The custom domain
- * itself is mapped in the repository's Pages settings: this repository
- * publishes through an Actions workflow (`build_type=workflow`), which ignores
- * a `CNAME` file.
- *
  * Existing markdown under `docs/requirements/` stays in the repository
  * but is not published here. Architecture and feature articles now live
  * under the bilingual `docs/en/` and `docs/zh/` trees.
@@ -58,7 +52,11 @@ import { dirname, join } from 'node:path';
 
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { SITE_ORIGIN } from '../site.config.mjs';
+// Imported for its side effect: `site.config.mjs` refuses an unknown
+// `JSMIND_SITE_ENV` and exits non-zero, so a mistyped profile stops the build
+// before a single file is written instead of publishing the production
+// address under a preview run.
+import '../site.config.mjs';
 import {
     listTutorialPosts,
     recentTutorialPosts,
@@ -67,15 +65,6 @@ import {
 } from './tutorial-posts.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-
-/**
- * Host name the site is published from, as a `CNAME` file states it.
- *
- * Derived from {@link SITE_ORIGIN} rather than written out again: the origin
- * is what every absolute link is built from, and a second copy of the host
- * here would be a second place to edit on the next move.
- */
-export const SITE_HOST = new URL(SITE_ORIGIN).host;
 
 /**
  * localStorage key shared by `/docs/`, `/tutorials/`, the root page and every
@@ -364,9 +353,9 @@ export function rewritePlayground(html: string): string {
 }
 
 /**
- * Writes the root product page, the playground, the bundle, the icons, the
- * skill directory and the `CNAME` into an already-created site directory. Does
- * not wipe the directory or build either VitePress site.
+ * Writes the root product page, the playground, the bundle, the icons and the
+ * skill directory into an already-created site directory. Does not wipe the
+ * directory or build either VitePress site.
  *
  * The icons are copied from {@link PUBLIC_DIR} rather than read from the page:
  * the playground's href is the repository path, and the published name is
@@ -395,11 +384,6 @@ export function assembleRootSite(root: string, siteDir: string): void {
     writeFileSync(join(siteDir, 'playground.html'), rewritePlayground(playground));
 
     cpSync(join(root, SKILL_DIR), join(siteDir, SKILL_DIR), { recursive: true });
-
-    // Served at `/CNAME` on the deployed site, as #330's acceptance asks. The
-    // domain mapping comes from the repository's Pages settings, not this file:
-    // an Actions build (`build_type=workflow`) ignores a `CNAME`.
-    writeFileSync(join(siteDir, 'CNAME'), `${SITE_HOST}\n`);
 
     for (const name of SITE_FILES) {
         const path = join(siteDir, name);

@@ -4,14 +4,22 @@
 # `npm run assemble-site` writes `_site`. The documentation is built into
 # `_site/docs` as part of that command. The landing page, the playground and
 # the skill stay at the site root.
+#
+# The input is a release tag, not `master`: the site documents the version
+# users installed, and between two releases master carries changes nobody can
+# install yet. A push to master therefore publishes nothing — a doc fix ships
+# by running this workflow on `master`, and a redeploy or rollback runs it on
+# the tag to restore. See `team/operations/site-release.md`.
 name: Deploy static content to Pages
 
 on:
-  # Only on master: this is what the public sees, not a per-commit preview.
-  push:
-    branches: ["master"]
+  # The tag a Release names. `published`, not `created`: drafting a release
+  # must not deploy.
+  release:
+    types: [published]
 
-  # Allows running it from the Actions tab without an empty commit.
+  # Runs on the ref chosen in the Actions tab: branch or tag. No `inputs.ref` —
+  # the dispatch event already carries its ref, and checkout's default is it.
   workflow_dispatch:
 
 permissions:
@@ -47,6 +55,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # A release run builds that Release's tag. A manual run leaves this
+          # empty, which is checkout's default: the ref the dispatch names.
+          ref: ${{ github.event.release.tag_name }}
+          # The summary step reads `git describe` and a commit range, so the
+          # tags and the history have to be here, not only the built tree.
+          fetch-depth: 0
+
+      # The same three assertions gate the npm stage. A Release whose tag
+      # disagrees with `package.json`, or a prerelease, would otherwise publish
+      # documentation for a version nobody can install.
+      - name: Assert the release is a matching stable tag
+        if: github.event_name == 'release'
+        env:
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: node scripts/assert-npm-release-guard.mjs
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -62,6 +87,24 @@ jobs:
 
       - name: Build the library
         run: npm run build
+
+      # A human pressing "Run workflow" is the one case where nothing else says
+      # what is being published: the ref may be a branch (a doc fix) or a tag
+      # (a redeploy), and both look the same on the run page. The commit range
+      # since the newest tag goes into the run summary and the step log, and it
+      # is read from git rather than from the event so it also answers the
+      # branch case.
+      - name: Report what this run publishes
+        run: |
+          sha=$(git rev-parse --short HEAD)
+          tag=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          if [ -z "$tag" ]; then
+            echo "### $sha: no v* tag in history" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          commits=$(git rev-list --count "$tag"..HEAD)
+          sources=$(git rev-list --count "$tag"..HEAD -- src/)
+          echo "### $sha 距 $tag 有 $commits 个提交，其中 $sources 个在 src/" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # `npm run assemble-site` writes `_site`: the landing page, the
       # playground, the bundle, the skill directory, and the VitePress docs
