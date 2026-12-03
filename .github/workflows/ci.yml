@@ -481,8 +481,10 @@ jobs:
       # so the manual packages (`npm run ci`) keep their order.
       - name: UI tests
         # A stalled browser start used to consume the whole job timeout; fail
-        # this step on its own budget instead so the cause is obvious.
-        timeout-minutes: 3
+        # this step on its own budget instead so the cause is obvious. Each
+        # test file drives its own browser serially (--test-concurrency=1), so
+        # the step is bounded by the sum of the files, not their peak load.
+        timeout-minutes: 5
         run: npm run test:ui
 
       # A red case writes a PNG of the page into test-results/ and prints its
