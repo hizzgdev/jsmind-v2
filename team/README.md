@@ -37,6 +37,7 @@
 
 - [writing-issues.md](operations/writing-issues.md) — 为项目创建可执行 issue 的完整流程（8 步 + 7 块格式 + 反例）
 - [npm-release.md](operations/npm-release.md) — 怎么发到 npm、为什么这样发
+- [site-release.md](operations/site-release.md) — 站点怎么发：生产钉 release tag，预览跟 master（surge）
 - [skill-local-verification.md](operations/skill-local-verification.md) — 推送前本地跑什么、钩子怎么缓存、哪些失败是假象
 - [preview-setup.md](operations/preview-setup.md) — PR 预览怎么做、原理与弯路
 

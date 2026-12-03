@@ -194,6 +194,8 @@ the retired `weka-reviewed` label).
 
 Staged publishing, version bump rules, release notes and dist-tags: `team/operations/npm-release.md`.
 
+The site ships with the Release, not with master; the preview site follows master on its own host: `team/operations/site-release.md`.
+
 
 The type table is `team/conventions/commit-types.md` — read it there, do not restate it here. The one case
 that file leaves implicit, and that catches every session: `skills/**` and `team/**` land as
