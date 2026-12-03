@@ -53,6 +53,22 @@ const LAUNCH_ATTEMPTS = 3;
 const WAIT_ATTEMPTS = 150;
 
 /**
+ * How long a DevTools command may go unanswered before the case fails.
+ *
+ * @remarks
+ * Normal commands answer in milliseconds. A runner under load can leave one
+ * unanswered for a long time, and a 30-second ceiling let a single stall cost
+ * a whole minute once the failure screenshot waited on the same browser.
+ */
+const DEVTOOLS_TIMEOUT = 12_000;
+
+/** Ceiling for a diagnostic screenshot — never worth as long as a test. */
+const SCREENSHOT_TIMEOUT = 5_000;
+
+/** Marks a case whose browser stopped answering, so the screenshot is skipped. */
+class DevToolsTimeoutError extends Error {}
+
+/**
  * Rejects when a promise takes too long.
  *
  * @remarks
@@ -64,15 +80,25 @@ const WAIT_ATTEMPTS = 150;
  * @param promise - Work to bound.
  * @param ms - Budget in milliseconds.
  * @param label - What was being attempted, for the error message.
+ * @param error - Optional error constructor, so callers can tell a DevTools
+ * timeout from the case's own failure.
  * @returns The promise's value.
  */
-async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+async function withTimeout<T>(
+    promise: Promise<T>,
+    ms: number,
+    label: string,
+    error: new (message: string) => Error = Error
+): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
         return await Promise.race([
             promise,
             new Promise<never>((_, reject) => {
-                timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+                timer = setTimeout(
+                    () => reject(new error(`${label} timed out after ${ms}ms`)),
+                    ms
+                );
             }),
         ]);
     } finally {
@@ -441,12 +467,18 @@ export class BrowserHarness {
      * @param params - Method parameters.
      * @returns The raw response.
      */
-    async send(method: string, params: Record<string, unknown> = {}): Promise<{
+    async send(
+        method: string,
+        params: Record<string, unknown> = {},
+        timeout: number = DEVTOOLS_TIMEOUT
+    ): Promise<{
         result: Record<string, unknown>;
     }> {
         const id = ++this.nextId;
         // Bounded for the same reason the launch is: a DevTools command that is
-        // never answered must fail as a test error, not hang the worker.
+        // never answered must fail as a test error, not hang the worker. An
+        // unanswered command leaves its resolver in `pending`; a late reply for
+        // a timed-out id is harmless because nobody resolves on it any more.
         const response = await withTimeout(
             new Promise<{ result: Record<string, unknown> }>(resolve => {
                 this.pending.set(id, resolve as (value: unknown) => void);
@@ -459,8 +491,9 @@ export class BrowserHarness {
                     })
                 );
             }),
-            30_000,
-            `DevTools ${method}`
+            timeout,
+            `DevTools ${method}`,
+            DevToolsTimeoutError
         );
         return response;
     }
@@ -481,7 +514,11 @@ export class BrowserHarness {
      * @returns Absolute path of the file written.
      */
     async captureScreenshot(name: string): Promise<string> {
-        const response = await this.send('Page.captureScreenshot', { format: 'png' });
+        const response = await this.send(
+            'Page.captureScreenshot',
+            { format: 'png' },
+            SCREENSHOT_TIMEOUT
+        );
         const file = join(SCREENSHOT_DIR, `${uniqueShotName(slug(name))}.png`);
         mkdirSync(SCREENSHOT_DIR, { recursive: true });
         writeFileSync(file, Buffer.from(response.result.data as string, 'base64'));
@@ -792,11 +829,21 @@ export class BrowserHarness {
  * DevTools call that fails here (browser already gone, no harness in this file,
  * a page that will not paint) must not replace it with a screenshot error.
  *
+ * A case that failed because DevTools stopped answering is not photographed:
+ * that browser just proved it cannot service a command, so asking for a
+ * screenshot would add another stalled call before the runner finally reports
+ * the real error. The original timeout is the useful diagnostic here.
+ *
  * @param harness - Browser to photograph, when one is still open.
  * @param name - Case name.
+ * @param cause - Why the case failed, for deciding whether a picture can help.
  */
-async function captureFailure(harness: BrowserHarness | undefined, name: string): Promise<void> {
-    if (!harness) {
+async function captureFailure(
+    harness: BrowserHarness | undefined,
+    name: string,
+    cause?: unknown
+): Promise<void> {
+    if (!harness || cause instanceof DevToolsTimeoutError) {
         return;
     }
     try {
@@ -834,7 +881,7 @@ export function testWithShot(
         try {
             await body(t);
         } catch (error) {
-            await captureFailure(lastHarness, name);
+            await captureFailure(lastHarness, name, error);
             throw error;
         }
     });
@@ -857,7 +904,7 @@ export async function withHarness(body: (harness: BrowserHarness) => Promise<voi
     try {
         await body(harness);
     } catch (error) {
-        await captureFailure(harness, runningCase);
+        await captureFailure(harness, runningCase, error);
         throw error;
     } finally {
         await harness.close();
