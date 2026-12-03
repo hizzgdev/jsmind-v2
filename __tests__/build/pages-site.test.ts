@@ -94,7 +94,7 @@ const PACKAGE_VERSION = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'ut
  * A value derived from the profile table would follow a typo in that table
  * instead of catching it; the table is what this pins.
  */
-const PREVIEW_ORIGIN = 'http://preview.developers.jsmind.online';
+const PREVIEW_ORIGIN = 'https://preview.developers.jsmind.online';
 
 /**
  * Builds the docs site under the preview profile and reports the addresses the

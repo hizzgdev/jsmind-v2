@@ -48,7 +48,7 @@
  */
 const ENVS = {
     production: 'https://developers.jsmind.online',
-    preview: 'http://preview.developers.jsmind.online',
+    preview: 'https://preview.developers.jsmind.online',
 };
 
 /** Profile this build publishes as. */
