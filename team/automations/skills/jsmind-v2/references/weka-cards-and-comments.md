@@ -97,7 +97,7 @@ worker 一侧的规则（写进 SOUL 才算数）：**结论取决于 owner 的�
 后续工作）。但本流程只有一个合法的建卡者：webhook。worker 建的卡不满足 `^#<n>:` 的标题形状，`refs_for()`
 会跳过它，它后来开的那个 PR 也没人管标签。
 
-- 需要单独 PR 的后续工作 → `gh issue create --label weka --assignee zzgbot`，卡由 webhook 建；issue 顺带让
+- 需要单独 PR 的后续工作 → `gh issue create`（写法见 `team/operations/writing-issues.md`，不 assign 给 zzgbot），卡由 webhook 建；issue 顺带让
   那个 PR 有 `Closes #N`。
 - 只是给人留个提醒 → 写进 PR body 的「需要人来做」，或 `kanban_comment`，不建卡。
 - 要硬拦这个工具只能靠 `pre_tool_call` 钩子：Hermes 里**只有 `pre_tool_call` 能阻断**（`exit 2`，或 stdout

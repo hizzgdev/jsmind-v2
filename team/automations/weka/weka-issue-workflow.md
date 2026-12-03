@@ -5,7 +5,7 @@
 
 ## 开工信号：label + assign，缺一不可
 
-- 建一张可执行的 issue：`gh issue create --label weka --assignee zzgbot`。bridge 收到
+- 建 issue 和触发开工是两个动作：建 issue 用 `gh issue create`（assign `hizzgdev`、不打 label）；owner 拍板开工后用 `gh issue edit <n> --add-label weka --add-assignee zzgbot` 触发。bridge 收到
   `issues.opened/labeled/assigned` 后建卡，卡片标题是 `#<n>: <title>`。
 - **光有 label 不会有任何动作。** `handle_issue()` 里有一道资源闸门：issue 的 assignees 必须包含
   `gate_login`（zzgbot），否则打一行 `[GATE]` 到 stderr 然后 return。所以想「先建好但先不动」时，

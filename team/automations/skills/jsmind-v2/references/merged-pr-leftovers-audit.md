@@ -89,5 +89,5 @@ ten items hands the sequencing back to the owner, which is the thing to avoid.
 
 One issue even when the parts touch different files, because the owner asked for those parts and the
 "one card per layer" rule loses to an explicit scope. Title in English Conventional Commits, body in
-Chinese, `--label weka --assignee zzgbot` in one call, and a `## 不在本卡` section naming everything the
+Chinese, filed per `team/operations/writing-issues.md`, and a `## 不在本卡` section naming everything the
 sweep found but deliberately excluded — that is what keeps the next sweep from re-reporting it.

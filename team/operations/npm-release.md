@@ -298,7 +298,7 @@ npm 只做一条校验：tag 不能是合法的 semver 范围（`lib/commands/pu
 - **最终文本写进 issue。** 确切的 `## What changed` 块逐字照抄，加上任何文档改动的 `file:line` 清单。给 worker「重新整理 notes」这种话，它会重写一遍你还要再审的散文；给它那段段落本身，它原样复现，reviewer 只需要比对意图。
 - **把边界说死，因为 worker 的默认倾向是把流程走完。** 不 merge、不 `git tag`、不 `gh release create`、不 `npm publish`、不 `npm stage approve`（最后一步要 2FA，worker 没有），`latest` 保持 0.9.x。同时禁止手搓 `npm version` + `git tag`。
 - **「禁止」不等于验收。** 正文写「不要加 `### Breaking` 小节」读起来像建议，worker 会「改进」它——本能就是交付更完整的产物。只有一条能变红的验收才守得住线：「提交的 `releases/<ver>.md` 里没有 `### Breaking` 标题」。挑出真正要紧的禁做项，每项买一条验收行；其余只是注释，你会在合并后才发现它们被无视了。
-- **一条命令建卡**——`gh issue create --label weka --assignee zzgbot --body-file <path>`——然后确认只有一张卡（`hermes kanban --board jsmind-v2 list | grep -c '#<n>:'`）。正文写进文件而不是内联：notes 里有反引号，`--body` 里的反引号会被当成命令替换。
+- **建卡**——正文写进文件（`gh issue create --body-file <path>`）而不是内联 `--body`：notes 里有反引号，`--body` 里的反引号会被当成命令替换。建 issue 不带 label、不 assign 给 zzgbot（见 `team/operations/writing-issues.md`），owner 拍板触发后确认只有一张卡（`hermes kanban --board jsmind-v2 list | grep -c '#<n>:'`）。
 - **能变红的验收**：`release:prepare --dry-run` 的 preflight 绿、`version-check` 和 `format-check` exit 0、`pack:check` 过、每个文件的 `Since:` 计数等于预期、提交的 `releases/<ver>.md` 与 issue 文本逐字节一致、`package.json` + lock 只有版本号那一处改动。
 
 ## 附录：否决过的方案

@@ -10,7 +10,7 @@
 
 - 规划类、tracker 类 issue 只打 `weka` 标签、**不指派** → 永远不会有卡。这正是「把计划放进 issue 但不让它开工」的做法。
 - 反过来，误给 tracker 指派就等于立即派活。tracker 正文里写一句「不要 assign 给它」，防止下一个人手滑。
-- 要开工就两个一起给：`gh issue create --label weka --assignee zzgbot`。
+- 要开工就由 owner 两个一起给：`gh issue edit <n> --add-label weka --add-assignee zzgbot`。这不是建 issue 的一步——建 issue 时 assign `hizzgdev`、不打 label（见 `team/operations/writing-issues.md`），触发是 owner 拍板后另外做的。
 
 验证真的有没有建卡，别靠感觉：`hermes kanban --board jsmind-v2 list`，对比建 issue 前后的卡片数是最快的证据（标签事件不建卡时，数字不变）。
 

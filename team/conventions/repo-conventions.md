@@ -56,8 +56,8 @@
 
 - **Research first, then file a weka issue — do not implement it yourself.** When the owner describes a
   feature, a UI tweak or a suspected bug, the deliverable is a feasibility answer plus an issue, not a
-  diff. Read the code, and where behaviour is in question prove it in a real browser; then file with
-  `gh issue create --label weka --assignee zzgbot` (one call — see the weka section) and stop. Handing
+  diff. Read the code, and where behaviour is in question prove it in a real browser; then file a
+  weka issue and stop, following `team/operations/writing-issues.md`. Handing
   over a patch nobody asked for is the wrong outcome even when the patch works. A prototype made to
   answer "is this possible" is throwaway: before filing, `git checkout -- <files>`, delete the scratch
   branch, stop any local server you started, and say in one line that the tree is clean. Leaving the
