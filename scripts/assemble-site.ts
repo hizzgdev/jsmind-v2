@@ -52,11 +52,12 @@ import { dirname, join } from 'node:path';
 
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-// Imported for its side effect: `site.config.mjs` refuses an unknown
+// Imported for its side effect too: `site.config.mjs` refuses an unknown
 // `JSMIND_SITE_ENV` and exits non-zero, so a mistyped profile stops the build
 // before a single file is written instead of publishing the production
 // address under a preview run.
-import '../site.config.mjs';
+import { PRODUCTION_URL, SITE_PROFILE } from '../site.config.mjs';
+import { applyPreviewMarking } from './preview-site.ts';
 import {
     listTutorialPosts,
     recentTutorialPosts,
@@ -571,6 +572,16 @@ export function assembleSite(root: string = ROOT, siteDir: string = join(root, '
     assembleRootSite(root, siteDir);
     assembleDocsSite(root, join(siteDir, 'docs'));
     assembleTutorialsSite(root, join(siteDir, TUTORIALS_DIR));
+
+    // Last, so it covers every page the three sites wrote. A production build
+    // writes nothing here: the marking is what makes a preview a preview.
+    if (SITE_PROFILE === 'preview') {
+        const marked = applyPreviewMarking(siteDir, {
+            productionUrl: PRODUCTION_URL,
+            sha: process.env.JSMIND_PREVIEW_SHA ?? 'local',
+        });
+        console.log(`preview build: marked ${marked.length} file(s) under ${siteDir}`);
+    }
 }
 
 const entry = process.argv[1];
