@@ -91,19 +91,20 @@ jobs:
       # A human pressing "Run workflow" is the one case where nothing else says
       # what is being published: the ref may be a branch (a doc fix) or a tag
       # (a redeploy), and both look the same on the run page. The commit range
-      # since the newest tag goes into the run summary, and it is read from git
-      # rather than from the event so it also answers the branch case.
+      # since the newest tag goes into the run summary and the step log, and it
+      # is read from git rather than from the event so it also answers the
+      # branch case.
       - name: Report what this run publishes
         run: |
           sha=$(git rev-parse --short HEAD)
           tag=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
           if [ -z "$tag" ]; then
-            echo "### $sha: no v* tag in history" >> "$GITHUB_STEP_SUMMARY"
+            echo "### $sha: no v* tag in history" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           commits=$(git rev-list --count "$tag"..HEAD)
           sources=$(git rev-list --count "$tag"..HEAD -- src/)
-          echo "### $sha 距 $tag 有 $commits 个提交，其中 $sources 个在 src/" >> "$GITHUB_STEP_SUMMARY"
+          echo "### $sha 距 $tag 有 $commits 个提交，其中 $sources 个在 src/" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # `npm run assemble-site` writes `_site`: the landing page, the
       # playground, the bundle, the skill directory, and the VitePress docs
