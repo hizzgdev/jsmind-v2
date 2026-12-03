@@ -17,9 +17,13 @@ export {
     type InteractContext,
     type InteractGroupName,
     type InteractHandle,
+    type InteractMind,
+    type InteractMindNode,
     type InteractOptions,
     type InteractTarget,
     type InteractViewport,
+    type JmHitPlacementDest,
+    type JmHitPlacementResult,
     type JmHitTargetInput,
     type JmHitTargetResult,
 } from './types.ts';

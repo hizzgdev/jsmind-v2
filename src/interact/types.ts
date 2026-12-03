@@ -5,9 +5,14 @@
  */
 
 import type { JmViewportMode } from '../common/option.ts';
-import type { JmHitTargetInput, JmHitTargetResult } from '../view/handle.ts';
+import type {
+    JmHitPlacementDest,
+    JmHitPlacementResult,
+    JmHitTargetInput,
+    JmHitTargetResult,
+} from '../view/handle.ts';
 
-export type { JmHitTargetInput, JmHitTargetResult };
+export type { JmHitPlacementDest, JmHitPlacementResult, JmHitTargetInput, JmHitTargetResult };
 
 /**
  * The browser gesture a binding answers.
@@ -29,19 +34,21 @@ export type InteractTarget = 'node' | 'expander' | 'background';
 /**
  * Built-in commands this module can run.
  *
- * `zoom`, `pan` and `fit` go through `jm.commands`. `toggleFold` is an
- * interact-module command: it writes `node.folded` on the model and does not
- * add a method to `jm.commands`.
+ * `zoom`, `pan` and `fit` go through `jm.commands`. `toggleFold` and
+ * `moveNode` are interact-module commands: `toggleFold` writes `node.folded`,
+ * `moveNode` calls `jm.mind.moveNode`, and neither adds a method to
+ * `jm.commands`.
  *
  * @public
  */
-export type InteractCommand = 'zoom' | 'pan' | 'fit' | 'toggleFold';
+export type InteractCommand = 'zoom' | 'pan' | 'fit' | 'toggleFold' | 'moveNode';
 
 /**
  * Named preset groups that `attach` can enable.
  *
- * `viewport` and `browse` have bindings in this release. `editing` is
- * registered so callers can name it, but it still ships with no bindings.
+ * `viewport` and `browse` have bindings in this release. `editing` has one: a
+ * drag on a node moves that node. It is not in {@link DEFAULT_GROUPS}, so a
+ * host opens editing by naming it.
  *
  * @public
  */
@@ -58,6 +65,31 @@ export type InteractGroupName = 'viewport' | 'browse' | 'editing';
 export const DEFAULT_GROUPS: readonly InteractGroupName[] = ['viewport', 'browse'];
 
 /**
+ * The part of a node `attach` reads: what folding shows, which text a drag
+ * preview copies, and enough shape to tell whether a node is the root.
+ *
+ * @public
+ */
+export interface InteractMindNode {
+    readonly id: string;
+    folded: boolean;
+    readonly parent: { readonly id: string } | null;
+    readonly content: { getText(): string };
+}
+
+/**
+ * The part of the model `attach` reads. A real `JmMind` satisfies this;
+ * tests can pass a stub.
+ *
+ * @public
+ */
+export interface InteractMind {
+    readonly root: { readonly id: string };
+    findNodeById(id: string): InteractMindNode | null;
+    moveNode(nodeId: string, dest: JmHitPlacementDest): unknown;
+}
+
+/**
  * The command surface `attach` uses. A real `JsMind` instance satisfies this;
  * tests can pass a stub.
  *
@@ -65,12 +97,13 @@ export const DEFAULT_GROUPS: readonly InteractGroupName[] = ['viewport', 'browse
  */
 export interface Interactable {
     readonly commands: InteractCommands;
-    readonly mind: { findNodeById(id: string): { folded: boolean } | null } | null;
+    readonly mind: InteractMind | null;
 }
 
 /**
  * Viewport commands, the host-container query `attach` binds listeners on,
- * and the hitTarget query used to classify a pointer.
+ * and the two hit queries used to classify a pointer and to find where a
+ * dragged node would land.
  *
  * @public
  */
@@ -78,6 +111,7 @@ export interface InteractCommands {
     getContainer(): HTMLElement;
     getViewport(): InteractViewport;
     hitTarget(input: JmHitTargetInput): JmHitTargetResult;
+    hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult;
     panBy(dx: number, dy: number): void;
     zoomTo(scale: number, anchor?: { x: number; y: number }): void;
     fitToView(mode?: 'shrink' | 'fit'): void;

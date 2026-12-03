@@ -6,8 +6,9 @@ import { JmEdgeView } from './edge.ts';
 import { attachViewShadowRoot, applyThemeToHost } from './shadow.ts';
 import { resolveJmStyle, JmTone, JmLinePattern, JmLineCurve, JSMIND_THEME_DEFAULT } from '../model/data/style.ts';
 import { captureShadowContent, type JmExportImageOptions, type JmExportImageResult } from './export.ts';
-import type { JmFitToViewMode, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor, JmViewportMode } from './handle.ts';
+import type { JmFitToViewMode, JmHitPlacementResult, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor, JmViewportMode } from './handle.ts';
 import { hitTargetView } from './hit-target.ts';
+import { hitPlacementView } from './hit-placement.ts';
 import { viewportCssTransform, panViewport, panViewportTo, viewportOriginFor, zoomViewport, fitViewport, viewportCanPan, settleViewportOrigin, type JmViewportBounds, type JmViewportTransform } from './viewport.ts';
 import type { JmTheme } from '../model/data/style.ts';
 import type { JmResolvedLineStyle } from './edge.ts';
@@ -577,6 +578,20 @@ export class JmView implements JmViewHandle {
      */
     hitTarget(input: JmHitTargetInput): JmHitTargetResult {
         return hitTargetView(input, this.container, this.shadowRoot);
+    }
+
+    /**
+     * Works out where a dragged node would land at an element or point.
+     *
+     * This is a query, not a DOM listener. See {@link JmViewHandle.hitPlacement}.
+     *
+     * @param movingNodeId - Id of the node being dragged.
+     * @param input - An element, or CSS viewport coordinates. Not an `Event`.
+     * @returns Whether the drop is allowed, with the destination when there is
+     * a candidate parent to name.
+     */
+    hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult {
+        return hitPlacementView(movingNodeId, input, this.mind, this.container, this.shadowRoot);
     }
 
     /**

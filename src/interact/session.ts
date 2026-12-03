@@ -14,6 +14,7 @@ import {
     ZOOM_PER_WHEEL_PIXEL,
 } from './bindings.ts';
 import { hitTargetFromEvent } from './hit.ts';
+import { createDragPreview, type DragPreview } from './preview.ts';
 import type {
     Interactable,
     InteractBinding,
@@ -23,6 +24,7 @@ import type {
     InteractHandle,
     InteractOptions,
     InteractTarget,
+    JmHitPlacementResult,
     JmHitTargetResult,
 } from './types.ts';
 
@@ -35,7 +37,10 @@ interface Session {
     savedTouchAction: string;
 }
 
-/** A pointer being tracked for pan, pinch, or a possible touch double-tap. */
+/** What a tracked pointer would do once it really moves. */
+type DragPlan = 'pan' | 'move' | 'none';
+
+/** A pointer being tracked for pan, a node move, pinch, or a possible touch double-tap. */
 interface TrackedPointer {
     id: number;
     pointerType: string;
@@ -46,7 +51,19 @@ interface TrackedPointer {
     x: number;
     y: number;
     startHit: InteractContext['hit'];
+    plan: DragPlan;
     consumed: boolean;
+}
+
+/**
+ * A node move in flight: the ghost and its line, and the last placement the
+ * query returned. The model is still untouched - the move is written once, on
+ * the lift.
+ */
+interface MoveState {
+    nodeId: string;
+    preview: DragPreview;
+    placement: JmHitPlacementResult | null;
 }
 
 /**
@@ -120,7 +137,8 @@ function hasCommand(bindings: readonly InteractBinding[], command: InteractComma
  * Whether this attachment should set the host `touch-action` to `'none'`.
  *
  * The lock follows the resolved bindings, not the live `canPan` flag:
- * pinch still needs to zoom when the map cannot yet pan.
+ * pinch still needs to zoom when the map cannot yet pan, and a node move needs
+ * the browser to leave the gesture to the module rather than scroll the page.
  *
  * @param bindings - The resolved list from `attach`.
  * @param commands - The instance's command surface.
@@ -130,7 +148,10 @@ function shouldLockTouchAction(
     bindings: readonly InteractBinding[],
     commands: InteractCommands
 ): boolean {
-    return !isNative(commands) && (hasCommand(bindings, 'zoom') || hasCommand(bindings, 'pan'));
+    return !isNative(commands)
+        && (hasCommand(bindings, 'zoom')
+            || hasCommand(bindings, 'pan')
+            || hasCommand(bindings, 'moveNode'));
 }
 
 /**
@@ -196,7 +217,8 @@ function invoke(binding: InteractBinding, context: InteractContext): void {
 /**
  * Dispatches a built-in command. `'native'` mode skips only `zoom`, `pan`
  * and `fit`, so those throws never surface as uncaught errors. `toggleFold`
- * is document data and still runs.
+ * is document data and still runs. `moveNode` is driven from the pointer loop
+ * rather than from one event, so it never reaches this dispatcher.
  *
  * @param command - The built-in command name.
  * @param context - The event context.
@@ -204,6 +226,9 @@ function invoke(binding: InteractBinding, context: InteractContext): void {
 function runCommand(command: InteractCommand, context: InteractContext): void {
     if (command === 'toggleFold') {
         toggleFold(context);
+        return;
+    }
+    if (command === 'moveNode') {
         return;
     }
     const { commands, container, event, jm } = context;
@@ -400,11 +425,14 @@ function installListeners(sessionRef: Session): Array<() => void> {
 }
 
 /**
- * Wires pointer and touch listeners for delayed-capture panning, two-finger
- * pinch zoom, and touch double-tap. No capture or `preventDefault` on the
- * first finger's `pointerdown`. Single-finger pan is skipped while
- * `'native'` or `!canPan`. Pinch still runs when `canPan` is false, as
- * long as a `zoom` command is bound and the mode is not `'native'`.
+ * Wires pointer and touch listeners for delayed-capture panning, node moves,
+ * two-finger pinch zoom, and touch double-tap. No capture or `preventDefault`
+ * on the first finger's `pointerdown`. Each pointer decides once, from the
+ * binding its hit matched, whether it is a pan or a node move - and a drag
+ * from the root pans when this attachment also pans, never moves. Single-finger
+ * pan is skipped while `'native'` or `!canPan`; a node move is document data
+ * and runs in either state. Pinch still runs when `canPan` is false, as long
+ * as a `zoom` command is bound and the mode is not `'native'`.
  *
  * @param sessionRef - The live session.
  * @param context - Builds an {@link InteractContext} for an event.
@@ -420,6 +448,7 @@ function installPointers(
     const { container, bindings, jm } = sessionRef;
     const pointers = new Map<number, TrackedPointer>();
     let dragging = false;
+    let moving: MoveState | null = null;
     let pinching = false;
     let pinchIds: [number, number] | null = null;
     let scaleAtStart = 1;
@@ -440,6 +469,84 @@ function installPointers(
         return binding;
     };
 
+    /**
+     * What a drag that starts on this hit would do. Viewport commands are
+     * skipped in `'native'` mode and while the map cannot pan, but those are
+     * checked when the pointer moves: a node move is document data and runs in
+     * either state.
+     *
+     * A drag from the root never moves it. When this attachment also pans, the
+     * drag falls back to a pan, which is what a host that enables `viewport`
+     * and `editing` together gets; without a pan the drag is a no-op.
+     */
+    const dragPlanFor = (hit: InteractContext['hit']): DragPlan => {
+        const binding = matchBinding(bindings, 'drag', hit.target);
+        if (!binding) {
+            return 'none';
+        }
+        if (binding.run || binding.command === 'pan') {
+            return 'pan';
+        }
+        if (binding.command !== 'moveNode' || hit.target !== 'node') {
+            return 'none';
+        }
+        const mind = jm.mind;
+        const node = mind?.findNodeById(hit.nodeId);
+        if (!mind || !node) {
+            return 'none';
+        }
+        if (node.id === mind.root.id) {
+            return hasCommand(bindings, 'pan') ? 'pan' : 'none';
+        }
+        return 'move';
+    };
+
+    /**
+     * The text and box of the node a move would carry.
+     *
+     * @param nodeId - The dragged node's id.
+     * @returns The node model and its painted element, either of which may be
+     * missing when the map is not open or not rendered.
+     */
+    const moveSourceOf = (nodeId: string): { text: string; box: DOMRect | null } => {
+        const node = jm.mind?.findNodeById(nodeId);
+        let text = '';
+        try {
+            text = node?.content.getText() ?? '';
+        } catch {
+            // A non-text content has no text to copy; the ghost stays empty.
+        }
+        const escaped = nodeId.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+        const element = container.shadowRoot?.querySelector(
+            `.jsmind-node[data-jm-node-id="${escaped}"]`
+        ) ?? null;
+        if (!text && element) {
+            text = element.textContent ?? '';
+        }
+        return { text, box: element ? element.getBoundingClientRect() : null };
+    };
+
+    const beginMove = (pointer: TrackedPointer, nodeId: string): void => {
+        const source = moveSourceOf(nodeId);
+        const box = source.box;
+        moving = {
+            nodeId,
+            preview: createDragPreview({
+                container,
+                text: source.text,
+                width: box ? box.width : 0,
+                height: box ? box.height : 0,
+                // The grab offset is where the pointer met the node, so the
+                // ghost keeps the cursor on the same spot of the node.
+                grabX: box ? pointer.startX - box.left : 0,
+                grabY: box ? pointer.startY - box.top : 0,
+                x: pointer.x,
+                y: pointer.y,
+            }),
+            placement: null,
+        };
+    };
+
     const beginPinch = (
         commands: InteractCommands,
         first: TrackedPointer,
@@ -447,6 +554,7 @@ function installPointers(
         event: PointerEvent
     ): void => {
         dragging = false;
+        finishMove(true);
         pinching = true;
         pinchIds = [first.id, second.id];
         first.consumed = true;
@@ -506,7 +614,7 @@ function installPointers(
         if (dragging) {
             return true;
         }
-        if (!canPanNow(commands) || !panBindingFor(pointer.startHit)) {
+        if (pointer.plan !== 'pan' || !canPanNow(commands)) {
             return false;
         }
         const dx = event.clientX - pointer.lastX;
@@ -538,15 +646,95 @@ function installPointers(
         ctx.hit = pointer.startHit;
         ctx.target = pointer.startHit.target;
         const binding = panBindingFor(pointer.startHit);
-        if (!binding) {
-            return;
-        }
-        if (binding.run) {
+        if (binding?.run) {
             binding.run(ctx);
             return;
         }
-        if (binding.command === 'pan' && !isNative(commands)) {
+        if (!isNative(commands)) {
             commands.panBy(dx, dy);
+        }
+    };
+
+    /**
+     * Starts a node move once the pointer has really moved: captures it, and
+     * creates the ghost and line. Nothing is written to the model here.
+     */
+    const startMoveIfNeeded = (
+        event: PointerEvent,
+        pointer: TrackedPointer
+    ): boolean => {
+        if (moving) {
+            return true;
+        }
+        if (pointer.plan !== 'move' || pointer.startHit.target !== 'node') {
+            return false;
+        }
+        if (event.clientX === pointer.lastX && event.clientY === pointer.lastY) {
+            return false;
+        }
+        if (isTouchLike(pointer.pointerType) && !pointer.consumed
+            && distance(pointer.startX, pointer.startY, event.clientX, event.clientY) < TOUCH_PAN_SLOP_PX) {
+            return false;
+        }
+        const nodeId = pointer.startHit.nodeId;
+        const mind = jm.mind;
+        const node = mind?.findNodeById(nodeId);
+        if (!mind || !node) {
+            return false;
+        }
+        beginMove(pointer, nodeId);
+        pointer.consumed = true;
+        container.setPointerCapture(event.pointerId);
+        event.preventDefault();
+        return true;
+    };
+
+    /**
+     * Redraws the ghost and asks the core query where this point would put the
+     * node. The answer is kept for the lift; the model is not touched.
+     */
+    const updateMove = (event: PointerEvent, commands: InteractCommands): void => {
+        if (!moving) {
+            return;
+        }
+        event.preventDefault();
+        const placement = commands.hitPlacement(moving.nodeId, {
+            x: event.clientX,
+            y: event.clientY,
+        });
+        moving.placement = placement;
+        moving.preview.update(event.clientX, event.clientY, placement);
+    };
+
+    /**
+     * Ends a node move. The write happens here and only here, and only for a
+     * placement the query allowed; every other ending tears the preview down
+     * and leaves the tree alone.
+     */
+    const finishMove = (cancelled: boolean): void => {
+        if (!moving) {
+            return;
+        }
+        const state = moving;
+        moving = null;
+        state.preview.destroy();
+        if (cancelled) {
+            return;
+        }
+        const placement = state.placement;
+        if (!placement || !placement.allowed) {
+            return;
+        }
+        const mind = jm.mind;
+        if (!mind || !mind.findNodeById(state.nodeId)) {
+            return;
+        }
+        try {
+            mind.moveNode(state.nodeId, placement.dest);
+        } catch {
+            // The query already refuses the one destination `moveNode` throws
+            // on. A state that changed between the last query and the lift must
+            // not become an uncaught error on the page.
         }
     };
 
@@ -584,7 +772,7 @@ function installPointers(
             return;
         }
         const commands = jm.commands;
-        if (!commands || isNative(commands)) {
+        if (!commands) {
             return;
         }
         if (pointers.has(event.pointerId)) {
@@ -608,6 +796,7 @@ function installPointers(
             x: event.clientX,
             y: event.clientY,
             startHit: hit,
+            plan: dragPlanFor(hit),
             consumed: false,
         };
 
@@ -618,10 +807,14 @@ function installPointers(
             return;
         }
 
-        const mayPan = canPanNow(commands) && !!panBindingFor(hit);
+        // A node move is not a viewport command, so `'native'` and `!canPan`
+        // do not rule it out; they only rule out the pan this pointer may
+        // otherwise have been for.
+        const mayPan = tracked.plan === 'pan' && canPanNow(commands);
+        const mayMove = tracked.plan === 'move';
         const mayPinch = canPinchNow(commands);
         const mayDoubleTap = bindings.some((binding) => binding.action === 'dblclick');
-        if (!mayPan && !mayPinch && !mayDoubleTap) {
+        if (!mayPan && !mayMove && !mayPinch && !mayDoubleTap) {
             return;
         }
         // Do not capture or preventDefault here: that would swallow a click
@@ -650,6 +843,13 @@ function installPointers(
             return;
         }
 
+        if (pointer.plan === 'move') {
+            if (startMoveIfNeeded(event, pointer)) {
+                updateMove(event, commands);
+            }
+            return;
+        }
+
         if (!startPanIfNeeded(event, pointer, commands)) {
             return;
         }
@@ -665,6 +865,11 @@ function installPointers(
 
         if (pinching && pinchIds && (event.pointerId === pinchIds[0] || event.pointerId === pinchIds[1])) {
             endPinch(event.pointerId);
+            return;
+        }
+
+        if (moving) {
+            finishMove(cancelled);
             return;
         }
 
@@ -685,7 +890,7 @@ function installPointers(
         onEnd(event, true);
     };
     const onTouchMove = (event: TouchEvent): void => {
-        if (dragging || pinching) {
+        if (dragging || pinching || moving) {
             event.preventDefault();
         }
     };
@@ -703,6 +908,12 @@ function installPointers(
         () => container.removeEventListener('pointercancel', onCancel),
         () => container.removeEventListener('lostpointercapture', onCancel),
         () => container.removeEventListener('touchmove', onTouchMove),
+        () => {
+            // A detach in the middle of a drag must take the ghost and line
+            // with it, and must not write the pending move.
+            finishMove(true);
+            pointers.clear();
+        },
     ];
 }
 

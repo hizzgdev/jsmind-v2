@@ -113,6 +113,33 @@ getViewport(): JmViewport
 
 **返回值:** 原点、缩放系数、可见尺寸和模式。
 
+### hitPlacement {#JmCommander.hitPlacement}
+
+```ts
+hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult
+```
+
+算出被拖节点会落到哪里：可交给 `mind.moveNode` 的目的地，或者不能交出去的原因。
+
+**说明**
+
+这是查询，不是 DOM 监听，也是宿主和 [jsmind/interact](/zh/reference/interact) 的官方入口。与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 在同一层，调用方不必持有视图。与 [JmViewHandle.hitPlacement](/zh/reference/api/viewport#JmViewHandle.hitPlacement) 是同一次查询。
+
+候选父节点沿用 [JmCommander.hitTarget](/zh/reference/api/viewport#JmCommander.hitTarget) 的规则，所以隐藏节点和被折叠藏起的子节点都不可能成为父节点：点中节点或它的 expander 就认定该节点为父节点，点中空白则是 `empty`。不会吸附到附近的节点。
+
+`position` 由可见兄弟的盒子算出来：按盒子垂直中心从上到下排序，被拖节点插在第一个中心低于落点的兄弟之前，否则排在这些兄弟末尾。新父节点是根时只数会落到同一侧的可见子节点，并用落点相对根盒子水平中心的位置给出 `side`。
+
+被拒绝的落点也可能带 `dest`（`self` 和 `descendant` 就是），供预览画出被拒绝的连线。写入仍然只走 `mind.moveNode`，这次查询从不写。
+
+**返回值:** 是否允许落点；只要存在候选父节点，就一并给出目的地。
+
+**参数**
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `movingNodeId` | string | 被拖节点的 id。 |
+| `input` | [JmHitTargetInput](/zh/reference/api/viewport#JmHitTargetInput) | 一个元素，或 CSS 视口坐标。不要传 `Event`。 |
+
 ### hitTarget {#JmCommander.hitTarget}
 
 ```ts
@@ -299,6 +326,33 @@ getViewport(): JmViewport
 读取当前视口。
 
 **返回值:** 原点、缩放系数、可见尺寸和模式。
+
+### hitPlacement {#JmViewHandle.hitPlacement}
+
+```ts
+hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult
+```
+
+算出被拖节点会落到哪里：可交给 `mind.moveNode` 的目的地，或者不能交出去的原因。
+
+**说明**
+
+这是查询，不是 DOM 监听。官方入口是 [JmCommander.hitPlacement](/zh/reference/api/viewport#JmCommander.hitPlacement)，与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 在同一层，调用方不必持有视图；结果也不在这里落地——写入仍然走 `mind.moveNode`。
+
+候选父节点沿用 [JmViewHandle.hitTarget](/zh/reference/api/viewport#JmViewHandle.hitTarget) 的规则，所以隐藏节点和被折叠藏起的子节点都不可能成为父节点：点中节点或它的 expander 就认定该节点为父节点，点中空白则是 `empty`。不会吸附到附近的节点。
+
+`position` 由可见兄弟的盒子算出来：按盒子垂直中心从上到下排序，被拖节点插在第一个中心低于落点的兄弟之前，否则排在这些兄弟末尾。新父节点是根时只数会落到同一侧的可见子节点，并用落点相对根盒子水平中心的位置给出 `side`：在中心上或右侧是 `JmNodeSide.SideA`，否则 `JmNodeSide.SideB`。
+
+传入 `Element` 时没有指针位置，用该元素盒子的中心代替。
+
+**返回值:** 是否允许落点；只要存在候选父节点，就一并给出目的地。
+
+**参数**
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `movingNodeId` | string | 被拖节点的 id。 |
+| `input` | [JmHitTargetInput](/zh/reference/api/viewport#JmHitTargetInput) | 一个元素，或 CSS 视口坐标。不要传 `Event`。 |
 
 ### hitTarget {#JmViewHandle.hitTarget}
 

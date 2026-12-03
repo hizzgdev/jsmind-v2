@@ -25,7 +25,9 @@ ui.detach();
 
 `jm.commands.hitTarget` 是官方的命中查询，和 `getContainer()` 在同一层。传入一个元素，或 CSS 视口坐标 `{ x, y }`（与 `MouseEvent.clientX` / `clientY` 相同）。不要传入 `Event`。返回值是 `node` 或 `expander`（两者都带 `nodeId`），或者 `background`。`attach` 通过这次查询来分类事件。
 
-当 `getViewport().mode` 是 `'native'` 时，模块不会去调那五条视口命令，因此这些抛错不会在滚轮或拖动时变成未捕获的异常。折叠是文档数据，不是视口命令：点 expander 仍然会切换 `folded`。
+`jm.commands.hitPlacement` 是搭配的落点查询。传入被拖节点的 id 和同样的「元素或 `{ x, y }`」入参；返回值说明这次落点是否允许，以及允许时该交给 `mind.moveNode` 的 `parentId`、`position` 和 `side`。它用 `hitTarget` 的规则选候选父节点，所以不会吸附到附近的节点，并且会拒绝根节点、被拖节点自身、它自己的后代以及空白。它从不写入：写入由手势在松手时完成。
+
+当 `getViewport().mode` 是 `'native'` 时，模块不会去调那五条视口命令，因此这些抛错不会在滚轮或拖动时变成未捕获的异常。折叠是文档数据，不是视口命令：点 expander 仍然会切换 `folded`。移动节点同样是文档数据，`'native'` 也不会短路它。
 
 ## 选项
 
@@ -35,7 +37,7 @@ attach(jm, {
     bindings?: Array<{
         action: 'click' | 'dblclick' | 'drag' | 'wheel';
         target?: 'node' | 'expander' | 'background';
-        command?: 'zoom' | 'pan' | 'fit' | 'toggleFold';
+        command?: 'zoom' | 'pan' | 'fit' | 'toggleFold' | 'moveNode';
         run?: (context) => void;
     }>,
 });
@@ -53,11 +55,19 @@ attach(jm, {
 
 在触摸屏上，同一组绑定也覆盖这些手势：单指拖动仍然是平移（触摸和笔有 10px 阈值，以免误触或取消随后的 click）；双指捏合围绕两指中点调用 `zoomTo`，与滚轮同一钳制，且在 `canPan` 为 false 时仍然可以放大；触摸或笔在空白上的双击会触发已有的 `fit` 绑定。`click` 折叠不会为了等待第二次轻点而推迟。
 
-指针捕捉会等到指针真正移动之后。没有移动的 `pointerdown` 不会 `preventDefault`，也不会 `setPointerCapture`，所以 click 仍然能到达容器。如果 `canPan` 是 false，拖动不会平移。只要这次 attachment 会处理平移或缩放，且模式不是 `'native'`，宿主的 `touch-action` 就是 `'none'`（包括当前还不能平移时）。`'native'` 不设置它。`detach` 会恢复原来的内联值。鼠标滚轮和鼠标拖动保持不变；真实的鼠标 `dblclick` 也按同一条「只认空白」的规则判定，落在节点或 expander 上不会 fit。
+指针捕捉会等到指针真正移动之后。没有移动的 `pointerdown` 不会 `preventDefault`，也不会 `setPointerCapture`，所以 click 仍然能到达容器。如果 `canPan` 是 false，拖动不会平移。只要这次 attachment 会处理平移、缩放或节点移动，且模式不是 `'native'`，宿主的 `touch-action` 就是 `'none'`（包括当前还不能平移时）。`'native'` 不设置它。`detach` 会恢复原来的内联值。鼠标滚轮和鼠标拖动保持不变；真实的鼠标 `dblclick` 也按同一条「只认空白」的规则判定，落在节点或 expander 上不会 fit。
 
 本轮的 `browse` 组有一条绑定：点击 expander 会切换该节点的 `folded`（`node.folded = !node.folded`）。已经打开的视图会走既有的 coordinator 重排，不必再调用 `open()`。重排之后视口保持原位：缩放不变，也不会把整张图重新居中。默认列表里已经包含 `browse`，所以已经调用 `attach(jm)` 的官方宿主，点 expander 就会折叠。
 
-`editing` 组仍然注册，但本轮仍是空的。
+`editing` 组有一条绑定：在节点上拖动会移动该节点。指针移动时，模块用一份跟随指针的节点副本和一条连向目标父节点的提示线来预览落点（允许时是低调的颜色，落在节点自身或它的后代上是红色），松手时才调用一次 `mind.moveNode`。真正的节点留在原地，松手之前树结构不变；被拒绝的落点什么也不写。从根节点开始的拖动永远不移动节点：同时打开 `viewport` 时按平移处理，只有 `editing` 时是 no-op。从 expander 上开始的拖动没有绑定，所以既不平移也不移动。
+
+`editing` 需要显式打开，默认的 `groups` 仍然不含它：
+
+```ts
+attach(jm, { groups: ['viewport', 'browse', 'editing'] });
+```
+
+同时打开 `viewport` 和 `editing` 时，在非根节点上拖动变成移动节点而不再平移，在空白或根节点上拖动仍然平移，双击空白仍然适应窗口。双击改文字本轮还没有做。
 
 ## 相关页面
 

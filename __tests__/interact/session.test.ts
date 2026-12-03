@@ -10,7 +10,18 @@ import {
     ZOOM_PER_WHEEL_PIXEL,
     attach,
 } from '../../src/interact/index.ts';
-import type { Interactable, InteractCommands, InteractHandle, InteractViewport, JmHitTargetInput, JmHitTargetResult } from '../../src/interact/index.ts';
+import type {
+    Interactable,
+    InteractCommands,
+    InteractHandle,
+    InteractMind,
+    InteractMindNode,
+    InteractViewport,
+    JmHitPlacementDest,
+    JmHitPlacementResult,
+    JmHitTargetInput,
+    JmHitTargetResult,
+} from '../../src/interact/index.ts';
 import { initDom } from '../setup/jsdom.ts';
 
 interface ZoomCall {
@@ -18,10 +29,21 @@ interface ZoomCall {
     anchor?: { x: number; y: number };
 }
 
+interface PlacementCall {
+    nodeId: string;
+    input: JmHitTargetInput;
+}
+
 interface CommandLog {
     zoomTo: ZoomCall[];
     panBy: Array<{ dx: number; dy: number }>;
     fitToView: Array<string | undefined>;
+    hitPlacement: PlacementCall[];
+}
+
+interface MoveCall {
+    nodeId: string;
+    dest: JmHitPlacementDest;
 }
 
 function polyfillPointerCapture(element: HTMLElement): { captures: number[] } {
@@ -62,10 +84,56 @@ function classifyStub(input: JmHitTargetInput, container: HTMLElement): JmHitTar
     return { target: 'background' };
 }
 
+/**
+ * A node the session stub can hand back, holding `folded` so a test can watch
+ * it change.
+ *
+ * @param id - The node id.
+ * @param options - Folded state and the text a ghost would copy.
+ * @returns The node.
+ */
+function stubNode(id: string, options: { folded?: boolean; text?: string } = {}): InteractMindNode {
+    return {
+        id,
+        folded: options.folded ?? false,
+        parent: { id: 'root' },
+        content: { getText: () => options.text ?? id },
+    };
+}
+
+/**
+ * A mind stub: a root id, the nodes a test registered, and the moves the
+ * module made.
+ *
+ * @param options - Registered nodes, root id, and an optional move recorder.
+ * @returns The mind.
+ */
+function stubMind(options: {
+    nodes?: Record<string, InteractMindNode>;
+    rootId?: string;
+    onFind?: (id: string) => void;
+    onMove?: (nodeId: string, dest: JmHitPlacementDest) => void;
+} = {}): InteractMind {
+    const nodes = options.nodes ?? {};
+    const rootId = options.rootId ?? 'root';
+    return {
+        root: { id: rootId },
+        findNodeById: (id: string) => {
+            options.onFind?.(id);
+            return nodes[id] ?? null;
+        },
+        moveNode: (nodeId: string, dest: JmHitPlacementDest) => {
+            options.onMove?.(nodeId, dest);
+        },
+    };
+}
+
 function stubJm(
     container: HTMLElement,
     viewport: Partial<InteractViewport> = {},
-    mind: Interactable['mind'] = { findNodeById: () => null }
+    mind: Interactable['mind'] = null,
+    placement: (nodeId: string, input: JmHitTargetInput) => JmHitPlacementResult =
+        () => ({ allowed: false, reason: 'empty' })
 ): { jm: Interactable; log: CommandLog; setViewport: (next: Partial<InteractViewport>) => void } {
     let current: InteractViewport = {
         mode: 'viewport',
@@ -75,11 +143,15 @@ function stubJm(
         y: 0,
         ...viewport,
     };
-    const log: CommandLog = { zoomTo: [], panBy: [], fitToView: [] };
+    const log: CommandLog = { zoomTo: [], panBy: [], fitToView: [], hitPlacement: [] };
     const commands: InteractCommands = {
         getContainer: () => container,
         getViewport: () => current,
         hitTarget: (input) => classifyStub(input, container),
+        hitPlacement: (nodeId, input) => {
+            log.hitPlacement.push({ nodeId, input });
+            return placement(nodeId, input);
+        },
         zoomTo: (scale, anchor) => {
             log.zoomTo.push({ scale, anchor });
         },
@@ -471,10 +543,8 @@ describe('interact session', () => {
         expander.className = 'jsmind-node-expander';
         expander.setAttribute('data-jm-node-id', 'n1');
         container.append(expander);
-        const node = { folded: false };
-        const { jm } = stubJm(container, {}, {
-            findNodeById: (id: string) => (id === 'n1' ? node : null),
-        });
+        const node = stubNode('n1');
+        const { jm } = stubJm(container, {}, stubMind({ nodes: { n1: node } }));
         bind(jm);
         dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
         assert.strictEqual(node.folded, true);
@@ -487,10 +557,8 @@ describe('interact session', () => {
         nodeEl.className = 'jsmind-node';
         nodeEl.setAttribute('data-jm-node-id', 'n1');
         container.append(nodeEl);
-        const node = { folded: false };
-        const { jm } = stubJm(container, {}, {
-            findNodeById: (id: string) => (id === 'n1' ? node : null),
-        });
+        const node = stubNode('n1');
+        const { jm } = stubJm(container, {}, stubMind({ nodes: { n1: node } }));
         bind(jm);
         dispatch(nodeEl, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
         assert.strictEqual(node.folded, false);
@@ -519,11 +587,9 @@ describe('interact session', () => {
         expander.className = 'jsmind-node-expander';
         expander.setAttribute('data-jm-node-id', 'n1');
         container.append(expander);
-        const node = { folded: false };
+        const node = stubNode('n1');
         let openCalls = 0;
-        const { jm, log } = stubJm(container, { mode: 'native', canPan: true }, {
-            findNodeById: (id: string) => (id === 'n1' ? node : null),
-        });
+        const { jm, log } = stubJm(container, { mode: 'native', canPan: true }, stubMind({ nodes: { n1: node } }));
         (jm as Interactable & { open?: () => void }).open = () => {
             openCalls += 1;
         };
@@ -568,10 +634,8 @@ describe('interact session', () => {
         expander.className = 'jsmind-node-expander';
         expander.setAttribute('data-jm-node-id', 'n1');
         container.append(expander);
-        const node = { folded: false };
-        const { jm, log } = stubJm(container, {}, {
-            findNodeById: (id: string) => (id === 'n1' ? node : null),
-        });
+        const node = stubNode('n1');
+        const { jm, log } = stubJm(container, {}, stubMind({ nodes: { n1: node } }));
         const { captures } = polyfillPointerCapture(container);
 
         bind(jm);
@@ -800,10 +864,8 @@ describe('interact session', () => {
         expander.className = 'jsmind-node-expander';
         expander.setAttribute('data-jm-node-id', 'n1');
         container.append(expander);
-        const node = { folded: false };
-        const { jm, log } = stubJm(container, {}, {
-            findNodeById: (id: string) => (id === 'n1' ? node : null),
-        });
+        const node = stubNode('n1');
+        const { jm, log } = stubJm(container, {}, stubMind({ nodes: { n1: node } }));
         bind(jm);
 
         dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
@@ -821,10 +883,8 @@ describe('interact session', () => {
         expander.className = 'jsmind-node-expander';
         expander.setAttribute('data-jm-node-id', 'n1');
         container.append(expander);
-        const node = { folded: false };
-        const { jm, log } = stubJm(container, {}, {
-            findNodeById: (id: string) => (id === 'n1' ? node : null),
-        });
+        const node = stubNode('n1');
+        const { jm, log } = stubJm(container, {}, stubMind({ nodes: { n1: node } }));
         bind(jm);
 
         dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
@@ -843,10 +903,8 @@ describe('interact session', () => {
         expander.className = 'jsmind-node-expander';
         expander.setAttribute('data-jm-node-id', 'n1');
         container.append(expander);
-        const node = { folded: false };
-        const { jm, log } = stubJm(container, {}, {
-            findNodeById: (id: string) => (id === 'n1' ? node : null),
-        });
+        const node = stubNode('n1');
+        const { jm, log } = stubJm(container, {}, stubMind({ nodes: { n1: node } }));
         bind(jm, { groups: ['viewport'] });
 
         dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
@@ -941,10 +999,8 @@ describe('interact session', () => {
         expander.className = 'jsmind-node-expander';
         expander.setAttribute('data-jm-node-id', 'n1');
         container.append(expander);
-        const node = { folded: false };
-        const { jm, log } = stubJm(container, {}, {
-            findNodeById: (id: string) => (id === 'n1' ? node : null),
-        });
+        const node = stubNode('n1');
+        const { jm, log } = stubJm(container, {}, stubMind({ nodes: { n1: node } }));
         polyfillPointerCapture(container);
         bind(jm);
 
@@ -989,10 +1045,8 @@ describe('interact session', () => {
         expander.className = 'jsmind-node-expander';
         expander.setAttribute('data-jm-node-id', 'n1');
         container.append(expander);
-        const node = { folded: false };
-        const { jm, log } = stubJm(container, {}, {
-            findNodeById: (id: string) => (id === 'n1' ? node : null),
-        });
+        const node = stubNode('n1');
+        const { jm, log } = stubJm(container, {}, stubMind({ nodes: { n1: node } }));
         polyfillPointerCapture(container);
         bind(jm);
 
@@ -1042,10 +1096,8 @@ describe('interact session', () => {
         expander.className = 'jsmind-node-expander';
         expander.setAttribute('data-jm-node-id', 'n1');
         container.append(expander);
-        const node = { folded: false };
-        const { jm, log } = stubJm(container, {}, {
-            findNodeById: (id: string) => (id === 'n1' ? node : null),
-        });
+        const node = stubNode('n1');
+        const { jm, log } = stubJm(container, {}, stubMind({ nodes: { n1: node } }));
         polyfillPointerCapture(container);
         bind(jm);
 
@@ -1085,14 +1137,14 @@ describe('interact session', () => {
         expander.className = 'jsmind-node-expander';
         expander.setAttribute('data-jm-node-id', 'n1');
         container.append(expander);
-        const node = { folded: false };
+        const node = stubNode('n1');
         let lookups = 0;
-        const { jm } = stubJm(container, {}, {
-            findNodeById: (id: string) => {
+        const { jm } = stubJm(container, {}, stubMind({
+            nodes: { n1: node },
+            onFind: () => {
                 lookups += 1;
-                return id === 'n1' ? node : null;
             },
-        });
+        }));
         bind(jm);
 
         dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
@@ -1109,14 +1161,14 @@ describe('interact session', () => {
         expander.className = 'jsmind-node-expander';
         expander.setAttribute('data-jm-node-id', 'n1');
         container.append(expander);
-        const node = { folded: false };
+        const node = stubNode('n1');
         let lookups = 0;
-        const { jm } = stubJm(container, {}, {
-            findNodeById: (id: string) => {
+        const { jm } = stubJm(container, {}, stubMind({
+            nodes: { n1: node },
+            onFind: () => {
                 lookups += 1;
-                return id === 'n1' ? node : null;
             },
-        });
+        }));
         bind(jm);
 
         dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
@@ -1145,7 +1197,7 @@ describe('interact session', () => {
         assert.deepStrictEqual(log.fitToView, ['shrink']);
     });
 
-    it('sets touch-action to none whenever pan or zoom will be handled, and restores it on detach', () => {
+    it('sets touch-action to none whenever pan, zoom or a node move will be handled, and restores it on detach', () => {
         container.style.touchAction = 'pan-y';
         const locked = stubJm(container, { canPan: false });
         const ui = bind(locked.jm);
@@ -1159,11 +1211,244 @@ describe('interact session', () => {
         browse.detach();
         assert.strictEqual(container.style.touchAction, 'pan-y');
 
+        // A node drag would otherwise become the page's scroll on a touch
+        // screen, so the lock follows the move binding too.
+        const editingOnly = stubJm(container, { canPan: false });
+        const editing = bind(editingOnly.jm, { groups: ['editing'] });
+        assert.strictEqual(container.style.touchAction, 'none');
+        editing.detach();
+        assert.strictEqual(container.style.touchAction, 'pan-y');
+
         const native = stubJm(container, { mode: 'native', canPan: true });
         const nativeUi = bind(native.jm);
         assert.strictEqual(container.style.touchAction, 'pan-y');
         nativeUi.detach();
         assert.strictEqual(container.style.touchAction, 'pan-y');
+    });
+
+    /**
+     * Appends a node element the session stub can classify.
+     *
+     * @param nodeId - The id written into `data-jm-node-id`.
+     * @returns The element.
+     */
+    function addNodeElement(nodeId: string): HTMLElement {
+        const element = document.createElement('div');
+        element.className = 'jsmind-node';
+        element.setAttribute('data-jm-node-id', nodeId);
+        container.append(element);
+        return element;
+    }
+
+    /**
+     * Drags a pointer from one point to another, one event per step.
+     *
+     * @param target - The element the events are dispatched on.
+     * @param from - Press point.
+     * @param to - Release point, or omitted to stop before the lift.
+     */
+    function dragPointer(
+        target: Element,
+        from: { x: number; y: number },
+        to?: { x: number; y: number }
+    ): void {
+        dispatch(target, pointerEvent('pointerdown', { clientX: from.x, clientY: from.y }));
+        if (!to) {
+            return;
+        }
+        dispatch(target, pointerEvent('pointermove', { clientX: to.x, clientY: to.y }));
+        dispatch(target, pointerEvent('pointerup', { clientX: to.x, clientY: to.y }));
+    }
+
+    it('moves a non-root node with the editing group and writes only on the lift', () => {
+        const nodeEl = addNodeElement('n1');
+        const moves: MoveCall[] = [];
+        const mind = stubMind({
+            nodes: { n1: stubNode('n1', { text: 'Node one' }) },
+            onMove: (nodeId, dest) => moves.push({ nodeId, dest }),
+        });
+        const { jm, log } = stubJm(container, {}, mind, () => ({
+            allowed: true,
+            dest: { parentId: 'n2', position: 0 },
+        }));
+        const { captures } = polyfillPointerCapture(container);
+
+        bind(jm, { groups: ['viewport', 'editing'] });
+        dispatch(nodeEl, pointerEvent('pointerdown', { clientX: 10, clientY: 10 }));
+        assert.strictEqual(
+            document.querySelector('.jsmind-interact-preview'),
+            null,
+            'a press without movement must not create a preview'
+        );
+
+        dispatch(nodeEl, pointerEvent('pointermove', { clientX: 30, clientY: 40 }));
+
+        assert.deepStrictEqual(captures, [1]);
+        assert.deepStrictEqual(moves, [], 'the tree stays unchanged while dragging');
+        assert.deepStrictEqual(log.panBy, [], 'a node drag must not pan');
+        assert.deepStrictEqual(
+            log.hitPlacement.map((call) => call.input),
+            [{ x: 30, y: 40 }],
+            'the query takes the current pointer coordinates'
+        );
+        assert.ok(
+            document.querySelector('.jsmind-interact-preview'),
+            'a ghost follows the pointer before the lift'
+        );
+
+        dispatch(nodeEl, pointerEvent('pointerup', { clientX: 30, clientY: 40 }));
+
+        assert.deepStrictEqual(
+            moves,
+            [{ nodeId: 'n1', dest: { parentId: 'n2', position: 0 } }],
+            'the destination comes from hitPlacement, and is written once'
+        );
+        assert.strictEqual(
+            document.querySelector('.jsmind-interact-preview'),
+            null,
+            'the preview is torn down on the lift'
+        );
+    });
+
+    it('does not move a node whose placement was refused, and does not throw', () => {
+        const nodeEl = addNodeElement('n1');
+        for (const reason of ['self', 'descendant'] as const) {
+            const moves: MoveCall[] = [];
+            const mind = stubMind({
+                nodes: { n1: stubNode('n1') },
+                onMove: (nodeId, dest) => moves.push({ nodeId, dest }),
+            });
+            const { jm } = stubJm(container, {}, mind, () => ({
+                allowed: false,
+                reason,
+                dest: { parentId: 'n9', position: 0 },
+            }));
+            bind(jm, { groups: ['editing'] });
+
+            assert.doesNotThrow(() => {
+                dragPointer(nodeEl, { x: 10, y: 10 }, { x: 30, y: 40 });
+            });
+            assert.deepStrictEqual(moves, [], `${reason} must not reach moveNode`);
+            assert.strictEqual(
+                document.querySelector('.jsmind-interact-preview'),
+                null,
+                `${reason} must still tear the preview down`
+            );
+        }
+    });
+
+    it('still moves a node in native mode and when the map cannot pan', () => {
+        const nodeEl = addNodeElement('n1');
+        const dest: JmHitPlacementDest = { parentId: 'n2', position: 1 };
+        const viewports: Array<Partial<InteractViewport>> = [
+            { mode: 'native', canPan: true },
+            { canPan: false },
+        ];
+        for (const viewport of viewports) {
+            const moves: MoveCall[] = [];
+            const mind = stubMind({
+                nodes: { n1: stubNode('n1') },
+                onMove: (nodeId, destination) => moves.push({ nodeId, dest: destination }),
+            });
+            const { jm } = stubJm(container, viewport, mind, () => ({ allowed: true, dest }));
+            polyfillPointerCapture(container);
+            bind(jm, { groups: ['editing'] });
+
+            dragPointer(nodeEl, { x: 10, y: 10 }, { x: 30, y: 40 });
+
+            assert.deepStrictEqual(
+                moves,
+                [{ nodeId: 'n1', dest }],
+                `${viewport.mode ?? 'viewport'}/canPan=${viewport.canPan} must still move the node`
+            );
+        }
+    });
+
+    it('pans from the root instead of moving it when viewport is also open', () => {
+        const rootEl = addNodeElement('root');
+        const moves: MoveCall[] = [];
+        const mind = stubMind({
+            nodes: { root: stubNode('root') },
+            rootId: 'root',
+            onMove: (nodeId, dest) => moves.push({ nodeId, dest }),
+        });
+        const { jm, log } = stubJm(container, {}, mind);
+        polyfillPointerCapture(container);
+        bind(jm, { groups: ['viewport', 'editing'] });
+
+        dragPointer(rootEl, { x: 10, y: 10 }, { x: 30, y: 40 });
+
+        assert.deepStrictEqual(log.panBy, [{ dx: 20, dy: 30 }]);
+        assert.deepStrictEqual(moves, []);
+        assert.deepStrictEqual(log.hitPlacement, [], 'a root drag is not a placement query');
+        assert.strictEqual(document.querySelector('.jsmind-interact-preview'), null);
+    });
+
+    it('ignores a root drag when only editing is enabled', () => {
+        const rootEl = addNodeElement('root');
+        const moves: MoveCall[] = [];
+        const mind = stubMind({
+            nodes: { root: stubNode('root') },
+            rootId: 'root',
+            onMove: (nodeId, dest) => moves.push({ nodeId, dest }),
+        });
+        const { jm, log } = stubJm(container, {}, mind);
+        const { captures } = polyfillPointerCapture(container);
+        bind(jm, { groups: ['editing'] });
+
+        dragPointer(rootEl, { x: 10, y: 10 }, { x: 30, y: 40 });
+
+        assert.deepStrictEqual(log.panBy, []);
+        assert.deepStrictEqual(moves, []);
+        assert.deepStrictEqual(captures, []);
+        assert.strictEqual(document.querySelector('.jsmind-interact-preview'), null);
+    });
+
+    it('keeps panning a node under the default attach', () => {
+        const nodeEl = addNodeElement('n1');
+        const moves: MoveCall[] = [];
+        const mind = stubMind({
+            nodes: { n1: stubNode('n1') },
+            onMove: (nodeId, dest) => moves.push({ nodeId, dest }),
+        });
+        const { jm, log } = stubJm(container, {}, mind, () => ({
+            allowed: true,
+            dest: { parentId: 'n2', position: 0 },
+        }));
+        polyfillPointerCapture(container);
+        bind(jm);
+
+        dragPointer(nodeEl, { x: 10, y: 10 }, { x: 30, y: 40 });
+
+        assert.deepStrictEqual(log.panBy, [{ dx: 20, dy: 30 }]);
+        assert.deepStrictEqual(moves, []);
+        assert.deepStrictEqual(log.hitPlacement, []);
+        assert.strictEqual(document.querySelector('.jsmind-interact-preview'), null);
+    });
+
+    it('removes the preview and skips the write when detached mid-drag', () => {
+        const nodeEl = addNodeElement('n1');
+        const moves: MoveCall[] = [];
+        const mind = stubMind({
+            nodes: { n1: stubNode('n1') },
+            onMove: (nodeId, dest) => moves.push({ nodeId, dest }),
+        });
+        const { jm } = stubJm(container, {}, mind, () => ({
+            allowed: true,
+            dest: { parentId: 'n2', position: 0 },
+        }));
+        const ui = bind(jm, { groups: ['editing'] });
+        polyfillPointerCapture(container);
+
+        dispatch(nodeEl, pointerEvent('pointerdown', { clientX: 10, clientY: 10 }));
+        dispatch(nodeEl, pointerEvent('pointermove', { clientX: 30, clientY: 40 }));
+        assert.ok(document.querySelector('.jsmind-interact-preview'));
+
+        ui.detach();
+
+        assert.strictEqual(document.querySelector('.jsmind-interact-preview'), null);
+        dispatch(nodeEl, pointerEvent('pointerup', { clientX: 30, clientY: 40 }));
+        assert.deepStrictEqual(moves, []);
     });
 
 });

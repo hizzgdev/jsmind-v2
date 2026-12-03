@@ -54,15 +54,19 @@ const BROWSE_BINDINGS: readonly InteractBinding[] = [
     { action: 'click', target: 'expander', command: 'toggleFold' },
 ];
 
+/** Bindings for the `editing` group. */
+const EDITING_BINDINGS: readonly InteractBinding[] = [
+    { action: 'drag', target: 'node', command: 'moveNode' },
+];
+
 /**
- * Preset bindings by group name. `editing` is empty in this release; it
- * exists so `attach({ groups: ['editing'] })` is already a valid call, not so
- * that group is implemented.
+ * Preset bindings by group name. `editing` holds one binding: a drag on a node
+ * moves that node. It is deliberately absent from {@link DEFAULT_GROUPS}.
  */
 export const PRESET_GROUPS: Record<InteractGroupName, readonly InteractBinding[]> = {
     viewport: VIEWPORT_BINDINGS,
     browse: BROWSE_BINDINGS,
-    editing: [],
+    editing: EDITING_BINDINGS,
 };
 
 /**

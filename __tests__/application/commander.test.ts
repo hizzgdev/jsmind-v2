@@ -11,13 +11,27 @@ import assert from 'node:assert';
 
 import { JmCommander } from '../../src/application/commander.ts';
 import { JsMindError } from '../../src/common/error.ts';
-import type { JmFitToViewMode, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor } from '../../src/view/handle.ts';
+import type {
+    JmFitToViewMode,
+    JmHitPlacementResult,
+    JmHitTargetInput,
+    JmHitTargetResult,
+    JmViewHandle,
+    JmViewport,
+    JmViewportAnchor,
+} from '../../src/view/handle.ts';
 import type { JmExportImageOptions, JmExportImageResult } from '../../src/view/export.ts';
 
 /** A zoom request the fake view received. */
 interface ZoomCall {
     scale: number;
     anchor?: JmViewportAnchor;
+}
+
+/** A placement request the fake view received. */
+interface PlacementCall {
+    movingNodeId: string;
+    input: JmHitTargetInput;
 }
 
 /**
@@ -33,12 +47,14 @@ function fakeView(result: Partial<JmExportImageResult> = {}): {
     centres: string[];
     fits: (JmFitToViewMode | undefined)[];
     hits: JmHitTargetInput[];
+    placements: PlacementCall[];
 } {
     const calls: (JmExportImageOptions | undefined)[] = [];
     const zooms: ZoomCall[] = [];
     const centres: string[] = [];
     const fits: (JmFitToViewMode | undefined)[] = [];
     const hits: JmHitTargetInput[] = [];
+    const placements: PlacementCall[] = [];
     const viewport: JmViewport = { x: 4, y: 5, scale: 2, width: 640, height: 480, canPan: true, mode: 'viewport' };
     const container = {} as HTMLElement;
     const view: JmViewHandle = {
@@ -79,8 +95,12 @@ function fakeView(result: Partial<JmExportImageResult> = {}): {
             hits.push(input);
             return { target: 'background' };
         },
+        hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult {
+            placements.push({ movingNodeId, input });
+            return { allowed: false, reason: 'empty' };
+        },
     };
-    return { view, calls, zooms, centres, fits, hits };
+    return { view, calls, zooms, centres, fits, hits, placements };
 }
 
 test('commander - exportImage passes the options through to the view', async () => {
@@ -135,6 +155,9 @@ test('commander - exportImage surfaces a view failure to the caller', async () =
         },
         hitTarget(): JmHitTargetResult {
             return { target: 'background' };
+        },
+        hitPlacement(): JmHitPlacementResult {
+            return { allowed: false, reason: 'missing-node' };
         },
         panTo(): void {
             // Not exercised here.
@@ -216,6 +239,29 @@ test('commander - hitTarget forwards the input and returns the view result', () 
     assert.deepStrictEqual(hits, [point]);
     assert.strictEqual(result, expected);
     assert.deepStrictEqual(result, { target: 'expander', nodeId: 'jm-3' });
+});
+
+test('commander - hitPlacement forwards the node id and input and returns the view result', () => {
+    const { view, placements } = fakeView();
+    const expected: JmHitPlacementResult = {
+        allowed: true,
+        dest: { parentId: 'jm-2', position: 1 },
+    };
+    view.hitPlacement = (movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult => {
+        placements.push({ movingNodeId, input });
+        return expected;
+    };
+    const commander = new JmCommander(view);
+    const point = { x: 12, y: 34 };
+
+    const result = commander.hitPlacement('jm-1', point);
+
+    assert.deepStrictEqual(placements, [{ movingNodeId: 'jm-1', input: point }]);
+    assert.strictEqual(result, expected);
+    assert.deepStrictEqual(result, {
+        allowed: true,
+        dest: { parentId: 'jm-2', position: 1 },
+    });
 });
 
 test('commander - centerOn forwards the node id to the view', () => {
