@@ -2063,11 +2063,29 @@ describe('pages site assembly', () => {
             assert.ok(!enGuide.includes(`href="${DOCS_BASE}guide/`));
             assert.ok(!zhGuide.includes(`href="${DOCS_BASE}guide/`));
 
+            // The page stays a placeholder — it is still listed above — but it
+            // must not leave the reader at a dead end: the repository
+            // specification is the current source of truth, and both locales
+            // have to link the one address the rest of the docs already use.
+            const dataFormatSpecUrl =
+                'https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md';
             for (const page of STILL_PLACEHOLDER_PAGES) {
                 const enPage = readFileSync(join(docsDir, 'en', page), 'utf8');
                 const zhPage = readFileSync(join(docsDir, 'zh', page), 'utf8');
-                assert.ok(enPage.includes('Coming soon.'), `expected placeholder in en/${page}`);
-                assert.ok(zhPage.includes('内容即将推出。'), `expected placeholder in zh/${page}`);
+                for (const [label, html, sentence, placeholder] of [
+                    ['en', enPage, 'the linked specification is the current source of truth', 'Coming soon.'],
+                    ['zh', zhPage, '以上链接中的规范为准', '内容即将推出。'],
+                ] as const) {
+                    assert.ok(
+                        html.includes(dataFormatSpecUrl),
+                        `${label}/${page} should link the data-format specification`
+                    );
+                    assert.ok(
+                        html.includes(sentence),
+                        `${label}/${page} should name the specification as the source of truth`
+                    );
+                    assert.ok(!html.includes(placeholder), `${label}/${page} should not be a bare placeholder any more`);
+                }
             }
 
             const enCli = readFileSync(join(docsDir, 'en', 'guide', 'cli.html'), 'utf8');

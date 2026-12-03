@@ -60,7 +60,7 @@ docs/
 
 ## 数据格式
 
-- [数据格式](requirements/v2-data-format.md) — v2 磁盘格式规范（schema、校验规则、错误码）；文档站上的对应页面仍在编写中
+- [数据格式](requirements/v2-data-format.md) — v2 磁盘格式规范（schema、校验规则、错误码）；文档站上的对应页面仍在编写，规范见 `requirements/v2-data-format.md`
 
 ## 示意图
 
