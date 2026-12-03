@@ -49,7 +49,7 @@ Install the jsMind skill from https://developers.jsmind.online/skills/jsmind/INS
 
 The install notes will place the skill where your agent loads skills, and will check that the 2.x CLI is available. You do not need to pick a path yourself.
 
-For other install options, see the [Skill](https://developers.jsmind.online/docs/en/guide/skill) page in the documentation.
+For other install options, see the <a href="../../../docs/en/guide/skill.html">Skill</a> page in the documentation.
 
 ## Ask the agent to build the map
 
@@ -165,7 +165,7 @@ The agent should also print the absolute paths of both files. You can download t
 
 Next: [Color specific nodes to mark what matters](./162-color-nodes-with-tones)
 
-- [Getting Started](https://developers.jsmind.online/docs/en/guide/getting-started) — install jsMind 2.x and create a first map yourself
-- [Skill](https://developers.jsmind.online/docs/en/guide/skill) — more on installing and using the skill
-- [CLI](https://developers.jsmind.online/docs/en/guide/cli) — every command and flag
-- [Playground](https://developers.jsmind.online/playground.html) — open a map in the browser and edit it
+- <a href="../../../docs/en/guide/getting-started.html">Getting Started</a> — install jsMind 2.x and create a first map yourself
+- <a href="../../../docs/en/guide/skill.html">Skill</a> — more on installing and using the skill
+- <a href="../../../docs/en/guide/cli.html">CLI</a> — every command and flag
+- <a href="../../../playground.html">Playground</a> — open a map in the browser and edit it

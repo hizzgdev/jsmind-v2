@@ -23,5 +23,5 @@ import { data as posts } from './posts.data.ts';
   New tutorials will be listed here as they are published. Until then, installation, the API and the CLI are covered by the product documentation.
 </p>
 
-- [Documentation](https://developers.jsmind.online/docs/en/)
-- [Playground](https://developers.jsmind.online/playground.html)
+- <a href="../../docs/en/">Documentation</a>
+- <a href="../../playground.html">Playground</a>

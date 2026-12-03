@@ -100,6 +100,6 @@ The agent will usually give you a PNG, and it may also leave a `.json` file. You
 
 - [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill) — install the Skill and draw a map from scratch
 - [Color specific nodes to mark what matters](./162-color-nodes-with-tones) — if you want a closer look at coloring nodes
-- [Skill](https://developers.jsmind.online/docs/en/guide/skill) — more on installing and using the skill
-- [CLI](https://developers.jsmind.online/docs/en/guide/cli) — every command and flag
-- [Playground](https://developers.jsmind.online/playground.html) — open a map in the browser and edit it
+- <a href="../../../docs/en/guide/skill.html">Skill</a> — more on installing and using the skill
+- <a href="../../../docs/en/guide/cli.html">CLI</a> — every command and flag
+- <a href="../../../playground.html">Playground</a> — open a map in the browser and edit it
