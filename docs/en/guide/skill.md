@@ -4,7 +4,7 @@ The jsmind skill lives in this repository at `skills/jsmind/`. It is a set of gu
 
 It is **not** a CLI manual, and it does not replace `jsmind --help` or the [CLI](./cli) page. Use the skill when an agent should draw or edit a map; look up flags and subcommands in the CLI help or on the CLI page.
 
-The directory ships with this site as well, so it can be read without cloning anything: [skills/jsmind/SKILL.md](https://developers.jsmind.online/skills/jsmind/SKILL.md) is the same file the repository has, and the rest of `skills/jsmind/` sits beside it.
+The directory ships with this site as well, so it can be read without cloning anything: <a href="../../../skills/jsmind/SKILL.md">skills/jsmind/SKILL.md</a> is the same file the repository has, and the rest of `skills/jsmind/` sits beside it.
 
 ## Install
 
@@ -71,6 +71,6 @@ These are the files on `master`. Each one is given twice: GitHub first, the Gite
 
 The two directory links open a listing to read in a browser. The four file links are raw, which is the form to hand to an agent: a `tree` or `blob` page returns HTML, so copying from one leaves you with a web page where a skill file should be.
 
-This site also serves the directory under its own root, so [skills/jsmind/SKILL.md](https://developers.jsmind.online/skills/jsmind/SKILL.md) needs neither repository.
+This site also serves the directory under its own root, so <a href="../../../skills/jsmind/SKILL.md">skills/jsmind/SKILL.md</a> needs neither repository.
 
 In a local clone, the same files are at `skills/jsmind/SKILL.md` and `skills/jsmind/INSTALL.md`.

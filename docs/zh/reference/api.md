@@ -36,7 +36,7 @@ await jm.open(mind);
 
 用传统 script 标签时，应加载 UMD 构建（`dist/jsmind.umd.js`），它会在页面上赋值 `jsMind`。ESM 包（`dist/jsmind.js`）用于 `import` 和 `<script type="module">`。`require('jsmind')` 从 CommonJS 入口（`dist/jsmind.cjs`）直接得到这个类。
 
-也可以在 [Playground](https://developers.jsmind.online/playground.html) 里试用这一流程，无需安装。
+也可以在 <a href="../../../playground.html">Playground</a> 里试用这一流程，无需安装。
 
 ## 构建和编辑导图
 

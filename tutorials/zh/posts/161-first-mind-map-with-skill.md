@@ -49,7 +49,7 @@ npm i jsmind@2
 
 安装说明会把 skill 放到你的 agent 会加载的位置，并确认 2.x CLI 可用。你不必自己指定路径。
 
-其他安装方式见文档里的 [Skill](https://developers.jsmind.online/docs/zh/guide/skill) 页面。
+其他安装方式见文档里的 <a href="../../../docs/zh/guide/skill.html">Skill</a> 页面。
 
 ## 请 agent 生成这张导图
 
@@ -165,7 +165,7 @@ agent 还应当给出两个文件的绝对路径。本页也可以下载这次�
 
 下一篇：[给指定节点上色，把重点标出来](./162-color-nodes-with-tones)
 
-- [快速上手](https://developers.jsmind.online/docs/zh/guide/getting-started) — 安装 jsMind 2.x，自己做一张导图
-- [Skill](https://developers.jsmind.online/docs/zh/guide/skill) — skill 的安装与用法
-- [CLI](https://developers.jsmind.online/docs/zh/guide/cli) — 全部命令和参数
-- [Playground](https://developers.jsmind.online/playground.html) — 在浏览器里打开一张导图并直接编辑
+- <a href="../../../docs/zh/guide/getting-started.html">快速上手</a> — 安装 jsMind 2.x，自己做一张导图
+- <a href="../../../docs/zh/guide/skill.html">Skill</a> — skill 的安装与用法
+- <a href="../../../docs/zh/guide/cli.html">CLI</a> — 全部命令和参数
+- <a href="../../../playground.html">Playground</a> — 在浏览器里打开一张导图并直接编辑

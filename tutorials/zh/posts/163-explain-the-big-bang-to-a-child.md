@@ -100,6 +100,6 @@ agent 一般会给你一张 PNG，也可能同时留下一份 `.json` 文件。�
 
 - [用 jsMind Skill 做你的第一张思维导图](./161-first-mind-map-with-skill) — 安装 Skill，并从零画一张图
 - [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 如果想更仔细地给节点上色
-- [Skill](https://developers.jsmind.online/docs/zh/guide/skill) — skill 的安装与用法
-- [CLI](https://developers.jsmind.online/docs/zh/guide/cli) — 全部命令和参数
-- [Playground](https://developers.jsmind.online/playground.html) — 在浏览器里打开一张导图并直接编辑
+- <a href="../../../docs/zh/guide/skill.html">Skill</a> — skill 的安装与用法
+- <a href="../../../docs/zh/guide/cli.html">CLI</a> — 全部命令和参数
+- <a href="../../../playground.html">Playground</a> — 在浏览器里打开一张导图并直接编辑

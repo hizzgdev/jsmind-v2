@@ -4,7 +4,7 @@ jsmind skill 位于本仓库的 `skills/jsmind/`。它是一套禁令和检查�
 
 它**不是** CLI 手册，也不能代替 `jsmind --help` 或 [CLI](./cli) 页面。当 agent 需要生成或修改思维导图时，请让它按这份 skill 的检查点做；具体的命令和参数，请查阅 CLI 帮助或本站的 CLI 页面。
 
-技能目录也随本站发布，不克隆仓库也能读：[skills/jsmind/SKILL.md](https://developers.jsmind.online/skills/jsmind/SKILL.md) 与仓库里的那份是同一个文件，`skills/jsmind/` 的其余内容就在它旁边。
+技能目录也随本站发布，不克隆仓库也能读：<a href="../../../skills/jsmind/SKILL.md">skills/jsmind/SKILL.md</a> 与仓库里的那份是同一个文件，`skills/jsmind/` 的其余内容就在它旁边。
 
 ## 安装
 
@@ -71,6 +71,6 @@ skill 只有英文版一份。它是给 agent 读的、不是给人读的，导�
 
 两条目录链接是给浏览器翻看用的。四条文件链接都是 raw，交给 agent 的就是这个形式：`tree` 或 `blob` 页面返回的是 HTML，照它复制，拿到的是一张网页而不是 skill 文件。
 
-本站也在自己的根目录下发布同一份目录，所以 [skills/jsmind/SKILL.md](https://developers.jsmind.online/skills/jsmind/SKILL.md) 不依赖上面任何一个仓库。
+本站也在自己的根目录下发布同一份目录，所以 <a href="../../../skills/jsmind/SKILL.md">skills/jsmind/SKILL.md</a> 不依赖上面任何一个仓库。
 
 在本地克隆中，同样的文件位于 `skills/jsmind/SKILL.md` 和 `skills/jsmind/INSTALL.md`。
