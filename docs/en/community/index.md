@@ -1,15 +1,15 @@
 # Community
 
-This page lists the public ways to talk with the jsMind V2 project, contribute, and get support. Every link below is a channel that already appears in this repository or on the project's GitHub page.
+This page collects the public channels for questions, contributions and support.
 
 ## Communication
 
 Conversation happens on GitHub.
 
-- Open or follow an issue in the [jsMind V2 issue tracker](https://github.com/hizzgdev/jsmind-v2/issues). Use issues for bug reports, questions, and feature proposals. The same URL is listed as `bugs.url` in `package.json`.
+- Open or follow an issue in the [jsMind V2 issue tracker](https://github.com/hizzgdev/jsmind-v2/issues). Use issues for bug reports, questions, and feature proposals.
 - The project repository is [hizzgdev/jsmind-v2](https://github.com/hizzgdev/jsmind-v2).
 
-The npm package metadata lists the author's email as [hizzgdev@163.com](mailto:hizzgdev@163.com). The `JsMind.Author` value in the library is the same address.
+For direct contact, email [hizzgdev@163.com](mailto:hizzgdev@163.com).
 
 ## Contributing
 

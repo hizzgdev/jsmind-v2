@@ -1,15 +1,15 @@
 # 社区
 
-本页说明如何与 jsMind V2 项目交流、如何贡献、如何获得支持。下面的链接都来自本仓库或项目的 GitHub 页面中已经存在的地址。
+本页汇总提问、贡献和获取支持的公开渠道。
 
 ## 交流
 
 讨论发生在 GitHub 上。
 
-- 在 [jsMind V2 议题跟踪](https://github.com/hizzgdev/jsmind-v2/issues) 中提问、报告缺陷或提出功能建议。`package.json` 的 `bugs.url` 也指向这个地址。
+- 在 [jsMind V2 议题跟踪](https://github.com/hizzgdev/jsmind-v2/issues) 中提问、报告缺陷或提出功能建议。
 - 项目仓库是 [hizzgdev/jsmind-v2](https://github.com/hizzgdev/jsmind-v2)。
 
-npm 包的作者信息中列出的邮箱是 [hizzgdev@163.com](mailto:hizzgdev@163.com)。库里的 `JsMind.Author` 也是同一地址。
+也可以直接邮件联系 [hizzgdev@163.com](mailto:hizzgdev@163.com)。
 
 ## 贡献
 
@@ -19,7 +19,7 @@ npm 包的作者信息中列出的邮箱是 [hizzgdev@163.com](mailto:hizzgdev@1
 
 ## 支持
 
-- 对外文档站：[https://developers.jsmind.online/docs/](https://developers.jsmind.online/docs/)
+- 文档站：[https://developers.jsmind.online/docs/](https://developers.jsmind.online/docs/)
 - 在浏览器里试用库的 [Playground](https://developers.jsmind.online/playground.html)
 - 仓库里的 [skill](/zh/guide/skill)，用于借助 CLI 画图或改图
 - 报告缺陷和提问请使用 [GitHub Issues](https://github.com/hizzgdev/jsmind-v2/issues)
