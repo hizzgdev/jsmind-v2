@@ -66,3 +66,13 @@
 因此：**不要改 DOM 结构、类名、id、`data-en` / `data-zh` 文本**。注释不是契约，可以删；上面这些是。
 
 VitePress 产物里的 `<!--[-->` / `<!--]-->` 是框架的 hydration 标记，不是模板里的注释，不属于「清理开发注释」的范围。
+
+## 预览站的紫色 header
+
+预览站的身份标识只在构建里面出现：`scripts/assemble-site.ts` 在预览 profile 下调 `applyPreviewMarking()`，给每个页面的 `<body>` 后插一段 `<style class="jsmind-preview-header">`，生产构建不调。详见 [`site-release.md`](../operations/site-release.md) §3.4。
+
+- **放在构建后一遍，不进三个站点的源码。** 顶栏在首页是手写 HTML、在 docs 和 tutorials 是 VitePress 主题渲染，三者没有共享组件也没有共享 class。任何写进 `custom.css` 或页面模板的规则都要抄三份，而且生产构建也会带上；一遍标记让「什么是预览」只有一个定义处。
+- **只染颜色，不插 DOM。** `pages-site.test.ts` 按 `indexOf('<header')` 切片比对标题、菜单和右侧四个部件。改结构就得跟着改那批断言，而横幅正是这么失败的：它在 `<body>` 开头单独占一行，桌面宽度下被 VitePress 的 `position: fixed` 顶栏整个盖住。
+- **三个选择器对应三种 header。** `header.site-header` 是首页，`header.VPNav .VPNavBar` 覆盖两座 VitePress 站，`body>.header` 是 playground——它不在 `<header>` 元素里。
+- **`!important` 不是偷懒。** 默认主题在 ≥960px 给 `.VPNavBar` 上 `background-color: transparent`，其余宽度上 `background-color: var(--vp-nav-bg-color)`；普通声明会被其中一条赢走。浅色用 violet-100 / 深色用 violet-950，都保留顶栏原有的 `--vp-c-text-1` 文字对比度；playground 的 header 在所有外观下都是深底白字，用 violet-900。
+- **没有 sha、没有回正式站的链接、没有双语文案。** 预览站只给 owner 自己用，这些是早先横幅的义务，不是身份标识的必要部分。要看当前跟到哪个提交，去预览 workflow 的 run 页。

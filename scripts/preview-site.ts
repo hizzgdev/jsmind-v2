@@ -2,10 +2,11 @@
  * @fileoverview Marks an assembled site as a preview build.
  *
  * The preview site is the same pages as the production site, built from
- * master, on its own host (`preview.developers.jsmind.online`). Three things
- * have to change on every page, and none of them belongs in the page sources:
+ * master, on its own host (`preview.developers.jsmind.online`). Two things
+ * have to change on every page, and neither belongs in the page sources:
  *
- * - a strip at the top saying this is unreleased, and where the real site is;
+ * - a violet tint on the header, so a reader can tell at a glance that this is
+ *   not the published site;
  * - `<meta name="robots" content="noindex">`, because a page that answers is
  *   crawled whether or not the build is a preview, and a guessable subdomain is
  *   still linkable;
@@ -18,10 +19,12 @@
  * can drift, and the product page is hand-written HTML with no component model
  * at all. A pass over `_site` covers all three by construction.
  *
- * The language of the strip follows `html[lang]`: VitePress writes
- * `lang="zh-CN"` on Chinese pages, and the product page's own switcher sets the
- * same attribute, so one piece of markup serves both languages without a second
- * copy of the language logic.
+ * The tint is a stylesheet injected after `<body>`, not a strip in the document
+ * flow: the VitePress nav is `position: fixed` at desktop widths, so anything
+ * placed above it in the body gets covered. Colouring the three header shapes
+ * themselves has nothing to cover them. The selectors name those shapes
+ * directly because they share no class, and the page sources should not know
+ * which profile built them.
  *
  * @module scripts/preview-site
  */
@@ -29,8 +32,12 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** Class on the strip, also the marker that says a page is already marked. */
-export const PREVIEW_BANNER_CLASS = 'jsmind-preview-banner';
+/**
+ * Class on the injected stylesheet, also the marker that says a page is
+ * already marked. It lives on `<style>` rather than on an element so the
+ * preview adds no visible content — only a different header colour.
+ */
+export const PREVIEW_HEADER_CLASS = 'jsmind-preview-header';
 
 /** `robots.txt` for a preview build: nothing here should be indexed. */
 export const PREVIEW_ROBOTS_TXT = 'User-agent: *\nDisallow: /\n';
@@ -42,53 +49,46 @@ const HEAD_TAG = /<head(?:\s[^>]*)?>/i;
 const BODY_TAG = /<body(?:\s[^>]*)?>/i;
 
 /**
- * The strip, with its stylesheet inline.
+ * The tint, inline for the same reason the strip was: this file is the only
+ * place that knows what a preview is. A stylesheet in `custom.css` would have
+ * to be copied into two VitePress roots and the product page, with no test
+ * keeping the copies equal.
  *
- * Inline because this file is the only place that knows what a preview is: a
- * stylesheet in `custom.css` would have to be copied into two VitePress roots
- * and the product page, and the copies have no test that keeps them equal. The
- * cost is about 900 bytes per page on a site nobody browses over a slow link.
+ * Violet says "not the published site" without reading like an error: it is
+ * close enough to the brand blue to stay in the family, and far enough from a
+ * neutral nav to be noticed. Light pages get violet-100, dark pages violet-950
+ * — both keep the nav's existing `--vp-c-text-1` at a readable contrast. The
+ * playground's header is dark in every appearance, so it gets violet-900 in
+ * both, keeping its white header text.
+ *
+ * `!important` is needed on the VitePress rule: the default theme sets
+ * `background-color: transparent` on `.VPNavBar` above 960px on pages without
+ * a sidebar, and sets it back to `--vp-nav-bg-color` on others. A normal
+ * declaration here would lose to both.
  */
-function bannerHtml(productionUrl: string, sha: string): string {
-    const cls = PREVIEW_BANNER_CLASS;
-    return `<div class="${cls}" role="note">`
-        + `<span class="${cls}__en">Preview build · <strong>unreleased</strong> · <code>master@${sha}</code> · <a href="${productionUrl}">the published site</a></span>`
-        + `<span class="${cls}__zh">预览站 · <strong>未发布</strong> · <code>master@${sha}</code> · <a href="${productionUrl}">正式站</a></span>`
-        + '</div>'
-        + '<style>'
-        + `.${cls}{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.5rem;margin:0;padding:.5rem 1rem;`
-        + 'background:#fff3cd;color:#5c4400;border-bottom:1px solid #e6d9a8;'
-        + 'font:600 13px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}'
-        + `.${cls} a{color:inherit;text-decoration:underline}`
-        + `.${cls} code{font:inherit;background:rgba(0,0,0,.07);padding:0 .25rem;border-radius:3px}`
-        + `html.dark .${cls}{background:#3a2f00;color:#ffe08a;border-bottom-color:#5c4a00}`
-        + `html.dark .${cls} code{background:rgba(255,255,255,.12)}`
-        + `.${cls}__zh{display:none}`
-        + `html[lang^="zh"] .${cls}__en{display:none}`
-        + `html[lang^="zh"] .${cls}__zh{display:inline}`
+function headerStyle(): string {
+    const cls = PREVIEW_HEADER_CLASS;
+    return `<style class="${cls}">`
+        + 'header.site-header,header.VPNav .VPNavBar{background-color:#ede9fe!important;border-bottom-color:#c4b5fd!important}'
+        + 'html.dark header.site-header,html.dark header.VPNav .VPNavBar{background-color:#2e1065!important;border-bottom-color:#5b21b6!important}'
+        + 'body>.header{background-color:#4c1d95!important;border-bottom-color:#7c3aed!important}'
         + '</style>';
 }
 
 /**
  * Marks one page as a preview.
  *
- * Idempotent: a page that already carries the strip is returned unchanged, so
- * re-running the pass cannot stack two strips or two `<meta>` tags.
+ * Idempotent: a page that already carries the tint is returned unchanged, so
+ * re-running the pass cannot stack two stylesheets or two `<meta>` tags.
  *
  * @param html - The page, already built.
- * @param options.productionUrl - Absolute address of the live site, the one the
- *   strip links to.
- * @param options.sha - Commit the preview was built from, shown in the strip.
  * @param options.where - File name used in error messages.
  * @returns The page to publish.
  * @throws If the page has no `<head>` or `<body>` to insert into — a build that
  *   silently skipped a page would ship an unmarked page instead.
  */
-export function markHtmlAsPreview(
-    html: string,
-    options: { productionUrl: string; sha: string; where?: string },
-): string {
-    if (html.includes(PREVIEW_BANNER_CLASS)) {
+export function markHtmlAsPreview(html: string, options: { where?: string } = {}): string {
+    if (html.includes(PREVIEW_HEADER_CLASS)) {
         return html;
     }
     const where = options.where ?? 'page';
@@ -100,24 +100,16 @@ export function markHtmlAsPreview(
     }
 
     const withMeta = html.replace(HEAD_TAG, match => `${match}${PREVIEW_NOINDEX_META}`);
-    return withMeta.replace(
-        BODY_TAG,
-        match => `${match}${bannerHtml(options.productionUrl, options.sha)}`,
-    );
+    return withMeta.replace(BODY_TAG, match => `${match}${headerStyle()}`);
 }
 
 /**
  * Marks every page under `siteDir` as a preview and writes `robots.txt`.
  *
  * @param siteDir - Assembled site output (`_site`).
- * @param options.productionUrl - Absolute address of the live site.
- * @param options.sha - Commit the preview was built from.
  * @returns Absolute paths of the files written, sorted, for the build log.
  */
-export function applyPreviewMarking(
-    siteDir: string,
-    options: { productionUrl: string; sha: string },
-): string[] {
+export function applyPreviewMarking(siteDir: string): string[] {
     const written: string[] = [];
 
     const walk = (dir: string): void => {
@@ -131,7 +123,7 @@ export function applyPreviewMarking(
                 continue;
             }
             const before = readFileSync(path, 'utf8');
-            const after = markHtmlAsPreview(before, { ...options, where: path });
+            const after = markHtmlAsPreview(before, { where: path });
             if (after !== before) {
                 writeFileSync(path, after);
                 written.push(path);
