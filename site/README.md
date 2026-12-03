@@ -15,3 +15,5 @@ site/
 页面就是纯 HTML，需要由构建决定的值用 `{{...}}` 占位，由 `scripts/assemble-site.ts` 渲染时填入。槽位没填会直接构建失败，不会把 `{{...}}` 发到线上站。
 
 这里只放站点自有页面。`docs/` 和 `tutorials/` 各自是独立的 VitePress 站点，源文件留在各自目录，构建进 `_site/docs` 与 `_site/tutorials`。Playground 的源文件仍是 `example/playground.html`（`npm run server` 要用仓库内路径），发布时由 `assemble-site` 改写脚本地址和图标路径再复制到站点根。图标以 `docs/public/` 为唯一一份签入副本，bundle 取自 `dist/`。
+
+页面会随构建原样发布，注释也一起发出去。写「为什么这样实现」的维护说明请写进 [`team/development/site-implementation.md`](../team/development/site-implementation.md)，页面里只留一两行运行时必需的说明；测试会拦下漏出去的维护者字符串。

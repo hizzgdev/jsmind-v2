@@ -1,0 +1,68 @@
+# 站点实现说明
+
+`site/index.html`、`example/playground.html` 和 `scripts/assemble-site.ts` 里原本写着大量「为什么这样实现」的注释。这两个文件是**发布源**：注释随页面发到线上，读者「查看源代码」就能读到测试文件名、依赖版本、构建机制这些只对维护者有意义的东西。所以解释搬到这份文档，页面里只留一两行运行时必需的说明。
+
+改动这三个文件之前先读这里，把新的「为什么」写进本文档，不要再写回模板。
+
+## 三张脸，一份外观
+
+站点发布三个入口：产品首页（`_site/index.html`）、文档站（`_site/docs/`）、教程站（`_site/tutorials/`）。后两个是 VitePress 站点，首页是手写的静态页（`site/index.html`），因为它要独立于任何主题、在构建前就可读可 diff。
+
+首页的顶栏、语言菜单、明暗开关和页脚都是**手抄 VitePress 默认主题的形状**，而不是引用主题组件——这个页面是独立文件，不能 import 主题，也不能为了几个控件把整站变成 VitePress 工程。目标是让三张脸看起来是同一个站，读者从首页点进文档不会觉得换了产品。
+
+手抄的基准是 `vitepress@1.6.4` 的默认主题。要复核或升级时，读 `node_modules/vitepress/dist/client/theme-default/` 下对应的组件与 `styles/icons.css`：
+
+| 首页的部件 | 抄自 |
+|---|---|
+| 顶栏两层结构（`.site-header-wrapper` / `.site-header-inner`） | `VPNavBar.vue` 的 `.wrapper` + `.container` |
+| 标题与图标 | `VPNavBarTitle.vue`：`--vp-c-text-1`，16px/600 |
+| 菜单项 | `VPNavBarMenuLink.vue`：14px/500，hover 转 `--vp-c-brand-1` |
+| 语言菜单 | `VPFlyout.vue` + `VPNavBarTranslations.vue` + `VPMenu.vue` + `VPMenuLink.vue` |
+| 明暗开关 | `VPSwitch.vue` + `VPSwitchAppearance.vue` |
+| GitHub 图标 | `VPSocialLink.vue` |
+| 外链箭头 | `VPLink.vue` 的 `.vp-external-link-icon`，`vp-doc.css` 的 `::after` |
+
+几条容易改错的细节：
+
+- **顶栏的宽度是两层算出来的。** `.wrapper` 负责左右 padding（24px，768px 起 32px），`.container` 负责限宽并居中（`max-width: 1376px` = 1440 的 `--vp-layout-max-width` 减两侧 32px）。只留 padding，品牌在 1280 视口会停在 24px 而不是 32px；只留 container，1920 视口会停在 32px 而不是 272px。
+- **所有颜色都标了它来自哪个 VitePress token**（`--vp-c-text-1`、`--vp-gutter` 等），写在规则里的一行注释就是出处。改颜色时先回主题确认，不要凭视觉调。
+- **图标是主题的原 path data，不是重画的。** 语言菜单的两个字形 16px / 14px，开关里太阳与月亮是 18px 圆内 12px、靠 opacity 交叉淡化（不是 display 切换）。重画一个看起来像的图标会被测试当成不一致（比较的是完整 `d` 属性）。
+- **语言菜单的展开条件有两半。** CSS 在 `:hover` **或** `[aria-expanded="true"]` 时显示，缺一不可：脚本点开时指针还停在上面，只有 `aria-expanded` 会在点击到达前把面板关掉；触屏第一次点同时触发 `mouseenter` 和 `click`，也会互相抵消。面板用 opacity + visibility 关闭（不是 `display`），所以有淡出过程。
+- **明暗是 `dark` class，不是媒体查询。** 键是 `vitepress-theme-appearance`（值为 `dark` / `light` / `auto`），和两个 VitePress 站点共用一个键，所以读者在一处选了深色，三张脸都是深色。class 必须在 `<head>` 里定，body 画完再定就是一次白闪。`auto`（或没存值）跟系统，系统切换时 body 里的 `matchMedia` 监听会重新解析；`storage` 事件让另一个标签页的切换回流到本页。
+- **语言键是 `jsmind-docs-lang`**，`/docs/`、`/tutorials/` 的语言重定向和首页共用一个键，默认英文。页面上两种语言的文案都在 `<html>` 里以 `data-en` / `data-zh` 成对存在，链接目标用 `data-href-en` / `data-href-zh`；脚本只改文本、那一对 href、`document.title` 和 `documentElement.lang`。
+- **页脚是教程站结尾的那条 AI 说明栏**（`.jsmind-docs-ai-notice` 的同一形状：24px padding、13px/500、`--vp-gutter` 分隔线、`--vp-c-text-2` 文字色），不是首页自己的一套颜色。
+
+## 构建期填进去的东西
+
+`site/*.html` 是纯 HTML，只有少数由构建决定的值用 `{{...}}` 占位，由 `scripts/assemble-site.ts` 的 `renderSitePage()` 填入：
+
+- `{{DOCS_LANG_STORAGE_KEY}}` — 语言键，和两个 VitePress 站共用。
+- `{{RECENT_TUTORIALS}}` / `{{RECENT_EMPTY}}` — 首页「最近教程」列表。`listTutorialPosts()` 读 `tutorials/{en,zh}/posts/` 的 frontmatter，`recentTutorialPosts()` 取最新的几条，`renderRecentTutorialItems()` 渲染成 `<li>`；没有文章时填 `RECENT_TUTORIALS_EMPTY_HTML` 的占位句。列表只在首页出现少数几条，**完整列表归教程站**，两者不能各写一份。
+- 重定向页面用 `{{TITLE}}` / `{{ENTRY}}` / `{{TO}}`。
+
+槽位没填就构建失败，不会把 `{{...}}` 发到线上。想加一个构建期值：在 `landingPageHtml()` 里给 `renderSitePage()` 的 values 加一项，在页面里写同名槽位。
+
+## Playground 的发布改写
+
+`example/playground.html` 同时是开发者本地跑的页面（`npm run server`）和线上 playground 的源文件。它在仓库里用仓库相对路径：
+
+- `<script type="module" src="../dist/jsmind.js">` —— 库本体，模块脚本，顺带装好 `window.jsMind`；
+- `<script defer src="../dist/jsmind.interact.umd.js">` —— 交互扩展，经典 UMD，`defer` 让它在模块之后执行，才能扩展 `jsMind.interact`；
+- 图标 `../docs/public/favicon.svg|png`。
+
+`assembleRootSite()` 发布前调 `rewritePlayground()`，只把这些路径改写成站点根的同级名字（`jsmind.js`、`jsmind.interact.umd.js`、`favicon.*`），然后**逐项复核**：模块 bundle 必须还在、交互 UMD 必须还在、两个图标都必须被链接，改写后不能残留 `../dist/` 或 `../docs/public/`。少一项就抛错停构建，而不是发一个 404 出去。
+
+图标只有 `docs/public/` 一份签入副本，bundle 取自 `dist/`，两者都由 `assembleRootSite()` 复制到站点根。`skills/` 整目录复制，因为 agent 要从站点取 `skills/jsmind/SKILL.md` 及其 references。
+
+## 测试钉住哪些元素
+
+`__tests__/build/pages-site.test.ts` 让三张脸互相对齐，改这两个模板时先知道它在看什么：
+
+- 顶栏按 `html.indexOf('<header')` 到 `</header>` 切片，`assertSharedHeader()` 比较：标题文字（`jsMind V2` / `jsMind V2 Docs` / `jsMind V2 Tutorials`）、标题链接指向本站入口、`<img>` 的 `src` 能解析到构建产出的文件、菜单项文字与地址与顺序、跨站条目的 `target="_blank"` 与 `rel` 里的 `noopener` / `noreferrer`、以及右侧四个部件按 `site-nav` → `header-lang` → `appearance-switch` → `header-social` 出现。
+- 首页状态另有断言：`<title>`、`<h1>`、`{{` 不能残留、`id="recent-tutorials"`、`<ul class="recent-list">` 里的条目与 `recentTutorialPosts()` 逐项一致（地址与 `data-href-en` / `data-href-zh`）、`LANG_KEY` 与 `APPEARANCE_KEY`、明暗判定出现在 `<body>` 之前、语言按钮是 `aria-haspopup` 的 `<button>` 而开关是 `role="switch"`。
+- 图标字形与主题 `icons.css` 的 path data 逐字比较（`theme-default/styles/icons.css` 按字面路径读，所以工作树里没有 `node_modules` 时这组会 ENOENT；先 `ln -s ../../node_modules node_modules` 再跑，`git add` 前删掉链接）。
+- 首页与 playground 的产物不许出现写给维护者看的串（测试文件名、`node_modules/`、`rewritePlayground`、assembly 的说明）。这条就是本文档存在的原因：注释要搬到这里，不能写回模板。
+
+因此：**不要改 DOM 结构、类名、id、`data-en` / `data-zh` 文本**。注释不是契约，可以删；上面这些是。
+
+VitePress 产物里的 `<!--[-->` / `<!--]-->` 是框架的 hydration 标记，不是模板里的注释，不属于「清理开发注释」的范围。

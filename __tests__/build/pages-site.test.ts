@@ -983,6 +983,26 @@ describe('landing page', () => {
         }
     });
 
+    it('publishes no maintainer notes in the two root-site pages', () => {
+        // Both templates are published verbatim: `renderSitePage` fills the
+        // slots and leaves the comments, `rewritePlayground` rewrites the paths
+        // and leaves them too. A comment written for the maintainers is
+        // therefore readable in "view source", so the rationale lives in
+        // `team/development/site-implementation.md` instead. The strings below
+        // are the ones that had leaked: a test file's name, the theme's install
+        // path, the rewrite function and the assembly note.
+        const published: Record<string, string> = {
+            'index.html': landingPageHtml(),
+            'playground.html': rewritePlayground(readFileSync(join(ROOT, 'example', 'playground.html'), 'utf8')),
+        };
+        const notes = ['__tests__/build', 'node_modules/', 'rewritePlayground', 'Filled at assemble time'];
+        for (const [name, html] of Object.entries(published)) {
+            for (const note of notes) {
+                assert.ok(!html.includes(note), `${name} should not publish the maintainer note ${note}`);
+            }
+        }
+    });
+
     it('draws the header controls with the glyphs and language names VitePress ships', () => {
         const page = landingPageHtml();
 
