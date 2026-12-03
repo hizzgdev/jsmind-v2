@@ -71,6 +71,15 @@ export const SITE_ORIGIN = ENVS[PROFILE];
  */
 export const PRODUCTION_URL = ENVS.production;
 
+/**
+ * The profile this build publishes as: `production` or `preview`.
+ *
+ * A build reads it to decide what to do that only makes sense for one of them —
+ * `scripts/assemble-site.ts` marks every page of a preview build, and nothing
+ * marks a production build.
+ */
+export const SITE_PROFILE = PROFILE;
+
 /** Mount path of the site inside the origin. Leading and trailing slash. */
 export const SITE_PATH = '/';
 
