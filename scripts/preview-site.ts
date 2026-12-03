@@ -63,14 +63,16 @@ const BODY_TAG = /<body(?:\s[^>]*)?>/i;
  *
  * `!important` is needed on the VitePress rule: the default theme sets
  * `background-color: transparent` on `.VPNavBar` above 960px on pages without
- * a sidebar, and sets it back to `--vp-nav-bg-color` on others. A normal
- * declaration here would lose to both.
+ * a sidebar, and sets it back to `--vp-nav-bg-color` on others. A page with a
+ * sidebar also gives `.content-body` its own `--vp-nav-bg-color` layer above
+ * the nav; leaving that child unpainted would wash out the right half of the
+ * header. A normal declaration here would lose to these rules.
  */
 function headerStyle(): string {
     const cls = PREVIEW_HEADER_CLASS;
     return `<style class="${cls}">`
-        + 'header.site-header,header.VPNav .VPNavBar{background-color:#ede9fe!important;border-bottom-color:#c4b5fd!important}'
-        + 'html.dark header.site-header,html.dark header.VPNav .VPNavBar{background-color:#2e1065!important;border-bottom-color:#5b21b6!important}'
+        + 'header.site-header,header.VPNav .VPNavBar,header.VPNav .VPNavBar .content-body{background-color:#ede9fe!important;border-bottom-color:#c4b5fd!important}'
+        + 'html.dark header.site-header,html.dark header.VPNav .VPNavBar,html.dark header.VPNav .VPNavBar .content-body{background-color:#2e1065!important;border-bottom-color:#5b21b6!important}'
         + 'body>.header{background-color:#4c1d95!important;border-bottom-color:#7c3aed!important}'
         + '</style>';
 }

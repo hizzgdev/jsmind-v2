@@ -30,6 +30,7 @@ test('tints all three header shapes and adds the noindex meta', () => {
     const css = marked.slice(marked.indexOf(`<style class="${PREVIEW_HEADER_CLASS}">`));
     assert.match(css, /header\.site-header/, 'tints the product page header');
     assert.match(css, /header\.VPNav \.VPNavBar/, 'tints the VitePress navs');
+    assert.match(css, /header\.VPNav \.VPNavBar \.content-body/, 'tints the sidebar nav layer');
     assert.match(css, /body>\.header/, 'tints the playground bar');
     assert.match(css, /!important/, 'overrides VitePress\'s transparent nav rule');
     assert.match(css, /#ede9fe/, 'light tint');
