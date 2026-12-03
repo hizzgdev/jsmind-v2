@@ -1971,9 +1971,9 @@ describe('pages site assembly', () => {
             // Every pager link must carry the name of the page it opens. The
             // label is the sidebar's, so the two drift apart as soon as an
             // entry is renamed without the target page's heading: the reader
-            // clicks a link reading "Overview" and lands on "Design". Checked
-            // on every link rather than on today's offenders, so the next
-            // drift fails here instead of shipping.
+            // clicks a link reading "Overview" and lands on "Design overview".
+            // Checked on every link rather than on today's offenders, so the
+            // next drift fails here instead of shipping.
             const pagerTargets = new Set<string>();
             for (const rel of contentPages) {
                 const html = readFileSync(join(docsDir, rel), 'utf8');
