@@ -62,9 +62,6 @@ import {
     tutorialsLanguageRedirectHtml,
     writeDocsPageRedirects,
 } from '../../scripts/assemble-site.ts';
-// The preview strip links the live site by design; the body-link assertion
-// below has to skip it, and the class name is the marker that identifies it.
-import { PREVIEW_BANNER_CLASS } from '../../scripts/preview-site.ts';
 // The published addresses come from the site's one source of truth, the same
 // file both VitePress configs read. A hand-copied origin here would be a
 // fourth place to edit on the day the site moves.
@@ -657,23 +654,6 @@ function anchorsOf(html: string): { href: string; text: string }[] {
         href: tagAttrs(attrs).get('href') ?? '',
         text: textOf(body),
     }));
-}
-
-/**
- * A built page with the preview strip removed.
- *
- * `applyPreviewMarking` runs over the assembled `_site` after both VitePress
- * builds and links the live site from every page on purpose. This file builds
- * the docs half only, but stripping the strip by its class keeps the body-link
- * assertion meaningful on either output.
- */
-function withoutPreviewBanner(html: string): string {
-    const start = html.indexOf(`class="${PREVIEW_BANNER_CLASS}"`);
-    if (start < 0) {
-        return html;
-    }
-    const end = html.indexOf('</style>', start);
-    return end < 0 ? html.slice(0, start) : html.slice(0, start) + html.slice(end + '</style>'.length);
 }
 
 /**
@@ -1536,7 +1516,7 @@ describe('pages site assembly', () => {
             assert.ok(pages.length > 0, 'the preview docs build should render pages');
             const productionAnchors: string[] = [];
             for (const name of pages) {
-                const html = withoutPreviewBanner(readFileSync(join(docsDir, name), 'utf8'));
+                const html = readFileSync(join(docsDir, name), 'utf8');
                 for (const { href, text } of anchorsOf(html)) {
                     if (!href.startsWith(PRODUCTION_URL)) {
                         continue;
