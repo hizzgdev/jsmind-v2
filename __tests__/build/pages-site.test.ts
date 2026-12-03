@@ -642,6 +642,32 @@ function textOf(html: string): string {
         .trim();
 }
 
+/**
+ * The links of a VitePress page's prev/next pager, in document order.
+ *
+ * Each one is `<a class="VPLink link pager-link …">` carrying a
+ * `<span class="title">` whose text is the *sidebar label* of the page it
+ * opens — not that page's own heading. A label renamed on its own therefore
+ * shows the reader one name and opens another.
+ */
+function pagerLinks(html: string): Array<{ href: string; text: string }> {
+    const links: Array<{ href: string; text: string }> = [];
+    for (const anchor of html.match(/<a\b[^>]*class="[^"]*pager-link[^"]*"[^>]*>[\s\S]*?<\/a>/g) ?? []) {
+        const href = tagAttrs(anchor).get('href');
+        const title = /<span\b[^>]*class="title"[^>]*>([\s\S]*?)<\/span>/.exec(anchor);
+        if (href !== undefined && title !== null) {
+            links.push({ href, text: textOf(title[1]) });
+        }
+    }
+    return links;
+}
+
+/** A built page's own title, without the site-name suffix the layout appends. */
+function pageTitle(html: string): string {
+    const title = /<title>([\s\S]*?)<\/title>/.exec(html);
+    return title === null ? '' : textOf(title[1]).replace(/ \| jsMind V2 Docs$/, '');
+}
+
 /** One entry of the header's menu, as the owner's list describes it. */
 interface HeaderMenuEntry {
     text: string;
@@ -1960,6 +1986,48 @@ describe('pages site assembly', () => {
                     const file = resolvePublishedHref(href, pageUrl, DOCS_BASE, docsDir);
                     assert.ok(existsSync(file), `${rel}: ${href} should resolve to ${file}`);
                 }
+            }
+
+            // Every pager link must carry the name of the page it opens. The
+            // label is the sidebar's, so the two drift apart as soon as an
+            // entry is renamed without the target page's heading: the reader
+            // clicks a link reading "Overview" and lands on "Design overview".
+            // Checked on every link rather than on today's offenders, so the
+            // next drift fails here instead of shipping.
+            const pagerTargets = new Set<string>();
+            for (const rel of contentPages) {
+                const html = readFileSync(join(docsDir, rel), 'utf8');
+                const pageUrl = new URL(rel, `${SITE_ORIGIN}${DOCS_BASE}`).href;
+                for (const link of pagerLinks(html)) {
+                    const resolved = relative(docsDir, resolvePublishedHref(link.href, pageUrl, DOCS_BASE, docsDir))
+                        .split(sep)
+                        .join('/');
+                    // A section landing is addressed with a trailing slash, so
+                    // its file is the directory's `index.html`.
+                    const target = files.includes(resolved) ? resolved : `${resolved}/index.html`;
+                    assert.ok(files.includes(target), `${rel}: pager link ${link.href} should land on a built page`);
+                    pagerTargets.add(target);
+                    assert.strictEqual(
+                        link.text,
+                        pageTitle(readFileSync(join(docsDir, target), 'utf8')),
+                        `${rel}: the pager link to ${target} should carry that page's title, not its sidebar label`
+                    );
+                }
+            }
+            // Coverage, spelled out: an entry leaving the sidebar takes its
+            // pager link with it, and the loop above would then check less
+            // without saying so.
+            for (const target of [
+                'en/design/index.html',
+                'en/reference/index.html',
+                'en/community/index.html',
+                'en/reference/api.html',
+                'zh/design/index.html',
+                'zh/reference/index.html',
+                'zh/community/index.html',
+                'zh/reference/api.html',
+            ]) {
+                assert.ok(pagerTargets.has(target), `no pager link points at ${target}`);
             }
 
             // A published page addresses its reader, never the maintainer: the

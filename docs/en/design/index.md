@@ -1,4 +1,4 @@
-# Design
+# Design overview
 
 These pages explain why jsMind V2 is structured the way it is, and how the layers work together. They are not a getting-started guide. For usage, see the [Guide](/en/guide/).
 

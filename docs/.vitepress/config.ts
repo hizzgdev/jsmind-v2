@@ -45,6 +45,15 @@ const enNav: DefaultTheme.NavItem[] = [
     { text: 'Home', link: HOME_URL, rel: 'noopener noreferrer' },
 ];
 
+/**
+ * A section landing page is labelled with the name its own heading carries, in
+ * the section's language: the pager builds each link's text from the sidebar
+ * label, not from the page it opens, so a label that reads differently from
+ * the target's heading shows the reader one name and opens another. The
+ * headings of the section landings therefore say `<section> overview` (see
+ * `docs/{en,zh}/{design,reference,community}/index.md`), and
+ * `__tests__/build/pages-site.test.ts` asserts the two agree on every page.
+ */
 const enSidebar: DefaultTheme.Sidebar = [
     {
         text: 'Guide',
@@ -58,7 +67,7 @@ const enSidebar: DefaultTheme.Sidebar = [
     {
         text: 'Design',
         items: [
-            { text: 'Overview', link: '/en/design/' },
+            { text: 'Design overview', link: '/en/design/' },
             { text: 'Layout system', link: '/en/design/layout-system' },
             { text: 'Theme system', link: '/en/design/theme-system' },
             { text: 'Hybrid edge system', link: '/en/design/hybrid-edge-system' },
@@ -67,12 +76,12 @@ const enSidebar: DefaultTheme.Sidebar = [
     {
         text: 'Reference',
         items: [
-            { text: 'Overview', link: '/en/reference/' },
+            { text: 'Reference overview', link: '/en/reference/' },
             {
                 text: 'API',
                 collapsed: false,
                 items: [
-                    { text: 'API quick start', link: '/en/reference/api' },
+                    { text: 'API', link: '/en/reference/api' },
                     { text: 'JsMind', link: '/en/reference/api/jsmind' },
                     { text: 'JmMind', link: '/en/reference/api/mind' },
                     { text: 'Nodes', link: '/en/reference/api/node' },
@@ -101,7 +110,7 @@ const enSidebar: DefaultTheme.Sidebar = [
     {
         text: 'Community',
         items: [
-            { text: 'Overview', link: '/en/community/' },
+            { text: 'Community overview', link: '/en/community/' },
         ],
     },
 ];
@@ -133,7 +142,7 @@ const zhSidebar: DefaultTheme.Sidebar = [
     {
         text: '设计',
         items: [
-            { text: '概述', link: '/zh/design/' },
+            { text: '设计概述', link: '/zh/design/' },
             { text: '布局系统', link: '/zh/design/layout-system' },
             { text: '主题系统', link: '/zh/design/theme-system' },
             { text: '混合边系统', link: '/zh/design/hybrid-edge-system' },
@@ -142,12 +151,12 @@ const zhSidebar: DefaultTheme.Sidebar = [
     {
         text: '参考',
         items: [
-            { text: '概述', link: '/zh/reference/' },
+            { text: '参考概述', link: '/zh/reference/' },
             {
                 text: 'API',
                 collapsed: false,
                 items: [
-                    { text: 'API 快速上手', link: '/zh/reference/api' },
+                    { text: 'API', link: '/zh/reference/api' },
                     { text: 'JsMind', link: '/zh/reference/api/jsmind' },
                     { text: 'JmMind', link: '/zh/reference/api/mind' },
                     { text: '节点', link: '/zh/reference/api/node' },
@@ -176,7 +185,7 @@ const zhSidebar: DefaultTheme.Sidebar = [
     {
         text: '社区',
         items: [
-            { text: '概述', link: '/zh/community/' },
+            { text: '社区概述', link: '/zh/community/' },
         ],
     },
 ];
