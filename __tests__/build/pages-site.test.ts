@@ -94,7 +94,7 @@ const PACKAGE_VERSION = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'ut
  * A value derived from the profile table would follow a typo in that table
  * instead of catching it; the table is what this pins.
  */
-const PREVIEW_ORIGIN = 'http://preview.developers.jsmind.online';
+const PREVIEW_ORIGIN = 'https://preview.developers.jsmind.online';
 
 /**
  * Builds the docs site under the preview profile and reports the addresses the
@@ -2008,6 +2008,27 @@ describe('pages site assembly', () => {
                 'zh/reference/api.html',
             ]) {
                 assert.ok(pagerTargets.has(target), `no pager link points at ${target}`);
+            }
+
+            // A published page addresses its reader, never the maintainer: the
+            // API page used to close with the repository's own build command,
+            // which is not something a reader of the docs site can act on.
+            for (const rel of contentPages) {
+                const html = readFileSync(join(docsDir, rel), 'utf8');
+                assert.ok(
+                    !html.includes('npm run docs:api'),
+                    `${rel} should not hand a reader a repository build command`
+                );
+            }
+            // Removing that sentence must not take the data-format entry with
+            // it: the repository's specification is what answers "where is the
+            // format defined?", so both API pages have to keep pointing at it.
+            for (const locale of ['en', 'zh'] as const) {
+                const html = readFileSync(join(docsDir, locale, 'reference', 'api.html'), 'utf8');
+                assert.ok(
+                    html.includes('docs/requirements/v2-data-format.md'),
+                    `${locale} API page should still link the data-format specification`
+                );
             }
 
             const enGuide = readFileSync(join(docsDir, 'en', 'guide', 'index.html'), 'utf8');

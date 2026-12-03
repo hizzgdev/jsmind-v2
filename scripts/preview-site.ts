@@ -6,8 +6,9 @@
  * have to change on every page, and none of them belongs in the page sources:
  *
  * - a strip at the top saying this is unreleased, and where the real site is;
- * - `<meta name="robots" content="noindex">`, because an http page is still
- *   crawled and a guessable subdomain is still linkable;
+ * - `<meta name="robots" content="noindex">`, because a page that answers is
+ *   crawled whether or not the build is a preview, and a guessable subdomain is
+ *   still linkable;
  * - `robots.txt` at the site root, which is what the crawler reads first.
  *
  * They run here, as one pass over the built output, rather than as a component

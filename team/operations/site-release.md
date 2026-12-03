@@ -17,11 +17,11 @@
 
 | | 生产站 | 预览站 |
 |---|---|---|
-| 地址 | `https://developers.jsmind.online` | `http://preview.developers.jsmind.online` |
+| 地址 | `https://developers.jsmind.online` | `https://preview.developers.jsmind.online` |
 | 托管 | GitHub Pages（Actions 部署） | surge |
 | 触发 | `release: published`，另可手动 | `push: [master]` |
 | 内容来自 | 该 Release 的 tag | master |
-| 读者 | 所有人 | 只有我们自己（不设防，但不对外，不上 SSL） |
+| 读者 | 所有人 | 只有我们自己（不设防，但不对外） |
 
 两条不变式：
 
@@ -113,20 +113,22 @@ npx --yes surge _site preview.developers.jsmind.online
 - **`npx --yes` 不能省**（CI 没有 tty，会卡在 "Ok to proceed?"）——与 [preview-setup.md](preview-setup.md) §3.2 同一条坑。
 - 构建用同一个 `assemble-site`，只多一个环境变量（第 4 节）。`skills/` 目录照发，不为预览加分支：只在预览 job 里跑的分支，生产 CI 永远测不到。
 
-### 3.3 不上 SSL
+### 3.3 HTTPS 由 surge 托管
 
-只有我们自己访问，不需要证书，也不该为它增加失败点。
+surge 已经为 `preview.developers.jsmind.online` 签发了这个域名专用的证书（Let's Encrypt，`CN=preview.developers.jsmind.online`），所以预览站走 https，证书的签发与续期都在托管侧，仓库里没有任何证书配置。
 
-必须一起写死的后果：
+```bash
+curl -vI https://preview.developers.jsmind.online/     # HTTP/2 200，证书 CN 就是该域名
+```
 
-- **对外给的链接一律带 `http://`。** 裸域名可能被浏览器先试 https，而 surge 在那个域名上给的是 `*.surge.sh` 的通配证书，于是得到证书错误页而不是站点。横幅里的链接、issue 里的链接、聊天里贴的链接都写全。
-- **站点上不放任何需要保密的东西**：没有表单、没有 cookie、没有 token。今天是纯静态文档，以后也不该往里加这类东西——明文传输的前提是内容本来就打算给所有人看。
-- 如果哪天 surge 把证书签下来了，https 自然也能用。这不是禁令，只是不阻塞、不依赖。
+- **对外给的链接一律带 `https://`。** 横幅里的链接、issue 里的链接、聊天里贴的链接都写全 scheme，不写裸域名。
+- **站点上不放任何需要保密的东西**：没有表单、没有 cookie、没有 token。这条与协议无关——预览站是一个公开可访问的地址，内容本来就打算给所有人看；https 只是让链路不被中间人改写，不改变「谁能读」。
+- 实测 `http://` 仍返回 200，没有强制跳转到 https（托管侧配置，另案处理）。仓库里不依赖它：所有链接都写全 `https://`，手输裸域名是唯一会走 http 的路径。
 
 ### 3.4 身份标识（四条，缺一条就不是预览而是野站）
 
 1. 根 `robots.txt`：`User-agent: *` + `Disallow: /`。
-2. 每个页面 `<meta name="robots" content="noindex">`（http 页面照样会被抓）。
+2. 每个页面 `<meta name="robots" content="noindex">`（预览地址照样会被抓）。
 3. 顶部横幅：`preview · unreleased · master@<sha>`，带一条去 `https://developers.jsmind.online` 的链接。
 4. 生产站的任何位置都不链接预览站。
 
@@ -155,7 +157,7 @@ npx --yes surge _site preview.developers.jsmind.online
 // site.config.mjs
 const ENVS = {
     production: 'https://developers.jsmind.online',
-    preview: 'http://preview.developers.jsmind.online',
+    preview: 'https://preview.developers.jsmind.online',
 };
 export const SITE_ORIGIN = ENVS[process.env.JSMIND_SITE_ENV ?? 'production'];
 export const PRODUCTION_URL = ENVS.production;
@@ -194,7 +196,6 @@ surge tokens add --domain preview.developers.jsmind.online -m "ci"
 | 正文里写死的 `https://developers.jsmind.online` 链接 | 预览页里点它会跳回生产。横幅是唯一提示（见 §3.4） |
 | 预览与生产不同源 | 语言与暗色偏好不共享（`localStorage` 按 origin 隔离） |
 | 预览可能落后于生产 | master 长期不动但发过版时会出现；横幅上的 sha 说得清 |
-| 预览是明文 http | 见 §3.3：不放任何需要保密的东西 |
 
 ## 6. 验收（每条都能红）
 
@@ -203,8 +204,8 @@ surge tokens add --domain preview.developers.jsmind.online -m "ci"
 | 1 | 删 CNAME 后 `curl -sI https://developers.jsmind.online/` | `200`，且 Settings → Pages 仍显示域名 | 域名被清时这里 404，把 `CNAME` 写回去 |
 | 2 | `gh workflow run static.yml --ref v2.2.0`，跑完 `curl -s https://developers.jsmind.online/docs/en/guide/cli.html \| grep -c 'export image'` | `0` | ref 没生效时这个数与 `--ref v2.3.0` 的结果相同 |
 | 3 | 同上换成 `--ref v2.3.0` | `≥1` | 同上 |
-| 4 | `curl -s http://preview.developers.jsmind.online/robots.txt` | 含 `Disallow: /` | 缺文件时得到 surge 的 404 页 |
-| 5 | `curl -s http://preview.developers.jsmind.online/` | 含 `content="noindex"` 与横幅文案 | 横幅只在产品页插入时，docs 页抓不到 |
+| 4 | `curl -s https://preview.developers.jsmind.online/robots.txt` | 含 `Disallow: /` | 缺文件时得到 surge 的 404 页 |
+| 5 | `curl -s https://preview.developers.jsmind.online/` | 含 `content="noindex"` 与横幅文案 | 横幅只在产品页插入时，docs 页抓不到 |
 | 6 | `grep -rl 'preview.developers' _site`（生产构建产物） | 空 | 混进产物时非空 |
 | 7 | 连推两次 master，看预览首页横幅的 sha | 等于 `git rev-parse --short HEAD` | `cancel-in-progress` 没配时会是前一次 |
 | 8 | `JSMIND_SITE_ENV=preveiw npm run assemble-site` | 非零退出并列出合法值 | 静默退化成生产时是 0 |
@@ -221,7 +222,6 @@ surge tokens add --domain preview.developers.jsmind.online -m "ci"
 | docs 按发布版本归档（`/docs/2.2/`） | 现在没有需求，发布说明（`releases/<v>.md` → GitHub Release）就是逐版本记录。tag 构建这套机制落地后，要归档只是复用 |
 | 按「树里有没有 `src/` 改动」自动发生产 | 见 §2.5：一条没人会记得的启发式，而手动 dispatch 已经覆盖 |
 | 给 `workflow_dispatch` 加 `inputs.ref` | 见 §2.2：与 dispatch 自带的 ref 下拉重复 |
-| 预览上 SSL | 见 §3.3：只有自己用，证书是纯失败点 |
 
 ## 8. 运维速查
 
@@ -232,7 +232,7 @@ surge tokens add --domain preview.developers.jsmind.online -m "ci"
 | 看这次发布的是哪个 ref | run 页头部的 ref，或 run summary 里那行提交统计 |
 | 重签预览 token | `surge tokens add --domain preview.developers.jsmind.online -m "ci"`，把结果存回 `SURGE_PREVIEW_TOKEN` |
 | 看预览站当前跟的是哪个提交 | 页面顶部横幅的 `master@<sha>` |
-| 预览打不开 | 先 `http://` 是不是省了（§3.3）；再 `surge` 那一步的日志 |
+| 预览打不开 | 先 `curl -vI https://preview.developers.jsmind.online/` 看证书与响应（§3.3）；再 `surge` 那一步的日志 |
 
 ## 9. 落地顺序
 
