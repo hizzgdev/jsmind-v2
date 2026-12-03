@@ -49,8 +49,20 @@ try {
     parsed = JSON.parse(raw.slice(start, end + 1));
 }
 
-const entry = Array.isArray(parsed) ? parsed[0] : parsed;
-const files = (entry?.files ?? []).map((file) => {
+// npm 11 prints an array of pack entries; npm 12 prints one entry per package
+// keyed by package name. Take the first entry in either shape.
+const entries = Array.isArray(parsed) ? parsed : Object.values(parsed ?? {});
+const entry = entries[0];
+
+// An unreadable file list is a different failure from a wrong one: stop with
+// npm's own output instead of reporting every expected path as missing.
+if (!Array.isArray(entry?.files) || entry.files.length === 0) {
+    console.error("Could not read the file list from npm pack --json:");
+    console.error(raw);
+    process.exit(1);
+}
+
+const files = entry.files.map((file) => {
     const path = typeof file === "string" ? file : file.path;
     return path.replace(/^package\//, "");
 });
