@@ -57,11 +57,11 @@ tmp/hello.png: 2400x1600 (85.0 KB)
 
 ## 文档
 
-对外文档站入口：[https://developers.jsmind.online/docs/](https://developers.jsmind.online/docs/)。站点提供中英文，入口地址会记住上次选择的语言；若无记录则默认进入英文。
+文档站：[https://developers.jsmind.online/docs/](https://developers.jsmind.online/docs/)。站点提供中英文，入口地址会记住上次选择的语言；若无记录则默认进入英文。
 
 ## 教程
 
-对外教程栏目入口：[https://developers.jsmind.online/tutorials/](https://developers.jsmind.online/tutorials/)。栏目正在建设中，第一批教程正在撰写，发布后会列在这一页。语言规则与文档站一致。
+教程栏目：[https://developers.jsmind.online/tutorials/](https://developers.jsmind.online/tutorials/)。栏目正在建设中，第一批教程正在撰写，发布后会列在这一页。语言规则与文档站一致。
 
 ## Playground
 
