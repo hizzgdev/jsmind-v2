@@ -1,7 +1,6 @@
 # 站点发布：生产钉 release，预览跟 master
 
-> **状态：设计已定，尚未实现。** 落地拆成两张卡，见第 9 节。
-> 实现完成后，本文第 1–4 节就是「现在的做法」，第 7 节保留否决记录。
+第 1–4 节是现在的做法，第 7 节保留否决记录。
 
 ## 0. 与其它文档的分工
 
@@ -101,7 +100,7 @@ concurrency:
 ```
 
 - `cancel-in-progress: true` 与生产那颗（`pages` 组、`false`）相反，是故意的：生产要排完整，预览只留最新。
-- 部署步骤 `continue-on-error: true`：预览挂掉不能影响任何 PR 或合并的状态。失败的症状是预览停在上一版，横幅上的 sha 会自己说出来。
+- 部署步骤 `continue-on-error: true`：预览挂掉不能影响任何 PR 或合并的状态。失败的症状是预览停在上一版，去 workflow 的 run 页看那次部署的 sha。
 
 ### 3.2 发布命令
 
@@ -121,7 +120,7 @@ surge 已经为 `preview.developers.jsmind.online` 签发了这个域名专用�
 curl -vI https://preview.developers.jsmind.online/     # HTTP/2 200，证书 CN 就是该域名
 ```
 
-- **对外给的链接一律带 `https://`。** 横幅里的链接、issue 里的链接、聊天里贴的链接都写全 scheme，不写裸域名。
+- **对外给的链接一律带 `https://`。** 站内的跨站导航、issue 里的链接、聊天里贴的链接都写全 scheme，不写裸域名。
 - **站点上不放任何需要保密的东西**：没有表单、没有 cookie、没有 token。这条与协议无关——预览站是一个公开可访问的地址，内容本来就打算给所有人看；https 只是让链路不被中间人改写，不改变「谁能读」。
 - 实测 `http://` 仍返回 200，没有强制跳转到 https（托管侧配置，另案处理）。仓库里不依赖它：所有链接都写全 `https://`，手输裸域名是唯一会走 http 的路径。
 
@@ -129,17 +128,18 @@ curl -vI https://preview.developers.jsmind.online/     # HTTP/2 200，证书 CN 
 
 1. 根 `robots.txt`：`User-agent: *` + `Disallow: /`。
 2. 每个页面 `<meta name="robots" content="noindex">`（预览地址照样会被抓）。
-3. 顶部横幅：`preview · unreleased · master@<sha>`，带一条去 `https://developers.jsmind.online` 的链接。
+3. header 染色：四个入口的顶栏在预览构建里是紫色（`scripts/preview-site.ts` 注入一段 `<style>`）。不显示 sha，也不放回去正式站的链接——预览站只有 owner 自己用。
 4. 生产站的任何位置都不链接预览站。
 
-横幅注入四处：
+染色由构建后的一遍标记统一完成，不进任何站点的源码：
 
-| 位置 | 注意 |
-|---|---|
-| `site/index.html` | 放在 `<header>` **之前**。`pages-site.test.ts` 用 `html.indexOf('<header')` 切片，塞进 header 会改掉那批断言。文案要中英双语（页面靠 `data-en`/`data-zh` 就地切换）。 |
-| `docs/.vitepress/` | 一个 layout 组件 |
-| `tutorials/.vitepress/` | 同一份组件的副本——仓库惯例不跨根 import，另加一条「两份都在」的断言（`custom.css` 与 AI notice 就是这么处理的） |
-| `example/playground.html` | 构建已经用 `rewritePlayground` 改写这个文件，顺手插入。它是「来体验最新版」最常打开的一页，页头的 Docs/Home 是写死的绝对链接，不标识就等于把人静默送回生产 |
+| 位置 | 选择器 | 注意 |
+|---|---|---|
+| 产品页 `<header class="site-header">` | `header.site-header` | 手写 HTML，没有组件模型 |
+| docs / tutorials 的 VitePress 顶栏 | `header.VPNav .VPNavBar` | 主题在 ≥960px 给 `.VPNavBar` 上 `transparent` 和 `--vp-nav-bg-color` 两条规则，注入的声明必须带 `!important` |
+| playground 的 `<div class="header">` | `body>.header` | 它的 header 本来就是深色白字，用 violet-900；浅色页面用 violet-100，深色页面用 violet-950 |
+
+三个 header 的 DOM 形状各不相同，`pages-site.test.ts` 又用 `html.indexOf('<header')` 切片比对标题和菜单——所以染色只走 CSS，不改结构、不插 DOM 节点，那批断言一行都不用动。早先试过在 `<body>` 开头插一条横幅，桌面宽度下被 VitePress 的 fixed 顶栏整个盖住，已废弃。
 
 ### 3.5 这个 zone 是不合规的（已知，接受）
 
@@ -171,7 +171,7 @@ export const PRODUCTION_URL = ENVS.production;
 
 ### 4.2 `PRODUCTION_URL` 是独立常量
 
-预览构建里 `SITE_ORIGIN` 是预览地址，横幅上「去正式站」的链接不能从它派生，否则指回自己。这是最容易写错的一处，因为正常构建里两者相同。
+预览构建里 `SITE_ORIGIN` 是预览地址，`PRODUCTION_URL` 仍是生产地址。早先横幅的「去正式站」链接不能从 `SITE_ORIGIN` 派生，否则指回自己——横幅删掉后这个常量仍由 `pages-site.test.ts` 钉住，因为「预览页不能把读者送回生产」这条约束还在。
 
 ### 4.3 两个 surge token
 
@@ -193,9 +193,9 @@ surge tokens add --domain preview.developers.jsmind.online -m "ci"
 | 缺口 | 后果 |
 |---|---|
 | 生产部署失败（Pages hiccup） | 站点停在上一版而 npm 已更新；没有通知渠道。这个规模下不值得为它加机制 |
-| 正文里写死的 `https://developers.jsmind.online` 链接 | 预览页里点它会跳回生产。横幅是唯一提示（见 §3.4） |
+| 正文里写死的 `https://developers.jsmind.online` 链接 | 预览页里点它会跳回生产。紫色 header 是唯一提示（见 §3.4）；playground 页头的 Docs/Home 也是写死的绝对链接 |
 | 预览与生产不同源 | 语言与暗色偏好不共享（`localStorage` 按 origin 隔离） |
-| 预览可能落后于生产 | master 长期不动但发过版时会出现；横幅上的 sha 说得清 |
+| 预览可能落后于生产 | master 长期不动但发过版时会出现；看预览 workflow 那次 run 的 ref |
 
 ## 6. 验收（每条都能红）
 
@@ -205,9 +205,9 @@ surge tokens add --domain preview.developers.jsmind.online -m "ci"
 | 2 | `gh workflow run static.yml --ref v2.2.0`，跑完 `curl -s https://developers.jsmind.online/docs/en/guide/cli.html \| grep -c 'export image'` | `0` | ref 没生效时这个数与 `--ref v2.3.0` 的结果相同 |
 | 3 | 同上换成 `--ref v2.3.0` | `≥1` | 同上 |
 | 4 | `curl -s https://preview.developers.jsmind.online/robots.txt` | 含 `Disallow: /` | 缺文件时得到 surge 的 404 页 |
-| 5 | `curl -s https://preview.developers.jsmind.online/` | 含 `content="noindex"` 与横幅文案 | 横幅只在产品页插入时，docs 页抓不到 |
-| 6 | `grep -rl 'preview.developers' _site`（生产构建产物） | 空 | 混进产物时非空 |
-| 7 | 连推两次 master，看预览首页横幅的 sha | 等于 `git rev-parse --short HEAD` | `cancel-in-progress` 没配时会是前一次 |
+| 5 | `curl -s https://preview.developers.jsmind.online/` 与 `…/docs/en/guide/` | 两页都含 `content="noindex"` 与 `jsmind-preview-header` | 标记只进首页时，docs 页抓不到 |
+| 6 | `grep -rl 'preview.developers\|jsmind-preview-header' _site`（生产构建产物） | 空 | 混进产物时非空 |
+| 7 | 连推两次 master，看预览 workflow 最近一次 run 的 ref | 等于 `git rev-parse --short HEAD` | `cancel-in-progress` 没配时会是前一次 |
 | 8 | `JSMIND_SITE_ENV=preveiw npm run assemble-site` | 非零退出并列出合法值 | 静默退化成生产时是 0 |
 | 9 | 不设变量跑 `node --test __tests__/build/pages-site.test.ts` | 全绿 | 默认值被动过时这里先红 |
 
@@ -231,23 +231,11 @@ surge tokens add --domain preview.developers.jsmind.online -m "ci"
 | 回滚站点到上一个版本 | `gh workflow run static.yml --ref v2.2.0`（换成目标 tag） |
 | 看这次发布的是哪个 ref | run 页头部的 ref，或 run summary 里那行提交统计 |
 | 重签预览 token | `surge tokens add --domain preview.developers.jsmind.online -m "ci"`，把结果存回 `SURGE_PREVIEW_TOKEN` |
-| 看预览站当前跟的是哪个提交 | 页面顶部横幅的 `master@<sha>` |
+| 看预览站当前跟的是哪个提交 | 预览 workflow 最近一次成功 run 的 ref；页面不再显示 sha |
 | 预览打不开 | 先 `curl -vI https://preview.developers.jsmind.online/` 看证书与响应（§3.3）；再 `surge` 那一步的日志 |
 
-## 9. 落地顺序
+## 9. 落地记录
 
-两张卡，第一张先做——第二张要用第一张抽出来的 profile。
+两张卡都已合并：#388 抽出 profile、生产站钉 Release；#389（依赖 #388）建预览 workflow、补身份标识、迁移两个 secret、记录产物体积。
 
-**卡一：生产站钉 Release**（#388）
-- `site.config.mjs` 加 profile 表与 `PRODUCTION_URL`，非法值报错退出
-- `static.yml` 触发改为 `release: published`，checkout 该 tag；保留 `workflow_dispatch`；run summary 打印提交统计
-- 删 `CNAME` 写入 + `SITE_HOST` + 对应断言与注释（§2.3，含删前的实测）
-- `__tests__/build/pages-site.test.ts` 加一条：预览 profile 下的 origin 与产物链接正确
-
-**卡二：预览站**（#389，依赖 #388）
-- 新 workflow：master push → build → `surge _site preview.developers.jsmind.online`
-- 横幅四处（§3.4）+ `robots.txt` + `noindex`
-- 两个 surge secret 的迁移（§4.3）
-- 首次部署记录体积与文件数（§6）
-
-完成后回填本文状态行，并把 `team/automations/skills/jsmind-v2/references/site-publishing.md` 里的域名与 secret 名补上。
+预览标识后来从顶部横幅改成 header 染色（issue #410）：横幅插在 `<body>` 开头，桌面宽度下被 VitePress fixed 顶栏盖住；染色只走 CSS，三种 header 形状由 `scripts/preview-site.ts` 一遍覆盖，不动任何站点源码。
