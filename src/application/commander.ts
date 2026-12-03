@@ -16,7 +16,7 @@
  */
 
 import type { JmExportImageOptions, JmExportImageResult } from '../view/export.ts';
-import type { JmFitToViewMode, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor } from '../view/handle.ts';
+import type { JmFitToViewMode, JmHitPlacementResult, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor } from '../view/handle.ts';
 
 /**
  * Issues commands that change what is displayed, never what is stored.
@@ -105,6 +105,39 @@ export class JmCommander {
      */
     hitTarget(input: JmHitTargetInput): JmHitTargetResult {
         return this.view.hitTarget(input);
+    }
+
+    /**
+     * Works out where a dragged node would land: the destination `mind.moveNode` takes, or why it cannot be handed over.
+     *
+     * This is a query, not a DOM listener, and it is the official entry for
+     * hosts and for [jsmind/interact](/en/reference/interact). Same layer as
+     * {@link JmCommander.getContainer}; callers do not hold the view. Same query
+     * as {@link JmViewHandle.hitPlacement}.
+     *
+     * The candidate parent comes from the {@link JmCommander.hitTarget} rules, so
+     * a hidden node or a folded-away child can never become one: a hit on a node
+     * or its expander names that node as the parent, and a hit on the background
+     * is `empty`. Nothing snaps to a nearby node.
+     *
+     * `position` is worked out from the visible siblings' boxes: they are ordered
+     * by the vertical centre of their boxes, and the dragged node goes in before
+     * the first one whose centre is below the drop point, or after all of them.
+     * When the new parent is the root only the children that would share the
+     * dropped side are counted, and `side` is the one the drop point is on
+     * relative to the root's box.
+     *
+     * A refused placement can still carry `dest` - `self` and `descendant` do -
+     * so a preview can draw the connection it is refusing. Applying the answer
+     * stays `mind.moveNode`'s job; this query never writes.
+     *
+     * @param movingNodeId - Id of the node being dragged.
+     * @param input - An element, or CSS viewport coordinates. Not an `Event`.
+     * @returns Whether the drop is allowed, with the destination when there is a
+     * candidate parent to name.
+     */
+    hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult {
+        return this.view.hitPlacement(movingNodeId, input);
     }
 
     /**

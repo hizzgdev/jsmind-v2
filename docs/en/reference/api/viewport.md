@@ -132,6 +132,45 @@ Reads the current viewport.
 
 **Returns:** The origin, the zoom factor, the visible size and the mode.
 
+### hitPlacement {#JmCommander.hitPlacement}
+
+```ts
+hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult
+```
+
+Works out where a dragged node would land: the destination `mind.moveNode` takes, or why it cannot be handed over.
+
+This is a query, not a DOM listener, and it is the official entry for
+hosts and for [jsmind/interact](/en/reference/interact). Same layer as
+[JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer); callers do not hold the view. Same query
+as [JmViewHandle.hitPlacement](/en/reference/api/viewport#JmViewHandle.hitPlacement).
+
+The candidate parent comes from the [JmCommander.hitTarget](/en/reference/api/viewport#JmCommander.hitTarget) rules, so
+a hidden node or a folded-away child can never become one: a hit on a node
+or its expander names that node as the parent, and a hit on the background
+is `empty`. Nothing snaps to a nearby node.
+
+`position` is worked out from the visible siblings' boxes: they are ordered
+by the vertical centre of their boxes, and the dragged node goes in before
+the first one whose centre is below the drop point, or after all of them.
+When the new parent is the root only the children that would share the
+dropped side are counted, and `side` is the one the drop point is on
+relative to the root's box.
+
+A refused placement can still carry `dest` - `self` and `descendant` do -
+so a preview can draw the connection it is refusing. Applying the answer
+stays `mind.moveNode`'s job; this query never writes.
+
+**Returns:** Whether the drop is allowed, with the destination when there is a
+candidate parent to name.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `movingNodeId` | string | Id of the node being dragged. |
+| `input` | [JmHitTargetInput](/en/reference/api/viewport#JmHitTargetInput) | An element, or CSS viewport coordinates. Not an `Event`. |
+
 ### hitTarget {#JmCommander.hitTarget}
 
 ```ts
@@ -372,6 +411,45 @@ getViewport(): JmViewport
 Reads the current viewport.
 
 **Returns:** The origin, the zoom factor, the visible size and the mode.
+
+### hitPlacement {#JmViewHandle.hitPlacement}
+
+```ts
+hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult
+```
+
+Works out where a dragged node would land: the destination `mind.moveNode` takes, or why it cannot be handed over.
+
+This is a query, not a DOM listener, and the official entry is
+[JmCommander.hitPlacement](/en/reference/api/viewport#JmCommander.hitPlacement), the same layer as
+[JmCommander.hitTarget](/en/reference/api/viewport#JmCommander.hitTarget). Callers do not hold the view, and the
+result is not applied here - writing still goes through `mind.moveNode`.
+
+The candidate parent is found by the [JmViewHandle.hitTarget](/en/reference/api/viewport#JmViewHandle.hitTarget) rules,
+so hidden nodes and folded-away children cannot become one: a hit on a
+node or its expander names that node as the parent, and a hit on the
+background is `empty`. Nothing snaps to a nearby node.
+
+`position` is worked out from the visible siblings' boxes: they are
+ordered by the vertical centre of their boxes, and the dragged node goes
+in before the first one whose centre is below the drop point, or after
+all of them. When the new parent is the root only the children that would
+share the dropped side are counted, and `side` is the one the drop point
+is on relative to the root's box: `JmNodeSide.SideA` at or right of its
+horizontal centre, `JmNodeSide.SideB` otherwise.
+
+With an `Element` input there is no pointer position, so the centre of
+that element's box stands in for it.
+
+**Returns:** Whether the drop is allowed, and the destination either way when
+there is a candidate parent to name.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `movingNodeId` | string | Id of the node being dragged. |
+| `input` | [JmHitTargetInput](/en/reference/api/viewport#JmHitTargetInput) | An element, or CSS viewport coordinates. Not an `Event`. |
 
 ### hitTarget {#JmViewHandle.hitTarget}
 

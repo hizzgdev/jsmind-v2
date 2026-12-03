@@ -27,6 +27,7 @@
  */
 
 import type { JmExportImageOptions, JmExportImageResult } from './export.ts';
+import type { JmNodeSide } from '../model/data/node.ts';
 import type { JmViewportMode } from '../common/option.ts';
 
 export type { JmViewportMode };
@@ -151,6 +152,53 @@ export type JmHitTargetResult =
     | { target: 'background' };
 
 /**
+ * Where a dragged node would land, in the shape {@link JmMind.moveNode} takes.
+ *
+ * @remarks
+ * `position` is an index into the new parent's `children` with the dragged
+ * node taken out, which is exactly the index `moveNode` reads. `side` is
+ * written only when the new parent is the root: below the root the arranger
+ * decides the layout side from the parent's branch, so a side there would mean
+ * nothing.
+ *
+ * @public
+ */
+export interface JmHitPlacementDest {
+    /** Id of the node that would become the dragged node's parent. */
+    parentId: string;
+    /** Index among that parent's children, the dragged node removed. */
+    position: number;
+    /** Which side of the root the node would join, when the parent is the root. */
+    side?: JmNodeSide;
+}
+
+/**
+ * Why a drop cannot be handed to `moveNode`.
+ *
+ * @remarks
+ * `missing-node` means the map is not open or the id is not in it, `root` that
+ * the drag started on the root, `self` and `descendant` that the candidate
+ * parent is the dragged node or one of its descendants, and `empty` that
+ * nothing visible was hit.
+ *
+ * @public
+ */
+export type JmHitPlacementReason = 'missing-node' | 'root' | 'self' | 'descendant' | 'empty';
+
+/**
+ * The answer to {@link JmViewHandle.hitPlacement}.
+ *
+ * @remarks
+ * A refused placement can still carry `dest` - `self` and `descendant` do - so
+ * a preview can draw the connection it is refusing.
+ *
+ * @public
+ */
+export type JmHitPlacementResult =
+    | { allowed: true; dest: JmHitPlacementDest }
+    | { allowed: false; reason: JmHitPlacementReason; dest?: JmHitPlacementDest };
+
+/**
  * What the application layer is allowed to ask of the view.
  *
  * @public
@@ -222,6 +270,37 @@ export interface JmViewHandle {
      * @returns The most specific target at that element or point.
      */
     hitTarget(input: JmHitTargetInput): JmHitTargetResult;
+
+    /**
+     * Works out where a dragged node would land: the destination `mind.moveNode` takes, or why it cannot be handed over.
+     *
+     * This is a query, not a DOM listener, and the official entry is
+     * {@link JmCommander.hitPlacement}, the same layer as
+     * {@link JmCommander.hitTarget}. Callers do not hold the view, and the
+     * result is not applied here - writing still goes through `mind.moveNode`.
+     *
+     * The candidate parent is found by the {@link JmViewHandle.hitTarget} rules,
+     * so hidden nodes and folded-away children cannot become one: a hit on a
+     * node or its expander names that node as the parent, and a hit on the
+     * background is `empty`. Nothing snaps to a nearby node.
+     *
+     * `position` is worked out from the visible siblings' boxes: they are
+     * ordered by the vertical centre of their boxes, and the dragged node goes
+     * in before the first one whose centre is below the drop point, or after
+     * all of them. When the new parent is the root only the children that would
+     * share the dropped side are counted, and `side` is the one the drop point
+     * is on relative to the root's box: `JmNodeSide.SideA` at or right of its
+     * horizontal centre, `JmNodeSide.SideB` otherwise.
+     *
+     * With an `Element` input there is no pointer position, so the centre of
+     * that element's box stands in for it.
+     *
+     * @param movingNodeId - Id of the node being dragged.
+     * @param input - An element, or CSS viewport coordinates. Not an `Event`.
+     * @returns Whether the drop is allowed, and the destination either way when
+     * there is a candidate parent to name.
+     */
+    hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult;
 
     /**
      * Reads the current viewport.

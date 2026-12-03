@@ -24,18 +24,49 @@ describe('interact bindings', () => {
         );
     });
 
-    it('fills browse with toggleFold and keeps editing empty', () => {
+    it('fills browse with toggleFold and gives editing the node-drag move', () => {
         assert.deepStrictEqual(PRESET_GROUPS.browse, [
             { action: 'click', target: 'expander', command: 'toggleFold' },
         ]);
-        assert.deepStrictEqual(PRESET_GROUPS.editing, []);
+        assert.deepStrictEqual(PRESET_GROUPS.editing, [
+            { action: 'drag', target: 'node', command: 'moveNode' },
+        ]);
         const browse = resolveBindings({ groups: ['browse'] });
         assert.deepStrictEqual(
             browse.map((binding) => bindingKey(binding.action, binding.target)),
             ['click:expander']
         );
         assert.strictEqual(browse[0]?.command, 'toggleFold');
-        assert.deepStrictEqual(resolveBindings({ groups: ['editing'] }), []);
+    });
+
+    it('keeps moveNode out of the default groups', () => {
+        const resolved = resolveBindings();
+        assert.deepStrictEqual(
+            resolved.map((binding) => binding.command),
+            ['zoom', 'pan', 'pan', 'fit', 'toggleFold']
+        );
+        assert.ok(
+            !resolved.some((binding) => binding.command === 'moveNode'),
+            'a default attach(jm) must not move nodes'
+        );
+
+        const editing = resolveBindings({ groups: ['editing'] });
+        assert.deepStrictEqual(
+            editing.map((binding) => bindingKey(binding.action, binding.target)),
+            ['drag:node']
+        );
+        assert.strictEqual(editing[0]?.command, 'moveNode');
+    });
+
+    it('lets editing override the viewport pan on a node and leaves the background pan alone', () => {
+        assert.strictEqual(
+            matchBinding(resolveBindings({ groups: ['viewport'] }), 'drag', 'node')?.command,
+            'pan'
+        );
+        const both = resolveBindings({ groups: ['viewport', 'editing'] });
+        assert.strictEqual(matchBinding(both, 'drag', 'node')?.command, 'moveNode');
+        assert.strictEqual(matchBinding(both, 'drag', 'background')?.command, 'pan');
+        assert.strictEqual(matchBinding(both, 'dblclick', 'background')?.command, 'fit');
     });
 
     it('lets later groups and user bindings override the same action and target', () => {

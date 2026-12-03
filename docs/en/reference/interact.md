@@ -25,7 +25,9 @@ In a classic script, load the interact UMD after the core UMD and call `jsMind.i
 
 `jm.commands.hitTarget` is the official query, on the same layer as `getContainer()`. Pass an element or `{ x, y }` in CSS viewport coordinates — the same coordinates as `MouseEvent.clientX` / `clientY`. Do not pass an `Event`. The result is `node` or `expander` (both with `nodeId`) or `background`. `attach` classifies events through this query.
 
-When `getViewport().mode` is `'native'`, the module does not call the five viewport commands, so those throws never surface as uncaught errors on a wheel or drag. Fold is document data, not a viewport command: clicking an expander still toggles `folded`.
+`jm.commands.hitPlacement` is the companion query for a drop. Pass the dragged node's id and the same element-or-`{ x, y }` input; the answer says whether the drop is allowed and, if so, which `parentId`, `position` and `side` to hand to `mind.moveNode`. It picks the candidate parent with the `hitTarget` rules, so nothing snaps to a nearby node, and it refuses the root, the dragged node itself, its own descendants and the background. It never writes: the gesture applies the answer.
+
+When `getViewport().mode` is `'native'`, the module does not call the five viewport commands, so those throws never surface as uncaught errors on a wheel or drag. Fold is document data, not a viewport command: clicking an expander still toggles `folded`. Moving a node is document data as well, so `'native'` does not short-circuit it either.
 
 ## Options
 
@@ -35,7 +37,7 @@ attach(jm, {
     bindings?: Array<{
         action: 'click' | 'dblclick' | 'drag' | 'wheel';
         target?: 'node' | 'expander' | 'background';
-        command?: 'zoom' | 'pan' | 'fit' | 'toggleFold';
+        command?: 'zoom' | 'pan' | 'fit' | 'toggleFold' | 'moveNode';
         run?: (context) => void;
     }>,
 });
@@ -53,11 +55,19 @@ The `viewport` group, implemented in this release:
 
 On a touch screen, those same bindings also cover a single-finger drag (still a pan; touch and pen pointers use a 10px slop so a small jitter does not start a pan or cancel the following click), a two-finger pinch that calls `zoomTo` about the midpoint of the two fingers, with the same clamp as the wheel and still zooming when `canPan` is false, and a touch or pen double-tap on the background that fires the existing `fit` binding. Click-to-fold is not delayed to wait for a second tap.
 
-Pointer capture is delayed until the pointer actually moves. A `pointerdown` without movement does not call `preventDefault` or `setPointerCapture`, so a click can still reach the container. If `canPan` is false, a drag does not pan. Whenever the attachment will handle pan or zoom and the mode is not `'native'`, the host `touch-action` is `'none'`, including when the map cannot currently pan. `'native'` does not set it. `detach` restores the previous inline value. Mouse wheel and mouse drag stay unchanged; a real mouse `dblclick` follows the same background-only rule, so one on a node or an expander does not fit.
+Pointer capture is delayed until the pointer actually moves. A `pointerdown` without movement does not call `preventDefault` or `setPointerCapture`, so a click can still reach the container. If `canPan` is false, a drag does not pan. Whenever the attachment will handle pan, zoom or a node move and the mode is not `'native'`, the host `touch-action` is `'none'`, including when the map cannot currently pan. `'native'` does not set it. `detach` restores the previous inline value. Mouse wheel and mouse drag stay unchanged; a real mouse `dblclick` follows the same background-only rule, so one on a node or an expander does not fit.
 
 The `browse` group, in this release, has one binding: a click on an expander toggles that node's `folded` (`node.folded = !node.folded`). An already-open view relayouts through the existing coordinator; calling `open()` again is not needed. After that relayout the viewport stays where it was: the scale does not change, and the map is not auto-recentered. The default list already includes `browse`, so official hosts that call `attach(jm)` fold on an expander click.
 
-The `editing` group is still registered but still empty in this release.
+The `editing` group has one binding: a drag on a node moves that node. While the pointer moves, the module previews the drop with a floating copy of the node and a hint line to the node it would join - muted when the query allows the drop, red for the node itself or one of its descendants - and it calls `mind.moveNode` once, on the lift. The real node stays put and the tree is unchanged until then; a refused placement writes nothing. From the root, a drag never moves: when `viewport` is enabled as well it pans, and with `editing` alone it does nothing. A drag that starts on an expander is not bound, so it neither pans nor moves.
+
+Turning `editing` on is explicit, because the default `groups` still does not include it:
+
+```ts
+attach(jm, { groups: ['viewport', 'browse', 'editing'] });
+```
+
+With both `viewport` and `editing` enabled, a drag on a non-root node moves it instead of panning, a drag on the background or the root still pans, and a double-click on the background still fits. Double-click to edit a node's text is not part of this release.
 
 ## Related pages
 
