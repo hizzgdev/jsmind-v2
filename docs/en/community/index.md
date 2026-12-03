@@ -1,4 +1,4 @@
-# Community
+# Community overview
 
 This page collects the public channels for questions, contributions and support.
 
