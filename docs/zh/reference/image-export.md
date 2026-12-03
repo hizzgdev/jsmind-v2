@@ -45,7 +45,7 @@ const { blob, width, height, cssWidth, cssHeight } = await jm.exportImage({
 const url = URL.createObjectURL(blob);
 ```
 
-这里的视图同样跑在默认的视口模式，本页没有接手势。`exportImage` 与模式无关，但如果这页还要把比盒子大的图显示给人看，就得传 `{ view: { viewportMode: 'native' } }` 或者自己接手势。
+示例视图运行在默认视口模式，没有绑定手势。若要展示比容器更大的导图，传 `{ view: { viewportMode: 'native' } }` 或自行接入手势。`exportImage` 本身与视口模式无关。
 
 返回值里的四个尺寸：
 

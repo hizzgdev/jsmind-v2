@@ -96,6 +96,4 @@ The following pages list the classes, interfaces, and methods from the published
 - [Interact](./interact) — optional `jsmind/interact` gestures: `attach` returns a handle with `detach()`
 - [Style and theme](./api/style) — visual overrides and theme types
 
-The [data format](./data-format) page, which will describe the on-disk document in more detail, is still being written. Types that the API uses are documented here, but that page is not a finished guide.
-
-To regenerate these reference pages after changing typings or comments, run `npm run docs:api`.
+These pages cover the capabilities the 2.x API ships today: creating and opening a view, editing the model, serializing, exporting images, driving the viewport, optional gestures, and styling. The on-disk JSON document is specified in the repository as [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md).

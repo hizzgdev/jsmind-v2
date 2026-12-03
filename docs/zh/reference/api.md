@@ -96,6 +96,4 @@ const copy = serializer.deserialize(data);
 - [交互](./interact) — 可选的 `jsmind/interact` 手势：`attach` 返回带 `detach()` 的句柄
 - [样式与主题](./api/style) — 视觉覆盖和主题类型
 
-更详细说明磁盘文档的 [数据格式](./data-format) 页面仍在编写中。API 用到的类型会在本参考中说明，但那一页还不是完成态的指南。
-
-若类型声明或注释有变更，请运行 `npm run docs:api` 重新生成这些参考页。
+这些页面覆盖 2.x API 目前提供的能力：创建并打开视图、编辑模型、序列化、导出图片、驱动视口、可选手势和样式。磁盘上的 JSON 文档规范见仓库中的 [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md)。

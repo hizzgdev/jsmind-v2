@@ -5,7 +5,8 @@
  * Chinese descriptions come from `scripts/docs/api-translations-zh.json`.
  * Identifiers stay in English on both locales.
  *
- * Run through `npm run docs:api` (that script builds the library first).
+ * Regenerate these pages after changing typings or their comments: `npm run docs:api`
+ * builds the library first, then rewrites the generated markdown.
  * Do not edit the generated markdown under docs/en/reference/api/ or docs/zh/reference/api/ by hand.
  */
 
