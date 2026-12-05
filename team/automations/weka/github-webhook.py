@@ -116,6 +116,22 @@ def load_config(path: str) -> dict:
         return json.load(fh)
 
 
+def _pr_ref(number: int) -> str:
+    """One entry of a groom card's batch: nothing but ``pr/<n>``.
+
+    The number, never the URL. `check_respawn_guard` reads any
+    ``github.com/.../pull/<n>`` in a card's *comments* as "this card already
+    opened a PR" and holds it for 24 h; a busy repository then keeps the one
+    groom card from ever starting. ``pr/<n>`` says the same thing in nine
+    characters and cannot freeze the card.
+
+    No prose either: the comment carries the number and nothing else, so a
+    worker parses one pattern and there is no sentence to drift out of date. The
+    card body explains what the comments are for.
+    """
+    return f"pr/{number}"
+
+
 def _now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S%z")
 
@@ -300,6 +316,51 @@ class Weka:
             print(f"[WARN] groom card lookup failed: {exc}", file=sys.stderr)
             return None
         return (rows[0][0], rows[0][1]) if rows else None
+
+    def ready_groom_card(self) -> tuple[str, str] | None:
+        """`(task_id, status)` of the groom board's un-started card, else None.
+
+        Batch intake only ever joins a card no worker has claimed yet. A running
+        card *does* get new comments steered into its live turn
+        (`tools/kanban_tools.py` `inject_new_comments_from_env`, a 6 s poll), so a
+        number added there is not lost by itself — but it races the worker's own
+        wrap-up: one that lands while the worker is finishing is steered into a
+        turn that is about to complete, and the card then closes as `done` with
+        that number unprocessed. A fresh card costs one more short run and has no
+        such window, so a close arriving after the claim starts one.
+        """
+        if not self.groom_board:
+            return None
+        try:
+            rows = self._query(
+                "SELECT id, status FROM tasks WHERE status = 'ready' "
+                "ORDER BY created_at DESC LIMIT 1",
+                (),
+                board=self.groom_board,
+            )
+        except Exception as exc:
+            print(f"[WARN] groom ready-card lookup failed: {exc}", file=sys.stderr)
+            return None
+        return (rows[0][0], rows[0][1]) if rows else None
+
+    def pr_ref_exists(self, card_id: str, number: int) -> bool:
+        """Whether `card_id` already carries this PR's entry (`pr/<n>`).
+
+        The append has no idempotency key of its own (`kanban comment` takes
+        none), so a redelivery would write the same number twice and the worker
+        would file the same follow-up twice. Reading the card first is what makes
+        the append idempotent.
+        """
+        try:
+            rows = self._query(
+                "SELECT COUNT(*) FROM task_comments WHERE task_id = ? AND body = ?",
+                (card_id, _pr_ref(number)),
+                board=self.groom_board,
+            )
+        except Exception as exc:
+            print(f"[WARN] pr entry lookup failed: {exc}", file=sys.stderr)
+            return False
+        return bool(rows and rows[0][0])
 
     def busy_cards(self) -> list[tuple[str, str, str]]:
         """Cards with an agent working them right now: `(id, status, title)`.
@@ -740,22 +801,27 @@ class Weka:
 
     def _queue_groom_for_pr(self, number: int | None, pr: dict, payload: dict,
                             labels: list[str]) -> None:
-        """Ask scout for the next round after a PR closes, or note the close.
+        """Add a closed PR to the batch card, or start a new one.
 
         Every close counts, merged or not: that event is what moves the
         repository on — a merged branch lands, an abandoned one frees its issue —
-        and the next step is planned from the state it left behind. The scope is
-        the cleanup that runs next to it, so there is no label gate here either.
+        and the follow-ups it leaves behind are what scout files issues for.
 
-        Idempotency is the board, not the number (see `open_groom_card`): one
-        open scout card *is* the conversation. A close that arrives while it is
-        still running is appended to it, so the event is not lost and the board
-        never grows a second lane about the same repository state.
+        Joining is scoped to a card still in `ready` (`ready_groom_card`): a card
+        a worker has already claimed has been read past, so a number appended now
+        would never be looked at and a fresh card starts instead. The per-number
+        idempotency key guards the create; `pr_ref_exists` guards the append,
+        which has no key of its own.
 
         No `--workspace worktree --project`: scout reads documents and writes an
         issue, so a checkout of this repository buys nothing (same reasoning as
         `_create_groom_card`).
         """
+        if number is None:
+            # Nothing to name in the batch list, and `#None: Groom — …` would be
+            # a card no worker could act on. Journal only, like a missing profile.
+            print("[WARN] closed PR carries no number: no groom card", file=sys.stderr)
+            return
         if not (self.groom_board and self.groom_assignee):
             # Journal only, unlike an unconfigured groom branch reached from an
             # issue comment: a close is not a human request, so a note on the PR
@@ -768,56 +834,58 @@ class Weka:
             return
         merged = bool(pr.get("merged"))
         actor = (payload.get("sender") or {}).get("login") or "github"
-        existing = self.open_groom_card()
+        existing = self.ready_groom_card()
         if existing:
-            self._append_to_card(
-                existing,
-                number=number,
-                event="pull_request.closed",
-                actor=actor,
-                text=(f"PR #{number} 已关闭（merged={str(merged).lower()}）："
-                      f"{pr.get('html_url') or ''}"),
-                board=self.groom_board,
-            )
+            if not self.pr_ref_exists(existing[0], number):
+                self.kanban("comment", existing[0], _pr_ref(number),
+                            board=self.groom_board)
             return
         title = (pr.get("title") or "").strip()
-        self._create_card(
+        created = self._create_card(
             number,
             f"#{number}: Groom — {title}"[:120],
-            self._pr_groom_body(number, pr, labels, merged=merged, actor=actor),
+            self._pr_groom_body(),
             f"gh-pr-{number}-closed",
             board=self.groom_board,
             assignee=self.groom_assignee,
             create_args=(),
             failure_text=(
                 f"PR #{number} 已关闭，但建 groom 卡失败（`hermes kanban create` 非零退出），"
-                "下一轮需求梳理没有进队列。webhook journal 里有具体错误，也可以在 GitHub 的 "
+                "下一轮对账没有进队列。webhook journal 里有具体错误，也可以在 GitHub 的 "
                 "webhook 投递记录里 redeliver 这一条。"
             ),
         )
+        if not created:
+            return
+        # The body names no PR: this first number goes in as the first comment, so
+        # `list_comments_after` is the only place a batch ever has to be read from.
+        new_card = self.ready_groom_card()
+        if new_card is None:
+            print(f"[WARN] groom card for PR #{number} not found after create: "
+                  "pr entry not written", file=sys.stderr)
+            return
+        if not self.kanban("comment", new_card[0], _pr_ref(number),
+                           board=self.groom_board):
+            self.comment_on_object(
+                number,
+                f"groom 卡已建（`{new_card[0]}`），但这个编号没写进去"
+                f"（`hermes kanban comment` 非零退出）。在卡上补一行 `{_pr_ref(number)}`，"
+                "或者 redeliver 这条 webhook。",
+            )
 
     @staticmethod
-    def _pr_groom_body(number: int | None, pr: dict, labels: list[str], *,
-                       merged: bool, actor: str) -> str:
-        """Body of a groom card created by a PR close."""
-        branch = ((pr.get("head") or {}).get("ref")) or ""
-        state = "merged" if merged else "closed without merging"
+    def _pr_groom_body() -> str:
+        """Body of a groom card: it names no PR of its own.
+
+        Every number the batch covers arrives as a `pr/<n>` comment, the
+        triggering PR included, so the body says only where to look. Keeping it
+        constant is the point: there is one place the list lives, and no second
+        copy that can drift out of step with it.
+        """
         return (
-            f"{pr.get('html_url') or ''}\n\n"
-            "## trigger\n"
-            "- event: pull_request.closed\n"
-            f"- merged: {str(merged).lower()} ({state})\n"
-            f"- actor: {actor}\n"
-            f"- received: {_now()}\n"
-            f"- labels at trigger: {', '.join(labels) or '(none)'}\n"
-            f"- branch: {branch or '(unknown)'}\n"
-            "\n## what this card is for\n"
-            f"PR #{number} 已关闭，仓库进入下一轮。按 `SOUL.scout.md` 跑一轮：读 "
-            "`team/development/milestones.md`、`roadmap.md`、tracker issue 的清单、"
-            "open issues 和这个 PR，判断下一步该做什么；已有 open issue 覆盖同一件事就"
-            "补全它，没有就新建，然后把 issue assign 给 hizzgdev。\n"
-            "\n> Source of truth is GitHub. Read the PR and any linked issue yourself:\n"
-            f"> `gh pr view {number} --comments`\n"
+            "## batch\n\n"
+            "这张卡要处理的 PR 全在评论里：每条评论就是一个 `pr/<n>`，别的什么都没有。"
+            "触发这张卡的那个也在其中。逐个对账的做法见 `SOUL.scout.md`。\n"
         )
 
     def _create_issue_rework_card(self, number: int | None, issue: dict, labels: list[str], *,
@@ -1118,7 +1186,7 @@ class Weka:
 
     def _create_card(self, number: int | None, title: str, body: str, idem_key: str, *,
                      board: str | None, assignee: str, create_args: tuple[str, ...],
-                     failure_text: str) -> None:
+                     failure_text: str) -> bool:
         """Create one card, and report a failed create on the object it came from.
 
         The one create path for every card this webhook opens — the initial issue
@@ -1149,19 +1217,20 @@ class Weka:
         )
         if not created:
             self.comment_on_object(number, failure_text)
-            return
+            return False
         if board is not None:
             # A groom card lives on another board and is not part of this flow's
             # label contract, so it gets no reconcile.
-            return
+            return True
         found = self.open_card_for(number, board=board)
         if found is None:
             # Idempotency hit on a card that is already finished, or a create
             # that raced past this lookup: log it and stop. A full sweep here
             # would turn every duplicate delivery into ~15 GitHub requests.
             print(f"[WARN] no open card for #{number}: label reconcile skipped", file=sys.stderr)
-            return
+            return True
         self.reconcile_card(found[0])
+        return True
 
     def _explain_refusal(self, pr: dict, labels: list[str], reason: str) -> None:
         """Post `reason` on the PR — but only where a human can act on it.

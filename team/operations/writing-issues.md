@@ -149,7 +149,7 @@ gh issue create \
   --assignee hizzgdev
 ```
 
-- **不传 `--label`**：不打 weka label，issue 静默等 owner 审阅。owner 决定开工时自己加 label + 改 assignee。
+- **不传 `--label`（特指 `weka`）**：`weka` 是开工触发键，不传它，issue 就静默等 owner 审阅；owner 决定开工时自己加 `weka` + 改 assignee。这条只约束 `weka`——别的用途的标签不在此列。例如对账流程用 `grooming` 做队列抓手（`gh issue list --label grooming` 取出待处理队列），它不触发任何 worker，照打不误。
 - **必须用 `--body-file`**：正文含 backtick 时 `--body` 会被 shell 误解释。
 - **标题用英文**：`<type>(<scope>): <subject>`，和 PR title 同规则。正文用「输入」所用语言（中文讨论写中文、英文讨论写英文）；七个 section 标题固定英文，见 Step 6。
 

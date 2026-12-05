@@ -1,6 +1,6 @@
 # Weka — 基于 webhook + kanban 的 jsMind-V2 开发流程
 
-weka 是 jsMind-V2 的一套自动化开发流程：GitHub 上带 `weka` 标签的 Issue 会触发 webhook，转成 Kanban 卡片，由调度器拉起 Cody（开发）、Reed（审查）和 Scout（需求梳理）三个 profile 干活，仓库所有者做终审。你在 PR 上要求修改时，webhook 会再建一张返工卡；每次 PR 关闭之后再排一张 scout 卡，把下一步写成一个待拍板的 issue。
+weka 是 jsMind-V2 的一套自动化开发流程：GitHub 上带 `weka` 标签的 Issue 会触发 webhook，转成 Kanban 卡片，由调度器拉起 Cody（开发）、Reed（审查）和 Scout（需求梳理）三个 profile 干活，仓库所有者做终审。你在 PR 上要求修改时，webhook 会再建一张返工卡；每次 PR 关闭之后，scout 会把这个 PR 留下的尾巴写成带 `grooming` 标签的 issue。
 
 名字是 we(webhook) + ka(kanban) 拼出来的。
 
@@ -26,7 +26,8 @@ weka 是 jsMind-V2 的一套自动化开发流程：GitHub 上带 `weka` 标签�
 | `nginx.conf` | nginx 反代 server 块（监听 <webhook-port>，放到 `/etc/nginx/conf.d/`） |
 | `SOUL.cody.md` | Cody（开发者）的行为规范 |
 | `SOUL.reed.md` | Reed（审查者）的行为规范 |
-| `SOUL.scout.md` | Scout（需求梳理者）的行为规范 |
+| `SOUL.scout.md` | Scout（PR 对账者）的行为规范 |
+| `groom-flow.md` | PR 对账流程：批次怎么进、为什么评论里不写链接、哪些事刻意不做 |
 
 ## 流程全景
 
@@ -41,12 +42,13 @@ GitHub Issue（weka 标签 + 指派 zzgbot）
        ├─ 有必须改 → request_changes（卡回 cody → weka-queue，PR 一直是 draft，可无限轮，不计任何计数）
        └─ 通过 → scripts/weka/pass-review.sh：只做前置检查（draft 且带 weka-reviewing）+ 转成 ready；标签由 labels.py 在卡变 done 时擦 → 加 reviewer hizzgdev → complete
   → 你在 GitHub 上终审
-       ├─ 合并 → webhook 删 worktree + 本地分支 + 摘 PR 上的标签，并在 groom 板建一张 scout 卡
+       ├─ 合并 → webhook 删 worktree + 本地分支 + 摘 PR 上的标签，并把 PR 编号并进 groom 板的批次卡
        └─ 要求修改 → webhook 查看板：这张 PR 最新的一张卡是 done → 建 "#86: Rework N — ..." 卡给 cody
   → issue 关闭（含合并时被 `Closes #N` 自动关闭）
        → labels.py 按看板擦掉残留；webhook 另有一份 close 时的兜底
-  → groom 卡（scout，groom 板）：读 milestones / roadmap / open issues
-       → 写（或补全）一个 issue → assign 给 hizzgdev
+  → groom 卡（scout，groom 板）：读卡上的 pr/<n> 清单
+       → 逐个 PR 找尾巴 → 写 grooming issue → assign 给 hizzgdev
+       → 攒够了你说一句 → 按 grooming 标签取队列，后面怎么合并另说
        → 你在 issue 上评论 → webhook 建新的 scout 卡 → 下一轮
        → 你把 issue 转给 zzgbot → 回到上面的开发流程
 ```
@@ -75,7 +77,7 @@ GitHub Issue（weka 标签 + 指派 zzgbot）
 - 不带轮次号：第几轮这件事在 PR 的 review 历史里，卡上再记一份只是多一个会算错的来源。同一个 PR 的连续返工卡标题相同，按 `created_at` 排序即可。
 - 前缀锚定是关键：标题中段出现 `#86:` 不会误伤，`#860…` 也不会命中 `#86:`。
 - 同一张板上一个编号最多一张 open 卡。webhook 建卡前先查，命中就把这次事件追加成那张卡的 comment，不建新卡。
-- **例外是 groom 板上的编号键**：PR 关闭建的 groom 卡用 `#<PR 号>: Groom — …`，但幂等性按**板**算，不按编号——groom 只有一条对话线，板上已有任何 open 卡就把这次关闭追加成它的 comment（见「每次关闭后排下一轮：groom 卡」）。
+- **例外是 groom 板上的编号键**：PR 关闭建的 groom 卡用 `#<PR 号>: Groom — …`，但入批时按 `ready` 卡是否存在决定并进还是新建（`ready_groom_card()`），不按编号，也不看别的状态——`running` / `blocked` 的卡已经读过了，往里追加等于丢。见「每次关闭后进批次：groom 卡」。
 - 编号只标识"建卡的那个对象"，issue 和 PR 之间不做映射。要串起来让 agent 自己看 PR body 里的 `Closes #N`。
 
 ## 触发规则
@@ -92,7 +94,7 @@ GitHub Issue（weka 标签 + 指派 zzgbot）
 | PR 返工 | ① 这张 PR 已有 open 卡（认领按两种键取最新一张：标题 `#<PR号>:`，或 `branch_name` 等于这张 PR 的 head ref） | 把评论正文追加到那张卡。**这一条不看标签、不看 PR 状态**：返工进行中的留言不能被任何标记挡住 |
 | PR 返工 | ① 没有 open 卡；② PR 是 open；③ 这张 PR 最新的一张卡是 `done`；④ 入口是 `hizzgdev` 的提交 review（非 `approved`）或会话评论或行内评论 | 建返工卡，卡上带着评论原文 |
 | PR 返工 | ① 没有 open 卡；② 两种键都查不到卡，或最新一张是 `archived` | 不建卡，在 PR 上留一句说明（见下一节） |
-| PR 关闭 → groom | ① `pull_request.closed`，merged 与否都算（与 cleanup 同范围，不看标签） | 在 `groom_board` 上建 `#<PR 号>: Groom — …` 卡给 `groom_assignee`；板上已有 open 卡就把这次关闭追加成那张卡的 comment |
+| PR 关闭 → groom | ① `pull_request.closed`，merged 与否都算（与 cleanup 同范围，不看标签） | 板上有 `ready` 卡 → 往它追加一行 `pr/<n>`（已存在就不重复写）；没有 → 在 `groom_board` 上建 `#<PR 号>: Groom — …` 卡给 `groom_assignee`（正文是固定说明），随即把这一行写成它的第一条评论 |
 
 `closed` 里只有 groom 这一支会建卡；它剩下的动作是标签兜底清理，见下文「关闭时的兜底清理」。
 
@@ -114,34 +116,36 @@ PR 关闭那一支靠同样的两个键开，但门关着时**只在 journal 打
 
 **PR body 的写法**由 `SOUL.cody.md` 的「写 PR body」一节定义：第一行 `Closes #N`，正文三节（做了什么 / 怎么验证的 / 需要人来做）、总长 ≤ 30 行，测试只写命令与结果、不写条数或文件数。本文件不再重复那套规则，改的时候只改 SOUL。
 
-## 每次关闭后排下一轮：groom 卡
+## 每次关闭后进批次：groom 卡
 
-`pull_request.closed` 做完 cleanup 之后，webhook 还会在 **groom 板**（显示名「需求梳理」）上排一张 **scout 卡**。scout 是独立 profile，只干一件事：把「下一步该做什么」写成一个 owner 能直接拍板的 issue。
+`pull_request.closed` 做完 cleanup 之后，webhook 会把这次关闭的 PR 编号并进 **groom 板**（显示名「需求梳理」）上的 **scout 卡**。scout 是独立 profile，只干一件事：逐个编号对账，把这个 PR 留下的、没做完的事写成 `grooming` issue。
 
-**为什么挂在「关闭」而不是「合并」**：合并和放弃都会让仓库进入下一个状态——一条分支落地，或者一个 issue 被放回池子——下一次规划的依据是关闭之后的样子。所以 `merged=false` 也建卡。范围与同一事件里的 cleanup 相同，不看标签。
+**为什么挂在「关闭」而不是「合并」**：合并和放弃都会让仓库进入下一个状态——一条分支落地，或者一个 issue 被放回池子——两种都会留下尾巴。所以 `merged=false` 也进批次。范围与同一事件里的 cleanup 相同，不看标签。
 
-**为什么幂等按板算**：groom 只有一条对话线，读的都是同一份 milestones / roadmap / open issues。板上已经有 open 卡时，这次关闭会作为 comment 追加到那张卡，而不是再开一条平行对话。
+**并进哪张卡**：只并进 `status = ready` 的卡（`ready_groom_card()`）。正在跑的卡其实收得到新评论——`inject_new_comments_from_env` 每 6 秒轮询并用 `agent.steer()` 注进活回合——但那条评论会跟 worker 的收尾抢时间，落进一个照样会结束的回合。新开一张卡只多跑几分钟，没有这个窗口。因为 `max_in_progress_per_profile: 1`，同一时刻最多一张 `running` 加一张 `ready`。
 
-**卡里有什么**：触发它的 PR URL、`merged` 状态、分支、触发时的标签，以及一句「按 `SOUL.scout.md` 跑一轮」。不带 `--workspace worktree --project`——scout 不写代码，读文档走 `gh api .../contents/...`，写的是 issue。
+**批次清单长什么样**：一行一个编号 `pr/<n>`，**全部在评论里**，触发这张卡的那个 PR 也是其中一行。正文是一句固定的说明，不含编号、不含 trigger 快照、不含 URL——清单只存在一个地方。同一 PR 重复投递时 `pr_ref_exists()` 先查一次，不会写第二行。
 
-scout 一轮做三件事：
+**评论里只写编号、不写链接，这不是风格问题。** `check_respawn_guard` 把卡评论里的任何 `github.com/.../pull/<n>` 读成「这张卡已经在开 PR 了」，锁 24 小时。2026-11-29 到 12-05 那张卡就是这样躺了六天：每关一个 PR 追加一条带链接的评论，24 小时窗口从没滑空过。正文现在既不含 URL 也不含编号，风险面为零。完整复盘与现在的机制见 `groom-flow.md`。
 
-1. 读 `team/development/milestones.md`、`roadmap.md`、tracker issue 的清单、open issues 与触发它的 PR。
-2. 判断下一步，**先查有没有现成的 issue**：已有 open issue 覆盖同一件事就补全它，没有才新建。
-3. 把 issue 写成两节——**「已明确」/「待明确」**——带规模评估（改哪些文件、大概多少行），需要拍板就在 issue 里 `@hizzgdev` 提具体问题，然后 assign 给 `hizzgdev`。
+scout 一轮做的事：
+
+1. `kanban_show()` 读卡，收集评论里所有 `pr/<n>`，去重。
+2. 逐个 `gh pr view <n>`，只看这个 PR 自己、它改动到的文件、它 `Closes #N` 指向的 issue。**不读 milestones / roadmap / open issue 清单**——规划已经从它的职责里移除。
+3. 有尾巴就写一条 `grooming` issue（`--label grooming --assignee hizzgdev`）。正文四节：`## 缺什么` / `## 在哪` / `## 怎么改` / `## 从哪来`，格式见 `SOUL.scout.md`。没有就跳过。
 
 两个容易漏的点：
 
-- scout 建的 issue **必须带 `weka` 标签**。owner 的评论要靠它进入 groom 分支（上一节的标签门），漏了就断在「评论没人接」那一步。
+- **评论里不许出现完整 PR 链接。** 不只是 webhook，scout 自己在卡评论里汇报时也不行——一条链接就能把后面所有 PR 卡住。
 - 它只 assign 给 `hizzgdev`，**不 assign 给 `zzgbot`**——转交永远是人的动作。
 
-**一卡一轮。** scout 的卡生命周期很短，三种情况都算完成并立即 close：建（或补）了一个 issue 并 assign；回复了 owner 的评论；或者判断没有下一步，在触发它的 PR / issue 上写明扫过什么、为什么停在这里。重跑的成本就是一张小卡。
+**一卡一轮。** 卡上编号处理完就 `kanban_complete`，summary 写清覆盖了哪几个 PR、写了哪几条 issue。
 
-**卡 blocked 时，后续关闭会追加到它上面。** scout 会 block（见 `SOUL.scout.md`：URL 解析不出、证据不足、需求自相矛盾），而 `open_groom_card()` 把板上任何未完成的卡当成那条对话线，`blocked` 也算。所以它一停，之后每次 PR 关闭都追加到这张卡，不会新建平行卡，也不会有别人被拉起来：note 不会丢（人 unblock 之后 scout 重新起来，`kanban_show()` 读得到全部），但在那之前「一卡一轮、重跑就是一张小卡」不成立，要等人处理这张卡。`block` 也只停在这一点上——dispatcher 照常拉起别的板上的卡。
+**卡 blocked 时不会吞掉后来的关闭。** `blocked` 不是 `ready`，所以后续关闭会开新卡，而不是追加到停住的卡上。这是与旧流程的关键区别：旧流程里 `open_groom_card()` 把任何未完成的卡当成那条对话线，一张 block 就把后面所有事件吞了。
 
-**权限边界**：scout 只读仓库、只写 issue（正文、评论、assignee、`weka` 标签）。不改代码、不开 PR、不改 CI、不碰 review、不动别人的卡。
+**权限边界**：scout 只读仓库、只写 issue（正文、评论、assignee、`grooming` 标签）。不改代码、不开 PR、不改 CI、不碰 review、不动别人的卡、不动 `weka-*` 标签。
 
-对话循环：scout assign → 你在 issue 上评论 → webhook 建一张新的 scout 卡（`issue_comment` 那条路）→ 下一轮。你满意之后把 issue 转给 `zzgbot`，就回到开发流程。
+对话循环：scout assign → 你在 issue 上评论 → webhook 建一张新的 scout 卡（`issue_comment` 那条路，走 `open_groom_card()`，不受批次约束）→ 下一轮。你满意之后把 issue 转给 `zzgbot`，就回到开发流程。
 
 ### 主机侧准备（一次性）
 
