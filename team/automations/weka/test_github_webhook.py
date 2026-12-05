@@ -168,6 +168,7 @@ class FakeWeka(weka_webhook.Weka):
         self.object_comments = []             # (number, body) visible on GitHub
         self.reconciled = []                  # card ids handed to labels.py
         self.lookups = []                     # ("open"|"latest", number, branch) asked
+        self.pr_ref_lookups = []               # (card_id, pr number) asked of the batch
 
     def reconcile_card(self, card_id):
         # The real one spawns a subprocess; here the card id is the side effect.
@@ -178,6 +179,11 @@ class FakeWeka(weka_webhook.Weka):
         self.board_calls.append((args, board))
         if args and args[0] in self.fail_verbs:
             return False
+        if self.kanban_ok and args and args[0] == "create" and board:
+            # The groom board grows a card the very next lookup must find: the
+            # caller appends the batch line by reading the board back after the
+            # create, precisely because `kanban create` hands back no task id.
+            self.groom_cards.append((f"t_created_{len(self.kanban_calls)}", "ready"))
         return self.kanban_ok
 
     def open_card_for(self, number, board=None, branch=None):
@@ -194,6 +200,20 @@ class FakeWeka(weka_webhook.Weka):
     def open_groom_card(self):
         # One stream on the groom board: the first entry stands for it.
         return self.groom_cards[0] if self.groom_cards else None
+
+    def ready_groom_card(self):
+        # Only an un-started card joins a batch; `groom_cards=` decides which
+        # status the fake is standing in for.
+        card = self.groom_cards[0] if self.groom_cards else None
+        return card if card and card[1] == "ready" else None
+
+    def pr_ref_exists(self, card_id, number):
+        # Answers from the appends this fake has already recorded, which is what
+        # makes a redelivery test observable: the second call sees the first's
+        # comment and must not write a second one.
+        self.pr_ref_lookups.append((card_id, number))
+        return any(args[0] == "comment" and args[2] == f"pr/{number}"
+                   for args in self.kanban_calls)
 
     def busy_cards(self):
         return self.busy
@@ -824,11 +844,12 @@ class ClosedPRWeka(FakeWeka):
 
 
 class GroomAfterPRCloseTests(unittest.TestCase):
-    """A close is the moment to plan the next round: one scout card lands.
+    """A close joins the batch card, or starts one.
 
-    Merged or abandoned, the close is what moves the repository on, so the next
-    step is planned from the state it left behind rather than from an event that
-    only fires on success.
+    Merged or abandoned, the close is what moves the repository on, so the
+    follow-ups it leaves behind are what scout files issues for. Intake joins a
+    card still in `ready` and starts a fresh one otherwise: a card a worker has
+    claimed has already been read past, so a number appended then is lost.
     """
 
     def test_a_merged_pr_queues_a_scout_card_on_the_groom_board(self):
@@ -848,10 +869,17 @@ class GroomAfterPRCloseTests(unittest.TestCase):
             "scout reads documents and writes an issue: a checkout of this repo buys nothing",
         )
         body = create[create.index("--body") + 1]
-        self.assertIn(f"pull/{PR_NUMBER}", body)
-        self.assertIn("merged: true", body)
         self.assertIn("SOUL.scout.md", body)
+        self.assertNotIn(
+            str(PR_NUMBER), body,
+            "the body names no PR: the batch lives in the comments, the triggering one included",
+        )
         self.assertEqual(weka.object_comments, [], "a created card needs no excuse on the PR")
+        # The first number lands as the card's first comment, not in its body.
+        comments = weka.card_comments()
+        self.assertEqual(len(comments), 1, weka.kanban_calls)
+        self.assertEqual(comments[0][2], f"pr/{PR_NUMBER}")
+        self.assertEqual(weka.comment_boards(), [GROOM["groom_board"]])
 
     def test_cleanup_runs_before_the_groom_card(self):
         weka = ClosedPRWeka(config=GROOM)
@@ -873,21 +901,89 @@ class GroomAfterPRCloseTests(unittest.TestCase):
 
         creates = weka.creates()
         self.assertEqual(len(creates), 1, weka.kanban_calls)
-        self.assertIn("merged: false", creates[0][creates[0].index("--body") + 1])
+        self.assertEqual(weka.card_comments()[0][2], f"pr/{PR_NUMBER}",
+                         "an abandoned PR leaves follow-ups too: it joins the batch the same way")
 
-    def test_an_open_groom_card_absorbs_the_close_instead_of_a_second_lane(self):
+    def test_a_ready_groom_card_takes_the_close_as_an_entry(self):
+        """A card no worker has claimed yet *is* the batch: the number joins it."""
+        weka = ClosedPRWeka(groom_cards=[("t_scout", "ready")], config=GROOM)
+
+        weka.handle_pr(closed_pr_payload())
+
+        self.assertEqual(weka.creates(), [], "a ready card is still this flow's open batch")
+        comments = weka.card_comments()
+        self.assertEqual(len(comments), 1, weka.kanban_calls)
+        self.assertEqual(comments[0][1], "t_scout")
+        self.assertEqual(comments[0][2], f"pr/{PR_NUMBER}")
+        self.assertEqual(
+            weka.comment_boards(), [GROOM["groom_board"]],
+            "the comment is addressed at the board the card was found on",
+        )
+
+    def test_the_entry_carries_no_link(self):
+        """`check_respawn_guard` freezes a card whose comments hold a PR URL.
+
+        One link per close kept the one groom card from starting for six days
+        (`team/automations/weka/groom-flow.md`). The number alone says the same
+        thing and cannot be read as "this card already opened a PR".
+        """
+        weka = ClosedPRWeka(groom_cards=[("t_scout", "ready")], config=GROOM)
+
+        weka.handle_pr(closed_pr_payload())
+
+        self.assertNotIn("github.com", weka.card_comments()[0][2])
+
+    def test_a_running_groom_card_is_not_joined(self):
+        """A running card is steered live, but a number can race the wrap-up.
+
+        `inject_new_comments_from_env` does deliver mid-run comments, so the note
+        is not silently dropped at write time. What it cannot promise is that the
+        worker still processes it: one steered in while the worker is finishing
+        lands in a turn that completes anyway. A fresh card has no such window.
+        """
         weka = ClosedPRWeka(groom_cards=[("t_scout", "running")], config=GROOM)
 
         weka.handle_pr(closed_pr_payload())
 
-        self.assertEqual(weka.creates(), [], "one open groom card is the whole conversation")
-        comments = weka.card_comments()
-        self.assertEqual(len(comments), 1)
-        self.assertEqual(comments[0][1], "t_scout")
-        self.assertIn("merged=true", comments[0][2])
         self.assertEqual(
-            weka.comment_boards(), [GROOM["groom_board"]],
-            "the comment is addressed at the board the card was found on",
+            weka.card_comments(), [],
+            "a number appended to a running card is a note nobody reads",
+        )
+        self.assertEqual(len(weka.creates()), 1)
+        self.assertEqual(weka.create_boards(), [GROOM["groom_board"]])
+
+    def test_a_redelivered_close_does_not_repeat_the_entry(self):
+        weka = ClosedPRWeka(groom_cards=[("t_scout", "ready")], config=GROOM)
+
+        weka.handle_pr(closed_pr_payload())
+        weka.handle_pr(closed_pr_payload())
+
+        self.assertEqual(len(weka.card_comments()), 1, weka.kanban_calls)
+        self.assertEqual(len(weka.pr_ref_lookups), 2, "each delivery asks the card first")
+
+    def test_the_new_card_body_is_constant(self):
+        """No trigger snapshot, no URL, no number: one fixed string."""
+        merged = ClosedPRWeka(config=GROOM)
+        merged.handle_pr(closed_pr_payload(merged=True))
+        abandoned = ClosedPRWeka(config=GROOM)
+        abandoned.handle_pr(closed_pr_payload(merged=False))
+
+        first = merged.creates()[0]
+        second = abandoned.creates()[0]
+        self.assertEqual(
+            first[first.index("--body") + 1], second[second.index("--body") + 1],
+            "the body must not vary per PR",
+        )
+
+    def test_the_first_entry_is_written_after_the_create(self):
+        weka = ClosedPRWeka(config=GROOM)
+
+        weka.handle_pr(closed_pr_payload())
+
+        kinds = [args[0] for args in weka.kanban_calls]
+        self.assertEqual(
+            kinds, ["create", "comment"],
+            "the number is appended once the card exists, because the create hands back no id",
         )
 
     def test_the_implementation_card_does_not_absorb_the_next_round(self):
