@@ -210,6 +210,19 @@ export function createDragPreview(options: DragPreviewOptions): DragPreview {
         line.setAttribute('x2', String(to.x));
         line.setAttribute('y2', String(to.y));
         line.setAttribute('stroke', placement.allowed ? LINE_COLOUR_ALLOWED : LINE_COLOUR_REFUSED);
+        // The line is only meaningful while the ghost (A) sits wholly on the
+        // parent's (B) outgoing side, clear of B. Then, and only then, A's
+        // incoming edge (the ghost edge facing B) is beyond B's outgoing edge:
+        //   left branch:  A.incoming.x < B.outgoing.x
+        //   right branch: A.incoming.x > B.outgoing.x
+        // Once the ghost reaches or overlaps B, those no longer hold and the
+        // line would run back across the nodes, so it is not drawn. The drop
+        // itself is unaffected: the placement is still kept for the lift.
+        const ghostClearsParent = outgoingToTheRight ? from.x > to.x : from.x < to.x;
+        if (!ghostClearsParent) {
+            line.setAttribute('visibility', 'hidden');
+            return;
+        }
         line.setAttribute('visibility', 'visible');
     };
 
