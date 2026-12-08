@@ -11,7 +11,7 @@ weka 是 jsMind-V2 的一套自动化开发流程：GitHub 上带 `weka` 标签�
 - **卡只是触发器**，事实来源是 GitHub 上的 issue/PR。卡里只有对象 URL 和触发快照。
 - **卡标题以编号开头**（`#85: …`），编号是查卡的唯一键。
 - **看板上没有"等人审核"这个状态**：人审的门在 GitHub（reviewer 请求 + PR 从 draft 翻成 ready）。
-- **人的动作不会被静默丢掉**：要么建卡/追加评论，要么在对象（issue / PR）上说清为什么不建。沉默只留给三种情况——连 `weka` 标签都没有且没有 open 卡、PR 已关闭、issue 已关闭且没有 open 卡（见「拒绝与失败必须留痕」）。
+- **人的动作不会被静默丢掉**：要么建卡/追加评论，要么在对象（issue / PR）上说清为什么不建。沉默只留给三种情况——连 `weka` 或 `grooming` 标签都没有且没有 open 卡、PR 已关闭、issue 已关闭且没有 open 卡（见「拒绝与失败必须留痕」）。
 
 本目录自包含：流程说明、脚本、SOUL、部署步骤和重建清单都在这里，入口就是这份 README。
 
@@ -88,9 +88,9 @@ GitHub Issue（weka 标签 + 指派 zzgbot）
 | --- | --- | --- |
 | issue 建卡 | ① 标签里有 `weka`；② `zzgbot` 在 assignees 里（多个指派人也算，不要求它是唯一或第一个）；③ 事件是 `opened` / `labeled` / `assigned` 三者之一 | 建卡；该编号已有 open 卡则把这次事件追加成那张卡的 comment |
 | issue 评论 → 已有 open 卡 | ① 该编号在实现板或 groom 板上有 open 卡（两张都有时取实现板那张） | 把评论正文追加到那张卡。**不看标签、不看指派、不看 issue 是否已关闭**，与 PR 路径的「open 卡吸收」同一条规则 |
-| issue 评论 → groom | ① issue 带 `weka`；② 作者是 `hizzgdev`；③ 没有 open 卡；④ assignees 里有 `hizzgdev`；⑤ 配置了 `groom_board` / `groom_assignee` | 在 `groom_board` 上建 scout 卡，指派给 `groom_assignee` |
-| issue 评论 → 实现 | ① issue 带 `weka`；② 作者是 `hizzgdev`；③ 没有 open 卡；④ assignees 里有 `zzgbot` | 建 `#<n>: Rework — …` 卡给 cody（与 PR 返工同一形状），正文带评论原文 |
-| issue 评论 → 没人接 | ① issue 带 `weka`；② 作者是 `hizzgdev`；③ 没有 open 卡；④ 两个 assignee 都不在 | 在 issue 上留一句说明，不建卡 |
+| issue 评论 → groom | ① issue 带 `weka` 或 `grooming`；② 作者是 `hizzgdev`；③ 没有 open 卡；④ assignees 里有 `hizzgdev`；⑤ 配置了 `groom_board` / `groom_assignee` | 在 `groom_board` 上建 scout 卡，指派给 `groom_assignee` |
+| issue 评论 → 实现 | ① issue 带 `weka` 或 `grooming`；② 作者是 `hizzgdev`；③ 没有 open 卡；④ assignees 里有 `zzgbot` | 建 `#<n>: Rework — …` 卡给 cody（与 PR 返工同一形状），正文带评论原文 |
+| issue 评论 → 没人接 | ① issue 带 `weka` 或 `grooming`；② 作者是 `hizzgdev`；③ 没有 open 卡；④ 两个 assignee 都不在 | 在 issue 上留一句说明，不建卡 |
 | PR 返工 | ① 这张 PR 已有 open 卡（认领按两种键取最新一张：标题 `#<PR号>:`，或 `branch_name` 等于这张 PR 的 head ref） | 把评论正文追加到那张卡。**这一条不看标签、不看 PR 状态**：返工进行中的留言不能被任何标记挡住 |
 | PR 返工 | ① 没有 open 卡；② PR 是 open；③ 这张 PR 最新的一张卡是 `done`；④ 入口是 `hizzgdev` 的提交 review（非 `approved`）或会话评论或行内评论 | 建返工卡，卡上带着评论原文 |
 | PR 返工 | ① 没有 open 卡；② 两种键都查不到卡，或最新一张是 `archived` | 不建卡，在 PR 上留一句说明（见下一节） |
@@ -100,7 +100,7 @@ GitHub Issue（weka 标签 + 指派 zzgbot）
 
 **容量不在这里判断。** 板上有没有别的卡在跑，跟"要不要接这条返工请求"无关：卡建出来就进 `ready` 排队，什么时候跑由 dispatcher 按 `max_in_progress` / `max_in_progress_per_profile` 决定（见「并发与资源」）。webhook 里曾经有一道 `busy_cards()` 门在这里挡卡，而它没有队列可排——"板上忙"在实现里就等于"丢弃"。
 
-为什么 issue 方向要两道门：公开仓库上任何人都能给 issue 打标签，所以标签只说明"这是想交给 weka 的活"，真正决定要不要花 token 的是指派——只有仓库所有者能把 issue 指派给 bot 账号。
+为什么 issue 方向要两道门：公开仓库上任何人都能给 issue 打标签，所以标签只说明"这是想交给 weka 的活"，真正决定要不要花 token 的是指派——只有仓库所有者能把 issue 指派给 bot 账号。scout 开的补丁单不带 `weka`、只带 `grooming`，它靠 `groom_label` 进同一条评论路由，指派门不变。
 
 为什么 PR 方向要限定作者：bot 自己也会在 PR 上写评论（reed 的审查意见），限定为仓库所有者才能保证"只有人的动作触发返工卡"，不会被自己的输出喂回去。
 
@@ -216,7 +216,7 @@ journal 只有运维能看，提要求的人只看得见 GitHub。所以保留�
 
 只有三种情况留在 journal 里，因为它们没有可执行的下文，在对象上留言只会是噪音：
 
-- **连 `weka` 标签都没有，也没有 open 卡**（PR 或 issue 都是）：这个对象从来不在 weka 的流程里，weka 不去陌生对象的评论区插话。
+- **连 `weka` 或 `grooming` 标签都没有，也没有 open 卡**（PR 或 issue 都是）：这个对象从来不在 weka 的流程里，weka 不去陌生对象的评论区插话。
 - **PR 已经关闭**：没有可返工的代码。
 - **issue 已经关闭，且两张板上都没有 open 卡**：没有下一步可做，建出来的卡只能对着一个死 issue。
 
@@ -582,7 +582,7 @@ gh label create weka-blocked   --description "weka: stopped, waiting on a human 
 
    想自己验证，或者要改清理逻辑之前，先跑 `scripts/probe-worktree-removal.sh`：它在临时仓库里把四种情况各试一遍，逐条打印 `ok` 或 `MISMATCH`，跑完自动清理，不碰当前 checkout。它也在 CI 里跑，所以哪天 git 改了这条规则，是那条流水线先红，而不是又攒出一堆没人删的 worktree。
 
-6. 同一次合并还会在 groom 板上建一张 `#<pr>: Groom — …` 卡给 scout：`hermes kanban --board groom list` 能看到它，scout 起来后写（或补全）一个带 `weka` 标签、assign 给 `hizzgdev` 的 issue。scout 的卡按「一卡一轮」跑完就 close，所以出现在 `done` 里也是对的；一直停在 `ready` 才是 profile 或板没配好。
+6. 同一次合并还会在 groom 板上建一张 `#<pr>: Groom — …` 卡给 scout：`hermes kanban --board groom list` 能看到它，scout 起来后写（或补全）一个带 `grooming` 标签、assign 给 `hizzgdev` 的 issue。scout 的卡按「一卡一轮」跑完就 close，所以出现在 `done` 里也是对的；一直停在 `ready` 才是 profile 或板没配好。
 
 任何一环卡住，按顺序看：
 
