@@ -1,0 +1,214 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "This week's release check",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "This week's release check"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6z11c",
+        "jm-mxe6z12e",
+        "jm-mxe6z13g",
+        "jm-mxe6z14h"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6z11c": {
+      "id": "jm-mxe6z11c",
+      "content": {
+        "type": "text",
+        "value": "Passed"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6z167",
+        "jm-mxe6z17t"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe6z12e": {
+      "id": "jm-mxe6z12e",
+      "content": {
+        "type": "text",
+        "value": "Needs confirm"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6z18z",
+        "jm-mxe6z1a3"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6z13g": {
+      "id": "jm-mxe6z13g",
+      "content": {
+        "type": "text",
+        "value": "Blockers"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6z1b6"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "danger"
+      }
+    },
+    "jm-mxe6z14h": {
+      "id": "jm-mxe6z14h",
+      "content": {
+        "type": "text",
+        "value": "Note"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6z1c6"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6z167": {
+      "id": "jm-mxe6z167",
+      "content": {
+        "type": "text",
+        "value": "Regression is green"
+      },
+      "parent": "jm-mxe6z11c",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6z17t": {
+      "id": "jm-mxe6z17t",
+      "content": {
+        "type": "text",
+        "value": "Change ticket signed"
+      },
+      "parent": "jm-mxe6z11c",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6z18z": {
+      "id": "jm-mxe6z18z",
+      "content": {
+        "type": "text",
+        "value": "Canary list"
+      },
+      "parent": "jm-mxe6z12e",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6z1a3": {
+      "id": "jm-mxe6z1a3",
+      "content": {
+        "type": "text",
+        "value": "Rollback drill time"
+      },
+      "parent": "jm-mxe6z12e",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6z1b6": {
+      "id": "jm-mxe6z1b6",
+      "content": {
+        "type": "text",
+        "value": "Alerts missing on dashboard"
+      },
+      "parent": "jm-mxe6z13g",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6z1c6": {
+      "id": "jm-mxe6z1c6",
+      "content": {
+        "type": "text",
+        "value": "Retheme colours; keep tone names"
+      },
+      "parent": "jm-mxe6z14h",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "theme": "default",
+    "defaultTone": "primary",
+    "background": "#f4faf9",
+    "tones": {
+      "primary": {
+        "fillColor": "#0f766e",
+        "textColor": "#ffffff",
+        "borderColor": "#115e59",
+        "lineColor": "#2dd4bf"
+      },
+      "success": {
+        "fillColor": "#047857",
+        "textColor": "#ffffff",
+        "borderColor": "#065f46",
+        "lineColor": "#34d399"
+      },
+      "warning": {
+        "fillColor": "#c2410c",
+        "textColor": "#ffffff",
+        "borderColor": "#9a3412",
+        "lineColor": "#fb923c"
+      },
+      "danger": {
+        "fillColor": "#b91c1c",
+        "textColor": "#ffffff",
+        "borderColor": "#991b1b",
+        "lineColor": "#f87171"
+      },
+      "info": {
+        "fillColor": "#0369a1",
+        "textColor": "#ffffff",
+        "borderColor": "#075985",
+        "lineColor": "#38bdf8"
+      },
+      "accent": {
+        "fillColor": "#6d28d9",
+        "textColor": "#ffffff",
+        "borderColor": "#5b21b6",
+        "lineColor": "#a78bfa"
+      }
+    }
+  }
+}

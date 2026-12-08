@@ -1,0 +1,201 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "本周科学课",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "本周科学课"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6xh4l",
+        "jm-mxe6xhk3",
+        "jm-mxe6xhyr",
+        "jm-mxe6xic9"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6xh4l": {
+      "id": "jm-mxe6xh4l",
+      "content": {
+        "type": "text",
+        "value": "观察目标"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6xsqh",
+        "jm-mxe6xsri"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6xhk3": {
+      "id": "jm-mxe6xhk3",
+      "content": {
+        "type": "text",
+        "value": "课堂活动"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6xsst",
+        "jm-mxe6xstu"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6xhyr": {
+      "id": "jm-mxe6xhyr",
+      "content": {
+        "type": "text",
+        "value": "回家任务"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6xsuy",
+        "jm-mxe6xsw0"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6xic9": {
+      "id": "jm-mxe6xic9",
+      "content": {
+        "type": "text",
+        "value": "安全提醒"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6xsx7"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6xsqh": {
+      "id": "jm-mxe6xsqh",
+      "content": {
+        "type": "text",
+        "value": "种子发芽需要什么"
+      },
+      "parent": "jm-mxe6xh4l",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6xsri": {
+      "id": "jm-mxe6xsri",
+      "content": {
+        "type": "text",
+        "value": "记录表怎么填"
+      },
+      "parent": "jm-mxe6xh4l",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6xsst": {
+      "id": "jm-mxe6xsst",
+      "content": {
+        "type": "text",
+        "value": "分组实验 15 分钟"
+      },
+      "parent": "jm-mxe6xhk3",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6xstu": {
+      "id": "jm-mxe6xstu",
+      "content": {
+        "type": "text",
+        "value": "分享观察结果"
+      },
+      "parent": "jm-mxe6xhk3",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6xsuy": {
+      "id": "jm-mxe6xsuy",
+      "content": {
+        "type": "text",
+        "value": "带一颗豆子"
+      },
+      "parent": "jm-mxe6xhyr",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6xsw0": {
+      "id": "jm-mxe6xsw0",
+      "content": {
+        "type": "text",
+        "value": "画一张发芽图"
+      },
+      "parent": "jm-mxe6xhyr",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6xsx7": {
+      "id": "jm-mxe6xsx7",
+      "content": {
+        "type": "text",
+        "value": "不要尝实验材料"
+      },
+      "parent": "jm-mxe6xic9",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "theme": "default",
+    "defaultTone": "info",
+    "background": "#f5f0e6",
+    "node": {
+      "radius": 10,
+      "padding": 14,
+      "fontSize": 18,
+      "rootFontSize": 28,
+      "lineHeight": 1.2,
+      "borderWidth": 0,
+      "maxWidth": 360
+    },
+    "line": {
+      "width": 3,
+      "pattern": "solid",
+      "curve": "bezier"
+    },
+    "expander": {
+      "size": 16,
+      "radius": 8,
+      "fontSize": 9,
+      "lineHeight": 13,
+      "borderWidth": 1
+    }
+  }
+}

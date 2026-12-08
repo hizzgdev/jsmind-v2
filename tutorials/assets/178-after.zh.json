@@ -1,0 +1,214 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "本周发布检查",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "本周发布检查"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6ykdx",
+        "jm-mxe6ykf5",
+        "jm-mxe6ykga",
+        "jm-mxe6ykhh"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6ykdx": {
+      "id": "jm-mxe6ykdx",
+      "content": {
+        "type": "text",
+        "value": "已通过"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6ykjh",
+        "jm-mxe6ykkl"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe6ykf5": {
+      "id": "jm-mxe6ykf5",
+      "content": {
+        "type": "text",
+        "value": "待确认"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6yklq",
+        "jm-mxe6ykmv"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6ykga": {
+      "id": "jm-mxe6ykga",
+      "content": {
+        "type": "text",
+        "value": "阻塞项"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6yknx"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "danger"
+      }
+    },
+    "jm-mxe6ykhh": {
+      "id": "jm-mxe6ykhh",
+      "content": {
+        "type": "text",
+        "value": "说明"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6ykp3"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6ykjh": {
+      "id": "jm-mxe6ykjh",
+      "content": {
+        "type": "text",
+        "value": "回归用例绿了"
+      },
+      "parent": "jm-mxe6ykdx",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ykkl": {
+      "id": "jm-mxe6ykkl",
+      "content": {
+        "type": "text",
+        "value": "变更单已签"
+      },
+      "parent": "jm-mxe6ykdx",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6yklq": {
+      "id": "jm-mxe6yklq",
+      "content": {
+        "type": "text",
+        "value": "灰度名单"
+      },
+      "parent": "jm-mxe6ykf5",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ykmv": {
+      "id": "jm-mxe6ykmv",
+      "content": {
+        "type": "text",
+        "value": "回滚演练时间"
+      },
+      "parent": "jm-mxe6ykf5",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6yknx": {
+      "id": "jm-mxe6yknx",
+      "content": {
+        "type": "text",
+        "value": "监控面板缺告警"
+      },
+      "parent": "jm-mxe6ykga",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ykp3": {
+      "id": "jm-mxe6ykp3",
+      "content": {
+        "type": "text",
+        "value": "只改语气颜色，不改语气名"
+      },
+      "parent": "jm-mxe6ykhh",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "theme": "default",
+    "defaultTone": "primary",
+    "background": "#f4faf9",
+    "tones": {
+      "primary": {
+        "fillColor": "#0f766e",
+        "textColor": "#ffffff",
+        "borderColor": "#115e59",
+        "lineColor": "#2dd4bf"
+      },
+      "success": {
+        "fillColor": "#047857",
+        "textColor": "#ffffff",
+        "borderColor": "#065f46",
+        "lineColor": "#34d399"
+      },
+      "warning": {
+        "fillColor": "#c2410c",
+        "textColor": "#ffffff",
+        "borderColor": "#9a3412",
+        "lineColor": "#fb923c"
+      },
+      "danger": {
+        "fillColor": "#b91c1c",
+        "textColor": "#ffffff",
+        "borderColor": "#991b1b",
+        "lineColor": "#f87171"
+      },
+      "info": {
+        "fillColor": "#0369a1",
+        "textColor": "#ffffff",
+        "borderColor": "#075985",
+        "lineColor": "#38bdf8"
+      },
+      "accent": {
+        "fillColor": "#6d28d9",
+        "textColor": "#ffffff",
+        "borderColor": "#5b21b6",
+        "lineColor": "#a78bfa"
+      }
+    }
+  }
+}

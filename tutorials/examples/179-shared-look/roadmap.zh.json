@@ -1,0 +1,128 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "产品路线图",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "产品路线图"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6zc9p",
+        "jm-mxe6zcba",
+        "jm-mxe6zccf"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6zc9p": {
+      "id": "jm-mxe6zc9p",
+      "content": {
+        "type": "text",
+        "value": "本季度"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6zceh",
+        "jm-mxe6zcfm"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe6zcba": {
+      "id": "jm-mxe6zcba",
+      "content": {
+        "type": "text",
+        "value": "下季度"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6zcgz"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zccf": {
+      "id": "jm-mxe6zccf",
+      "content": {
+        "type": "text",
+        "value": "风险"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6zci0"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6zceh": {
+      "id": "jm-mxe6zceh",
+      "content": {
+        "type": "text",
+        "value": "搜索改版"
+      },
+      "parent": "jm-mxe6zc9p",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zcfm": {
+      "id": "jm-mxe6zcfm",
+      "content": {
+        "type": "text",
+        "value": "通知中心"
+      },
+      "parent": "jm-mxe6zc9p",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zcgz": {
+      "id": "jm-mxe6zcgz",
+      "content": {
+        "type": "text",
+        "value": "移动端"
+      },
+      "parent": "jm-mxe6zcba",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zci0": {
+      "id": "jm-mxe6zci0",
+      "content": {
+        "type": "text",
+        "value": "依赖第三方排期"
+      },
+      "parent": "jm-mxe6zccf",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>178 · 按品牌色改写语气调色板</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        font-family: system-ui, sans-serif;
+        background: #eef2f1;
+      }
+      header {
+        padding: 12px 16px;
+        background: #0f766e;
+        color: #fff;
+      }
+      header a {
+        color: #ccfbf1;
+        margin-left: 12px;
+      }
+      #map {
+        width: 100%;
+        height: calc(100% - 52px);
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "jsmind": "https://cdn.jsdelivr.net/npm/jsmind@2.3.0/dist/jsmind.js",
+          "jsmind/interact": "https://cdn.jsdelivr.net/npm/jsmind@2.3.0/dist/jsmind.interact.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      蓝湾 · 本周发布检查（品牌调色板）
+      <a href="?lang=zh">中文</a>
+      <a href="?lang=en">EN</a>
+    </header>
+    <div id="map"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

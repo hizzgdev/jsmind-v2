@@ -1,0 +1,128 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "Product roadmap",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "Product roadmap"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6ze87",
+        "jm-mxe6ze96",
+        "jm-mxe6zeaa"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6ze87": {
+      "id": "jm-mxe6ze87",
+      "content": {
+        "type": "text",
+        "value": "This quarter"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6zeby",
+        "jm-mxe6zecz"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe6ze96": {
+      "id": "jm-mxe6ze96",
+      "content": {
+        "type": "text",
+        "value": "Next quarter"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6zee5"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zeaa": {
+      "id": "jm-mxe6zeaa",
+      "content": {
+        "type": "text",
+        "value": "Risks"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6zef7"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6zeby": {
+      "id": "jm-mxe6zeby",
+      "content": {
+        "type": "text",
+        "value": "Search redesign"
+      },
+      "parent": "jm-mxe6ze87",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zecz": {
+      "id": "jm-mxe6zecz",
+      "content": {
+        "type": "text",
+        "value": "Notification hub"
+      },
+      "parent": "jm-mxe6ze87",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zee5": {
+      "id": "jm-mxe6zee5",
+      "content": {
+        "type": "text",
+        "value": "Mobile app"
+      },
+      "parent": "jm-mxe6ze96",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zef7": {
+      "id": "jm-mxe6zef7",
+      "content": {
+        "type": "text",
+        "value": "Third-party schedule"
+      },
+      "parent": "jm-mxe6zeaa",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}
