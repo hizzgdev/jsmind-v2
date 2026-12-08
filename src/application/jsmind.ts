@@ -39,8 +39,9 @@ class JsMind {
     static Mind = JmMind;
 
     /**
-     * Factory for serializers. `jsMind.Serializer.create('json')` and
-     * `jsMind.Serializer.create('freemind')` are the supported formats.
+     * Factory for serializers. `jsMind.Serializer.create('json')` is the only
+     * implemented format; `'freemind'` is a placeholder whose `serialize` and
+     * `deserialize` throw `JsMindError`. See the serialization reference.
      */
     static Serializer = JmMindSerializerFactory;
 

@@ -16,7 +16,8 @@ This page is generated from the published typings `dist/jsmind.d.ts` with TypeDo
 
 *Class*
 
-Creates serializers for the formats the library can read and write.
+Creates a serializer for a named format: `'json'` (implemented) or
+`'freemind'` (accepted but not implemented).
 
 ### Constructor {#JmMindSerializerFactory.constructor}
 

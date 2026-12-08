@@ -120,9 +120,6 @@ npx --yes serve tutorials/examples/172-host-edit
 
 ## 接下来可以看
 
-下一篇：[用 jsMind 做一个知识库 Web 应用](./173-knowledge-base-webapp)
-
-
 - [在网页里只读展示一张思维导图](./169-embed-readonly-mind-map) — 嵌入底
 - <a href="../../../docs/zh/reference/interact.html">交互</a> — `editing` 组
 - <a href="../../../docs/zh/reference/node-content.html">节点内容</a>

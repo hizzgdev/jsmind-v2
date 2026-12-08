@@ -16,7 +16,7 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 
 *类*
 
-为库能够读写的格式创建序列化器。
+按格式名创建序列化器。`'json'` 已实现，`'freemind'` 已接受但未实现。
 
 ### 构造函数 {#JmMindSerializerFactory.constructor}
 

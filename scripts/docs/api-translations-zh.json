@@ -373,7 +373,7 @@
     }
   },
   "JmMindSerializerFactory": {
-    "summary": "为库能够读写的格式创建序列化器。"
+    "summary": "按格式名创建序列化器。`'json'` 已实现，`'freemind'` 已接受但未实现。"
   },
   "JmMindSerializerFactory.create": {
     "summary": "为给定格式创建序列化器。",
@@ -927,7 +927,7 @@
     "summary": "节点方向取值。`SideA`、`SideB` 和 `Center` 是与业务、朝向无关的规范模型值。运行时名是 `jsMind.NodeSide`，与类型名 `JmNodeSide` 是同一个对象。`Left` 和 `Right` 是当前水平导图的别名：`Left = SideB = -1`，`Right = SideA = 1`。若以后为垂直布局增加 `Up` / `Down`，它们同样只是别名，不是新的规范值。"
   },
   "JsMind.Serializer": {
-    "summary": "序列化器工厂。支持的格式是 `jsMind.Serializer.create('json')` 和 `jsMind.Serializer.create('freemind')`。"
+    "summary": "序列化器工厂。只有 `jsMind.Serializer.create('json')` 已实现；`'freemind'` 是占位，`serialize` / `deserialize` 抛 `JsMindError`。"
   },
   "JsMind.Version": {
     "summary": "获取 jsMind 的版本。",

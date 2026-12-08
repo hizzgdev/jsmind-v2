@@ -4,7 +4,8 @@ import type { JmMindSerializer } from './serializer.ts';
 import { JmMindJsonSerializer } from './json.ts';
 
 /**
- * Creates serializers for the formats the library can read and write.
+ * Creates a serializer for a named format: `'json'` (implemented) or
+ * `'freemind'` (accepted but not implemented).
  *
  * @public
  */

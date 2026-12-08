@@ -16,8 +16,9 @@ Events handled:
   issue why neither happened
 - pull_request_review_comment (created by the human, same
   gate as a review)                                       -> create rework card
-- pull_request (closed)                                   -> clean up worktree, strip labels,
+- pull_request (closed, merged=true)                      -> clean up worktree, strip labels,
   queue a groom (scout) card
+- pull_request (closed, merged=false)                     -> clean up worktree, strip labels only
 - issues (closed)                                         -> strip leftover labels
 
 When a card is created, one detached `labels.py --reconcile --once --card <id>`
@@ -327,7 +328,7 @@ class Weka:
         wrap-up: one that lands while the worker is finishing is steered into a
         turn that is about to complete, and the card then closes as `done` with
         that number unprocessed. A fresh card costs one more short run and has no
-        such window, so a close arriving after the claim starts one.
+        such window, so a merge arriving after the claim starts one.
         """
         if not self.groom_board:
             return None
@@ -821,14 +822,14 @@ class Weka:
         if number is None:
             # Nothing to name in the batch list, and `#None: Groom — …` would be
             # a card no worker could act on. Journal only, like a missing profile.
-            print("[WARN] closed PR carries no number: no groom card", file=sys.stderr)
+            print("[WARN] merged PR carries no number: no groom card", file=sys.stderr)
             return
         if not (self.groom_board and self.groom_assignee):
             # Journal only, unlike an unconfigured groom branch reached from an
             # issue comment: a close is not a human request, so a note on the PR
             # would be noise nobody asked for.
             print(
-                f"[GATE] PR #{number} closed: groom_board/groom_assignee not configured, "
+                f"[GATE] PR #{number} merged: groom_board/groom_assignee not configured, "
                 "no groom card",
                 file=sys.stderr,
             )
@@ -850,7 +851,7 @@ class Weka:
             assignee=self.groom_assignee,
             create_args=(),
             failure_text=(
-                f"PR #{number} 已关闭，但建 groom 卡失败（`hermes kanban create` 非零退出），"
+                f"PR #{number} 已合并，但建 groom 卡失败（`hermes kanban create` 非零退出），"
                 "下一轮对账没有进队列。webhook journal 里有具体错误，也可以在 GitHub 的 "
                 "webhook 投递记录里 redeliver 这一条。"
             ),
