@@ -34,6 +34,12 @@ const LINE_COLOUR_REFUSED = 'rgba(255, 51, 51, 0.6)';
 const LINE_WIDTH = 4;
 
 /**
+ * `outgoingSide` of a parent whose children grow to its right
+ * (`JmNodeSide.SideA`). The other value, `SideB` (`-1`), is to the left.
+ */
+const OUTGOING_SIDE_RIGHT = 1;
+
+/**
  * Above the map's own layers. The host creates no stacking context of its own,
  * so the shadow root's `.jsmind-nodes` (z-index 2) and `.jsmind-edges`
  * (z-index 1) compete in the document's, and an overlay at 1 would paint under
@@ -177,15 +183,26 @@ export function createDragPreview(options: DragPreviewOptions): DragPreview {
             return;
         }
         const target = parent.getBoundingClientRect();
-        const ghostMidX = box.left + box.width / 2;
-        const parentMidX = target.left + target.width / 2;
-        const ghostsToTheRight = ghostMidX >= parentMidX;
+        // The parent end sits on the parent's outgoing edge, where the real
+        // line to a new child starts. That edge follows the parent's branch,
+        // not where the ghost happens to be: a left-branch parent (SideB)
+        // grows children to its left, a right-branch one (SideA) to its right.
+        // The ghost end is the ghost's edge facing that point.
+        const outgoingSide = placement.dest?.outgoingSide;
+        if (outgoingSide === undefined) {
+            // Without the parent's outgoing side there is no honest edge to
+            // anchor to, and guessing from where the ghost is would pick the
+            // incoming edge half the time.
+            line.setAttribute('visibility', 'hidden');
+            return;
+        }
+        const outgoingToTheRight = outgoingSide === OUTGOING_SIDE_RIGHT;
         const from = {
-            x: ghostsToTheRight ? box.left : box.left + box.width,
+            x: outgoingToTheRight ? box.left : box.left + box.width,
             y: box.top + box.height / 2,
         };
         const to = {
-            x: ghostsToTheRight ? target.right : target.left,
+            x: outgoingToTheRight ? target.right : target.left,
             y: target.top + target.height / 2,
         };
         line.setAttribute('x1', String(from.x));

@@ -97,6 +97,24 @@ interface PreviewState {
     lineVisible: string | null;
     stroke: string | null;
     ghostText: string | null;
+    ghost: Box | null;
+    line: LineEnds | null;
+}
+
+/** The hint line's two ends, in CSS viewport pixels. */
+interface LineEnds {
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+}
+
+/** A painted node's box, in CSS viewport pixels. */
+interface Box {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
 }
 
 let browser: BrowserHarness;
@@ -267,8 +285,77 @@ async function previewState(): Promise<PreviewState> {
             lineVisible: line ? line.getAttribute('visibility') : null,
             stroke: line ? line.getAttribute('stroke') : null,
             ghostText: ghost ? ghost.textContent : null,
+            ghost: ghost
+                ? (() => {
+                    const box = ghost.getBoundingClientRect();
+                    return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+                })()
+                : null,
+            line: line
+                ? {
+                    x1: Number(line.getAttribute('x1')),
+                    y1: Number(line.getAttribute('y1')),
+                    x2: Number(line.getAttribute('x2')),
+                    y2: Number(line.getAttribute('y2')),
+                }
+                : null,
         };
     })()`);
+}
+
+/**
+ * The painted box of one node.
+ *
+ * @param nodeId - Which node to measure.
+ * @returns The box, in CSS viewport pixels.
+ */
+async function boxOfNode(nodeId: string): Promise<Box> {
+    const box = await browser.evaluate<Box | null>(`(() => {
+        const root = document.getElementById('container').shadowRoot;
+        const element = root && root.querySelector('.jsmind-node[data-jm-node-id="${nodeId}"]');
+        if (!element) {
+            return null;
+        }
+        const box = element.getBoundingClientRect();
+        return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+    })()`);
+    assert.ok(box, `no painted element for node ${nodeId}`);
+    return box;
+}
+
+/**
+ * Presses on one node, drags onto a point of another, and reads the preview
+ * while the button is still down, then lifts the button.
+ *
+ * @param movingId - The node to drag.
+ * @param target - A point on the candidate parent.
+ * @returns The preview as it stands mid-drag.
+ */
+async function dragAndHold(movingId: string, target: Point): Promise<PreviewState> {
+    const from = await pointInNode(movingId, 0.5, 0.5);
+    await press(from);
+    await moveTo(from, target);
+    await browser.settle();
+    const during = await previewState();
+    await releaseAt(target);
+    return during;
+}
+
+/** Sub-pixel slack for comparing a line end with a box edge. */
+const EDGE_TOLERANCE = 0.5;
+
+/**
+ * Asserts that a line end sits on one vertical edge of a box.
+ *
+ * @param actual - The line end's x.
+ * @param expected - The box edge's x.
+ * @param message - What the comparison means.
+ */
+function assertOnEdge(actual: number, expected: number, message: string): void {
+    assert.ok(
+        Math.abs(actual - expected) <= EDGE_TOLERANCE,
+        `${message}: x=${actual}, edge=${expected}`
+    );
 }
 
 /** Presses the left button at a point and leaves it down. */
@@ -460,4 +547,56 @@ testWithShot('ui - moveNode: a drop on a descendant of the dragged node is refus
         'a drop on a descendant must not write the model'
     );
     assert.strictEqual((await previewState()).ghosts, 0, 'and the preview is torn down');
+});
+
+testWithShot('ui - moveNode: the hint line meets a left-branch parent on its left (outgoing) edge', async () => {
+    await openMap();
+
+    // `l1` is on the root's left, so its incoming edge is its right edge, the
+    // one facing the root. Aiming at that half of `l1` used to pull the line
+    // to the right edge; the line must leave `l1` from its left edge instead.
+    const parent = await boxOfNode('l1');
+    const target = await pointInNode('l1', 0.9, 0.5);
+    const during = await dragAndHold('r2', target);
+
+    assert.strictEqual(during.lineVisible, 'visible', 'the drop on l1 draws a hint line');
+    assert.ok(during.line, 'the hint line has ends');
+    assertOnEdge(during.line.x2, parent.left, 'x2 should sit on the left edge of l1');
+    assert.ok(during.ghost, 'the ghost is on the page mid-drag');
+    assertOnEdge(during.line.x1, during.ghost.right, 'x1 should sit on the ghost edge facing l1');
+});
+
+testWithShot('ui - moveNode: the hint line meets a right-branch parent on its right (outgoing) edge', async () => {
+    await openMap();
+
+    // `r1` is on the root's right, so its incoming edge is its left edge.
+    // Aiming at that half of `r1` must still anchor the line on its right edge.
+    const parent = await boxOfNode('r1');
+    const target = await pointInNode('r1', 0.1, 0.5);
+    const during = await dragAndHold('l1', target);
+
+    assert.strictEqual(during.lineVisible, 'visible', 'the drop on r1 draws a hint line');
+    assert.ok(during.line, 'the hint line has ends');
+    assertOnEdge(during.line.x2, parent.right, 'x2 should sit on the right edge of r1');
+    assert.ok(during.ghost, 'the ghost is on the page mid-drag');
+    assertOnEdge(during.line.x1, during.ghost.left, 'x1 should sit on the ghost edge facing r1');
+});
+
+testWithShot('ui - moveNode: the hint line meets the root on the side the drop lands on', async () => {
+    await openMap();
+
+    const root = await boxOfNode('root');
+
+    const leftHalf = await pointInNode('root', 0.1, 0.5);
+    const left = await dragAndHold('r2', leftHalf);
+    assert.strictEqual(left.lineVisible, 'visible', 'a drop on the root draws a hint line');
+    assert.ok(left.line, 'the hint line has ends');
+    assertOnEdge(left.line.x2, root.left, 'on the left half of the root, x2 is the root left edge');
+
+    await openMap();
+    const rightHalf = await pointInNode('root', 0.9, 0.5);
+    const right = await dragAndHold('l1', rightHalf);
+    assert.strictEqual(right.lineVisible, 'visible', 'a drop on the root draws a hint line');
+    assert.ok(right.line, 'the hint line has ends');
+    assertOnEdge(right.line.x2, root.right, 'on the right half of the root, x2 is the root right edge');
 });
