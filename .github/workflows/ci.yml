@@ -144,6 +144,11 @@ jobs:
               # them should be the run that shows the result.
               scripts/render-preview.ts|scripts/prepare-preview.ts)
                 render=true; echo "affects the render: $file" ;;
+              # The exported page's template, assembled into dist/artifact.html.
+              # The preview renders that page (export html), so a change to its
+              # page/shell/css is a change the preview must show.
+              artifact/*)
+                render=true; echo "affects the render: $file" ;;
             esac
 
             case "$file" in
