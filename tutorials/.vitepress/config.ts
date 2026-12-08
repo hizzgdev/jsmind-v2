@@ -67,19 +67,26 @@ export default defineConfig({
         '_template.md',
     ],
     vite: {
-        // `.json` example maps, offline `.html` pages and `.mjs` scripts are
-        // downloaded from the article, so they have to be emitted as assets
-        // instead of inlined. An explicit `?url` import asks Vite for the
-        // URL. `.html` also needs `assetsInclude`, or Vite treats it as an
-        // HTML entry and inlines it as a `data:text/html` URL. Do not add
-        // `**/*.mjs` to `assetsInclude`: that makes Vite treat VueUse's
-        // `index.mjs` as an asset and the tutorials build fails.
-        // Small `.json` / `.html` / `.mjs` files would otherwise become data:
-        // URLs, which are poor download targets, so these are always emitted.
-        assetsInclude: ['**/*.html'],
+        // `.json` example maps, offline `.html` pages, `.mjs` scripts and
+        // `.yml` workflow fragments are downloaded from the article, so they
+        // have to be emitted as assets instead of inlined. An explicit `?url`
+        // import asks Vite for the URL. `.html` also needs `assetsInclude`, or
+        // Vite treats it as an HTML entry and inlines it as a `data:text/html`
+        // URL. Do not add `**/*.mjs` to `assetsInclude`: that makes Vite treat
+        // VueUse's `index.mjs` as an asset and the tutorials build fails; the
+        // `.mjs` / `.yml` entries are therefore limited to `tutorials/assets/`.
+        // Small `.json` / `.html` / `.mjs` / `.yml` files would otherwise
+        // become data: URLs, which are poor download targets, so these are
+        // always emitted.
+        assetsInclude: ['**/*.html', '**/tutorials/assets/*.mjs', '**/tutorials/assets/*.yml'],
         build: {
             assetsInlineLimit(filePath) {
-                if (filePath.endsWith('.json') || filePath.endsWith('.html') || filePath.endsWith('.mjs')) {
+                if (
+                    filePath.endsWith('.json') ||
+                    filePath.endsWith('.html') ||
+                    filePath.endsWith('.mjs') ||
+                    filePath.endsWith('.yml')
+                ) {
                     return false;
                 }
                 return undefined;

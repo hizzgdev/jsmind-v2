@@ -1,0 +1,161 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "docs-ci",
+    "name": "Docs site overview",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "Docs site overview"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6wqbw",
+        "jm-mxe6wqda",
+        "jm-mxe6wqei"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6wqbw": {
+      "id": "jm-mxe6wqbw",
+      "content": {
+        "type": "text",
+        "value": "Reader entry"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6wqft",
+        "jm-mxe6wqgy"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wqda": {
+      "id": "jm-mxe6wqda",
+      "content": {
+        "type": "text",
+        "value": "Maintain tasks"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6wqi0",
+        "jm-mxe6wqj3",
+        "jm-mxe6wqk7"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {}
+    },
+    "jm-mxe6wqei": {
+      "id": "jm-mxe6wqei",
+      "content": {
+        "type": "text",
+        "value": "Export artifacts"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6wqlc",
+        "jm-mxe6wqmm"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wqft": {
+      "id": "jm-mxe6wqft",
+      "content": {
+        "type": "text",
+        "value": "Tutorial index"
+      },
+      "parent": "jm-mxe6wqbw",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wqgy": {
+      "id": "jm-mxe6wqgy",
+      "content": {
+        "type": "text",
+        "value": "Guide home"
+      },
+      "parent": "jm-mxe6wqbw",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wqi0": {
+      "id": "jm-mxe6wqi0",
+      "content": {
+        "type": "text",
+        "value": "Validate maps"
+      },
+      "parent": "jm-mxe6wqda",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wqj3": {
+      "id": "jm-mxe6wqj3",
+      "content": {
+        "type": "text",
+        "value": "Unify default tone"
+      },
+      "parent": "jm-mxe6wqda",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wqk7": {
+      "id": "jm-mxe6wqk7",
+      "content": {
+        "type": "text",
+        "value": "Re-export PNG"
+      },
+      "parent": "jm-mxe6wqda",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wqlc": {
+      "id": "jm-mxe6wqlc",
+      "content": {
+        "type": "text",
+        "value": "README image"
+      },
+      "parent": "jm-mxe6wqei",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wqmm": {
+      "id": "jm-mxe6wqmm",
+      "content": {
+        "type": "text",
+        "value": "Offline HTML"
+      },
+      "parent": "jm-mxe6wqei",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "default"
+  }
+}

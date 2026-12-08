@@ -1,0 +1,161 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "docs-ci",
+    "name": "文档站总览",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "文档站总览"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6wp8u",
+        "jm-mxe6wpa6",
+        "jm-mxe6wpbl"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6wp8u": {
+      "id": "jm-mxe6wp8u",
+      "content": {
+        "type": "text",
+        "value": "读者入口"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6wpcw",
+        "jm-mxe6wpe4"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wpa6": {
+      "id": "jm-mxe6wpa6",
+      "content": {
+        "type": "text",
+        "value": "维护任务"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6wpf9",
+        "jm-mxe6wpgg",
+        "jm-mxe6wphz"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {}
+    },
+    "jm-mxe6wpbl": {
+      "id": "jm-mxe6wpbl",
+      "content": {
+        "type": "text",
+        "value": "导出制品"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6wpj5",
+        "jm-mxe6wpk9"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wpcw": {
+      "id": "jm-mxe6wpcw",
+      "content": {
+        "type": "text",
+        "value": "教程列表"
+      },
+      "parent": "jm-mxe6wp8u",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wpe4": {
+      "id": "jm-mxe6wpe4",
+      "content": {
+        "type": "text",
+        "value": "指南首页"
+      },
+      "parent": "jm-mxe6wp8u",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wpf9": {
+      "id": "jm-mxe6wpf9",
+      "content": {
+        "type": "text",
+        "value": "校验导图"
+      },
+      "parent": "jm-mxe6wpa6",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wpgg": {
+      "id": "jm-mxe6wpgg",
+      "content": {
+        "type": "text",
+        "value": "统一默认语气"
+      },
+      "parent": "jm-mxe6wpa6",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wphz": {
+      "id": "jm-mxe6wphz",
+      "content": {
+        "type": "text",
+        "value": "重新导出 PNG"
+      },
+      "parent": "jm-mxe6wpa6",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wpj5": {
+      "id": "jm-mxe6wpj5",
+      "content": {
+        "type": "text",
+        "value": "README 配图"
+      },
+      "parent": "jm-mxe6wpbl",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wpk9": {
+      "id": "jm-mxe6wpk9",
+      "content": {
+        "type": "text",
+        "value": "离线 HTML"
+      },
+      "parent": "jm-mxe6wpbl",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "default"
+  }
+}
