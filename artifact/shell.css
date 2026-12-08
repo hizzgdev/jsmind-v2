@@ -22,10 +22,11 @@ body {
 
 /*
  * The map's host: the whole window. The map opens at its natural size, and the
- * viewport inside the shadow root is what moves it - a drag, a wheel or a
- * double-click changes its transform, and neither this page nor that box ever
+ * viewport inside the shadow root is what moves it - a drag on the background
+ * or the root pans, the wheel zooms, and a double-click fits the whole map (a
+ * drag on a node moves that node instead). Neither this page nor that box ever
  * grows a scrollbar, so what a reader loses off the edge comes back with one of
- * those three gestures.
+ * those gestures.
  */
 #jsmind {
     width: 100%;

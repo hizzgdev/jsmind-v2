@@ -83,7 +83,7 @@ gh issue create \
   --assignee hizzgdev
 ```
 
-- **带 `--label grooming`，不带 `weka`。** `grooming` 只是队列抓手，不触发任何开工流程；`weka` 才是触发按钮，加不加是 owner 的决定。
+- **带 `--label grooming`，不带 `weka`。** `grooming` 不触发开工（不建实现卡），但它是 weka 自己的队列：owner 在这类 issue 上评论会路由到 scout 的 groom 卡；`weka` 才是触发 cody 实现卡的按钮，加不加是 owner 的决定。
 - `--assignee` 永远是 `hizzgdev`，不是 `zzgbot`。
 - 正文草稿写在工作区，用 `--body-file` 提交，不要用 `--body "..."` 拼多行。
 - 需要 owner 拍板的，在 `## 怎么改` 里写一句「需要 owner 定：…」，别自己编方案。
