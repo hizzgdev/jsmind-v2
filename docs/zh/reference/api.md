@@ -71,7 +71,7 @@ const image = await jm.exportImage();
 // image.blob, image.width, image.height
 ```
 
-若要读写尚未在视图中打开的导图，使用 `jsMind.Serializer.create('json')` 或 `jsMind.Serializer.create('freemind')`。这些序列化器实现了 `serialize`、`deserialize`、`validate` 和 `getFormatName`。
+若要读写尚未在视图中打开的导图，使用 `jsMind.Serializer.create('json')` 或 `jsMind.Serializer.create('freemind')`。两个序列化器都提供 `serialize`、`deserialize`、`validate` 和 `getFormatName`，但 `'freemind'` 目前只是占位实现：`serialize` / `deserialize` 调用会抛 `JsMindError`，`validate()` 恒为 `false`。能用的只有 `'json'`，细节见[序列化](./serialization)第 3 节。
 
 ```js
 const serializer = jsMind.Serializer.create('json');
