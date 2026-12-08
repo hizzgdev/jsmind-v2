@@ -31,7 +31,7 @@
 - [viewport-mode.md](development/viewport-mode.md) — 谁拥有滚动（构造时定，不懒切换）
 - [ci-verification.md](development/ci-verification.md) — CI 怎么把「能看的结果」交给人
 - [render-test-plan.md](development/render-test-plan.md) — 渲染回归测试清单
-- [tutorials-plan.md](development/tutorials-plan.md) — 公开教程栏目计划
+- [tutorials-catalog.md](development/tutorials-catalog.md) — 教程栏目目录与各篇大纲，以及栏目规则与发布流程（原 tutorials-plan.md 已并入 catalog，该文件已删除）
 - [site-implementation.md](development/site-implementation.md) — 站点实现说明：首页为何手抄 VitePress 主题、构建期填什么、Playground 发布时改写什么、测试钉住哪些元素
 
 ### 操作手册 — operations/
