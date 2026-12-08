@@ -6,7 +6,7 @@ jsMind v2 的序列化层把内存里的 `JmMind` 对象转成文件格式，以
 |---|---|
 | `src/serialization/serializer.ts` | `JmMindSerializer` 接口——`serialize` / `deserialize` / `validate` / `getFormatName` |
 | `src/serialization/json.ts` | v2 格式的完整实现：`JmMindJsonSerializer`，对应 `format: "jsmind_v2"` |
-| `src/serialization/freemind.ts` | FreeMind XML 格式兼容 |
+| `src/serialization/freemind.ts` | FreeMind 序列化器的占位实现，尚未实现（见第 3 节） |
 | `src/serialization/serializer-factory.ts` | `jsMind.Serializer.create('json' | 'freemind')` |
 | `src/serialization/validation.ts` | `validateMindData()`——22 个错误码的结构校验，读写分离（不依赖序列化器） |
 
@@ -69,7 +69,9 @@ jsonSerializer.check(data)  // → { valid: boolean, errors: JmValidationIssue[]
 
 ## 3. FreeMind 序列化
 
-`JmMindFreeMindSerializer` 兼容 FreeMind XML 格式。与 JSON 序列化器共用同一个 `JmMindSerializer` 接口。通过 factory 获取：`jsMind.Serializer.create('freemind')`。
+入口在，实现还没有。`jsMind.Serializer.create('freemind')` 会返回一个 `JmMindFreeMindSerializer` 实例，`getFormatName()` 返回 `'freemind'`，与 JSON 序列化器共用同一个 `JmMindSerializer` 接口。
+
+但这个类目前是占位实现，**不能读写 FreeMind XML**：`serialize(mind)` 抛 `JsMindError`（`FreeMind serialization is not yet implemented`），`deserialize(data)` 抛 `JsMindError`（`FreeMind deserialization is not yet implemented`），`validate(data)` 恒返回 `false`。本节因此没有可运行的示例——上面三个方法调用只会失败，别按第 2 节 JSON 序列化器的用法套过来。
 
 ## 4. 校验层
 

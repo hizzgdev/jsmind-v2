@@ -6,7 +6,7 @@ The jsMind v2 serialization layer turns an in-memory `JmMind` object into a file
 |---|---|
 | `src/serialization/serializer.ts` | The `JmMindSerializer` interface — `serialize` / `deserialize` / `validate` / `getFormatName` |
 | `src/serialization/json.ts` | Full implementation of the v2 format: `JmMindJsonSerializer`, corresponding to `format: "jsmind_v2"` |
-| `src/serialization/freemind.ts` | FreeMind XML compatibility |
+| `src/serialization/freemind.ts` | Placeholder for the FreeMind serializer; not implemented yet (see section 3) |
 | `src/serialization/serializer-factory.ts` | `jsMind.Serializer.create('json' | 'freemind')` |
 | `src/serialization/validation.ts` | `validateMindData()` — structural validation with 22 error codes, separated from read/write (does not depend on a serializer) |
 
@@ -69,7 +69,9 @@ Each error has a `code` (a stable identifier, such as `E_FORMAT`), a `path` (a l
 
 ## 3. FreeMind serialization
 
-`JmMindFreeMindSerializer` is compatible with the FreeMind XML format. It shares the same `JmMindSerializer` interface as the JSON serializer. Get it from the factory: `jsMind.Serializer.create('freemind')`.
+The entry point exists; the implementation does not. `jsMind.Serializer.create('freemind')` returns a `JmMindFreeMindSerializer` instance whose `getFormatName()` reports `'freemind'`, and it shares the same `JmMindSerializer` interface as the JSON serializer.
+
+The class is a placeholder today and **cannot read or write FreeMind XML**: `serialize(mind)` throws `JsMindError` (`FreeMind serialization is not yet implemented`), `deserialize(data)` throws `JsMindError` (`FreeMind deserialization is not yet implemented`), and `validate(data)` always returns `false`. There is therefore no runnable example here — those three calls only fail, so do not carry the JSON serializer's usage pattern from section 2 over to this one.
 
 ## 4. Validation layer
 

@@ -71,7 +71,7 @@ const image = await jm.exportImage();
 // image.blob, image.width, image.height
 ```
 
-To read or write a map that is not currently open on a view, use `jsMind.Serializer.create('json')` or `jsMind.Serializer.create('freemind')`. Those serializers implement `serialize`, `deserialize`, `validate`, and `getFormatName`.
+To read or write a map that is not currently open on a view, use `jsMind.Serializer.create('json')` or `jsMind.Serializer.create('freemind')`. Both serializers provide `serialize`, `deserialize`, `validate`, and `getFormatName`, but `'freemind'` is a placeholder today: `serialize` / `deserialize` throw `JsMindError` and `validate()` always returns `false`. Only `'json'` works; see section 3 of [Serialization](./serialization).
 
 ```js
 const serializer = jsMind.Serializer.create('json');
