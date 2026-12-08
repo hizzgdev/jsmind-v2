@@ -11,8 +11,9 @@
  * `mind.moveNode`. Four contracts are asserted:
  *
  * 1. A drop lands where the query said - parent, sibling position and side.
- * 2. The model is written on release, never while the pointer is down; the
- *    ghost and the line are visible in between.
+ * 2. The model is written on release, never while the pointer is down, and
+ *    only when the hint line was drawn: the ghost must sit wholly on the
+ *    candidate parent's outgoing side.
  * 3. A drag that starts on the root never moves it.
  * 4. A drop on the dragged node or on one of its descendants is refused, and
  *    the line is drawn in the refused colour.
@@ -475,18 +476,38 @@ after(async () => {
     await browser.close();
 });
 
-testWithShot('ui - moveNode: a drop on another node reparents the dragged node', async () => {
+testWithShot('ui - moveNode: a drop on another node reparents the dragged node only when the ghost is wholly on its outgoing side', async () => {
     await openMap();
 
-    // `r2` is a right-side child of the root; `l1` is a left-side child with no
-    // children, so the expected destination is the first position under it.
+    // Grabbed by its centre and dropped on the middle of `l1`: the ghost lies
+    // over `l1`, so there is no hint line and the lift must not attach `r2`.
+    const before_ = await treeState();
     const from = await pointInNode('r2', 0.5, 0.5);
     const to = await pointInNode('l1', 0.5, 0.5);
     await browser.dragBy(from, to.x - from.x, to.y - from.y);
+    assert.deepStrictEqual(await treeState(), before_, 'a lift with the ghost over l1 must not attach r2 to l1');
+
+    // `l1` gets a child so it has an expander, just outside its left
+    // (outgoing) edge. Grab `r2` by its right edge so the ghost lies left of
+    // the pointer, and drop on that expander: the ghost is wholly left of
+    // `l1`, the hint line is drawn, and the lift attaches `r2` to `l1`.
+    await openMap(true);
+    const parent = await boxOfNode('l1');
+    const expander = await boxOfExpander('l1');
+    const source = await boxOfNode('r2');
+    const grab = { x: source.right - 1, y: (source.top + source.bottom) / 2 };
+    const target = centreOf(expander);
+    await press(grab);
+    await moveTo(grab, target);
+    await browser.settle();
+    const during = await previewState();
+    assert.ok(during.ghost, 'the ghost is on the page mid-drag');
+    assert.ok(during.ghost.right < parent.left, 'the ghost is wholly to the left of l1');
+    assert.strictEqual(during.lineVisible, 'visible', 'wholly on the outgoing side, the hint line is drawn');
+    await releaseAt(target);
 
     const state = await treeState();
-    assert.strictEqual(state.byId.r2?.parent, 'l1', 'the dragged node should reparent to l1');
-    assert.deepStrictEqual(state.byId.l1?.children, ['r2'], 'and be l1s first child');
+    assert.strictEqual(state.byId.r2?.parent, 'l1', 'the lift attaches the dragged node to l1');
     assert.deepStrictEqual(
         state.byId.root?.children,
         ['r1', 'l1', 'l2'],
@@ -494,27 +515,35 @@ testWithShot('ui - moveNode: a drop on another node reparents the dragged node',
     );
 });
 
-testWithShot('ui - moveNode: a drop on the root joins the side of the root it landed on', async () => {
+testWithShot('ui - moveNode: a drop on the root attaches nothing, because the ghost cannot clear the root', async () => {
     await openMap();
 
     // Just inside the root's left edge, at its vertical middle: the hit is the
-    // root, the x puts it on the left side, and the y sits above `l2` - so the
-    // destination is the left side, after `l1` and before `l2`.
+    // root and the x puts the drop side on the left. The pointer is inside the
+    // root and inside the ghost, so the ghost overlaps the root and is not
+    // wholly on its left (outgoing) side: no hint line, and no move. The root
+    // has no expander outside its box, so a pointer drag cannot reach a root
+    // child position under this rule.
+    const before_ = await treeState();
+    const root = await boxOfNode('root');
     const from = await pointInNode('r2', 0.5, 0.5);
     const to = await pointInNode('root', 0.04, 0.5);
-    await browser.dragBy(from, to.x - from.x, to.y - from.y);
-
-    const state = await treeState();
-    assert.strictEqual(state.byId.r2?.parent, 'root', 'the node should stay a child of the root');
-    assert.strictEqual(state.byId.r2?.side, -1, 'and join the left side');
-    assert.deepStrictEqual(
-        state.byId.root?.children,
-        ['r1', 'l1', 'r2', 'l2'],
-        'and sit between the two left children'
+    await press(from);
+    await moveTo(from, to);
+    await browser.settle();
+    const during = await previewState();
+    assert.ok(during.ghost, 'the ghost is on the page mid-drag');
+    assert.ok(
+        during.ghost.right > root.left && during.ghost.left < root.right,
+        'the ghost overlaps the root horizontally'
     );
+    assert.strictEqual(during.lineVisible, 'hidden', 'no hint line to the root');
+    await releaseAt(to);
+
+    assert.deepStrictEqual(await treeState(), before_, 'a lift on the root must not move the node or change its side');
 });
 
-testWithShot('ui - moveNode: the model changes on release, not while the pointer is down', async () => {
+testWithShot('ui - moveNode: the model is never written while the pointer is down, nor on a lift with no hint line', async () => {
     await openMap();
 
     const before_ = await treeState();
@@ -544,8 +573,10 @@ testWithShot('ui - moveNode: the model changes on release, not while the pointer
 
     await releaseAt(to);
 
+    // The ghost lies over `l1`, so the hint line was hidden and the lift does
+    // not attach `r2` to `l1` either.
     const after_ = await treeState();
-    assert.strictEqual(after_.byId.r2?.parent, 'l1', 'the lift is what writes the move');
+    assert.deepStrictEqual(after_, before_, 'with no hint line, the lift does not write a move');
     const cleared = await previewState();
     assert.strictEqual(cleared.overlays, 0, 'the preview is torn down on release');
     assert.strictEqual(cleared.ghosts, 0, 'the ghost is gone after release');
@@ -615,8 +646,9 @@ testWithShot('ui - moveNode: a drop on a descendant of the dragged node is refus
     assert.strictEqual((await previewState()).ghosts, 0, 'and the preview is torn down');
 });
 
-testWithShot('ui - moveNode: no hint line while the ghost overlaps a left-branch parent', async () => {
+testWithShot('ui - moveNode: no hint line and no move while the ghost overlaps a left-branch parent', async () => {
     await openMap();
+    const before_ = await treeState();
 
     // `l1` is on the root's left. Aiming at its incoming (right) half, with the
     // ghost grabbed by its centre, lays the ghost over `l1`. The ghost and the
@@ -631,10 +663,12 @@ testWithShot('ui - moveNode: no hint line while the ghost overlaps a left-branch
         'the ghost overlaps l1 horizontally'
     );
     assert.strictEqual(during.lineVisible, 'hidden', 'an overlapping ghost and parent get no hint line');
+    assert.deepStrictEqual(await treeState(), before_, 'with no hint line, the lift does not attach r2 to l1');
 });
 
-testWithShot('ui - moveNode: no hint line while the ghost overlaps a right-branch parent', async () => {
+testWithShot('ui - moveNode: no hint line and no move while the ghost overlaps a right-branch parent', async () => {
     await openMap();
+    const before_ = await treeState();
 
     // Symmetric: `r1` is on the root's right, and aiming at its incoming (left)
     // half lays the ghost over it.
@@ -648,6 +682,7 @@ testWithShot('ui - moveNode: no hint line while the ghost overlaps a right-branc
         'the ghost overlaps r1 horizontally'
     );
     assert.strictEqual(during.lineVisible, 'hidden', 'an overlapping ghost and parent get no hint line');
+    assert.deepStrictEqual(await treeState(), before_, 'with no hint line, the lift does not attach l1 to r1');
 });
 
 testWithShot('ui - moveNode: no hint line while the ghost overlaps the root', async () => {
@@ -675,7 +710,7 @@ testWithShot('ui - moveNode: no hint line while the ghost overlaps the root', as
     assert.strictEqual(right.lineVisible, 'hidden', 'on the right half of the root, the overlapping ghost gets no line');
 });
 
-testWithShot('ui - moveNode: a left-branch parent clear of the ghost gets a line from its left (outgoing) edge', async () => {
+testWithShot('ui - moveNode: a left-branch parent clear of the ghost gets a line from its left (outgoing) edge, and the lift attaches', async () => {
     // `l1` gets a child so it has an expander, just outside its left edge.
     await openMap(true);
 
@@ -703,9 +738,11 @@ testWithShot('ui - moveNode: a left-branch parent clear of the ghost gets a line
         during.line.x1 < during.line.x2,
         `left branch: A.incoming.x < B.outgoing.x (x1=${during.line.x1}, x2=${during.line.x2})`
     );
+    // holdFrom lifted the button at the expander.
+    assert.strictEqual((await treeState()).byId.r2?.parent, 'l1', 'with the hint line drawn, the lift attaches r2 to l1');
 });
 
-testWithShot('ui - moveNode: a right-branch parent clear of the ghost gets a line from its right (outgoing) edge', async () => {
+testWithShot('ui - moveNode: a right-branch parent clear of the ghost gets a line from its right (outgoing) edge, and the lift attaches', async () => {
     await openMap();
 
     // Symmetric: grab `l1` by its left edge and put the pointer on `r1`'s
@@ -731,4 +768,6 @@ testWithShot('ui - moveNode: a right-branch parent clear of the ghost gets a lin
         during.line.x1 > during.line.x2,
         `right branch: A.incoming.x > B.outgoing.x (x1=${during.line.x1}, x2=${during.line.x2})`
     );
+    // holdFrom lifted the button at the expander.
+    assert.strictEqual((await treeState()).byId.l1?.parent, 'r1', 'with the hint line drawn, the lift attaches l1 to r1');
 });

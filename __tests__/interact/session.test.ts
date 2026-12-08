@@ -1241,6 +1241,33 @@ describe('interact session', () => {
     }
 
     /**
+     * Paints node boxes inside the container's shadow root, where the preview
+     * looks for the candidate parent, and gives them fixed horizontal spans.
+     *
+     * @param boxes - Node id to horizontal span, in CSS pixels.
+     */
+    function paintShadowNodes(boxes: Record<string, { left: number; right: number }>): void {
+        const shadow = container.shadowRoot ?? container.attachShadow({ mode: 'open' });
+        for (const [nodeId, span] of Object.entries(boxes)) {
+            const element = document.createElement('div');
+            element.className = 'jsmind-node';
+            element.setAttribute('data-jm-node-id', nodeId);
+            element.getBoundingClientRect = (): DOMRect => ({
+                x: span.left,
+                y: 0,
+                left: span.left,
+                top: 0,
+                right: span.right,
+                bottom: 20,
+                width: span.right - span.left,
+                height: 20,
+                toJSON: () => ({}),
+            }) as DOMRect;
+            shadow.append(element);
+        }
+    }
+
+    /**
      * Drags a pointer from one point to another, one event per step.
      *
      * @param target - The element the events are dispatched on.
@@ -1262,14 +1289,19 @@ describe('interact session', () => {
 
     it('moves a non-root node with the editing group and writes only on the lift', () => {
         const nodeEl = addNodeElement('n1');
+        // The dragged node is 20px wide and grabbed at its left edge, and the
+        // candidate parent `n2` grows children to its right and ends at x=0:
+        // at x=30 the ghost spans 20..40, wholly on `n2`'s outgoing side.
+        paintShadowNodes({ n1: { left: 0, right: 20 }, n2: { left: -50, right: 0 } });
         const moves: MoveCall[] = [];
         const mind = stubMind({
             nodes: { n1: stubNode('n1', { text: 'Node one' }) },
             onMove: (nodeId, dest) => moves.push({ nodeId, dest }),
         });
+        const dest: JmHitPlacementDest = { parentId: 'n2', position: 0, outgoingSide: 1 };
         const { jm, log } = stubJm(container, {}, mind, () => ({
             allowed: true,
-            dest: { parentId: 'n2', position: 0 },
+            dest,
         }));
         const { captures } = polyfillPointerCapture(container);
 
@@ -1300,7 +1332,7 @@ describe('interact session', () => {
 
         assert.deepStrictEqual(
             moves,
-            [{ nodeId: 'n1', dest: { parentId: 'n2', position: 0 } }],
+            [{ nodeId: 'n1', dest }],
             'the destination comes from hitPlacement, and is written once'
         );
         assert.strictEqual(
@@ -1308,6 +1340,79 @@ describe('interact session', () => {
             null,
             'the preview is torn down on the lift'
         );
+    });
+
+    it('attaches on the lift only while the ghost is wholly on the candidate parent\'s outgoing side', () => {
+        // `n1` is 100px wide. `n2` spans 300..400 and grows children to its
+        // right (outgoingSide 1); `l2` spans 300..400 and grows them to its
+        // left (outgoingSide -1). The pointer is pressed on `n1`'s left edge,
+        // so the ghost's left edge is the pointer x.
+        const cases: Array<{
+            name: string;
+            parentId: string;
+            outgoingSide: 1 | -1;
+            grabX: number;
+            pointerX: number;
+            line: boolean;
+            moves: boolean;
+        }> = [
+            // Right branch: ghost 410..510, A.incoming.x = 410 > 400 = B.outgoing.x.
+            { name: 'right branch, ghost wholly right of the parent', parentId: 'n2', outgoingSide: 1, grabX: 0, pointerX: 410, line: true, moves: true },
+            // Ghost 320..420 lies over the parent.
+            { name: 'right branch, ghost overlaps the parent', parentId: 'n2', outgoingSide: 1, grabX: 0, pointerX: 320, line: false, moves: false },
+            // Ghost 150..250 is left of the parent, on its incoming side.
+            { name: 'right branch, ghost on the incoming side', parentId: 'n2', outgoingSide: 1, grabX: 0, pointerX: 150, line: false, moves: false },
+            // Left branch, grabbed by the right edge: ghost 180..280, A.incoming.x = 280 < 300.
+            { name: 'left branch, ghost wholly left of the parent', parentId: 'l2', outgoingSide: -1, grabX: 100, pointerX: 280, line: true, moves: true },
+            // Ghost 280..380 lies over the parent.
+            { name: 'left branch, ghost overlaps the parent', parentId: 'l2', outgoingSide: -1, grabX: 100, pointerX: 380, line: false, moves: false },
+            // Ghost 450..550 is right of the parent, on its incoming side.
+            { name: 'left branch, ghost on the incoming side', parentId: 'l2', outgoingSide: -1, grabX: 100, pointerX: 550, line: false, moves: false },
+            // The root: outgoingSide is the drop side. Same spans, same answers.
+            { name: 'root, right drop side, ghost wholly right of the root', parentId: 'root', outgoingSide: 1, grabX: 0, pointerX: 410, line: true, moves: true },
+            { name: 'root, left drop side, ghost on the incoming side', parentId: 'root', outgoingSide: -1, grabX: 100, pointerX: 550, line: false, moves: false },
+        ];
+        for (const c of cases) {
+            detachAll();
+            document.body.innerHTML = '';
+            container = document.createElement('div');
+            document.body.append(container);
+            const nodeEl = addNodeElement('n1');
+            paintShadowNodes({
+                n1: { left: 0, right: 100 },
+                n2: { left: 300, right: 400 },
+                l2: { left: 300, right: 400 },
+                root: { left: 300, right: 400 },
+            });
+            const moves: MoveCall[] = [];
+            const mind = stubMind({
+                nodes: { n1: stubNode('n1') },
+                onMove: (nodeId, dest) => moves.push({ nodeId, dest }),
+            });
+            const dest: JmHitPlacementDest = { parentId: c.parentId, position: 0, outgoingSide: c.outgoingSide };
+            const { jm } = stubJm(container, {}, mind, () => ({ allowed: true, dest }));
+            polyfillPointerCapture(container);
+            bind(jm, { groups: ['editing'] });
+
+            dispatch(nodeEl, pointerEvent('pointerdown', { clientX: c.grabX, clientY: 10 }));
+            dispatch(nodeEl, pointerEvent('pointermove', { clientX: c.pointerX, clientY: 10 }));
+
+            const line = document.querySelector('.jsmind-interact-line line');
+            assert.ok(line, `${c.name}: the preview holds a line element`);
+            assert.strictEqual(
+                line.getAttribute('visibility'),
+                c.line ? 'visible' : 'hidden',
+                `${c.name}: hint line`
+            );
+
+            dispatch(nodeEl, pointerEvent('pointerup', { clientX: c.pointerX, clientY: 10 }));
+
+            assert.deepStrictEqual(
+                moves,
+                c.moves ? [{ nodeId: 'n1', dest }] : [],
+                `${c.name}: lift`
+            );
+        }
     });
 
     it('does not move a node whose placement was refused, and does not throw', () => {
@@ -1339,7 +1444,9 @@ describe('interact session', () => {
 
     it('still moves a node in native mode and when the map cannot pan', () => {
         const nodeEl = addNodeElement('n1');
-        const dest: JmHitPlacementDest = { parentId: 'n2', position: 1 };
+        // Same geometry as above: the ghost ends up wholly right of `n2`.
+        paintShadowNodes({ n1: { left: 0, right: 20 }, n2: { left: -50, right: 0 } });
+        const dest: JmHitPlacementDest = { parentId: 'n2', position: 1, outgoingSide: 1 };
         const viewports: Array<Partial<InteractViewport>> = [
             { mode: 'native', canPan: true },
             { canPan: false },

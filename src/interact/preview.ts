@@ -60,8 +60,11 @@ export interface DragPreview {
      * @param x - Pointer x, in CSS viewport coordinates.
      * @param y - Pointer y, in CSS viewport coordinates.
      * @param placement - The latest `hitPlacement` answer for this point.
+     * @returns Whether a lift now would attach the dragged node to the
+     * candidate parent: the placement is allowed and the hint line is drawn,
+     * which is only when the ghost sits wholly on the parent's outgoing side.
      */
-    update(x: number, y: number, placement: JmHitPlacementResult): void;
+    update(x: number, y: number, placement: JmHitPlacementResult): boolean;
 
     /** Removes the overlay from the document. Safe to call more than once. */
     destroy(): void;
@@ -170,17 +173,17 @@ export function createDragPreview(options: DragPreviewOptions): DragPreview {
     };
     positionGhost(options.x, options.y);
 
-    const drawLine = (placement: JmHitPlacementResult): void => {
+    const drawLine = (placement: JmHitPlacementResult): boolean => {
         const reason = placement.allowed ? null : placement.reason;
         const parentId = placement.dest?.parentId;
         if (parentId === undefined || reason === 'empty' || reason === 'root' || reason === 'missing-node') {
             line.setAttribute('visibility', 'hidden');
-            return;
+            return false;
         }
         const parent = nodeElementOf(options.container, parentId);
         if (!parent) {
             line.setAttribute('visibility', 'hidden');
-            return;
+            return false;
         }
         const target = parent.getBoundingClientRect();
         // The parent end sits on the parent's outgoing edge, where the real
@@ -194,7 +197,7 @@ export function createDragPreview(options: DragPreviewOptions): DragPreview {
             // anchor to, and guessing from where the ghost is would pick the
             // incoming edge half the time.
             line.setAttribute('visibility', 'hidden');
-            return;
+            return false;
         }
         const outgoingToTheRight = outgoingSide === OUTGOING_SIDE_RIGHT;
         const from = {
@@ -215,21 +218,26 @@ export function createDragPreview(options: DragPreviewOptions): DragPreview {
         // incoming edge (the ghost edge facing B) is beyond B's outgoing edge:
         //   left branch:  A.incoming.x < B.outgoing.x
         //   right branch: A.incoming.x > B.outgoing.x
-        // Once the ghost reaches or overlaps B, those no longer hold and the
-        // line would run back across the nodes, so it is not drawn. The drop
-        // itself is unaffected: the placement is still kept for the lift.
+        // While the ghost overlaps B, or sits on B's incoming side (towards
+        // the root), those no longer hold and the line would run back across
+        // the nodes, so it is not drawn.
+        //
+        // The gesture applies the same answer on the lift: it only hands the
+        // placement to `moveNode` when this returns true, so a hint line to an
+        // allowed parent and "a lift attaches to that parent" are one thing.
         const ghostClearsParent = outgoingToTheRight ? from.x > to.x : from.x < to.x;
         if (!ghostClearsParent) {
             line.setAttribute('visibility', 'hidden');
-            return;
+            return false;
         }
         line.setAttribute('visibility', 'visible');
+        return placement.allowed;
     };
 
     return {
-        update(x: number, y: number, placement: JmHitPlacementResult): void {
+        update(x: number, y: number, placement: JmHitPlacementResult): boolean {
             positionGhost(x, y);
-            drawLine(placement);
+            return drawLine(placement);
         },
         destroy(): void {
             overlay.remove();
