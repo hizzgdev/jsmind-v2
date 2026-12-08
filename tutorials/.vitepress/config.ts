@@ -63,8 +63,11 @@ export default defineConfig({
         ['link', { rel: 'apple-touch-icon', href: `${TUTORIALS_BASE}favicon.png` }],
     ],
     // The template is a source for the next phase, not a page in the column.
+    // Small runnable examples under tutorials/examples/ are downloaded or
+    // served as files, not published as pages.
     srcExclude: [
         '_template.md',
+        'examples/**',
     ],
     vite: {
         // `.json` / `.html` example maps are downloaded from the article, so

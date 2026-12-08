@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>171 · 从网页导出导图图片</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        font-family: system-ui, sans-serif;
+        background: #f3f4f6;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        background: #1f2937;
+        color: #fff;
+      }
+      header a {
+        color: #93c5fd;
+      }
+      header button {
+        margin-left: auto;
+        border: 1px solid #4b5563;
+        background: #2563eb;
+        color: #fff;
+        border-radius: 4px;
+        padding: 6px 12px;
+        cursor: pointer;
+      }
+      header button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      #status {
+        font-size: 12px;
+        color: #d1d5db;
+      }
+      #map {
+        width: 100%;
+        height: calc(100% - 52px);
+        background: #fff;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "jsmind": "https://cdn.jsdelivr.net/npm/jsmind@2.3.0/dist/jsmind.js",
+          "jsmind/interact": "https://cdn.jsdelivr.net/npm/jsmind@2.3.0/dist/jsmind.interact.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      产品文档 · 导出路线图图片
+      <a href="?lang=zh">中文</a>
+      <a href="?lang=en">EN</a>
+      <button type="button" id="export-btn">下载 PNG</button>
+      <span id="status"></span>
+    </header>
+    <div id="map"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

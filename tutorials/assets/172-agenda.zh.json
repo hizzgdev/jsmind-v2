@@ -1,0 +1,131 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "周会提纲",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "周会提纲"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe724j6",
+        "jm-mxe72501",
+        "jm-mxe725g3"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe724j6": {
+      "id": "jm-mxe724j6",
+      "content": {
+        "type": "text",
+        "value": "进展"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe728u5",
+        "jm-mxe7299l"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe72501": {
+      "id": "jm-mxe72501",
+      "content": {
+        "type": "text",
+        "value": "阻塞"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe729o3"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "danger"
+      }
+    },
+    "jm-mxe725g3": {
+      "id": "jm-mxe725g3",
+      "content": {
+        "type": "text",
+        "value": "下周"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe72a2t"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "primary"
+      }
+    },
+    "jm-mxe728u5": {
+      "id": "jm-mxe728u5",
+      "content": {
+        "type": "text",
+        "value": "登录改版已合并"
+      },
+      "parent": "jm-mxe724j6",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe7299l": {
+      "id": "jm-mxe7299l",
+      "content": {
+        "type": "text",
+        "value": "账单导出联调中"
+      },
+      "parent": "jm-mxe724j6",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe729o3": {
+      "id": "jm-mxe729o3",
+      "content": {
+        "type": "text",
+        "value": "测试环境证书过期"
+      },
+      "parent": "jm-mxe72501",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe72a2t": {
+      "id": "jm-mxe72a2t",
+      "content": {
+        "type": "text",
+        "value": "权限分组评审"
+      },
+      "parent": "jm-mxe725g3",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}
