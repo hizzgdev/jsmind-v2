@@ -1,0 +1,252 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "docs-outline-script",
+    "name": "产品文档导航",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "产品文档导航"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6wbbb",
+        "jm-mxe6wbgz",
+        "jm-mxe6wbn2",
+        "jm-mxe6wbta"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6wbbb": {
+      "id": "jm-mxe6wbbb",
+      "content": {
+        "type": "text",
+        "value": "快速开始"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6wbdp",
+        "jm-mxe6wber",
+        "jm-mxe6wbfw"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe6wbdp": {
+      "id": "jm-mxe6wbdp",
+      "content": {
+        "type": "text",
+        "value": "安装与环境"
+      },
+      "parent": "jm-mxe6wbbb",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wber": {
+      "id": "jm-mxe6wber",
+      "content": {
+        "type": "text",
+        "value": "第一个示例"
+      },
+      "parent": "jm-mxe6wbbb",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wbfw": {
+      "id": "jm-mxe6wbfw",
+      "content": {
+        "type": "text",
+        "value": "常见问题"
+      },
+      "parent": "jm-mxe6wbbb",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wbgz": {
+      "id": "jm-mxe6wbgz",
+      "content": {
+        "type": "text",
+        "value": "核心概念"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6wbj8",
+        "jm-mxe6wbkc",
+        "jm-mxe6wblw"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "primary"
+      }
+    },
+    "jm-mxe6wbj8": {
+      "id": "jm-mxe6wbj8",
+      "content": {
+        "type": "text",
+        "value": "导图结构"
+      },
+      "parent": "jm-mxe6wbgz",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wbkc": {
+      "id": "jm-mxe6wbkc",
+      "content": {
+        "type": "text",
+        "value": "节点与样式"
+      },
+      "parent": "jm-mxe6wbgz",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wblw": {
+      "id": "jm-mxe6wblw",
+      "content": {
+        "type": "text",
+        "value": "导出与分享"
+      },
+      "parent": "jm-mxe6wbgz",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wbn2": {
+      "id": "jm-mxe6wbn2",
+      "content": {
+        "type": "text",
+        "value": "集成指南"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6wbpc",
+        "jm-mxe6wbqh",
+        "jm-mxe6wbru"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6wbpc": {
+      "id": "jm-mxe6wbpc",
+      "content": {
+        "type": "text",
+        "value": "在网页里嵌入"
+      },
+      "parent": "jm-mxe6wbn2",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wbqh": {
+      "id": "jm-mxe6wbqh",
+      "content": {
+        "type": "text",
+        "value": "用 CLI 批量生成"
+      },
+      "parent": "jm-mxe6wbn2",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wbru": {
+      "id": "jm-mxe6wbru",
+      "content": {
+        "type": "text",
+        "value": "自动化校验"
+      },
+      "parent": "jm-mxe6wbn2",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wbta": {
+      "id": "jm-mxe6wbta",
+      "content": {
+        "type": "text",
+        "value": "发布说明"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6wbvm",
+        "jm-mxe6wbws",
+        "jm-mxe6wbxv"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6wbvm": {
+      "id": "jm-mxe6wbvm",
+      "content": {
+        "type": "text",
+        "value": "版本节奏"
+      },
+      "parent": "jm-mxe6wbta",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wbws": {
+      "id": "jm-mxe6wbws",
+      "content": {
+        "type": "text",
+        "value": "破坏性变更"
+      },
+      "parent": "jm-mxe6wbta",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wbxv": {
+      "id": "jm-mxe6wbxv",
+      "content": {
+        "type": "text",
+        "value": "迁移清单"
+      },
+      "parent": "jm-mxe6wbta",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}

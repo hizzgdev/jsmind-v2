@@ -1,0 +1,29 @@
+{
+  "title": "产品文档导航",
+  "sections": [
+    {
+      "name": "快速开始",
+      "side": "right",
+      "tone": "success",
+      "pages": ["安装与环境", "第一个示例", "常见问题"]
+    },
+    {
+      "name": "核心概念",
+      "side": "right",
+      "tone": "primary",
+      "pages": ["导图结构", "节点与样式", "导出与分享"]
+    },
+    {
+      "name": "集成指南",
+      "side": "left",
+      "tone": "info",
+      "pages": ["在网页里嵌入", "用 CLI 批量生成", "自动化校验"]
+    },
+    {
+      "name": "发布说明",
+      "side": "left",
+      "tone": "warning",
+      "pages": ["版本节奏", "破坏性变更", "迁移清单"]
+    }
+  ]
+}
