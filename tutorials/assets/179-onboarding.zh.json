@@ -1,0 +1,179 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "新人入职路径",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "新人入职路径"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6zbwd",
+        "jm-mxe6zbxg",
+        "jm-mxe6zbyl"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6zbwd": {
+      "id": "jm-mxe6zbwd",
+      "content": {
+        "type": "text",
+        "value": "第一周"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6zc0g",
+        "jm-mxe6zc1k"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zbxg": {
+      "id": "jm-mxe6zbxg",
+      "content": {
+        "type": "text",
+        "value": "第一个月"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6zc2m",
+        "jm-mxe6zc3q"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zbyl": {
+      "id": "jm-mxe6zbyl",
+      "content": {
+        "type": "text",
+        "value": "常见问题"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6zc4x"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6zc0g": {
+      "id": "jm-mxe6zc0g",
+      "content": {
+        "type": "text",
+        "value": "账号与权限"
+      },
+      "parent": "jm-mxe6zbwd",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zc1k": {
+      "id": "jm-mxe6zc1k",
+      "content": {
+        "type": "text",
+        "value": "认识团队"
+      },
+      "parent": "jm-mxe6zbwd",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zc2m": {
+      "id": "jm-mxe6zc2m",
+      "content": {
+        "type": "text",
+        "value": "跟一个小需求"
+      },
+      "parent": "jm-mxe6zbxg",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zc3q": {
+      "id": "jm-mxe6zc3q",
+      "content": {
+        "type": "text",
+        "value": "读架构笔记"
+      },
+      "parent": "jm-mxe6zbxg",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zc4x": {
+      "id": "jm-mxe6zc4x",
+      "content": {
+        "type": "text",
+        "value": "VPN 怎么连"
+      },
+      "parent": "jm-mxe6zbyl",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "theme": "default",
+    "defaultTone": "primary",
+    "background": "#f4faf9",
+    "node": {
+      "radius": 8,
+      "padding": 12,
+      "fontSize": 16,
+      "rootFontSize": 22,
+      "lineHeight": 1.2,
+      "maxWidth": 320
+    },
+    "line": {
+      "width": 2,
+      "pattern": "solid",
+      "curve": "bezier"
+    },
+    "tones": {
+      "primary": {
+        "fillColor": "#0f766e",
+        "textColor": "#ffffff",
+        "borderColor": "#115e59",
+        "lineColor": "#2dd4bf"
+      },
+      "success": {
+        "fillColor": "#047857",
+        "textColor": "#ffffff",
+        "borderColor": "#065f46",
+        "lineColor": "#34d399"
+      },
+      "warning": {
+        "fillColor": "#c2410c",
+        "textColor": "#ffffff",
+        "borderColor": "#9a3412",
+        "lineColor": "#fb923c"
+      },
+      "info": {
+        "fillColor": "#0369a1",
+        "textColor": "#ffffff",
+        "borderColor": "#075985",
+        "lineColor": "#38bdf8"
+      }
+    }
+  }
+}
