@@ -67,17 +67,19 @@ export default defineConfig({
         '_template.md',
     ],
     vite: {
-        // `.json` / `.html` example maps are downloaded from the article, so
-        // they have to be emitted as assets instead of inlined. An explicit
-        // `?url` import asks Vite for the URL; `.html` also needs
-        // `assetsInclude`, or Vite treats it as an HTML entry and inlines it
-        // as a `data:text/html` URL, which is a poor download target.
-        // Small `.json` files would otherwise become data: URLs too, so both
-        // extensions are always emitted.
+        // `.json` example maps, offline `.html` pages and `.mjs` scripts are
+        // downloaded from the article, so they have to be emitted as assets
+        // instead of inlined. An explicit `?url` import asks Vite for the
+        // URL. `.html` also needs `assetsInclude`, or Vite treats it as an
+        // HTML entry and inlines it as a `data:text/html` URL. Do not add
+        // `**/*.mjs` to `assetsInclude`: that makes Vite treat VueUse's
+        // `index.mjs` as an asset and the tutorials build fails.
+        // Small `.json` / `.html` / `.mjs` files would otherwise become data:
+        // URLs, which are poor download targets, so these are always emitted.
         assetsInclude: ['**/*.html'],
         build: {
             assetsInlineLimit(filePath) {
-                if (filePath.endsWith('.json') || filePath.endsWith('.html')) {
+                if (filePath.endsWith('.json') || filePath.endsWith('.html') || filePath.endsWith('.mjs')) {
                     return false;
                 }
                 return undefined;

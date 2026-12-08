@@ -1,0 +1,252 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "docs-outline-script",
+    "name": "Product docs navigation",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "Product docs navigation"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6wcq1",
+        "jm-mxe6wcvo",
+        "jm-mxe6wd1c",
+        "jm-mxe6wd78"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6wcq1": {
+      "id": "jm-mxe6wcq1",
+      "content": {
+        "type": "text",
+        "value": "Getting started"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6wcse",
+        "jm-mxe6wcth",
+        "jm-mxe6wcun"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe6wcse": {
+      "id": "jm-mxe6wcse",
+      "content": {
+        "type": "text",
+        "value": "Install and setup"
+      },
+      "parent": "jm-mxe6wcq1",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wcth": {
+      "id": "jm-mxe6wcth",
+      "content": {
+        "type": "text",
+        "value": "First example"
+      },
+      "parent": "jm-mxe6wcq1",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wcun": {
+      "id": "jm-mxe6wcun",
+      "content": {
+        "type": "text",
+        "value": "FAQ"
+      },
+      "parent": "jm-mxe6wcq1",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wcvo": {
+      "id": "jm-mxe6wcvo",
+      "content": {
+        "type": "text",
+        "value": "Core concepts"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6wcxw",
+        "jm-mxe6wcz0",
+        "jm-mxe6wd06"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "primary"
+      }
+    },
+    "jm-mxe6wcxw": {
+      "id": "jm-mxe6wcxw",
+      "content": {
+        "type": "text",
+        "value": "Map structure"
+      },
+      "parent": "jm-mxe6wcvo",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wcz0": {
+      "id": "jm-mxe6wcz0",
+      "content": {
+        "type": "text",
+        "value": "Nodes and style"
+      },
+      "parent": "jm-mxe6wcvo",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wd06": {
+      "id": "jm-mxe6wd06",
+      "content": {
+        "type": "text",
+        "value": "Export and share"
+      },
+      "parent": "jm-mxe6wcvo",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wd1c": {
+      "id": "jm-mxe6wd1c",
+      "content": {
+        "type": "text",
+        "value": "Integration"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6wd3q",
+        "jm-mxe6wd4s",
+        "jm-mxe6wd62"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6wd3q": {
+      "id": "jm-mxe6wd3q",
+      "content": {
+        "type": "text",
+        "value": "Embed in a page"
+      },
+      "parent": "jm-mxe6wd1c",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wd4s": {
+      "id": "jm-mxe6wd4s",
+      "content": {
+        "type": "text",
+        "value": "Batch generate with CLI"
+      },
+      "parent": "jm-mxe6wd1c",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wd62": {
+      "id": "jm-mxe6wd62",
+      "content": {
+        "type": "text",
+        "value": "Validate in automation"
+      },
+      "parent": "jm-mxe6wd1c",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wd78": {
+      "id": "jm-mxe6wd78",
+      "content": {
+        "type": "text",
+        "value": "Release notes"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6wd9p",
+        "jm-mxe6wdax",
+        "jm-mxe6wdc7"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6wd9p": {
+      "id": "jm-mxe6wd9p",
+      "content": {
+        "type": "text",
+        "value": "Release cadence"
+      },
+      "parent": "jm-mxe6wd78",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wdax": {
+      "id": "jm-mxe6wdax",
+      "content": {
+        "type": "text",
+        "value": "Breaking changes"
+      },
+      "parent": "jm-mxe6wd78",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6wdc7": {
+      "id": "jm-mxe6wdc7",
+      "content": {
+        "type": "text",
+        "value": "Migration checklist"
+      },
+      "parent": "jm-mxe6wd78",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}

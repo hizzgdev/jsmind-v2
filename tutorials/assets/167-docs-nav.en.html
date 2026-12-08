@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="jsMind">
+<title>Product docs navigation</title>
+<style>
+/*
+ * Styles for a standalone jsMind page.
+ *
+ * The page is one file on purpose: nothing here loads a stylesheet, a font or
+ * an icon from anywhere, so the page renders the same on a machine that has
+ * never been on the network. The renderer's own rules live inside its shadow
+ * root and are not this file's business; everything below positions its host.
+ */
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: #ffffff;
+    color: #263238;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/*
+ * The map's host: the whole window. The map opens at its natural size, and the
+ * viewport inside the shadow root is what moves it - a drag, a wheel or a
+ * double-click changes its transform, and neither this page nor that box ever
+ * grows a scrollbar, so what a reader loses off the edge comes back with one of
+ * those three gestures.
+ */
+#jsmind {
+    width: 100%;
+    height: 100%;
+}
+
+/* Shown only when the render throws; the text carries the browser's message. */
+#jsmind-error {
+    margin: 24px;
+    padding: 12px 16px;
+    border-left: 4px solid #c62828;
+    background-color: #ffffff;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+/*
+ * The toolbar: the gestures the page already has, plus the one thing a
+ * gesture cannot ask for.
+ *
+ * Fixed rather than in the flow on purpose. The map's host is the whole
+ * window, and a toolbar that took height from it would crop the very map it
+ * is there to move - the host's height is what the map is measured against.
+ * Floating also keeps the buttons out of the box the drag handler listens on,
+ * so a press on a button cannot start a pan.
+ *
+ * The z-index has to clear the map's own layers, not merely sit above the
+ * page's: `:host` does not create a stacking context, so the node layer's
+ * `z-index: 2` and the edge layer's `z-index: 1` (both in
+ * `src/view/shadow.ts`) compete here rather than inside the shadow root. At
+ * `z-index: 1` the nodes paint over the buttons and every press lands on the
+ * map - measured, which is why the number is 3 and not 1.
+ */
+#jsmind-toolbar {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 3;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid #cfd8dc;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+/*
+ * Real buttons, so the keyboard reaches them for free: a `<button>` is
+ * focusable, Enter and Space press it, and a `disabled` one is skipped by
+ * `Tab` and refused by the browser without any handler of ours.
+ */
+#jsmind-toolbar button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background-color: transparent;
+    color: #263238;
+    cursor: pointer;
+}
+
+#jsmind-toolbar button:hover {
+    background-color: #eceff1;
+}
+
+#jsmind-toolbar button:focus-visible {
+    outline: 2px solid #1e88e5;
+    outline-offset: 1px;
+}
+
+/*
+ * The end of the zoom range. Dimmed and unpressed-looking rather than hidden:
+ * a reader who clicked the last step and got nothing needs to see that the
+ * button is the reason, not the map.
+ */
+#jsmind-toolbar button:disabled {
+    color: #b0bec5;
+    background-color: transparent;
+    cursor: default;
+}
+
+#jsmind-toolbar svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/*
+ * The note for whoever receives the file: the map was drawn by an agent, and
+ * installing the skill is what lets another agent edit it.
+ *
+ * Fixed, like the toolbar and for the same reason: the map's host is the whole
+ * window, so a note in the flow would take height from the map it sits over.
+ * The opposite corner from the toolbar, so the two do not cover each other
+ * once the window is narrow. Its `z-index` has to clear the map's own node
+ * layer for the same reason the toolbar's does - `z-index: 2` in
+ * `src/view/shadow.ts`, see the toolbar's comment above.
+ *
+ * The address is text, not a link: the page may not carry a single `href`
+ * (`__tests__/build/artifact.test.ts`), and what a reader wants is an address
+ * to hand to their own agent. `overflow-wrap` keeps the long URL inside the
+ * box at a narrow width, and `user-select: all` selects the whole address with
+ * one click, so copying it does not mean dragging across four wrapped lines.
+ */
+#jsmind-install {
+    position: fixed;
+    left: 12px;
+    bottom: 12px;
+    z-index: 3;
+    max-width: min(360px, calc(100vw - 24px));
+    padding: 8px 12px;
+    border: 1px solid #cfd8dc;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+#jsmind-install p {
+    margin: 0;
+}
+
+#jsmind-install code {
+    user-select: all;
+}
+
+</style>
+</head>
+<body>
+<div id="jsmind" class="jsmind-shell"></div>
+<div id="jsmind-toolbar" role="toolbar" aria-label="Map controls">
+<button type="button" id="jsmind-fit" aria-label="Fit map" title="Fit map"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+<button type="button" id="jsmind-zoom-in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
+<button type="button" id="jsmind-zoom-out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>
+<button type="button" id="jsmind-export" aria-label="Export PNG" title="Export PNG"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg></button>
+</div>
+<aside id="jsmind-install" role="note">
+<p>This map was drawn by an AI agent. To have your agent edit it, install the jsmind skill: <code>https://developers.jsmind.online/skills/jsmind/INSTALL.md</code></p>
+</aside>
+<p id="jsmind-error" role="alert" hidden></p>
+<script type="application/json" id="jsmind-data">{"format":"jsmind_v2","meta":{"author":"docs-outline-script","name":"Product docs navigation","version":"1.0"},"root":"root","nodes":{"root":{"id":"root","content":{"type":"text","value":"Product docs navigation"},"parent":null,"children":["jm-mxe6wcq1","jm-mxe6wcvo","jm-mxe6wd1c","jm-mxe6wd78"],"folded":false,"side":0,"data":{}},"jm-mxe6wcq1":{"id":"jm-mxe6wcq1","content":{"type":"text","value":"Getting started"},"parent":"root","children":["jm-mxe6wcse","jm-mxe6wcth","jm-mxe6wcun"],"folded":false,"side":1,"data":{},"style":{"tone":"success"}},"jm-mxe6wcse":{"id":"jm-mxe6wcse","content":{"type":"text","value":"Install and setup"},"parent":"jm-mxe6wcq1","children":[],"folded":false,"side":1,"data":{}},"jm-mxe6wcth":{"id":"jm-mxe6wcth","content":{"type":"text","value":"First example"},"parent":"jm-mxe6wcq1","children":[],"folded":false,"side":1,"data":{}},"jm-mxe6wcun":{"id":"jm-mxe6wcun","content":{"type":"text","value":"FAQ"},"parent":"jm-mxe6wcq1","children":[],"folded":false,"side":1,"data":{}},"jm-mxe6wcvo":{"id":"jm-mxe6wcvo","content":{"type":"text","value":"Core concepts"},"parent":"root","children":["jm-mxe6wcxw","jm-mxe6wcz0","jm-mxe6wd06"],"folded":false,"side":1,"data":{},"style":{"tone":"primary"}},"jm-mxe6wcxw":{"id":"jm-mxe6wcxw","content":{"type":"text","value":"Map structure"},"parent":"jm-mxe6wcvo","children":[],"folded":false,"side":1,"data":{}},"jm-mxe6wcz0":{"id":"jm-mxe6wcz0","content":{"type":"text","value":"Nodes and style"},"parent":"jm-mxe6wcvo","children":[],"folded":false,"side":1,"data":{}},"jm-mxe6wd06":{"id":"jm-mxe6wd06","content":{"type":"text","value":"Export and share"},"parent":"jm-mxe6wcvo","children":[],"folded":false,"side":1,"data":{}},"jm-mxe6wd1c":{"id":"jm-mxe6wd1c","content":{"type":"text","value":"Integration"},"parent":"root","children":["jm-mxe6wd3q","jm-mxe6wd4s","jm-mxe6wd62"],"folded":false,"side":-1,"data":{},"style":{"tone":"info"}},"jm-mxe6wd3q":{"id":"jm-mxe6wd3q","content":{"type":"text","value":"Embed in a page"},"parent":"jm-mxe6wd1c","children":[],"folded":false,"side":1,"data":{}},"jm-mxe6wd4s":{"id":"jm-mxe6wd4s","content":{"type":"text","value":"Batch generate with CLI"},"parent":"jm-mxe6wd1c","children":[],"folded":false,"side":1,"data":{}},"jm-mxe6wd62":{"id":"jm-mxe6wd62","content":{"type":"text","value":"Validate in automation"},"parent":"jm-mxe6wd1c","children":[],"folded":false,"side":1,"data":{}},"jm-mxe6wd78":{"id":"jm-mxe6wd78","content":{"type":"text","value":"Release notes"},"parent":"root","children":["jm-mxe6wd9p","jm-mxe6wdax","jm-mxe6wdc7"],"folded":false,"side":-1,"data":{},"style":{"tone":"warning"}},"jm-mxe6wd9p":{"id":"jm-mxe6wd9p","content":{"type":"text","value":"Release cadence"},"parent":"jm-mxe6wd78","children":[],"folded":false,"side":1,"data":{}},"jm-mxe6wdax":{"id":"jm-mxe6wdax","content":{"type":"text","value":"Breaking changes"},"parent":"jm-mxe6wd78","children":[],"folded":false,"side":1,"data":{}},"jm-mxe6wdc7":{"id":"jm-mxe6wdc7","content":{"type":"text","value":"Migration checklist"},"parent":"jm-mxe6wd78","children":[],"folded":false,"side":1,"data":{}}},"edges":{},"style":{"defaultTone":"primary"}}</script>
+<script>
+/**
+ * @license BSD-3-Clause
+ * @copyright 2014-2026 hizzgdev@163.com
+ *
+ * Project Home:
+ *   https://github.com/hizzgdev/jsmind-v2/
+ */
+!function(e,t){"object"==typeof exports&&"undefined"!=typeof module?module.exports=t():"function"==typeof define&&define.amd?define(t):(e="undefined"!=typeof globalThis?globalThis:e||self).jsMind=t()}(this,function(){"use strict";class e extends Error{data;code;constructor(e,t={},n){super(e),this.data=t,void 0!==n&&(this.code=n)}}class t{observedObject;_observers;constructor(e){this.observedObject=e,this._observers=[]}addObserver(t){if(!t||!("update"in t)||"function"!=typeof t.update)throw new e("observer is not a valid JmObserver instance");this._observers.push(t)}removeObserver(e){this._observers=this._observers.filter(t=>t!==e)}clearObservers(){this._observers=[]}async notifyObservers(e){this._observers.forEach(async t=>{await new Promise(n=>{setTimeout(()=>{t.update(this.observedObject,e),n()})})})}}class n{id;sourceNodeId;targetNodeId;type;label;style;constructor(t,n,i,o,s=null){if(!t)throw new e("invalid edge id");if(!n)throw new e("invalid source node id");if(!i)throw new e("invalid target node");if(!o)throw new e("invalid edge type");this.id=t,this.sourceNodeId=n,this.targetNodeId=i,this.type=o,this.label=s}}class i{width;height;constructor(e,t){this.width=e,this.height=t}}class o{x;y;constructor(e,t){this.x=e,this.y=t}offset(e){return new o(this.x+e.x,this.y+e.y)}static Zero=new o(0,0)}class s{center;size;constructor(e,t){this.center=e,this.size=t}}function r(e,t){return t?{...e,...t}:{...e}}function a(e){if(Array.isArray(e))return e.map(e=>a(e));if(null!==e&&"object"==typeof e&&Object.getPrototypeOf(e)===Object.prototype){const t={};for(const n of Object.keys(e))t[n]=a(e[n]);return t}return e}const d={Default:"default",Primary:"primary",Success:"success",Warning:"warning",Danger:"danger",Info:"info",Accent:"accent"},h={Solid:"solid",Dashed:"dashed",Dotted:"dotted"},l="straight",c="bezier";function u(e){if(p(e))return{incoming:{}};const t=e.incoming;return null==t?{...e,incoming:{}}:Object.isFrozen(t)?{...e,incoming:{...t}}:e}function p(e){const t=Object.keys(e);if(0===t.length)return!0;if(1===t.length&&"incoming"===t[0]){const t=e.incoming;if(void 0!==t&&0===Object.keys(t).length)return!0}return!1}function f(e){const t=a(e);return void 0!==t.incoming&&0===Object.keys(t.incoming).length&&delete t.incoming,t}const w={defaultTone:d.Default,background:"#ffffff",tones:{default:{fillColor:"#ffffff",textColor:"#333333",borderColor:"#cccccc",lineColor:"#b0b0b0"},primary:{fillColor:"#428bca",textColor:"#ffffff",borderColor:"#357ebd",lineColor:"#689ece"},success:{fillColor:"#5cb85c",textColor:"#ffffff",borderColor:"#4cae4c",lineColor:"#79c279"},warning:{fillColor:"#f0ad4e",textColor:"#ffffff",borderColor:"#eea236",lineColor:"#f2b968"},danger:{fillColor:"#d9534f",textColor:"#ffffff",borderColor:"#d43f3a",lineColor:"#df6f6b"},info:{fillColor:"#5dc0de",textColor:"#ffffff",borderColor:"#46b8da",lineColor:"#74cae3"},accent:{fillColor:"#9b59b6",textColor:"#ffffff",borderColor:"#8e44ad",lineColor:"#aa73c2"}},node:{radius:5,padding:10,fontSize:16,rootFontSize:24,fontFamily:"Verdana, Arial, Helvetica, sans-serif",lineHeight:1.125,borderWidth:0,maxWidth:400,shadow:{normal:{offsetX:1,offsetY:1,blur:1,color:"#666666"},hover:{offsetX:2,offsetY:2,blur:8,color:"#000000"},selected:{offsetX:2,offsetY:2,blur:8,color:"#000000"}}},line:{width:2,pattern:h.Solid,curve:c},expander:{size:13,radius:6.5,fontSize:8,lineHeight:11,borderWidth:1}},g={default:w};function m(e,t){const n={...e};if(void 0!==t.background&&(n.background=t.background),void 0!==t.defaultTone&&(n.defaultTone=t.defaultTone),t.node){const{shadow:i,...o}=t.node,s=r({...e.node},o),a=e.node?.shadow;a&&i&&(s.shadow=function(e,t){const n={...e};for(const i of["normal","hover","selected"]){const o=t[i];o&&(n[i]=r({...e[i]},o))}return n}(a,i)),n.node=s}return t.line&&(n.line=r({...e.line},t.line)),t.expander&&(n.expander=r({...e.expander},t.expander)),t.tones&&(n.tones=function(e,t){const n={...e};for(const e of Object.keys(t)){const i=t[e];i&&(n[e]=r(n[e],i))}return n}(e.tones,t.tones)),n}function y(e){if(null==e)return{...w};if("object"!=typeof(t=e)||null===t||Array.isArray(t))throw new Error("invalid style declaration");var t;const n=e.theme??"default";if("string"!=typeof n)throw new Error("invalid theme name");const i=g[n];if(!i)throw new Error(`unknown theme: ${n}`);return m(i,e)}class v{element=null;expander=null;leadingLine=null}class b{side=N.Center;visible=!0;size=new i(0,0);withDescendantsSize=new i(0,0);offsetToParent=new o(0,0)}class _{view=new v;layout=new b}class x{id;content;parent;children;folded;_side;get side(){return this._side}set side(t){if(-1!==t&&0!==t&&1!==t)throw new e(`side must be -1, 0 or 1 (jsMind.NodeSide.Left, Center, or Right), got ${JSON.stringify(t)}`);this._side=t}data;style;_data;constructor(t,n){if(!t)throw new e("Invalid node id");if(!n)throw new e("Content is required");this.id=t,this.content=n,this.parent=null,this.children=[],this.folded=!1,this.side=N.SideA,this.data={},this.style={incoming:{}},this._data=new _}getAllSubnodeIds(){const e=[];return this.children.length>0&&this.children.forEach(t=>{e.push(t.id),e.push(...t.getAllSubnodeIds())}),e}equals(e){return this.id===e.id&&this.content.type===e.content.type&&this.content.value===e.content.value&&this.folded===e.folded&&this.side===e.side&&(null===this.parent&&null===e.parent||this.parent.id===e.parent.id)&&this.children.length===e.children.length&&this.children.every((t,n,i)=>t.id===e.children[n].id)}isDescendant(e){if(!e||!e.children)return!1;for(const t of e.children){if(t.id===this.id)return!0;if(this.isDescendant(t))return!0}return!1}isRoot(){return null===this.parent}}const N={SideB:-1,Left:-1,Center:0,SideA:1,Right:1},S={Text:"text"};class j{type;value;constructor(e,t){if(!e||!Object.values(S).includes(e))throw new Error(`Invalid content type: ${e}`);this.type=e,this.value=t}hasType(e){return this.type===e}isText(){return this.hasType(S.Text)}getText(){if(!this.isText())throw new Error("Content is not text type");return this.value}static createText(e){return new j(S.Text,e)}static fromObject(e){return new j(e.type,e.value)}}const E="char",M="number",O={author:"hizzgdev@163.com",name:"jsMind Mindmap",version:"1.0"},C={mind:{rootNodeId:"root"},view:{padding:{left:100,right:100,top:50,bottom:50},expander:{style:E},viewportMode:"viewport"},layout:{parentChildSpace:30,siblingSpace:20,cousinSpace:15,expanderSize:13}};class ${newId(){throw new Error("not implemented")}}class z extends ${seed;seq;prefix;constructor(e){super(),this.seed=(new Date).getTime(),this.seq=0,this.prefix=e||""}newId(){return this.seq++,this.prefix+(this.seed+this.seq).toString(36)}}function T(e){return a(e)}new z("jm-");class I{_onNodeChange;_node;_styleProxies=new WeakMap;_incomingProxies=new WeakMap;_rawStyles=new WeakMap;_rawIncoming=new WeakMap;constructor(e,t){this._onNodeChange=e,this._node=t}manage(t){const n=this._rawStyles.get(t)??t,i=this._styleProxies.get(n);if(i)return i;const o=n,s=new Proxy(o,{get:(e,t)=>{const n=e[t];return"incoming"===t&&null!==n&&"object"==typeof n?this._manageIncoming(n):n},set:(t,n,i)=>{if("incoming"===n&&null==i)throw new e("node.style.incoming cannot be null or undefined");const o=t;if(o[n]!==i){const e=T(t);o[n]=i,this._onNodeChange(this._node,"style",e,T(t))}return!0},deleteProperty:(t,n)=>{if("incoming"===n)throw new e("node.style.incoming cannot be deleted");const i=t;if(!(n in i))return!0;const o=T(t);return delete i[n],this._onNodeChange(this._node,"style",o,T(t)),!0}});return this._styleProxies.set(n,s),this._rawStyles.set(s,o),s}_manageIncoming(e){const t=this._rawIncoming.get(e)??e,n=this._incomingProxies.get(t);if(n)return n;const i=t,o=new Proxy(i,{set:(e,t,n)=>{const i=e;if(i[t]!==n){const e=T(this._node.style);i[t]=n,this._onNodeChange(this._node,"style",e,T(this._node.style))}return!0},deleteProperty:(e,t)=>{const n=e;if(!(t in n))return!0;const i=T(this._node.style);return delete n[t],this._onNodeChange(this._node,"style",i,T(this._node.style)),!0}});return this._incomingProxies.set(t,o),this._rawIncoming.set(o,i),o}}class P{_onNodeChange;readonlyFields;unsafeArrayMethods;_styleManagers=new WeakMap;constructor(e){this._onNodeChange=e,this.readonlyFields=new Set(["id","parent","children","data"]),this.unsafeArrayMethods=new Set(["fill","pop","push","shift","unshift","reverse","sort","splice"])}manage(e){return new Proxy(e,{get:this.getterTrap.bind(this),set:this.setterTrap.bind(this)})}getterTrap(t,n){const i=t[n];if("style"===n)return this._styleManagerFor(t).manage(i);if("children"===n){const t=i.map(e=>this.manage(e));return new Proxy(t,{get:(t,n)=>this.unsafeArrayMethods.has(n)?function(){throw new e(`unsupported method ${String(n)} on node.children, please follow the document to operate the mindmap.`)}:t[n]})}return"parent"===n?i?this.manage(i):null:i}_styleManagerFor(e){let t=this._styleManagers.get(e);return t||(t=new I(this._onNodeChange,e),this._styleManagers.set(e,t)),t}setterTrap(t,n,i){if(this.readonlyFields.has(n))throw new e(`the property[${String(n)}] is readonly`);if("style"===n&&null==i)throw new e("node.style cannot be null or undefined");const o=t[n],s="style"===n?u(i):i;return o!==s&&(t[n]=s,"style"===n?this._onNodeChange(t,n,T(o),T(s)):this._onNodeChange(t,n,o,i)),!0}}const k=1,A=2,R=3,V=4,L=5,D=6,F=7;class B{type;data;constructor(e,t){this.type=e,this.data=t}static onNodeAdded(e){return new B(k,new q(e))}static onNodeRemoved(e,t,n){return new B(A,new W(e,t,n))}static onNodeUpdated(e,t,n,i){return new B(R,new H(e,t,n,i))}static onNodeMoved(e,t,n,i){return new B(V,new U(e,t,n,i))}static onEdgeAdded(e){return new B(L,new J(e))}static onEdgeRemoved(e){return new B(D,new G(e))}static onStyleUpdated(e,t,n,i){return new B(F,new Y(e,t,n,i))}}class q{node;constructor(e){this.node=e}}class W{node;removedNodeIds;removedEdgeIds;constructor(e,t,n){this.node=e,this.removedNodeIds=t.slice(),this.removedEdgeIds=n.slice()}}class H{node;property;originValue;newValue;constructor(e,t,n,i){this.node=e,this.property=t,this.originValue=n,this.newValue=i}}class U{node;oldParentId;oldPosition;oldSide;constructor(e,t,n,i){this.node=e,this.oldParentId=t,this.oldPosition=n,this.oldSide=i}}class J{edge;constructor(e){this.edge=e}}class G{edge;constructor(e){this.edge=e}}class Y{mind;property;originValue;newValue;constructor(e,t,n,i){this.mind=e,this.property=t,this.originValue=n,this.newValue=i}}class X{meta;options;get style(){return this._manageStyle(this._style)}set style(t){if(null==t)throw new e("mind.style cannot be null or undefined");const n=this._rawStyles.get(t)??t;if(n===this._style)return;this._assertRenderableStyle(n);const i=a(this._style);this._style=n,this.observerManager.notifyObservers(B.onStyleUpdated(this,"style",i,a(n)))}observerManager;nodeManager;_idGenerator;_nodes;_edges;_root;_style;_styleProxies=new WeakMap;_rawStyles=new WeakMap;constructor(e={},n={}){this.meta=r(O,e),this.options=r(C.mind,n),this._style={theme:"default"},this.observerManager=new t(this),this.nodeManager=new P((e,t,n,i)=>this._onNodeUpdated(e,t,n,i)),this._idGenerator=new z("jm-"),this._nodes={},this._edges={},this._root=this._createRootNode()}get root(){return this.lite(this._root)}addEdge(e,t,i,o){this._getNodeById(e),this._getNodeById(t);const s=o&&o.edgeId||this._idGenerator.newId(),r=o&&o.label||null,a=new n(s,e,t,i,r);return o&&void 0!==o.style&&(a.style=o.style),this._edges[s]=a,this.observerManager.notifyObservers(B.onEdgeAdded(a)),a}addChildNode(t,n){if(!n)throw new e("parentId is required for addChildNode");if(!t)throw new e("content is required for addChildNode");let i;if(t instanceof j)i=t;else{if("string"!=typeof t)throw new e("content must be a string or a JmNodeContent object");i=j.createText(t)}return this.addNode(i,{parentId:n})}addNode(t,n,i){if(!n||!n.parentId)throw new e("destOptions.parentId is required for addNode");const o=this._getNodeById(n.parentId),s=t instanceof j?t:j.fromObject(t),r=this._newNode(s,i);return this._addNodeToParent(r,o,n.position),void 0!==n.side&&null!==n.side&&(r.side=n.side),this.observerManager.notifyObservers(B.onNodeAdded(r)),this.lite(r)}findNodeById(e){const t=this._nodes[e];return t?this.lite(t):null}getEdges(e,t=null){return Object.values(this._edges).filter(n=>!(n.sourceNodeId!==e&&n.targetNodeId!==e||t&&n.type!==t))}moveNode(t,n){if(!n||0===Object.keys(n).length)throw new e("destOptions are required for moveNode operation");const i=this._getNodeById(t);if(!i)throw new e(`Node with ID '${t}' not found`);if(i===this.root)return this.lite(i);const o=n.parentId,s=n.position,r=n.side,a=i.parent,d=i.parent?i.parent.children.indexOf(i):-1,h=i.side;if(o&&(!i.parent||i.parent.id!==o)){const t=this._getNodeById(o);if(!t)throw new e(`Target parent with ID '${o}' not found`);if(t.isDescendant(i))throw new e("Cannot move a node to be its own descendant");this._removeNodeFromParent(i),this._addNodeToParent(i,t,s)}return(!o||i.parent&&i.parent.id===o)&&null!=s&&this._repositionNode(i,s),null!=r&&(i.side=r),this._emitNodeMovedEventIfChanged(i,a,d,h),this.lite(i)}removeEdge(e){const t=this._edges[e];return!!t&&(delete this._edges[e],this.observerManager.notifyObservers(B.onEdgeRemoved(t)),!0)}removeNode(t){const n=this._getNodeById(t);if(t==this._root.id)throw new e("root node can not be removed");const i=n.parent.children.indexOf(n);n.parent.children.splice(i,1);const o=n.getAllSubnodeIds();o.push(n.id),o.forEach(e=>delete this._nodes[e]);const s=Object.values(this._edges).filter(e=>o.includes(e.sourceNodeId)||o.includes(e.targetNodeId)).map(e=>e.id);s.forEach(e=>delete this._edges[e]),this.observerManager.notifyObservers(B.onNodeRemoved(n,o,s))}_addNodeToParent(e,t,n){if(e.parent=t,null==n)t.children.push(e);else{const i=Math.max(0,Math.min(n,t.children.length));t.children.splice(i,0,e)}}_createRootNode(){const e={nodeId:this.options.rootNodeId,side:N.Center};return this._newNode(j.createText(this.meta.name),e)}_emitNodeMovedEventIfChanged(e,t,n,i){const o=t.id!==e.parent.id,s=n!==e.parent.children.indexOf(e),r=i!==e.side;if(o||s||r){const a=o?t.id:null,d=s?n:null,h=r?i:null;this.observerManager.notifyObservers(B.onNodeMoved(e,a,d,h))}}_newNode(e,t){const n=t&&t.nodeId||this._idGenerator.newId(),i=new x(n,e);return t&&(void 0!==t.folded&&(i.folded=t.folded),void 0!==t.side&&(i.side=t.side),void 0!==t.data&&(i.data=t.data),void 0!==t.style&&(i.style=u(t.style))),this._nodes[n]=i,i}_onNodeUpdated(e,t,n,i){this.observerManager.notifyObservers(B.onNodeUpdated(e,t,n,i))}_removeNodeFromParent(e){if(!e.parent)return;const t=e.parent,n=t.children.indexOf(e);n>-1&&t.children.splice(n,1),e.parent=null}_repositionNode(e,t){if(null==t)return;const n=e.parent,i=n.children.indexOf(e),o=Math.max(0,Math.min(t,n.children.length));i!==o&&(n.children.splice(i,1),n.children.splice(o,0,e))}_getNodeById(t){const n=this._nodes[t];if(n)return n;throw new e(`node[id=${t}] does not exist`)}_manageStyle(e){const t=this._styleProxies.get(e);if(t)return t;const n=new Proxy(e,{set:(e,t,n)=>{const i=e[t];"string"==typeof t&&this._assertRenderableStyle({...e,[t]:n});const o=Reflect.set(e,t,n);return o&&i!==n&&this.observerManager.notifyObservers(B.onStyleUpdated(this,String(t),i,n)),o}});return this._styleProxies.set(e,n),this._rawStyles.set(n,e),n}_assertRenderableStyle(t){const n=t.theme;if("string"==typeof n&&!Object.prototype.hasOwnProperty.call(g,n))throw new e(`unknown theme: ${n}`);try{y(t)}catch(t){throw new e(t instanceof Error?t.message:String(t))}}lite(e){return this.nodeManager.manage(e)}}class K{static createElement(e,t,n={}){const i=document.createElement(e),o=new Q(i);o.classList.add(t);for(const[e,t]of Object.entries(n))o.setAttribute(e,t);return o}static async measureElement(e,t){const n=e instanceof Q?e.element:e,i=t instanceof Q?t.element:t;return await Z.measureElement(n,i)}}class Z{static createElement(e,t){const n=document.createElement(e);return n.classList.add(t),n}static async measureElement(e,t){const n=e.style.display,i=e.style.visibility;e.style.visibility="hidden","none"===n&&(e.style.display="unset"),t.appendChild(e),await new Promise(e=>{requestAnimationFrame(e)});const o=e.getBoundingClientRect();return e.parentElement===t&&t.removeChild(e),e.style.display=n,e.style.visibility=i,o}static async ensureElementVisible(e){return new Promise(t=>{new IntersectionObserver((n,i)=>{n[0]?.isIntersecting&&(i.unobserve(e),t())}).observe(e)})}}class Q{ATTR_PREFIX="data-jm-";_element;_cachedRect=null;constructor(e){if(!e)throw new Error("Element is required");this._element=e}get element(){return this._element}get classList(){return this._element.classList}get innerHTML(){return this._element.innerHTML}set innerHTML(e){this._element.innerHTML=e}get cachedRect(){if(!this._cachedRect)throw new e("Rect is not measured yet",{element:this._element});return this._cachedRect}set cachedRect(e){this._cachedRect=e}get style(){return this._element.style}get clientWidth(){return this._element.clientWidth}get clientHeight(){return this._element.clientHeight}hide(){this._element.style.visibility="hidden",this._element.style.top="0px",this._element.style.left="0px"}show(e){this._element.style.top=`${e.y}px`,this._element.style.left=`${e.x}px`,this._element.style.visibility="visible"}setAttribute(e,t){this._element.setAttribute(this.ATTR_PREFIX+e,t)}getAttribute(e){return this._element.getAttribute(this.ATTR_PREFIX+e)}removeAttribute(e){this._element.removeAttribute(this.ATTR_PREFIX+e)}appendChild(e){e instanceof Q?this._element.appendChild(e.element):this._element.appendChild(e)}}function ee(e){return`${e.offsetX}px ${e.offsetY}px ${e.blur}px ${e.color}`}function te(e,t){if(!t)return;const n=(t,n)=>{void 0!==n&&e.style.setProperty(t,n)};n("--jm-node-fill",t.fillColor),n("--jm-node-text",t.textColor),n("--jm-node-border-color",t.borderColor)}function ne(e,t){return e?.tone??t?.defaultTone??d.Default}class ie{container;options;theme=null;constructor(e,t){this.container=this._initNodesContainer(e),this.options=t}setTheme(e){this.theme=e}async createAndMeasure(e){const t=e._data.view.element;if(t)return new i(t.cachedRect.width,t.cachedRect.height);const n=this._createNodeElement(e).then(t=>(e._data.view.element=t,this.container.appendChild(t.element),new i(t.cachedRect.width,t.cachedRect.height)));if(!e.isRoot()){const t=this._createNodeExpander(e);e._data.view.expander=t,this.container.appendChild(t.element)}return n}async refreshNodeStyle(e){const t=e._data.view.element;if(!t)return await this.createAndMeasure(e);this._applyTone(t,e);const n=await K.measureElement(t,this.container);return e._data.view.element!==t?null:(t.cachedRect=n,this.container.appendChild(t.element),new i(n.width,n.height))}async refreshNodeContent(e){const t=e._data.view.element;if(!t)return await this.createAndMeasure(e);t.innerHTML=e.content.getText();const n=await K.measureElement(t,this.container);return e._data.view.element!==t?null:(t.cachedRect=n,this.container.appendChild(t.element),new i(n.width,n.height))}removeNode(e){const t=e._data.view.element;t&&t.element.remove()}releaseNode(e){e._data.view.element?.element.remove(),e._data.view.expander?.element.remove(),e._data.view.element=null,e._data.view.expander=null}updateCanvasSize(e){this.container.style.width=`${e.width}px`,this.container.style.height=`${e.height}px`}placeNode(e,t){const n=e._data.view.element;n.innerHTML=e.content.getText(),n.show(t)}placeNodeExpander(e,t){if(e.isRoot())return;if(0===e.children.length)return;const n=e._data.view.expander;this.options.expander.style===E?(n.classList.toggle("jsmind-node-expander-collapsed",e.folded),n.classList.toggle("jsmind-node-expander-expanded",!e.folded)):this.options.expander.style===M&&(n.classList.add("jsmind-node-expander-number"),n.innerHTML=`${e.children.length}`),n.show(t)}hideNode(e){e._data.view.element.hide()}hideNodeExpander(e){e._data.view.expander.hide()}_initNodesContainer(e){const t=K.createElement("div","jsmind-nodes");return e.appendChild(t.element),t.style.width=`${e.clientWidth}px`,t.style.height=`${e.clientHeight}px`,t}async _createNodeElement(e){const t=K.createElement("div","jsmind-node",{"node-id":e.id});t.hide(),e.content.isText()?t.innerHTML=e.content.getText():t.innerHTML="unsupported content type",e.isRoot()&&t.classList.add("jsmind-node-root"),this._applyTone(t,e);const n=await K.measureElement(t,this.container);return t.cachedRect=n,t}_createNodeExpander(e){const t=K.createElement("div","jsmind-node-expander",{"node-id":e.id});return t.hide(),t}_applyTone(e,t){const n=t.style,i=ne(n,this.theme);this._clearStyleOverrides(e),te(e,this.theme?.tones?.[i]);const o=(t,n)=>{void 0!==n&&e.style.setProperty(t,n)};o("--jm-node-fill",n.background),o("--jm-node-text",n.color),o("--jm-node-border-color",n.borderColor),void 0!==n.borderWidth&&(e.style.borderWidth=`${n.borderWidth}px`),void 0!==n.borderStyle&&(e.style.borderStyle=n.borderStyle),void 0!==n.fontSize&&(e.style.fontSize=`${n.fontSize}px`),void 0!==n.fontWeight&&(e.style.fontWeight=n.fontWeight)}_clearStyleOverrides(e){e.style.removeProperty("--jm-node-fill"),e.style.removeProperty("--jm-node-text"),e.style.removeProperty("--jm-node-border-color"),e.style.borderWidth="",e.style.borderStyle="",e.style.fontSize="",e.style.fontWeight=""}}class oe{container;constructor(e){this.container=this._initEdgesContainer(e)}updateEdgeViewsSize(e){this.container.style.width=`${e.width}px`,this.container.style.height=`${e.height}px`}drawLine(e,t,n,i){let o=e._data.view.leadingLine;o||(o=this._createLine(),e._data.view.leadingLine=o),o.setAttribute("d",this._buildPath(t,n,i.curve)),o.setAttribute("stroke",i.color),o.setAttribute("stroke-width",String(i.width)),o.setAttribute("stroke-linecap","round");const s=this._dashPattern(i);s?o.setAttribute("stroke-dasharray",s):o.removeAttribute("stroke-dasharray"),o.style.visibility="visible"}eraseLine(e){const t=e._data.view.leadingLine;t&&(t.style.visibility="hidden",t.setAttribute("d","M 0 0 L 0 0"))}releaseLine(e){e._data.view.leadingLine?.remove(),e._data.view.leadingLine=null}_buildPath(e,t,n){if(n===l)return`M ${e.x} ${e.y} L ${t.x} ${t.y}`;const i=(e.x+t.x)/2;return`M ${e.x} ${e.y} C ${i} ${e.y}, ${i} ${t.y}, ${t.x} ${t.y}`}_dashPattern(e){switch(e.pattern){case h.Dashed:return`${4*e.width} ${3*e.width}`;case h.Dotted:return"0 "+2*e.width;default:return null}}_createLine(){const e=document.createElementNS("http://www.w3.org/2000/svg","path");return e.setAttribute("fill","transparent"),e.setAttribute("d","M 0 0 L 0 0"),e.style.visibility="hidden",this.container.appendChild(e),e}_initEdgesContainer(e){const t=document.createElementNS("http://www.w3.org/2000/svg","svg");return t.classList.add("jsmind-edges"),e.appendChild(t),t.style.width=`${e.clientWidth}px`,t.style.height=`${e.clientHeight}px`,t}_clearEdges(){}}const se="image/png",re="image/jpeg";async function ae(t,n,i,o={}){const s=o.scale??2,r=o.type??se,a=function(e,t,n=e=>{console.warn(e)}){return!0===t&&e===re?(n("Warning: A transparent background is only available for PNG and WebP. JPEG has no alpha channel, so the transparent option is ignored."),!1):!0===t}(r,o.transparent),d=n.querySelector(".jsmind-inner");if(!d)throw new e("Nothing to capture: the view has no rendered content.");const h=i.width,l=i.height;if(0===h||0===l)throw new e(`Nothing to capture: the rendered content has no size (${h}x${l}).`);const c=d.cloneNode(!0);c.style.position="absolute",c.style.left="0",c.style.top="0",c.style.margin="0",c.style.overflow="visible",c.style.transform="none";for(const e of Array.from(c.querySelectorAll("svg")))e.setAttribute("xmlns","http://www.w3.org/2000/svg");const u=getComputedStyle(t);var p;const f=`<svg xmlns="http://www.w3.org/2000/svg" width="${h}" height="${l}"><foreignObject x="0" y="0" width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="${[`width:${h}px`,`height:${l}px`,"position:relative","overflow:hidden",`background:${a?"transparent":u.backgroundColor}`,`font-family:${u.fontFamily}`,(p=t.getAttribute("style"),null===p?"":p.split(";").map(e=>e.trim()).filter(e=>e.startsWith("--jm-")).join(";"))].filter(Boolean).join(";").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}"><style>${function(e){return e.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}(function(e){const t=e.querySelectorAll("style");return Array.from(t).map(e=>e.textContent??"").join("\n")}(n))}</style>`+c.outerHTML+"</div></foreignObject></svg>";if((new DOMParser).parseFromString(f,"image/svg+xml").querySelector("parsererror"))throw new e("Failed to render the view to an image: the generated SVG is malformed.");const w=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(f)}`,g=await(m=w,new Promise((t,n)=>{const i=new Image;i.onload=()=>t(i),i.onerror=()=>n(new e("Failed to render the view to an image: the SVG did not load.")),i.src=m}));var m;const y=document.createElement("canvas");y.width=Math.round(h*s),y.height=Math.round(l*s);const v=y.getContext("2d");if(!v)throw new e("Failed to render the view to an image: 2D canvas is unavailable.");v.scale(s,s),v.drawImage(g,0,0);const b=await function(t,n,i){return new Promise((o,s)=>{const r=t=>{null===t?s(new e(`Failed to encode the image as ${n}.`)):o(t)};n===se||void 0===i?t.toBlob(r,n):t.toBlob(r,n,i)})}(y,r,o.quality);return{blob:b,width:y.width,height:y.height,cssWidth:h,cssHeight:l}}const de="jsmind-node",he="jsmind-node-expander";function le(e,t,n){return function(e){return"object"==typeof e&&null!==e&&1===e.nodeType}(e)?fe(e,t):function(e,t,n,i){if(!function(e,t,n){const i=n.getBoundingClientRect();return e>=i.left&&e<=i.right&&t>=i.top&&t<=i.bottom}(e,t,n))return{target:"background"};const o=i.elementFromPoint(e,t);if(!o)return{target:"background"};const s=fe(o,n);if("background"!==s.target&&function(e,t){let n=e;for(;n&&n!==t;)if(ue(n))n=n.host;else{if(ce(n)&&(n.classList.contains(he)||n.classList.contains(de)))return pe(n);n=n.parentNode}return!1}(o,n))return{target:"background"};return s}(e.x,e.y,t,n)}function ce(e){return 1===e.nodeType}function ue(e){return 11===e.nodeType&&"host"in e}function pe(e){const t=e.ownerDocument.defaultView;if(t&&"function"==typeof t.getComputedStyle){const n=t.getComputedStyle(e).visibility;if(n)return"hidden"===n}return"hidden"===e.style.visibility}function fe(e,t){let n=e,i=null;for(;n&&n!==t;)ue(n)?n=n.host:(ce(n)&&null===i&&(n.classList.contains(he)?i=we(n,"expander"):n.classList.contains(de)&&(i=we(n,"node"))),n=n.parentNode);return n!==t?{target:"background"}:i??{target:"background"}}function we(e,t){const n=e.getAttribute("data-jm-node-id");return n?{target:t,nodeId:n}:{target:"background"}}const ge=.1,me=4;function ye(e){return Number.isFinite(e)?Math.min(me,Math.max(ge,e)):1}function ve(e,t,n){return new o(e.x-t.x/n,e.y-t.y/n)}function be(e,t,n,i,s){const r=ye(t);if(r===e.scale)return{x:e.x,y:e.y,scale:r};const a=function(e,t){return new o(e.x+t.x/e.scale,e.y+t.y/e.scale)}(e,n),d=ve(a,n,r);return{x:_e(d.x,i.left,i.width,s.width,r),y:_e(d.y,i.top,i.height,s.height,r),scale:r}}function _e(e,t,n,i,o){if(!(n>0))return e;const s=xe(n,i,o),r=t+s/2;return s>0?Number.isFinite(e)?e:r:Number.isFinite(r)?r:e}function xe(e,t,n){return e-t/n}function Ne(e,t,n,i,o,s){if(!Number.isFinite(t))return e;const r=xe(i,o,s);return r>0?Math.min(n+r,Math.max(n,t)):e}function Se(e,t,n,i){return{x:Ne(e.x,t.x,n.left,n.width,i.width,e.scale),y:Ne(e.y,t.y,n.top,n.height,i.height,e.scale),scale:e.scale}}function je(e,t,n,i,o,s){if(!Number.isFinite(t))return e;if(!(i>0))return t;const r=xe(i,o,s),a=n+Math.min(r,0),d=n+Math.max(r,0);return Math.min(d,Math.max(a,t))}class Ee{container;shadowRoot;innerContainer;nodeView;edgeView;arranger;options;theme=w;viewSize=new i(1,1);viewOffset=new o(0,0);viewport={x:0,y:0,scale:1};viewportMode;contentBounds={left:0,top:0,width:0,height:0};mind=null;constructor(e,t,n,i,o,s,r){this.container=e,this.shadowRoot=t,this.innerContainer=n,this.nodeView=i,this.edgeView=o,this.arranger=s,this.options=r,this.viewportMode=r.viewportMode}static async create(e,t,n){const i=await this._initContainer(e),o=function(e){const t=e.shadowRoot??e.attachShadow({mode:"open"}),n="data-jsmind-view-styles";let i=t.querySelector(`style[${n}]`);i||(i=document.createElement("style"),i.setAttribute(n,""),t.appendChild(i)),i.textContent="\n    :host {\n        display: block;\n        position: relative;\n        width: 100%;\n        height: 100%;\n        outline: none;\n        -webkit-user-select: none;\n        user-select: none;\n        background-color: var(--jm-background);\n        /* The viewport scales the inner box, and a scaled box paints past the\n           edge it started at: zoomed in, the map would grow the *page's*\n           scrollable area and hand the reader a scrollbar that scrolls the wrong\n           thing. Clipping here keeps the map inside the view. A view that is\n           never zoomed has nothing outside this box to clip. */\n        overflow: hidden;\n    }\n\n    .jsmind-inner {\n        position: relative;\n        overflow: auto;\n        width: 100%;\n        height: 100%;\n        outline: none;\n        -webkit-user-select: none;\n        user-select: none;\n    }\n\n    /* The viewport writes overflow: visible on the inner box inline when it\n       takes the box over from native scrolling. Clipping a zoomed-out map here\n       would cut it at the box's own edges, which are only the size of the view;\n       :host above does the clipping, at the same edges but in the space the map\n       is painted in. */\n\n    /* Transparent, not omitted: a node is appended here to be measured, and\n       the box needs its own background layer or the measured width collapses. */\n    .jsmind-nodes {\n        position: absolute;\n        z-index: 2;\n        background-color: rgba(0, 0, 0, 0);\n    }\n\n    .jsmind-edges {\n        position: absolute;\n        z-index: 1;\n    }\n\n    .jsmind-node {\n        position: absolute;\n        cursor: default;\n\n        padding: var(--jm-node-padding);\n        border-radius: var(--jm-node-radius);\n        border: var(--jm-node-border-width) solid var(--jm-node-border-color);\n        max-width: var(--jm-node-max-width);\n        font-family: var(--jm-node-font-family);\n        font-size: var(--jm-node-font-size);\n        line-height: var(--jm-node-line-height);\n        background-color: var(--jm-node-fill);\n        color: var(--jm-node-text);\n        box-shadow: var(--jm-node-shadow-normal);\n    }\n\n    /* Hover and selection change colour as well as shadow. Those two colours\n       are interaction state, not theme: the theme describes what a node looks\n       like at rest, and its tones say what a node means. Folding state colours\n       into that would make --jm-node-fill mean two things at once. */\n    .jsmind-node:hover {\n        box-shadow: var(--jm-node-shadow-hover);\n        background-color: #ebebeb;\n        color: #333333;\n    }\n\n    .jsmind-node-selected {\n        box-shadow: var(--jm-node-shadow-selected);\n        background-color: #11f;\n        color: #ffffff;\n    }\n\n    .jsmind-node-root {\n        font-size: var(--jm-node-root-font-size);\n    }\n\n    /* The expander is a control, not content. Size and radius are theme fields\n       because they belong to the layout budget; everything else here — the\n       transparent fill, the clipping, the 18px glyph below — is how the control\n       itself is drawn and is fixed.\n     *\n     * No border on this variant. A border here would sit inside border-box and\n       shrink the content area to 11px, so a 13px-wide glyph would be clipped\n       unevenly and read as off-centre. The number variant is the one with a\n       border, and it is declared there. */\n    .jsmind-node-expander {\n        position: absolute;\n        overflow: hidden;\n        cursor: pointer;\n\n        /* Flex centring rather than text-align plus a negative margin-top.\n           The glyph is 18px inside a 13px box, so it overflows on both axes and\n           the clipping has to be even. text-align centres the line box, but\n           where the ink sits inside that line box comes from the font's ascent\n           and side bearings — which differ between Arial, DejaVu, Liberation\n           and whatever a given machine substitutes. A hand-tuned margin\n           compensates for exactly one font and reads as a 1px drift on every\n           other. Flex centres the painted glyph itself. */\n        display: flex;\n        align-items: center;\n        justify-content: center;\n\n        width: var(--jm-expander-size);\n        height: var(--jm-expander-size);\n        border-radius: var(--jm-expander-radius);\n        box-sizing: border-box;\n    }\n\n    /* 18px glyph inside a 13px circle: deliberately larger than the box, with\n       the overhang clipped on both sides. Sizing it to match node text instead\n       would let a theme's font size push the +/- out of the control. */\n    .jsmind-node-expander-expanded::after {\n        font-family: Arial, sans-serif;\n        font-size: 18px;\n        line-height: 1;\n        content: '\\229D';\n    }\n\n    .jsmind-node-expander-collapsed::after {\n        font-family: Arial, sans-serif;\n        font-size: 18px;\n        line-height: 1;\n        content: '\\2295';\n    }\n\n    /* The only variant that draws a border, and it keeps the neutral #666 the\n       v1 stylesheet used. Not var(--jm-node-border-color): that would follow the\n       node's tone, and the default tone's border is #cccccc — a barely visible\n       ring on a white background. The control is an affordance drawn beside the\n       node, not part of what the node means. */\n    .jsmind-node-expander-number {\n        font-size: var(--jm-expander-font-size);\n        text-align: center;\n        line-height: var(--jm-expander-line-height);\n        border: solid var(--jm-expander-border-width) #666666;\n    }\n\n    /* Lighter than a node's hover shadow on purpose — the expander is small and\n       a full-strength shadow would swamp it. */\n    .jsmind-node-expander:hover {\n        box-shadow: 1px 1px 8px #000000;\n        background-color: #ebebeb;\n        color: #333333;\n    }\n\n\n\n    .jmnode-overflow-wrap .jsmind-nodes {\n        min-width: 420px;\n    }\n\n    .jmnode-overflow-hidden .jsmind-node {\n        white-space: nowrap;\n        overflow: hidden;\n        text-overflow: ellipsis;\n    }\n";for(const e of[...t.children])e!==i&&e.remove();return t}(i),s=this._initInnerContainer(o),r=new ie(s,n),a=new oe(s);return new Ee(i,o,s,r,a,t,n)}static async _initContainer(t){if(!t)throw new e("Container is required");if("string"==typeof t){const n=document.getElementById(t);if(!n)throw new e(`Container element with ID '${t}' is not found`);return await Z.ensureElementVisible(n),n}return t}static _initInnerContainer(e){const t=K.createElement("div","jsmind-inner");return t.classList.add("jsmind-inner"),e.appendChild(t.element),t}applyTheme(e){const t=y(e.style);this.theme=t,function(e,t){const n=e.host,i=(e,t,i="")=>{void 0!==t&&n.style.setProperty(e,`${t}${i}`)};i("--jm-background",t.background);const o=t.node;if(o){i("--jm-node-padding",o.padding,"px"),i("--jm-node-radius",o.radius,"px"),i("--jm-node-border-width",o.borderWidth,"px"),i("--jm-node-max-width",o.maxWidth,"px"),i("--jm-node-font-family",o.fontFamily),i("--jm-node-font-size",o.fontSize,"px"),i("--jm-node-root-font-size",o.rootFontSize,"px"),i("--jm-node-line-height",o.lineHeight);const e=o.shadow;e&&(i("--jm-node-shadow-normal",ee(e.normal)),i("--jm-node-shadow-hover",ee(e.hover)),i("--jm-node-shadow-selected",ee(e.selected)))}const s=t.expander;s&&(i("--jm-expander-size",s.size,"px"),i("--jm-expander-radius",s.radius,"px"),i("--jm-expander-border-width",s.borderWidth,"px"),i("--jm-expander-font-size",s.fontSize,"px"),i("--jm-expander-line-height",s.lineHeight,"px"));const r=t.tones?.[t.defaultTone]??t.tones?.default;r&&te(e.host,r)}(this.shadowRoot,t),this.nodeView.setTheme(t)}async measureNodeSizes(e){await this._whileUnscaled(()=>Promise.all(Object.values(e._nodes).map(e=>this._measureNode(e))))}async measureNodeSize(e){return await this._whileUnscaled(()=>this._measureNode(e))}async refreshNodesStyle(e){0!==e.length&&await this._whileUnscaled(async()=>{(await Promise.all(e.map(e=>this.nodeView.refreshNodeStyle(e)))).forEach((t,n)=>{t&&this.arranger.recordNodeSize(e[n],t)})})}async refreshNodeContent(e){await this._whileUnscaled(async()=>{const t=await this.nodeView.refreshNodeContent(e);t&&this.arranger.recordNodeSize(e,t)})}clear(e){Object.values(e._nodes).forEach(e=>this._releaseNode(e))}releaseNode(e){this._releaseNode(e),e.children.forEach(e=>this.releaseNode(e))}_releaseNode(e){this.nodeView.releaseNode(e),this.edgeView.releaseLine(e)}async _measureNode(e){return this.nodeView.createAndMeasure(e).then(t=>(this.arranger.recordNodeSize(e,t),t))}async _whileUnscaled(e){if("native"===this.viewportMode)return await e();this.innerContainer.element.style.transform="none";try{return await e()}finally{this._applyViewport()}}async settle(e,t=[]){this.mind=e;const n=new o(this.viewOffset.x,this.viewOffset.y);this._updateViewSize(e),this.nodeView.updateCanvasSize(this.viewSize),this.edgeView.updateEdgeViewsSize(this.viewSize),this._settleNode(e,this.viewOffset),this._renderEdges(e,this.viewOffset),this._compensateViewport(n)}_compensateViewport(e){if("viewport"!==this.viewportMode)return;const t=new o(this.viewport.x+(this.viewOffset.x-e.x),this.viewport.y+(this.viewOffset.y-e.y)),n=function(e,t,n,i,s){return new o(je(e.x,t.x,n.left,n.width,i.width,s),je(e.y,t.y,n.top,n.height,i.height,s))}(new o(this.viewport.x,this.viewport.y),t,this.contentBounds,this._viewportSize(),this.viewport.scale);this.viewport.x=n.x,this.viewport.y=n.y,this._applyViewport()}_settleNode(e,t){Object.values(e._nodes).forEach(e=>{if(this.arranger.isNodeVisible(e)){const n=this.arranger.calculateNodePoint(e).offset(t);this.nodeView.placeNode(e,n);const i=this.arranger.calculateNodeExpanderPoint(e).offset(t);this.nodeView.placeNodeExpander(e,i)}else this.nodeView.hideNode(e),this.nodeView.hideNodeExpander(e)})}_renderEdges(e,t){Object.values(e._nodes).filter(e=>!e.isRoot()).forEach(e=>{if(this.arranger.isNodeVisible(e)){const n=this.arranger.calculateNodeOutgoingPoint(e.parent),i=this.arranger.calculateNodeIncomingPoint(e),o=n.offset(t),s=i.offset(t);this.edgeView.drawLine(e,o,s,this._resolveLineStyle(e))}else this.edgeView.eraseLine(e)})}_resolveLineStyle(e){const t=this.theme,n=e.style?.incoming,i=ne(e.style,t),o=t.tones?.[i]??w.tones?.[d.Default];return{color:n?.color??o?.lineColor??"#b0b0b0",width:n?.width??t.line?.width??2,pattern:n?.pattern??t.line?.pattern??h.Solid,curve:n?.curve??t.line?.curve??c}}async capture(e){return await ae(this.container,this.shadowRoot,this.viewSize,e)}zoomTo(e,t){this._requireViewport("zoomTo"),this._setViewport(be(this.viewport,e,t??this._viewportCentre(),this.contentBounds,this._viewportSize()))}getViewport(){const e=this._viewportSize();return{x:this.viewport.x,y:this.viewport.y,scale:this.viewport.scale,width:e.width,height:e.height,canPan:"viewport"===this.viewportMode&&(t=this.contentBounds,n=e,i=this.viewport.scale,xe(t.width,n.width,i)>0||xe(t.height,n.height,i)>0),mode:this.viewportMode};var t,n,i}getContainer(){return this.container}hitTarget(e){return le(e,this.container,this.shadowRoot)}panTo(e,t){this._requireViewport("panTo"),this._setViewport(Se(this.viewport,new o(e,t),this.contentBounds,this._viewportSize()))}panBy(e,t){this._requireViewport("panBy"),this._setViewport(function(e,t,n,i,s){return Se(e,new o(e.x-t/e.scale,e.y-n/e.scale),i,s)}(this.viewport,e,t,this.contentBounds,this._viewportSize()))}centerOn(t){this._requireViewport("centerOn");const n=this.mind;if(!n)throw new e("No mind map is currently open");const i=Object.prototype.hasOwnProperty.call(n._nodes,t)?n._nodes[t]:void 0;if(!i)throw new e(`Node '${t}' is not in the open mind map`);const s=this.arranger.calculateNodePoint(i).offset(this.viewOffset),r=i._data.layout.size,a=ve(new o(s.x+r.width/2,s.y+r.height/2),this._viewportCentre(),this.viewport.scale);this.panTo(a.x,a.y)}fitToView(t){if(this._requireViewport("fitToView"),void 0!==t&&"shrink"!==t&&"expand"!==t)throw new e(`Unknown fit mode '${String(t)}'; expected 'shrink', 'expand' or no mode`);if(null===this.mind)throw new e("No mind map is currently open");this._setViewport(function(e,t,n){const i=Math.min(t.width/e.width,t.height/e.height),s=ye("expand"===n?Math.max(1,i):"shrink"===n?Math.min(1,i):i),r=ve(new o(e.left+e.width/2,e.top+e.height/2),{x:t.width/2,y:t.height/2},s);return{x:r.x,y:r.y,scale:s}}(this.contentBounds,this._viewportSize(),t))}_requireViewport(t){if("native"===this.viewportMode)throw new e(`${t} needs the transform viewport, but this JsMind uses native scrolling; construct it with { view: { viewportMode: 'viewport' } }`)}_setViewport(e){this.viewport.x=e.x,this.viewport.y=e.y,this.viewport.scale=e.scale,this._applyViewport()}takeOverViewport(){if("native"===this.viewportMode)return;const e=this.innerContainer.element;this.viewport.x=0,this.viewport.y=0,this.viewport.scale=1,this.viewport.x+=e.scrollLeft/this.viewport.scale,this.viewport.y+=e.scrollTop/this.viewport.scale,e.scrollLeft=0,e.scrollTop=0,e.style.overflow="visible",this._applyViewport()}_applyViewport(){const e=this.innerContainer.element;var t;e.style.transformOrigin="0 0",e.style.transform=1===(t=this.viewport).scale&&0===t.x&&0===t.y?"none":`translate(${-t.x*t.scale}px, ${-t.y*t.scale}px) scale(${t.scale})`}_viewportSize(){return new i(this.innerContainer.element.clientWidth,this.innerContainer.element.clientHeight)}_viewportCentre(){const e=this._viewportSize();return{x:e.width/2,y:e.height/2}}_updateViewSize(e){const t=this.arranger.calculateMindBounds(e),n=t.size,i=n.width+this.options.padding.left+this.options.padding.right,o=n.height+this.options.padding.top+this.options.padding.bottom;this.viewSize.width=Math.max(this.innerContainer.clientWidth,i),this.viewSize.height=Math.max(this.innerContainer.clientHeight,o);const s=t.center;this.viewOffset.x=this.viewSize.width/2-s.x,this.viewOffset.y=this.viewSize.height/2-s.y,this.contentBounds.left=this.viewSize.width/2-n.width/2,this.contentBounds.top=this.viewSize.height/2-n.height/2,this.contentBounds.width=n.width,this.contentBounds.height=n.height}}class Me{cache;name;keySelector;hits=0;misses=0;constructor(e,t){this.name=e,this.cache=new Map,this.keySelector=t}get(e){const t=this.keySelector(e);return this.cache.has(t)?this.hits++:this.misses++,this.cache.get(t)}put(e,t){this.cache.set(this.keySelector(e),t)}clear(){this.cache.clear(),this.hits=0,this.misses=0}stat(){const e=this.hits+this.misses,t=e>0?this.hits/e:0;return{hits:this.hits,misses:this.misses,total:e,hitRate:t}}wrap(e,t){const n=this.get(e);if(void 0!==n)return n;const i=t();return this.put(e,i),i}printStats(){const e=this.stat();console.log(`${this.name} Statistics:`),console.log(`  Hits: ${e.hits}`),console.log(`  Misses: ${e.misses}`),console.log(`  Total: ${e.total} (${(100*e.hitRate).toFixed(2)}%)`)}}class Oe{nodeInSidePredicateA=e=>e.side===N.SideA;nodeInSidePredicateB=e=>e.side===N.SideB;nodeHasCousinsPredicate=e=>!e.folded&&e.children.length>0&&(e.parent?.children?.length??0)>1;nodeInComingPointCache=new Me("nodeInComingPointCache",e=>e.id);options;expanderSize;constructor(e){this.options=e,this.expanderSize=new i(e.expanderSize,e.expanderSize)}calculate(e){this.nodeInComingPointCache.clear();const t=e._root;this._arrange(t),this._resetVisibility(t),this._markInvisibleNodes(t),this._calculateOffset(t)}calculateMindBounds(e){const t=e._root._data.layout,n=t.size.width/2,r=0-n,a=Object.values(e._nodes).filter(e=>e._data.layout.visible).map(e=>this.calculateNodeOutgoingPoint(e)).map(e=>e.x),d=Math.min(...a,r),h=Math.max(...a,n),l=h-d,c=t.withDescendantsSize.height,u=new i(l,c),p=new o((d+h)/2,0);return new s(p,u)}calculateNodePoint(e){const t=e._data.layout.size,n=this.calculateNodeIncomingPoint(e),i=new o(t.width*(e._data.layout.side-1)/2,-t.height/2);return n.offset(i)}calculateNodeExpanderPoint(e){if(e.isRoot())return o.Zero;const t=this.calculateNodeOutgoingPoint(e),n=new o(this.options.expanderSize*(e._data.layout.side+1)/-2,-this.options.expanderSize/2);return t.offset(n)}calculateNodeOutgoingPoint(e){if(e.isRoot())return o.Zero;const t=this.calculateNodeIncomingPoint(e),n=(e._data.layout.size.width+this.options.expanderSize)*e._data.layout.side,i=new o(n,0);return t.offset(i)}calculateNodeIncomingPoint(e){return e.isRoot()?o.Zero:this.nodeInComingPointCache.wrap(e,()=>this.calculateNodeIncomingPoint(e.parent).offset(e._data.layout.offsetToParent))}isNodeVisible(e){return e._data.layout.visible}recordNodeSize(e,t){e._data.layout.size=t}printCacheStats(){this.nodeInComingPointCache.printStats()}_arrange(e){e._data.layout.side=N.Center,e.children.filter(this.nodeInSidePredicateA).forEach(e=>this._arrangeSide(e,N.SideA)),e.children.filter(this.nodeInSidePredicateB).forEach(e=>this._arrangeSide(e,N.SideB))}_arrangeSide(e,t){e._data.layout.side=t,e.children.forEach(e=>this._arrangeSide(e,t))}_resetVisibility(e){e._data.layout.visible=!0,e.children.forEach(e=>this._resetVisibility(e))}_markInvisibleNodes(e){e.folded?this._applyToDescendants(e,e=>{e._data.layout.visible=!1}):this._applyToDescendants(e,e=>{this._markInvisibleNodes(e)})}_calculateOffset(e){const t=e.children.filter(this.nodeInSidePredicateA),n=e.children.filter(this.nodeInSidePredicateB),i=e._data.layout.size.height,o=this._calculateNodesOffset(t,!0),s=this._calculateNodesOffset(n,!0);e._data.layout.withDescendantsSize.height=Math.max(i,o,s)}_calculateNodesOffset(e,t){let n=0,i=0;const o=e.filter(e=>e._data.layout.visible);o.forEach(e=>{const o=e.parent._data.layout,s=e._data.layout,r=t?0:this.options.expanderSize*s.side,a=this.nodeHasCousinsPredicate(e)?this.options.cousinSpace:0,d=Math.max(this._calculateNodesOffset(e.children,!1),s.size.height)+a;s.withDescendantsSize.height=d,s.offsetToParent.y=n+d/2,s.offsetToParent.x=this.options.parentChildSpace*s.side+o.size.width*(o.side+s.side)/2+r,n=n+d+this.options.siblingSpace,i+=d}),o.length>1&&(i+=this.options.siblingSpace*(o.length-1));const s=i/2;return o.forEach(e=>{e._data.layout.offsetToParent.y-=s}),i}_applyToDescendants(e,t){e.children.forEach(e=>{t(e),this._applyToDescendants(e,t)})}}class Ce{update(e,t){const n=t;switch(n.type){case k:this.onNodeAdded(e,n.data);break;case A:this.onNodeRemoved(e,n.data);break;case R:this.onNodeUpdated(e,n.data);break;case V:this.onNodeMoved(e,n.data);break;case L:this.onEdgeAdded(e,n.data);break;case D:this.onEdgeRemoved(e,n.data)}}}const $e=(e,...t)=>{const n=`================= [DEBUG] ${e} `.padEnd(80,"=");console.log(n),t.forEach(e=>{const t=JSON.stringify(e,(e,t)=>"parent"===e?t?.id??null:t,2).replace(/\n/g,"\n ");console.log(` ${typeof e}:`,t)});const i="-".repeat(80);console.log(i),console.log("")};class ze extends Ce{arranger;view;activeMind=null;pendingStyleNodes=new Map;repaintScheduled=!1;measuring=Promise.resolve();constructor(e,t){super(),this.arranger=e,this.view=t}_queueMeasurement(e){const t=this.measuring.then(e,e);return this.measuring=t.then(()=>{},()=>{}),t}update(e,t){const n=t;n.type!==F?super.update(e,t):this.onStyleUpdated(e,n.data)}async onStyleUpdated(e,t){$e("onStyleUpdated",e.meta.name,t.property),this.activeMind===e&&(this.view.applyTheme(e),await this._queueMeasurement(()=>this.view.refreshNodesStyle(Object.values(e._nodes))),this.activeMind===e&&(this.arranger.calculate(e),await this.view.settle(e)))}async onMindMapOpened(e){this.activeMind=e,this.pendingStyleNodes.clear(),this.view.clear(e),this.view.applyTheme(e),await this._queueMeasurement(()=>this.view.measureNodeSizes(e)),this.arranger.calculate(e),await this.view.settle(e),this.arranger instanceof Oe&&this.arranger.printCacheStats()}onMindMapClosed(e){this.activeMind=null,this.pendingStyleNodes.clear(),e.observerManager.removeObserver(this),this.view.clear(e)}async onNodeAdded(e,t){$e("onNodeAdded",e.meta.name,t),this.activeMind===e&&(await this._queueMeasurement(()=>this.view.measureNodeSize(t.node)),this.activeMind===e?(this.arranger.calculate(e),await this.view.settle(e),this.arranger instanceof Oe&&this.arranger.printCacheStats()):this.view.releaseNode(t.node))}async onNodeRemoved(e,t){$e("onNodeRemoved",e.meta.name,t);const n=this.pendingStyleNodes.get(e);if(n){const i=new Set(t.removedNodeIds);n.forEach(e=>{i.has(e.id)&&n.delete(e)}),0===n.size&&this.pendingStyleNodes.delete(e)}this.view.releaseNode(t.node),this.activeMind===e&&(this.arranger.calculate(e),await this.view.settle(e))}async onNodeUpdated(e,t){if("style"===t.property){let n=this.pendingStyleNodes.get(e);return n||(n=new Set,this.pendingStyleNodes.set(e,n)),n.add(t.node),void this._scheduleStyleRepaint()}if(this.activeMind===e){if("content"===t.property){if(await this._queueMeasurement(()=>this.view.refreshNodeContent(t.node)),this.activeMind!==e)return}else if("folded"!==t.property&&"side"!==t.property)return;this.arranger.calculate(e),await this.view.settle(e)}}_scheduleStyleRepaint(){this.repaintScheduled||(this.repaintScheduled=!0,requestAnimationFrame(()=>{this._repaintStyledNodes()}))}async _repaintStyledNodes(){this.repaintScheduled=!1;const e=this.activeMind,t=e?this.pendingStyleNodes.get(e):void 0;if(this.pendingStyleNodes.clear(),!e||!t||0===t.size)return;const n=[...t];await this._queueMeasurement(()=>this.view.refreshNodesStyle(n)),this.activeMind===e&&(this.arranger.calculate(e),await this.view.settle(e))}async onNodeMoved(e,t){$e("onNodeMoved",e.meta.name,t),this.activeMind===e&&(this.arranger.calculate(e),await this.view.settle(e))}onEdgeAdded(e,t){$e("onEdgeAdded",e.meta.name,t)}onEdgeRemoved(e,t){$e("onEdgeRemoved",e.meta.name,t)}}class Te{view;constructor(e){this.view=e}async exportImage(e){return await this.view.capture(e)}zoomTo(e,t){this.view.zoomTo(e,t)}getViewport(){return this.view.getViewport()}getContainer(){return this.view.getContainer()}hitTarget(e){return this.view.hitTarget(e)}panTo(e,t){this.view.panTo(e,t)}panBy(e,t){this.view.panBy(e,t)}centerOn(e){this.view.centerOn(e)}fitToView(e){this.view.fitToView(e)}}class Ie{getFormatName(){return"freemind"}serialize(t){throw new e("FreeMind serialization is not yet implemented",{cause:t})}deserialize(t){throw new e("FreeMind deserialization is not yet implemented",{cause:t})}validate(e){return!1}}const Pe="E_FORMAT",ke="E_META",Ae="E_NODES_MISSING",Re="E_EDGES_MISSING",Ve="E_ROOT_MISSING",Le="E_NODE_KEY_MISMATCH",De="E_EDGE_KEY_MISMATCH",Fe="E_NODE_PARENT_MISSING",Be="E_NODE_CHILD_MISSING",qe="E_EDGE_NODE_MISSING",We="E_MULTIPLE_ROOTS",He="E_ROOT_PARENT_SET",Ue="E_NON_ROOT_SIDE_CENTER",Je="E_PARENT_CHILD_MISMATCH",Ge="E_CYCLE",Ye="E_CONTENT_TYPE",Xe="E_EDGE_TYPE",Ke="E_SIDE",Ze="E_TONE",Qe="E_LINE_STYLE",et="E_STYLE_RANGE",tt="E_THEME_UNKNOWN",nt=new Set(Object.values({Link:"link"})),it=new Set(Object.values(N)),ot=new Set(Object.values(h)),st=new Set(Object.values(d)),rt=new Set(Object.values(S));function at(e){return"object"==typeof e&&null!==e&&!Array.isArray(e)}function dt(e){const t=[];if(!at(e))return t.push({code:Pe,path:"",message:"Data is not an object."}),{valid:!1,errors:t};"jsmind_v2"!==e.format&&t.push({code:Pe,path:"format",message:`Expected format "jsmind_v2", got ${JSON.stringify(e.format)??"nothing"}.`});const n=e.meta;if(at(n))for(const e of["name","author","version"])"string"!=typeof n[e]&&t.push({code:ke,path:`meta/${e}`,message:`"meta.${e}" must be a string.`});else t.push({code:ke,path:"meta",message:'Missing "meta" object.'});const i=e.nodes,o=e.edges;if(at(i)||t.push({code:Ae,path:"nodes",message:'Missing "nodes" object.'}),at(o)||t.push({code:Re,path:"edges",message:'Missing "edges" object.'}),!at(i))return{valid:!1,errors:t};const s=new Set(Object.keys(i)),r=function(e,t){const n=e[t];return"string"==typeof n?n:null}(e,"root");r?s.has(r)||t.push({code:Ve,path:"root",message:`"root" points at "${r}", which is not in "nodes".`}):t.push({code:Ve,path:"root",message:'"root" must be a non-empty string.'});for(const[e,n]of Object.entries(i))at(n)?n.id!==e&&t.push({code:Le,path:`nodes/${e}`,message:`Key "${e}" does not match the node's own id ${JSON.stringify(n.id)}.`}):t.push({code:Le,path:`nodes/${e}`,message:`Node under key "${e}" is not an object.`});if(at(o))for(const[e,n]of Object.entries(o))at(n)?n.id!==e&&t.push({code:De,path:`edges/${e}`,message:`Key "${e}" does not match the edge's own id ${JSON.stringify(n.id)}.`}):t.push({code:De,path:`edges/${e}`,message:`Edge under key "${e}" is not an object.`});const a=new Map;for(const[e,n]of Object.entries(i)){if(!at(n))continue;const i=`nodes/${e}`,o=n.content;if(at(o)){const e=o.type;"string"==typeof e&&rt.has(e)||t.push({code:Ye,path:`${i}/content/type`,message:`Unknown content type ${JSON.stringify(e)}. Expected one of ${[...rt].join(", ")}.`})}else t.push({code:Ye,path:`${i}/content`,message:'Missing "content" object.'});const r=n.parent;null===r?a.set(e,null):"string"==typeof r?(a.set(e,r),s.has(r)||t.push({code:Fe,path:`${i}/parent`,message:`Parent "${r}" is not in "nodes".`})):t.push({code:Fe,path:`${i}/parent`,message:'"parent" must be a node id or null.'});const d=n.children;if(Array.isArray(d))for(const e of d)"string"==typeof e&&s.has(e)||t.push({code:Be,path:`${i}/children`,message:`Child ${JSON.stringify(e)} is not in "nodes".`});else t.push({code:Be,path:`${i}/children`,message:'"children" must be an array.'});const h=n.side;"number"==typeof h&&it.has(h)?h===N.Center&&null!==r&&t.push({code:Ue,path:`${i}/side`,message:"Only the root may use side 0 (centre); a child must be -1 (left) or 1 (right)."}):t.push({code:Ke,path:`${i}/side`,message:`"side" must be -1, 0 or 1, got ${JSON.stringify(h)}.`}),lt(n.style,`${i}/style`,t)}for(const[e,n]of Object.entries(i))if(at(n)&&Array.isArray(n.children))for(const o of n.children){if("string"!=typeof o)continue;const n=i[o];at(n)&&(n.parent!==e&&t.push({code:Je,path:`nodes/${o}/parent`,message:`Listed as a child of "${e}", but its parent is ${JSON.stringify(n.parent)}.`}))}const d=[...a.entries()].filter(([,e])=>null===e).map(([e])=>e);d.length>1&&t.push({code:We,path:"nodes",message:`${d.length} nodes have a null parent: ${d.join(", ")}. Exactly one is allowed.`}),r&&a.has(r)&&null!==a.get(r)&&t.push({code:He,path:`nodes/${r}/parent`,message:"The root node must have a null parent."});const h=new Set;for(const e of s){const n=ht(e,a);if(null===n)continue;const i=[...n].sort(),o=i.join(",");h.has(o)||(h.add(o),t.push({code:Ge,path:`nodes/${i[0]}`,message:`Following "parent" from this node returns to it (cycle: ${i.join(" -> ")} -> ${i[0]}).`}))}if(at(o))for(const[e,n]of Object.entries(o)){if(!at(n))continue;const i=`edges/${e}`,o=n.type;"string"==typeof o&&nt.has(o)||t.push({code:Xe,path:`${i}/type`,message:`Unknown edge type ${JSON.stringify(o)}. Expected one of ${[...nt].join(", ")}.`});for(const e of["sourceNodeId","targetNodeId"]){const o=n[e];"string"==typeof o&&s.has(o)||t.push({code:qe,path:`${i}/${e}`,message:`Edge endpoint ${JSON.stringify(o)} is not in "nodes".`})}ct(n.style,`${i}/style`,t)}return function(e,t){if(void 0===e)return;if(!at(e))return void t.push({code:et,path:"style",message:'"style" must be an object.'});const n=e.theme;void 0!==n&&("string"!=typeof n?t.push({code:tt,path:"style/theme",message:'"style.theme" must be a string.'}):Object.prototype.hasOwnProperty.call(g,n)||t.push({code:tt,path:"style/theme",message:`Unknown theme ${JSON.stringify(n)}. Known themes: ${Object.keys(g).join(", ")}.`}));const i=e.defaultTone;void 0===i||"string"==typeof i&&st.has(i)||t.push({code:Ze,path:"style/defaultTone",message:`Unknown tone ${JSON.stringify(i)}. Expected one of ${[...st].join(", ")}.`});if(void 0!==e.tones)if(at(e.tones))for(const n of Object.keys(e.tones))st.has(n)||t.push({code:Ze,path:`style/tones/${n}`,message:`Unknown tone ${JSON.stringify(n)}.`});else t.push({code:et,path:"style/tones",message:'"style.tones" must be an object.'});for(const n of["node","line","expander"])void 0!==e[n]&&(at(e[n])||t.push({code:et,path:`style/${n}`,message:`"style.${n}" must be an object.`}))}(e.style,t),{valid:0===t.length,errors:t}}function ht(e,t){const n=[],i=new Map;let o=e;for(;null!=o;){const e=i.get(o);if(void 0!==e)return n.slice(e);i.set(o,n.length),n.push(o),o=t.get(o)}return null}function lt(e,t,n){if(void 0===e)return;if(!at(e))return void n.push({code:et,path:t,message:'"style" must be an object.'});const i=e.tone;void 0===i||"string"==typeof i&&st.has(i)||n.push({code:Ze,path:`${t}/tone`,message:`Unknown tone ${JSON.stringify(i)}. Expected one of ${[...st].join(", ")}.`});const o=e.borderStyle;void 0!==o&&("string"==typeof o&&ot.has(o)||n.push({code:Qe,path:`${t}/borderStyle`,message:`Unknown line pattern ${JSON.stringify(o)}. Expected one of ${[...ot].join(", ")}.`}));for(const i of["borderWidth","fontSize"]){const o=e[i];void 0===o||"number"==typeof o&&o>0||n.push({code:et,path:`${t}/${i}`,message:`"${i}" must be a positive number, got ${JSON.stringify(o)}.`})}void 0!==e.incoming&&ct(e.incoming,`${t}/incoming`,n)}function ct(e,t,n){if(void 0===e)return;if(!at(e))return void n.push({code:Qe,path:t,message:"Line style must be an object."});if(void 0!==e.pattern){const i=e.pattern;"string"==typeof i&&ot.has(i)||n.push({code:Qe,path:`${t}/pattern`,message:`Unknown line pattern ${JSON.stringify(i)}. Expected one of ${[...ot].join(", ")}.`})}const i=e.width;void 0===i||"number"==typeof i&&i>0||n.push({code:et,path:`${t}/width`,message:`"width" must be a positive number, got ${JSON.stringify(i)}.`})}class ut{getFormatName(){return"json"}serialize(t){if(!t)throw new e("Mind map is required for serialization");const n={format:"jsmind_v2",meta:t.meta,root:t._root.id,nodes:{},edges:{}};return function(e){const t=Object.keys(e);return 0===t.length||1===t.length&&"theme"===t[0]&&(void 0===e.theme||"default"===e.theme)}(t.style)||(n.style=a(t.style)),Object.values(t._nodes).forEach(e=>{n.nodes[e.id]=this._serializeNode(e)}),Object.values(t._edges).forEach(e=>{n.edges[e.id]=this._serializeEdge(e)}),n}deserialize(t){const n=this.check(t);if(!n.valid)throw new e(`Invalid JSON data format: ${function(e){const t=e[0],n=e.length-1,i=n>0?` (and ${n} more)`:"";return`${t.code} at ${t.path||"<root>"}: ${t.message}${i}`}(n.errors)}`,{errors:n.errors},n.errors[0].code);const i=new X(t.meta,{rootNodeId:t.root});return void 0!==t.style&&(i.style=t.style),Object.values(t.nodes).forEach(e=>{const t=this._deserializeNode(e);i._nodes[t.id]=t}),t.edges&&Object.values(t.edges).forEach(e=>{const t=this._deserializeEdge(e);i._edges[t.id]=t}),i._root=i._nodes[t.root],this._restoreNodeRelationships(i,t),i}validate(e){return this.check(e).valid}check(e){return dt(e)}_serializeNode(e){return{id:e.id,content:{type:e.content.type,value:e.content.value},parent:e.parent?e.parent.id:null,children:e.children.map(e=>e.id),folded:e.folded,side:e.side,data:{...e.data},...p(e.style)?{}:{style:f(e.style)}}}_deserializeNode(e){const t=new j(e.content.type,e.content.value),n=new x(e.id,t);return n.folded=e.folded,n.side=e.side,n.data={...e.data},e.style&&(n.style=function(e){const{incoming:t,...n}=e;return{...n,incoming:void 0===t?{}:pt(t)}}(e.style)),n}_serializeEdge(e){return{id:e.id,sourceNodeId:e.sourceNodeId,targetNodeId:e.targetNodeId,type:e.type,label:e.label,...e.style?{style:pt(e.style)}:{}}}_deserializeEdge(e){const t=new n(e.id,e.sourceNodeId,e.targetNodeId,e.type,e.label);return e.style&&(t.style=pt(e.style)),t}_restoreNodeRelationships(e,t){Object.values(t.nodes).forEach(t=>{const n=e._nodes[t.id];if(null!==t.parent){const i=e._nodes[t.parent];i&&(n.parent=i)}else n.parent=null}),Object.values(t.nodes).forEach(t=>{e._nodes[t.id].children=t.children.map(t=>e._nodes[t]).filter(e=>void 0!==e)})}}function pt(e){return{...e}}class ft{static create(t){switch(t){case"json":return new ut;case"freemind":return new Ie;default:throw new e(`Invalid serializer format: ${t}`)}}}class wt{static get Version(){return"2.0"}static get Author(){return"hizzgdev@163.com"}static Mind=X;static Serializer=ft;static NodeSide=N;static NodeContent=j;options;mind=null;coordinator;view;commander;get commands(){return this.commander}constructor(e,t,n,i){this.options=e,this.view=t,this.coordinator=n,this.commander=i}static async create(e,t){const n=function(e){return e?{mind:{...r(C.mind,e.mind)},view:{...r(C.view,e.view)},layout:{...r(C.layout,e.layout)}}:{...C}}(t),i=new Oe(n.layout),o=await Ee.create(e,i,n.view),s=new ze(i,o),a=new Te(o);return new wt(n,o,s,a)}async open(e){this.close(),this.mind=e,await this.coordinator.onMindMapOpened(e),this.view.takeOverViewport(),e.observerManager.addObserver(this.coordinator)}close(){this.mind&&(this.coordinator.onMindMapClosed(this.mind),this.mind=null)}serialize(){if(!this.mind)throw new Error("No mind map is currently open");const e=ft.create("json").serialize(this.mind);return JSON.stringify(e)}async exportImage(t){if(!this.mind)throw new e("No mind map is currently open");return await this.commander.exportImage(t)}}return globalThis.jsMind=wt,wt});
+//# sourceMappingURL=jsmind.umd.js.map
+
+/**
+ * @license BSD-3-Clause
+ * @copyright 2014-2026 hizzgdev@163.com
+ *
+ * Project Home:
+ *   https://github.com/hizzgdev/jsmind-v2/
+ */
+!function(t,n){"object"==typeof exports&&"undefined"!=typeof module?n(exports):"function"==typeof define&&define.amd?define(["exports"],n):n(((t="undefined"!=typeof globalThis?globalThis:t||self).jsMind=t.jsMind||{},t.jsMind.interact=t.jsMind.interact||{}))}(this,function(t){"use strict";const n=["viewport","browse"],e=.0015,o={viewport:[{action:"wheel",command:"zoom"},{action:"drag",target:"background",command:"pan"},{action:"drag",target:"node",command:"pan"},{action:"dblclick",target:"background",command:"fit"}],browse:[{action:"click",target:"expander",command:"toggleFold"}],editing:[]};function i(t,n){return`${t}:${n??"*"}`}function r(t){const e=t?.groups??n,r=new Map;for(const t of e){const n=o[t];if(!n)throw new Error(`unknown interact group: ${String(t)}`);for(const t of n)r.set(i(t.action,t.target),t)}if(t?.bindings)for(const n of t.bindings)r.set(i(n.action,n.target),n);return[...r.values()]}function c(t,n,e){let o;for(const i of t)if(i.action===n){if(i.target===e)return i;void 0===i.target&&(o=i)}return o}function a(t,n){const e=function(t){if("function"==typeof t.composedPath)for(const n of t.composedPath())if(s(n))return n;if(function(t){return"clientX"in t&&"clientY"in t&&"number"==typeof t.clientX&&"number"==typeof t.clientY}(t))return{x:t.clientX,y:t.clientY};return null}(n);return e?t.hitTarget(e):{target:"background"}}function s(t){return"object"==typeof t&&null!==t&&1===t.nodeType}const d=new WeakMap;function l(t){for(const n of t.teardown)n();t.teardown.length=0,t.container.style.touchAction=t.savedTouchAction}function u(t){return"native"===t.getViewport().mode}function f(t,n){return t.some(t=>t.command===n)}function m(t,n,e){(function(t,n){return!u(n)&&(f(t,"zoom")||f(t,"pan"))})(e,n)&&(t.style.touchAction="none")}function p(t,n,e,o){return Math.hypot(e-t,o-n)}function g(t){return"touch"===t||"pen"===t}function v(t,n){t.run?t.run(n):t.command&&function(t,n){if("toggleFold"===t)return void function(t){const{hit:n,jm:e}=t;if("expander"!==n.target)return;const o=e.mind;if(!o)return;const i=o.findNodeById(n.nodeId);if(!i)return;i.folded=!i.folded}(n);const{commands:o,container:i,event:r,jm:c}=n;if(u(o))return;if("zoom"===t){const t=r;if(0===t.deltaY)return;r.preventDefault();const n=1===t.deltaMode?16*t.deltaY:t.deltaY,a=o.getViewport().scale,s=i.getBoundingClientRect();return o.zoomTo(a*Math.exp(-n*e),{x:t.clientX-s.left,y:t.clientY-s.top}),void m(i,o,h(i,c))}if("fit"===t)o.fitToView("shrink"),m(i,o,h(i,c))}(t.command,n)}function h(t,n){const e=d.get(t);return e&&e.jm===n?e.bindings:[]}function y(t){const{jm:n,container:e,bindings:o}=t,i=[],r=t=>o.some(n=>n.action===t),s=(t,o,i)=>{const r=i??a(n.commands,o);return{action:t,hit:r,target:r.target,event:o,jm:n,commands:n.commands,container:e}};let d=null,l=null,h=null;if(r("wheel")){const t=t=>{const n=s("wheel",t),e=c(o,"wheel",n.target);e&&v(e,n)};e.addEventListener("wheel",t,{passive:!1}),i.push(()=>e.removeEventListener("wheel",t))}if(r("dblclick")){const t=t=>{const n=h??void 0,e=n?l:d;h=null,d=null,l=null;const i=s("dblclick",t,n),r=c(o,"dblclick",i.target);"background"===r?.target&&e&&(e.handled||"background"!==e.target)||r&&v(r,i)};e.addEventListener("dblclick",t),i.push(()=>e.removeEventListener("dblclick",t))}if(r("click")||r("dblclick")){const t=t=>{const n=s("click",t),e=c(o,"click",n.target);e&&v(e,n),d=l,l={target:n.target,handled:Boolean(e)}};e.addEventListener("click",t),i.push(()=>e.removeEventListener("click",t))}return(r("drag")||r("dblclick")||f(o,"zoom"))&&i.push(...function(t,n,e){const{container:o,bindings:i,jm:r}=t,s=new Map;let d=!1,l=!1,v=null,h=1,y=0,b=null;const E=t=>!u(t)&&f(i,"zoom"),w=t=>!u(t)&&t.getViewport().canPan,L=t=>{const n=c(i,"drag",t.target);if(n&&("pan"===n.command||n.run))return n},X=(t,n,e,i)=>{d=!1,l=!0,v=[n.id,e.id],n.consumed=!0,e.consumed=!0,h=t.getViewport().scale,y=p(n.x,n.y,e.x,e.y),i.preventDefault(),o.setPointerCapture(n.id),o.setPointerCapture(e.id)},k=t=>{if(!v)return;const n=s.get(v[0]),e=s.get(v[1]);if(!n||!e)return;if(0===y)return void(y=p(n.x,n.y,e.x,e.y));const r=p(n.x,n.y,e.x,e.y),c=h*(r/y),a=(n.x+e.x)/2,d=(n.y+e.y)/2,l=o.getBoundingClientRect();t.zoomTo(c,{x:a-l.left,y:d-l.top}),m(o,t,i)},Y=t=>{l=!1,v=null,d=!1;const n=[...s.values()].find(n=>n.id!==t);n&&(n.startX=n.x,n.startY=n.y,n.lastX=n.x,n.lastY=n.y,n.consumed=!0)},x=(t,n,e)=>{if(d)return!0;if(!w(e)||!L(n.startHit))return!1;const i=t.clientX-n.lastX,r=t.clientY-n.lastY;return(0!==i||0!==r)&&(!(g(n.pointerType)&&!n.consumed&&p(n.startX,n.startY,t.clientX,t.clientY)<10)&&(d=!0,n.consumed=!0,o.setPointerCapture(t.pointerId),!0))},T=(t,e,o)=>{const i=t.clientX-e.lastX,r=t.clientY-e.lastY;if(e.lastX=t.clientX,e.lastY=t.clientY,0===i&&0===r)return;t.preventDefault();const c=n("drag",t);c.hit=e.startHit,c.target=e.startHit.target;const a=L(e.startHit);a&&(a.run?a.run(c):"pan"!==a.command||u(o)||o.panBy(i,r))},P=(t,n)=>{if(n.consumed||!g(n.pointerType))return;if(!i.some(t=>"dblclick"===t.action))return;const r=t.timeStamp,c=t.clientX,a=t.clientY;if(b&&r-b.time<=300&&p(b.x,b.y,c,a)<=24)return b=null,e(n.startHit),void o.dispatchEvent(new MouseEvent("dblclick",{bubbles:!0,cancelable:!0,clientX:c,clientY:a,view:window}));b={time:r,x:c,y:a}},I=t=>{if(0!==t.button)return;const n=r.commands;if(!n||u(n))return;if(s.has(t.pointerId))return;if(l||s.size>=2)return void(l&&t.preventDefault());const e=a(n,t),o={id:t.pointerId,pointerType:t.pointerType??"",startX:t.clientX,startY:t.clientY,lastX:t.clientX,lastY:t.clientY,x:t.clientX,y:t.clientY,startHit:e,consumed:!1};if(1===s.size&&E(n)){const e=[...s.values()][0];return s.set(t.pointerId,o),void X(n,e,o,t)}const c=w(n)&&!!L(e),d=E(n),f=i.some(t=>"dblclick"===t.action);(c||d||f)&&s.set(t.pointerId,o)},_=t=>{const n=s.get(t.pointerId);if(!n)return;const e=r.commands;e&&(n.x=t.clientX,n.y=t.clientY,l?!v||t.pointerId!==v[0]&&t.pointerId!==v[1]||(t.preventDefault(),k(e)):x(t,n,e)&&T(t,n,e))},j=(t,n)=>{const e=s.get(t.pointerId);e&&(s.delete(t.pointerId),!l||!v||t.pointerId!==v[0]&&t.pointerId!==v[1]?d?d=!1:n||P(t,e):Y(t.pointerId))},M=t=>{j(t,!1)},C=t=>{j(t,!0)},H=t=>{(d||l)&&t.preventDefault()};return o.addEventListener("pointerdown",I),o.addEventListener("pointermove",_),o.addEventListener("pointerup",M),o.addEventListener("pointercancel",C),o.addEventListener("lostpointercapture",C),o.addEventListener("touchmove",H,{passive:!1}),[()=>o.removeEventListener("pointerdown",I),()=>o.removeEventListener("pointermove",_),()=>o.removeEventListener("pointerup",M),()=>o.removeEventListener("pointercancel",C),()=>o.removeEventListener("lostpointercapture",C),()=>o.removeEventListener("touchmove",H)]}(t,s,t=>{h=t})),i}t.DEFAULT_GROUPS=n,t.PIXELS_PER_WHEEL_LINE=16,t.PRESET_GROUPS=o,t.TOUCH_DOUBLE_TAP_MS=300,t.TOUCH_DOUBLE_TAP_PX=24,t.TOUCH_PAN_SLOP_PX=10,t.ZOOM_PER_WHEEL_PIXEL=e,t.attach=function(t,n){const e=function(t){const n=t.commands;if(!n||"function"!=typeof n.getContainer)throw new Error("attach(jm) needs jm.commands.getContainer()");return n.getContainer()}(t),o=d.get(e);o&&(l(o),d.delete(e));const i=r(n),c={jm:t,container:e,bindings:i,teardown:[],savedTouchAction:e.style.touchAction};return c.teardown=y(c),d.set(e,c),m(e,t.commands,i),{detach(){d.get(e)===c&&(l(c),d.delete(e))}}},t.bindingKey=i,t.matchBinding=c,t.resolveBindings=r});
+//# sourceMappingURL=jsmind.interact.umd.js.map
+
+</script>
+<script>
+/*
+ * Shell behaviour for a standalone jsMind page.
+ *
+ * The page carries three things: the renderer (window.jsMind, from the inlined
+ * UMD bundle), the map as JSON in an inline <script> block, and this file.
+ * Nothing here reaches the network and nothing here knows where the map came
+ * from, so the same shell serves a page that was exported to disk and one an
+ * editor fills in memory — only the data source changes.
+ *
+ * Gestures come from the optional `jsmind/interact` module, inlined in the
+ * same bundle slot as the core UMD and attached with `jsMind.interact.attach`.
+ * The shell keeps the toolbar, the data source and the PNG export; it does
+ * not install its own wheel, drag or double-click listeners.
+ */
+/* global jsMind */
+(function () {
+    'use strict';
+
+    /** Element the map is rendered into. */
+    const CONTAINER_ID = 'jsmind';
+
+    /** Block holding the map document. */
+    const DATA_ID = 'jsmind-data';
+
+    /** Element that carries a failure message. */
+    const ERROR_ID = 'jsmind-error';
+
+    /** The toolbar's controls. */
+    const FIT_ID = 'jsmind-fit';
+    const ZOOM_IN_ID = 'jsmind-zoom-in';
+    const ZOOM_OUT_ID = 'jsmind-zoom-out';
+    const EXPORT_ID = 'jsmind-export';
+
+    /**
+     * How much one press of a zoom button changes the factor.
+     *
+     * A multiplication, not an addition, so the steps are reversible: pressing
+     * in and then out by the same number of steps returns the factor it
+     * started from, whatever that was. 1.25 is exact in binary, so a round
+     * trip of any number of steps lands on the same number rather than nearly.
+     */
+    const ZOOM_STEP = 1.25;
+
+    /**
+     * The zoom range the library clamps to.
+     *
+     * @remarks
+     * Mirrors `JmViewportScaleRange` in `src/view/viewport.ts`, which this page
+     * cannot import - the bundle is one global. Only the buttons' end state
+     * comes from here; the clamping itself stays the library's.
+     */
+    const ZOOM_MIN = 0.1;
+    const ZOOM_MAX = 4;
+
+    /**
+     * Reads the mind map document embedded in this page.
+     *
+     * Kept on its own on purpose: this is the only function that knows the
+     * document arrives as an inline script block. An online editor reusing this
+     * shell replaces this function and leaves the rest alone.
+     *
+     * @returns {object} The parsed mind map document.
+     */
+    function readInlineData() {
+        const element = document.getElementById(DATA_ID);
+        if (element === null) {
+            throw new Error('no #' + DATA_ID + ' block in the page');
+        }
+        return JSON.parse(element.textContent || '');
+    }
+
+    /**
+     * Says which end of the zoom range the buttons have reached.
+     *
+     * @remarks
+     * The scale is read back from `commands.getViewport()` - the number the
+     * library clamped the last command to - rather than counted here, because
+     * the wheel and the double-click move the same factor and a counter would
+     * be wrong the moment either of them ran.
+     *
+     * The button at the end of its direction is `disabled`: a reader who
+     * pressed the last step and saw nothing move can see the reason, and the
+     * browser refuses the press instead of a handler quietly doing nothing.
+     * Only one side is ever off, and only at the very end of the range.
+     *
+     * @param commands - The library's command surface.
+     */
+    function syncZoomButtons(commands) {
+        const scale = commands.getViewport().scale;
+        const zoomIn = document.getElementById(ZOOM_IN_ID);
+        const zoomOut = document.getElementById(ZOOM_OUT_ID);
+        if (zoomIn !== null) {
+            zoomIn.disabled = scale >= ZOOM_MAX;
+        }
+        if (zoomOut !== null) {
+            zoomOut.disabled = scale <= ZOOM_MIN;
+        }
+    }
+
+    /**
+     * Brings the page's controls up to date with the view.
+     *
+     * @remarks
+     * Toolbar zoom ends here so the buttons read the scale the library just
+     * clamped to. The host's `touch-action` is left alone: `attach()` owns
+     * that for the whole attachment, and it must not flip with `canPan`.
+     *
+     * @param commands - The library's command surface.
+     */
+    function syncViewportUi(commands) {
+        syncZoomButtons(commands);
+    }
+
+    /**
+     * Saves the whole map as a PNG.
+     *
+     * @remarks
+     * `exportImage` draws the map's content at its own size, not the part of it
+     * the window happens to show, so what a reader saves is the whole map - and
+     * a fit or a zoom changes nothing about the file.
+     *
+     * The object URL is looked up when the button is pressed rather than
+     * captured here, so a page that has replaced `URL.createObjectURL` (a test,
+     * an embedder) is the one that runs.
+     *
+     * @param jm - The jsMind instance showing the map.
+     */
+    async function savePng(jm) {
+        let url = null;
+        try {
+            const result = await jm.exportImage();
+            url = URL.createObjectURL(result.blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = (document.title || 'jsmind') + '.png';
+            link.click();
+        } catch (error) {
+            console.error('This page could not export the mind map as a PNG:', error);
+        } finally {
+            // Revoked on a later task, not here: the download reads the URL
+            // after the click that started it has returned.
+            if (url !== null) {
+                const started = url;
+                setTimeout(() => URL.revokeObjectURL(started), 0);
+            }
+        }
+    }
+
+    /**
+     * Wires the toolbar's four controls.
+     *
+     * @remarks
+     * Same rule as the gestures: each control reports what the reader asked
+     * for and the library decides what it means. Fit is the double-click's own
+     * call, so a button and a gesture cannot drift apart; a zoom step is a
+     * multiplication about the middle of the view, which is what a control
+     * without a pointer position has.
+     *
+     * A control that is missing is skipped rather than fatal: the page ships
+     * all four, and this keeps the shell usable from a page that laid out its
+     * own.
+     *
+     * @param container - Element the map is rendered into.
+     * @param jm - The jsMind instance showing the map.
+     */
+    function installToolbar(container, jm) {
+        const { commands } = jm;
+        const buttons = [
+            [
+                FIT_ID,
+                () => {
+                    commands.fitToView('shrink');
+                },
+            ],
+            [
+                ZOOM_IN_ID,
+                () => {
+                    commands.zoomTo(commands.getViewport().scale * ZOOM_STEP);
+                },
+            ],
+            [
+                ZOOM_OUT_ID,
+                () => {
+                    commands.zoomTo(commands.getViewport().scale / ZOOM_STEP);
+                },
+            ],
+        ];
+
+        for (const [id, command] of buttons) {
+            const element = document.getElementById(id);
+            if (element === null) {
+                continue;
+            }
+            element.addEventListener('click', () => {
+                command();
+                syncViewportUi(commands);
+            });
+        }
+
+        const exportButton = document.getElementById(EXPORT_ID);
+        if (exportButton !== null) {
+            exportButton.addEventListener('click', () => {
+                void savePng(jm);
+            });
+        }
+    }
+
+    /**
+     * Renders one document into one container.
+     *
+     * Independent of where the document came from: this is the entry an online
+     * editor calls, with data it fetched itself.
+     *
+     * @param {HTMLElement} container - Element to render into.
+     * @param {object} data - Mind map document, in the v2 JSON format.
+     * @returns {Promise<object>} The jsMind instance showing the map.
+     */
+    async function render(container, data) {
+        // The instance owns the box from its construction: taking it over is the
+        // default mode, and the instance applies it when the map is opened. That
+        // is what keeps a map larger than the window from opening with a
+        // scrollbar on each axis that the first gesture would then remove, and
+        // it is the only way the gestures below have a map to move.
+        const jm = await jsMind.create(container);
+        const mind = jsMind.Serializer.create('json').deserialize(data);
+        await jm.open(mind);
+        // Nothing is fitted here. A map opens at its natural size, which is the
+        // size its text was written for: fitting a large map to the window
+        // shrinks it until the labels are unreadable, and that is a decision for
+        // whoever is showing the map, not for the page that renders one. The
+        // double-click below is this page's answer to "show me all of it", and
+        // it is only made when the reader asks.
+        // Gestures, including the host's touch-action, come from attach():
+        // whenever the attachment handles pan or zoom and is not native,
+        // touch-action stays none for the whole attachment, even if the map
+        // cannot currently pan. The shell must not overwrite that from canPan.
+        jsMind.interact.attach(jm);
+        // Last, so the zoom buttons read the state decided above rather than
+        // an empty one.
+        syncViewportUi(jm.commands);
+        installToolbar(container, jm);
+        return jm;
+    }
+
+    /**
+     * Reports a failed render in the page instead of leaving it blank.
+     *
+     * @param {unknown} error - What went wrong.
+     */
+    function showFailure(error) {
+        const element = document.getElementById(ERROR_ID);
+        if (element === null) {
+            return;
+        }
+        const message = error && error.message ? error.message : String(error);
+        element.textContent = 'This page could not render the mind map: ' + message;
+        element.hidden = false;
+    }
+
+    /**
+     * Reads this page's document and renders it.
+     */
+    async function main() {
+        const container = document.getElementById(CONTAINER_ID);
+        try {
+            await render(container, readInlineData());
+        } catch (error) {
+            showFailure(error);
+        }
+    }
+
+    main();
+})();
+
+</script>
+</body>
+</html>

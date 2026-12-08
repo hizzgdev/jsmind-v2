@@ -1,0 +1,29 @@
+{
+  "title": "Product docs navigation",
+  "sections": [
+    {
+      "name": "Getting started",
+      "side": "right",
+      "tone": "success",
+      "pages": ["Install and setup", "First example", "FAQ"]
+    },
+    {
+      "name": "Core concepts",
+      "side": "right",
+      "tone": "primary",
+      "pages": ["Map structure", "Nodes and style", "Export and share"]
+    },
+    {
+      "name": "Integration",
+      "side": "left",
+      "tone": "info",
+      "pages": ["Embed in a page", "Batch generate with CLI", "Validate in automation"]
+    },
+    {
+      "name": "Release notes",
+      "side": "left",
+      "tone": "warning",
+      "pages": ["Release cadence", "Breaking changes", "Migration checklist"]
+    }
+  ]
+}
