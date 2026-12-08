@@ -844,11 +844,12 @@ class ClosedPRWeka(FakeWeka):
 
 
 class GroomAfterPRCloseTests(unittest.TestCase):
-    """A close joins the batch card, or starts one.
+    """A merged close joins the batch card, or starts one.
 
-    Merged or abandoned, the close is what moves the repository on, so the
-    follow-ups it leaves behind are what scout files issues for. Intake joins a
-    card still in `ready` and starts a fresh one otherwise: a card a worker has
+    Only a merge lands code, and the follow-ups it leaves behind are what scout
+    files issues for; an abandoned close is not queued at all, because nothing
+    landed and its issue goes back to the pool by itself. Intake joins a card
+    still in `ready` and starts a fresh one otherwise: a card a worker has
     claimed has already been read past, so a number appended then is lost.
     """
 
@@ -894,15 +895,28 @@ class GroomAfterPRCloseTests(unittest.TestCase):
             "gone whatever the create does",
         )
 
-    def test_a_closed_unmerged_pr_still_queues_a_scout_card(self):
+    def test_a_closed_unmerged_pr_queues_no_scout_card(self):
+        """Nothing landed, so there is no follow-up for scout to reconcile.
+
+        An abandoned PR frees its issue by itself — that is cleanup's job, not a
+        batch card's. A card raised here is read by a worker that then finds no
+        merged code to look at, which costs a turn and buys nothing.
+        """
         weka = ClosedPRWeka(config=GROOM)
 
         weka.handle_pr(closed_pr_payload(merged=False))
 
-        creates = weka.creates()
-        self.assertEqual(len(creates), 1, weka.kanban_calls)
-        self.assertEqual(weka.card_comments()[0][2], f"pr/{PR_NUMBER}",
-                         "an abandoned PR leaves follow-ups too: it joins the batch the same way")
+        self.assertEqual(weka.creates(), [], "an abandoned close must not start a batch")
+        self.assertEqual(weka.card_comments(), [], "and must not join one either")
+        self.assertEqual(
+            weka.close_events, ["cleanup", "strip"],
+            "cleanup and the label strip still run; only the card is skipped",
+        )
+        self.assertEqual(
+            weka.cleaned, [("fix/arranger-cousin-spacing", False)],
+            "an unmerged close keeps the local branch",
+        )
+        self.assertEqual(weka.stripped, [(PR_NUMBER, ("weka",))])
 
     def test_a_ready_groom_card_takes_the_close_as_an_entry(self):
         """A card no worker has claimed yet *is* the batch: the number joins it."""
@@ -963,13 +977,17 @@ class GroomAfterPRCloseTests(unittest.TestCase):
 
     def test_the_new_card_body_is_constant(self):
         """No trigger snapshot, no URL, no number: one fixed string."""
-        merged = ClosedPRWeka(config=GROOM)
-        merged.handle_pr(closed_pr_payload(merged=True))
-        abandoned = ClosedPRWeka(config=GROOM)
-        abandoned.handle_pr(closed_pr_payload(merged=False))
+        first_close = ClosedPRWeka(config=GROOM)
+        first_close.handle_pr(closed_pr_payload(merged=True))
+        other = closed_pr_payload(merged=True, number=PR_NUMBER + 1)
+        other["pull_request"]["title"] = "a different PR entirely"
+        second_close = ClosedPRWeka(config=GROOM)
+        second_close.handle_pr(other)
 
-        first = merged.creates()[0]
-        second = abandoned.creates()[0]
+        first = first_close.creates()[0]
+        second = second_close.creates()[0]
+        self.assertNotEqual(first[1], second[1],
+                            "the titles differ, or this comparison says nothing")
         self.assertEqual(
             first[first.index("--body") + 1], second[second.index("--body") + 1],
             "the body must not vary per PR",
