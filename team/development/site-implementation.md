@@ -61,7 +61,7 @@
 
 - 顶栏按 `html.indexOf('<header')` 到 `</header>` 切片，`assertSharedHeader()` 比较：标题文字（`jsMind V2` / `jsMind V2 Docs` / `jsMind V2 Tutorials`）、标题链接指向本站入口、`<img>` 的 `src` 能解析到构建产出的文件、菜单项文字与地址与顺序、跨站条目的 `target="_blank"` 与 `rel` 里的 `noopener` / `noreferrer`、以及右侧四个部件按 `site-nav` → `header-lang` → `appearance-switch` → `header-social` 出现。
 - 首页状态另有断言：`<title>`、`<h1>`、`{{` 不能残留、`id="recent-tutorials"`、`<ul class="recent-list">` 里的条目与 `recentTutorialPosts()` 逐项一致（地址与 `data-href-en` / `data-href-zh`）、`LANG_KEY` 与 `APPEARANCE_KEY`、明暗判定出现在 `<body>` 之前、语言按钮是 `aria-haspopup` 的 `<button>` 而开关是 `role="switch"`。
-- GTM 两向都钉住：源码里只能留 `{{GTM_HEAD}}` 槽位，production 的首页产物必须带 `googletagmanager.com/gtm.js?id=GTM-PGBMJB3W` 并 bootstrap `window.dataLayer`。预览一侧 `site.config.mjs` 在 import 时就钉死 profile，所以这条靠一个 `JSMIND_SITE_ENV=preview` 的子进程比对：`GTM_HEAD` 与 `GTM_HEAD_HTML` 都是空字符串，首页产物里没有 `gtm.js`——预览流量才进不了正式统计。
+- GTM 两向都钉住：源码里必须留 `{{GTM_HEAD}}` 槽位（断言只看槽位在不在，不禁止模板里另写脚本），production 的首页产物必须带 `googletagmanager.com/gtm.js?id=GTM-PGBMJB3W` 并 bootstrap `window.dataLayer`。预览一侧 `site.config.mjs` 在 import 时就钉死 profile，所以这条靠一个 `JSMIND_SITE_ENV=preview` 的子进程比对：`GTM_HEAD` 与 `GTM_HEAD_HTML` 都是空字符串，首页产物里没有 `gtm.js`——预览流量才进不了正式统计。
 - 图标字形与主题 `icons.css` 的 path data 逐字比较（`theme-default/styles/icons.css` 按字面路径读，所以工作树里没有 `node_modules` 时这组会 ENOENT；先 `ln -s ../../node_modules node_modules` 再跑，`git add` 前删掉链接）。
 - 首页与 playground 的产物不许出现写给维护者看的串（测试文件名、`node_modules/`、`rewritePlayground`、assembly 的说明）。这条就是本文档存在的原因：注释要搬到这里，不能写回模板。
 
