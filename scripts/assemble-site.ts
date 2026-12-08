@@ -355,6 +355,34 @@ export function rewritePlayground(html: string): string {
 }
 
 /**
+ * Adds the GTM head markup to a published plain-HTML page.
+ *
+ * `example/playground.html` is also the page `npm run server` serves, so the
+ * container cannot sit in that source file as a `{{GTM_HEAD}}` slot: the slot
+ * would stay a literal locally. The published copy gets it here instead, from
+ * the same {@link GTM_HEAD_HTML} the product page fills its slot with — empty
+ * on a preview build, which is what keeps preview traffic out of the
+ * production container.
+ *
+ * A production page with no `</head>` fails the build rather than publishing
+ * one that is never counted, the same way a missed path stops
+ * {@link rewritePlayground}.
+ *
+ * @param html - A page rewritten for the site root.
+ * @returns The page to publish.
+ */
+export function injectGtmHead(html: string): string {
+    if (GTM_HEAD_HTML === '') {
+        return html;
+    }
+    const close = html.indexOf('</head>');
+    if (close === -1) {
+        throw new Error('page has no </head> to carry the GTM markup');
+    }
+    return `${html.slice(0, close)}${GTM_HEAD_HTML}${html.slice(close)}`;
+}
+
+/**
  * Writes the root product page, the playground, the bundle, the icons and the
  * skill directory into an already-created site directory. Does not wipe the
  * directory or build either VitePress site.
@@ -383,7 +411,7 @@ export function assembleRootSite(root: string, siteDir: string): void {
     }
 
     const playground = readFileSync(join(root, 'example', 'playground.html'), 'utf8');
-    writeFileSync(join(siteDir, 'playground.html'), rewritePlayground(playground));
+    writeFileSync(join(siteDir, 'playground.html'), injectGtmHead(rewritePlayground(playground)));
 
     cpSync(join(root, SKILL_DIR), join(siteDir, SKILL_DIR), { recursive: true });
 

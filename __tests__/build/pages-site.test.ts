@@ -47,6 +47,7 @@ import {
     DOCS_PAGE_REDIRECTS,
     docsLanguageRedirectHtml,
     docsPageRedirectHtml,
+    injectGtmHead,
     landingPageHtml,
     LOCAL_ICON_HREF_PREFIX,
     moduleScriptSrcs,
@@ -68,6 +69,7 @@ import {
 import {
     DOCS_BASE,
     DOCS_URL,
+    GTM_HEAD_HTML,
     HOME_URL,
     PRODUCTION_URL,
     SITE_ORIGIN,
@@ -114,14 +116,18 @@ const PREVIEW_PROFILE_PROBE = `
 `;
 
 const PREVIEW_GTM_PROBE = `
-    const { landingPageHtml } = await import(${JSON.stringify(pathToFileURL(join(ROOT, 'scripts/assemble-site.ts')).href)});
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { landingPageHtml, rewritePlayground, injectGtmHead } = await import(${JSON.stringify(pathToFileURL(join(ROOT, 'scripts/assemble-site.ts')).href)});
     const config = await import(${JSON.stringify(pathToFileURL(join(ROOT, 'site.config.mjs')).href)});
     const page = landingPageHtml(${JSON.stringify(ROOT)});
+    const playground = injectGtmHead(rewritePlayground(readFileSync(join(${JSON.stringify(ROOT)}, 'example', 'playground.html'), 'utf8')));
     console.log('GTM ' + JSON.stringify({
         SITE_PROFILE: config.SITE_PROFILE,
         headLen: config.GTM_HEAD.length,
         html: config.GTM_HEAD_HTML,
         pageHasGtm: page.includes('googletagmanager.com/gtm.js'),
+        playgroundHasGtm: playground.includes('googletagmanager.com/gtm.js'),
     }));
 `;
 
@@ -458,7 +464,23 @@ function imgSrcByAlt(html: string, alt: string): string | null {
 function fixturePlayground(): string {
     const icons = SITE_ICON_FILES.map((name) => `<link rel="icon" href="${LOCAL_ICON_HREF_PREFIX}${name}">`)
         .join('\n');
-    return `${icons}\n<script src="../dist/jsmind.js" type="module"></script>\n<script defer src="../dist/jsmind.interact.umd.js"></script>\n`;
+    // A whole page, because the published copy gets the GTM markup injected
+    // before `</head>`: a fragment would exercise a different code path than
+    // the page `npm run server` serves.
+    return [
+        '<!DOCTYPE html>',
+        '<html lang="en">',
+        '<head>',
+        '<title>jsMind V2 Playground</title>',
+        icons,
+        '</head>',
+        '<body>',
+        '<script src="../dist/jsmind.js" type="module"></script>',
+        '<script defer src="../dist/jsmind.interact.umd.js"></script>',
+        '</body>',
+        '</html>',
+        '',
+    ].join('\n');
 }
 
 /**
@@ -1406,6 +1428,29 @@ describe('pages site assembly', () => {
         );
     });
 
+    it('injects the GTM container into the published playground head, not into the server page', () => {
+        // `example/playground.html` is also the page `npm run server` serves,
+        // so it cannot carry a build-time slot: the literal would show up
+        // locally. The container is added to the published copy instead.
+        const source = readFileSync(join(ROOT, 'example', 'playground.html'), 'utf8');
+        assert.ok(
+            !source.includes('googletagmanager.com/gtm.js'),
+            'the playground source must stay free of the container'
+        );
+
+        const published = injectGtmHead(rewritePlayground(source));
+        const head = published.slice(published.indexOf('<head>'), published.indexOf('</head>'));
+        assert.ok(
+            head.includes('https://www.googletagmanager.com/gtm.js?id=GTM-PGBMJB3W'),
+            'the published playground should load the GTM container from its head'
+        );
+        assert.ok(head.includes('window.dataLayer'), 'the published playground should bootstrap dataLayer');
+
+        // A production page without a head would ship uncounted, so the build
+        // stops instead of publishing it.
+        assert.throws(() => injectGtmHead('<p>no head</p>'), /no <\/head>/);
+    });
+
     it('writes the product page, the playground, the bundle, the icons and the skill into the site root', () => {
         const dir = mkdtempSync(join(tmpdir(), 'jsmind-site-'));
         try {
@@ -1431,10 +1476,42 @@ describe('pages site assembly', () => {
             const publishedIcons = SITE_ICON_FILES.map((name) => `<link rel="icon" href="${name}">`)
                 .join('\n');
             const publishedPlayground = readFileSync(join(dir, '_site', 'playground.html'), 'utf8');
-            assert.strictEqual(
-                publishedPlayground,
-                `${publishedIcons}\n<script src="jsmind.js" type="module"></script>\n`
-                + '<script defer src="jsmind.interact.umd.js"></script>\n'
+            // The published page is the rewritten source plus the GTM markup in
+            // its head. The expected string comes from the source shape, so a
+            // build that stopped injecting `GTM_HEAD_HTML` leaves it out and
+            // this comparison goes red.
+            const rewrittenPlayground = [
+                '<!DOCTYPE html>',
+                '<html lang="en">',
+                '<head>',
+                '<title>jsMind V2 Playground</title>',
+                publishedIcons,
+                '</head>',
+                '<body>',
+                '<script src="jsmind.js" type="module"></script>',
+                '<script defer src="jsmind.interact.umd.js"></script>',
+                '</body>',
+                '</html>',
+                '',
+            ].join('\n');
+            // The expected string inserts the markup with the same slice at
+            // `</head>` that `injectGtmHead()` uses: `String.replace` would expand
+            // `$&`-style sequences in `GTM_HEAD_HTML` instead of inserting them.
+            const headClose = rewrittenPlayground.indexOf('</head>');
+            const expectedPlayground = `${rewrittenPlayground.slice(
+                0,
+                headClose
+            )}${GTM_HEAD_HTML}${rewrittenPlayground.slice(headClose)}`;
+            assert.strictEqual(publishedPlayground, expectedPlayground);
+            const gtmAt = publishedPlayground.indexOf('https://www.googletagmanager.com/gtm.js?id=GTM-PGBMJB3W');
+            assert.ok(gtmAt !== -1, 'the production playground should load the GTM container');
+            assert.ok(
+                gtmAt < publishedPlayground.indexOf('</head>'),
+                'the container should load from the published playground head'
+            );
+            assert.ok(
+                publishedPlayground.includes('window.dataLayer'),
+                'the production playground should bootstrap dataLayer'
             );
             assert.deepStrictEqual(iconHrefs(publishedPlayground), [...SITE_ICON_FILES]);
             // Every published icon is the `docs/public/` file itself, so the two
@@ -1497,6 +1574,7 @@ describe('pages site assembly', () => {
             headLen: 0,
             html: '',
             pageHasGtm: false,
+            playgroundHasGtm: false,
         });
     });
 
