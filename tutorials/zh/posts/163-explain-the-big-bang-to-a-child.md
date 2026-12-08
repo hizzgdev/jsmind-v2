@@ -98,6 +98,8 @@ agent 一般会给你一张 PNG，也可能同时留下一份 `.json` 文件。�
 
 ## 接下来可以看
 
+下一篇：[把思维导图交给别人](./164-hand-a-mind-map-to-someone-else)
+
 - [用 jsMind Skill 做你的第一张思维导图](./161-first-mind-map-with-skill) — 安装 Skill，并从零画一张图
 - [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 如果想更仔细地给节点上色
 - <a href="../../../docs/zh/guide/skill.html">Skill</a> — skill 的安装与用法

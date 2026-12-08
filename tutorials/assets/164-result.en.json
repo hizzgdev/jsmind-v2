@@ -1,0 +1,322 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "Spring team outing",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "Spring team outing"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6kbuj",
+        "jm-mxe6kc9f",
+        "jm-mxe6kcn3",
+        "jm-mxe6kd1c"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6kbuj": {
+      "id": "jm-mxe6kbuj",
+      "content": {
+        "type": "text",
+        "value": "Goals"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6kdf5",
+        "jm-mxe6kds0"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe6kc9f": {
+      "id": "jm-mxe6kc9f",
+      "content": {
+        "type": "text",
+        "value": "Draft itinerary"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6ke5s",
+        "jm-mxe6kejw"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6kcn3": {
+      "id": "jm-mxe6kcn3",
+      "content": {
+        "type": "text",
+        "value": "Gear and budget"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6kgga",
+        "jm-mxe6kgt7",
+        "jm-mxe6kh6z"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6kd1c": {
+      "id": "jm-mxe6kd1c",
+      "content": {
+        "type": "text",
+        "value": "Still to confirm"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6khkn",
+        "jm-mxe6khxy",
+        "jm-mxe6kibh"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
+    },
+    "jm-mxe6kdf5": {
+      "id": "jm-mxe6kdf5",
+      "content": {
+        "type": "text",
+        "value": "Help teammates know each other better"
+      },
+      "parent": "jm-mxe6kbuj",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe6kds0": {
+      "id": "jm-mxe6kds0",
+      "content": {
+        "type": "text",
+        "value": "Take a break from work talk"
+      },
+      "parent": "jm-mxe6kbuj",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe6ke5s": {
+      "id": "jm-mxe6ke5s",
+      "content": {
+        "type": "text",
+        "value": "Morning: hike"
+      },
+      "parent": "jm-mxe6kc9f",
+      "children": [
+        "jm-mxe6keyt",
+        "jm-mxe6kfbz"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6kejw": {
+      "id": "jm-mxe6kejw",
+      "content": {
+        "type": "text",
+        "value": "Afternoon: picnic"
+      },
+      "parent": "jm-mxe6kc9f",
+      "children": [
+        "jm-mxe6kfp7",
+        "jm-mxe6kg2i"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6keyt": {
+      "id": "jm-mxe6keyt",
+      "content": {
+        "type": "text",
+        "value": "Meet at 9:00"
+      },
+      "parent": "jm-mxe6ke5s",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6kfbz": {
+      "id": "jm-mxe6kfbz",
+      "content": {
+        "type": "text",
+        "value": "About 6 km"
+      },
+      "parent": "jm-mxe6ke5s",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6kfp7": {
+      "id": "jm-mxe6kfp7",
+      "content": {
+        "type": "text",
+        "value": "Park lawn"
+      },
+      "parent": "jm-mxe6kejw",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6kg2i": {
+      "id": "jm-mxe6kg2i",
+      "content": {
+        "type": "text",
+        "value": "Simple barbecue"
+      },
+      "parent": "jm-mxe6kejw",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6kgga": {
+      "id": "jm-mxe6kgga",
+      "content": {
+        "type": "text",
+        "value": "Transport and tickets"
+      },
+      "parent": "jm-mxe6kcn3",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6kgt7": {
+      "id": "jm-mxe6kgt7",
+      "content": {
+        "type": "text",
+        "value": "Food and drinks"
+      },
+      "parent": "jm-mxe6kcn3",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6kh6z": {
+      "id": "jm-mxe6kh6z",
+      "content": {
+        "type": "text",
+        "value": "First-aid kit and sunscreen"
+      },
+      "parent": "jm-mxe6kcn3",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6khkn": {
+      "id": "jm-mxe6khkn",
+      "content": {
+        "type": "text",
+        "value": "Headcount and dietary needs"
+      },
+      "parent": "jm-mxe6kd1c",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
+    },
+    "jm-mxe6khxy": {
+      "id": "jm-mxe6khxy",
+      "content": {
+        "type": "text",
+        "value": "Who can drive"
+      },
+      "parent": "jm-mxe6kd1c",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
+    },
+    "jm-mxe6kibh": {
+      "id": "jm-mxe6kibh",
+      "content": {
+        "type": "text",
+        "value": "Rain backup plan"
+      },
+      "parent": "jm-mxe6kd1c",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}
