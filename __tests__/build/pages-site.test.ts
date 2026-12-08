@@ -1494,10 +1494,15 @@ describe('pages site assembly', () => {
                 '</html>',
                 '',
             ].join('\n');
-            assert.strictEqual(
-                publishedPlayground,
-                rewrittenPlayground.replace('</head>', `${GTM_HEAD_HTML}</head>`)
-            );
+            // The expected string inserts the markup with the same slice at
+            // `</head>` that `injectGtmHead()` uses: `String.replace` would expand
+            // `$&`-style sequences in `GTM_HEAD_HTML` instead of inserting them.
+            const headClose = rewrittenPlayground.indexOf('</head>');
+            const expectedPlayground = `${rewrittenPlayground.slice(
+                0,
+                headClose
+            )}${GTM_HEAD_HTML}${rewrittenPlayground.slice(headClose)}`;
+            assert.strictEqual(publishedPlayground, expectedPlayground);
             const gtmAt = publishedPlayground.indexOf('https://www.googletagmanager.com/gtm.js?id=GTM-PGBMJB3W');
             assert.ok(gtmAt !== -1, 'the production playground should load the GTM container');
             assert.ok(
