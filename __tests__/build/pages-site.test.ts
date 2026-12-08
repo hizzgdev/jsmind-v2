@@ -416,7 +416,7 @@ function anchorHrefs(html: string): string[] {
  *
  * Order is asserted as a sequence of slugs rather than of titles, because the
  * slug starts with the post number (`<number>-<english-slug>.html`, fixed by
- * `team/development/tutorials-plan.md`) — so comparing slugs compares the
+ * `team/development/tutorials-catalog.md`) — so comparing slugs compares the
  * numbering and nothing a title edit can move.
  */
 function tutorialSlugFromHref(href: string): string {

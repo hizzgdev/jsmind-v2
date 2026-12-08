@@ -6,7 +6,7 @@
 > **日期**：2026-12-08
 > **负责人**：Mira（Project Manager）
 >
-> 本文放在 `team/development/`，不放进 `tutorials/`：那是公开教程栏目，VitePress 会把其中的 markdown 做成站点页面。原先的 `tutorials-plan.md` 已并入本文（见第 6 节），只剩一行指向这里。
+> 本文放在 `team/development/`，不放进 `tutorials/`：那是公开教程栏目，VitePress 会把其中的 markdown 做成站点页面。原先的 `tutorials-plan.md` 已并入本文（见第 6 节）并已删除。
 
 ## 1. 这份目录要解决什么
 
@@ -435,7 +435,7 @@
 
 ## 6. 栏目规则与发布流程
 
-原先的 `team/development/tutorials-plan.md`（2026-11-26）另有一份栏目计划。其中仍有效的栏目规则和发布流程并入本节；它和本文不一致的地方（材料位置、起始编号、「约每周 1 到 2 篇」的节奏）一律按本文。`tutorials-plan.md` 现在只保留一行指向本文。
+原先的 `team/development/tutorials-plan.md`（2026-11-26）另有一份栏目计划。其中仍有效的栏目规则和发布流程并入本节；它和本文不一致的地方（材料位置、起始编号、「约每周 1 到 2 篇」的节奏）一律按本文。并入后 `tutorials-plan.md` 已删除，教程栏目的规划只以本文为准。
 
 ### 6.1 定位与原则
 
