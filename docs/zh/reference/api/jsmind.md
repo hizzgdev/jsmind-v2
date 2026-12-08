@@ -64,7 +64,7 @@ static NodeSide: { Center: 0; Left: -1; Right: 1; SideA: 1; SideB: -1 }
 static Serializer: typeof JmMindSerializerFactory
 ```
 
-序列化器工厂。支持的格式是 `jsMind.Serializer.create('json')` 和 `jsMind.Serializer.create('freemind')`。
+序列化器工厂。只有 `jsMind.Serializer.create('json')` 已实现；`'freemind'` 是占位，`serialize` / `deserialize` 抛 `JsMindError`。
 
 ### commands {#JsMind.commands}
 
