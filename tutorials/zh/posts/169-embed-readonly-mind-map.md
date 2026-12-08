@@ -148,6 +148,9 @@ npx --yes serve tutorials/examples/169-readonly-embed
 
 ## 接下来可以看
 
+下一篇：[给导图加上工具条](./170-add-toolbar)
+
+
 - [用 jsMind Skill 做你的第一张思维导图](./161-first-mind-map-with-skill) — 若还没有可嵌入的 `.json`
 - <a href="../../../docs/zh/reference/interact.html">交互</a> — `attach` 与分组
 - <a href="../../../docs/zh/reference/api/jsmind.html">JsMind API</a> — `create` / `open`

@@ -189,6 +189,9 @@ proposal-review.png: 2400x1600 (214.1 KB)
 
 ## 接下来可以看
 
+下一篇：[用脚本从已有数据生成思维导图](./167-generate-mind-map-from-data)
+
+
 - [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 只用色调标重点
 - [调整导图的结构和位置](./165-adjust-structure-and-position) — 先改结构，再谈外观
 - [把思维导图交给别人](./164-hand-a-mind-map-to-someone-else) — 外观定稿后交出 PNG / HTML / `.json`

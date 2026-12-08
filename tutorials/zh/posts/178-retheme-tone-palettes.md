@@ -12,7 +12,7 @@ tags:
 
 产品里要嵌 jsMind 时，常见麻烦是：节点已经正确用了 `primary` / `success` / `warning`，可颜色仍是库的默认蓝绿橙，和品牌色对不上。这篇**不换语气名字**，只改 `mind.style.tones` 里的调色板，让整张图跟着品牌色走。
 
-这和 [162](./162-color-nodes-with-tones) 不同：162 是给指定节点选 tone。也和 [166](./166-style-beyond-tones) 不同：166 是给单个节点写字号或边框。整图默认语气和共用几何见文档级外观那一类文章；本篇只盯调色板。
+这和 [162](./162-color-nodes-with-tones) 不同：162 是给指定节点选 tone。也和 [166](./166-style-beyond-tones) 不同：166 是给单个节点写字号或边框。整图默认语气和共用几何见[给整张导图换一套文档级外观](./177-restyle-document-look)；本篇只盯调色板。
 
 下面用「蓝湾」内部工具里的「本周发布检查」作例子。图上的状态节点已经设好了语气名；要把填充色换成蓝湾青绿系，而不是把每个节点改成裸颜色。
 
@@ -189,6 +189,9 @@ $ npx --yes serve tutorials/examples/178-brand-tones
 - 改后：<a :href="resultMap" download="release-check-branded.json">release-check-branded.json</a>
 
 ## 接下来可以看
+
+下一篇：[在自己的应用里复用同一套自定义外观](./179-reuse-shared-look)
+
 
 - [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 先选对语气名
 - [在色调之外调整导图外观](./166-style-beyond-tones) — 单个节点的字号 / 边框（不是调色板）

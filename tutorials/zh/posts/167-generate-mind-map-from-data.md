@@ -239,6 +239,9 @@ node generate-map.mjs docs-outline.json docs-nav.json docs-nav.png docs-nav.html
 
 ## 接下来可以看
 
+下一篇：[在自动化里维护已有的思维导图](./168-maintain-mind-maps-in-automation)
+
+
 - [把思维导图交给别人](./164-hand-a-mind-map-to-someone-else) — 生成之后按场合交出 PNG / HTML / `.json`
 - [用 jsMind Skill 做你的第一张思维导图](./161-first-mind-map-with-skill) — 从零创建并认识 CLI
 - [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 色调怎么表示重点（本页只按栏目用了 tone）

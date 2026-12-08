@@ -159,9 +159,12 @@ style: theme=default defaultTone=info overrides=defaultTone,background,node,line
 | [166](./166-style-beyond-tones) | 给**单个节点**改字号 / 边框 / 进入连线 |
 | **本篇** | 改**整张图共用**的 `mind.style`（默认语气、背景、共用几何） |
 
-需要品牌色对齐语气调色板时，是下一类主题文章（改 `mind.style.tones`），不是把颜色写死在每个节点上。
+需要品牌色对齐语气调色板时，是[按品牌色改写语气调色板](./178-retheme-tone-palettes)（改 `mind.style.tones`），不是把颜色写死在每个节点上。
 
 ## 接下来可以看
+
+下一篇：[按品牌色改写语气调色板](./178-retheme-tone-palettes)
+
 
 - [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 节点级 tone
 - [在色调之外调整导图外观](./166-style-beyond-tones) — 节点级字号 / 边框 / 连线

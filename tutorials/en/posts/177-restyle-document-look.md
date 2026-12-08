@@ -159,9 +159,12 @@ Downloads on this page:
 | [166](./166-style-beyond-tones) | Font size / border / incoming line on **one node** |
 | **This page** | Shared `mind.style` for the **whole map** (default tone, background, shared geometry) |
 
-Aligning tone palettes with brand colours is the next theme topic (`mind.style.tones`), not hard-coding colours on every node.
+Aligning tone palettes with brand colours is the next theme topic ([Retheme tone palettes to match your brand](./178-retheme-tone-palettes), `mind.style.tones`), not hard-coding colours on every node.
 
 ## Where to go next
+
+Next: [Retheme tone palettes to match your brand](./178-retheme-tone-palettes)
+
 
 - [Color specific nodes to mark what matters](./162-color-nodes-with-tones) — node-level tones
 - [Style a mind map beyond tones](./166-style-beyond-tones) — node-level font / border / lines
