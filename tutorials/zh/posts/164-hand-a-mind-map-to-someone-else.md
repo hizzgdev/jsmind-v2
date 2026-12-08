@@ -182,6 +182,8 @@ spring-outing.json: valid
 
 ## 接下来可以看
 
+下一篇：[调整导图的结构和位置](./165-adjust-structure-and-position)
+
 - [用 jsMind Skill 做你的第一张思维导图](./161-first-mind-map-with-skill) — 从零画一张图并导出 PNG
 - [用思维导图给小朋友讲宇宙大爆炸](./163-explain-the-big-bang-to-a-child) — 一个完整的画图与打扮过程
 - <a href="../../../docs/zh/guide/cli.html">CLI</a> — `export image` / `export html`、`validate` 等命令

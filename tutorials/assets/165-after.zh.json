@@ -1,0 +1,241 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "新产品上线清单",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "新产品上线清单"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6o6nz",
+        "jm-mxe6o711",
+        "jm-mxe6o7f5",
+        "jm-mxe6o7sg"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6o6nz": {
+      "id": "jm-mxe6o6nz",
+      "content": {
+        "type": "text",
+        "value": "产品准备"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6odz9",
+        "jm-mxe6oecg"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6o711": {
+      "id": "jm-mxe6o711",
+      "content": {
+        "type": "text",
+        "value": "营销推广"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6of37",
+        "jm-mxe6ofga"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6o7f5": {
+      "id": "jm-mxe6o7f5",
+      "content": {
+        "type": "text",
+        "value": "技术发布"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6og6m",
+        "jm-mxe6on5m",
+        "jm-mxe6onjf"
+      ],
+      "folded": true,
+      "side": -1,
+      "data": {}
+    },
+    "jm-mxe6o7sg": {
+      "id": "jm-mxe6o7sg",
+      "content": {
+        "type": "text",
+        "value": "支持准备"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6onye",
+        "jm-mxe6ood4",
+        "jm-mxe6oft6"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6odz9": {
+      "id": "jm-mxe6odz9",
+      "content": {
+        "type": "text",
+        "value": "功能验收"
+      },
+      "parent": "jm-mxe6o6nz",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6oecg": {
+      "id": "jm-mxe6oecg",
+      "content": {
+        "type": "text",
+        "value": "文案定稿"
+      },
+      "parent": "jm-mxe6o6nz",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6of37": {
+      "id": "jm-mxe6of37",
+      "content": {
+        "type": "text",
+        "value": "发布公告"
+      },
+      "parent": "jm-mxe6o711",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ofga": {
+      "id": "jm-mxe6ofga",
+      "content": {
+        "type": "text",
+        "value": "社媒素材"
+      },
+      "parent": "jm-mxe6o711",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6oft6": {
+      "id": "jm-mxe6oft6",
+      "content": {
+        "type": "text",
+        "value": "客服FAQ"
+      },
+      "parent": "jm-mxe6o7sg",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6og6m": {
+      "id": "jm-mxe6og6m",
+      "content": {
+        "type": "text",
+        "value": "灰度发布"
+      },
+      "parent": "jm-mxe6o7f5",
+      "children": [
+        "jm-mxe6ome7",
+        "jm-mxe6omrs"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ome7": {
+      "id": "jm-mxe6ome7",
+      "content": {
+        "type": "text",
+        "value": "流量比例"
+      },
+      "parent": "jm-mxe6og6m",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6omrs": {
+      "id": "jm-mxe6omrs",
+      "content": {
+        "type": "text",
+        "value": "回滚预案"
+      },
+      "parent": "jm-mxe6og6m",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6on5m": {
+      "id": "jm-mxe6on5m",
+      "content": {
+        "type": "text",
+        "value": "监控告警"
+      },
+      "parent": "jm-mxe6o7f5",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6onjf": {
+      "id": "jm-mxe6onjf",
+      "content": {
+        "type": "text",
+        "value": "数据库迁移"
+      },
+      "parent": "jm-mxe6o7f5",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6onye": {
+      "id": "jm-mxe6onye",
+      "content": {
+        "type": "text",
+        "value": "值班表"
+      },
+      "parent": "jm-mxe6o7sg",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ood4": {
+      "id": "jm-mxe6ood4",
+      "content": {
+        "type": "text",
+        "value": "反馈通道"
+      },
+      "parent": "jm-mxe6o7sg",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}

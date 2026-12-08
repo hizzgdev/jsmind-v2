@@ -182,6 +182,8 @@ You can keep more than one deliverable. Handing over both a PNG and a `.json` is
 
 ## Next steps
 
+Next: [Adjust the structure and position of a mind map](./165-adjust-structure-and-position)
+
 - [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill) — draw a map from scratch and export a PNG
 - [Explain the Big Bang to a child with a mind map](./163-explain-the-big-bang-to-a-child) — a full draw-and-dress case
 - <a href="../../../docs/en/guide/cli.html">CLI</a> — `export image` / `export html`, `validate`, and the rest
