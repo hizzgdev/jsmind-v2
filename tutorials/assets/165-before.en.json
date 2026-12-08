@@ -1,0 +1,254 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "New product launch checklist",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "New product launch checklist"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6pi67",
+        "jm-mxe6pim6",
+        "jm-mxe6pj0k",
+        "jm-mxe6pjfd"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6pi67": {
+      "id": "jm-mxe6pi67",
+      "content": {
+        "type": "text",
+        "value": "Product prep"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6pju9",
+        "jm-mxe6pk8c",
+        "jm-mxe6pkm9"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6pim6": {
+      "id": "jm-mxe6pim6",
+      "content": {
+        "type": "text",
+        "value": "Marketing"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6pl23",
+        "jm-mxe6plha",
+        "jm-mxe6plx1"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6pj0k": {
+      "id": "jm-mxe6pj0k",
+      "content": {
+        "type": "text",
+        "value": "Tech release"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6pmb6",
+        "jm-mxe6pnkl",
+        "jm-mxe6pnz0"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {}
+    },
+    "jm-mxe6pjfd": {
+      "id": "jm-mxe6pjfd",
+      "content": {
+        "type": "text",
+        "value": "Support prep"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6pocc",
+        "jm-mxe6popz"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {}
+    },
+    "jm-mxe6pju9": {
+      "id": "jm-mxe6pju9",
+      "content": {
+        "type": "text",
+        "value": "Feature acceptance"
+      },
+      "parent": "jm-mxe6pi67",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6pk8c": {
+      "id": "jm-mxe6pk8c",
+      "content": {
+        "type": "text",
+        "value": "Copy freeze"
+      },
+      "parent": "jm-mxe6pi67",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6pkm9": {
+      "id": "jm-mxe6pkm9",
+      "content": {
+        "type": "text",
+        "value": "Legacy compatibility notes"
+      },
+      "parent": "jm-mxe6pi67",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6pl23": {
+      "id": "jm-mxe6pl23",
+      "content": {
+        "type": "text",
+        "value": "Launch announcement"
+      },
+      "parent": "jm-mxe6pim6",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6plha": {
+      "id": "jm-mxe6plha",
+      "content": {
+        "type": "text",
+        "value": "Social assets"
+      },
+      "parent": "jm-mxe6pim6",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6plx1": {
+      "id": "jm-mxe6plx1",
+      "content": {
+        "type": "text",
+        "value": "Support FAQ"
+      },
+      "parent": "jm-mxe6pim6",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6pmb6": {
+      "id": "jm-mxe6pmb6",
+      "content": {
+        "type": "text",
+        "value": "Canary rollout"
+      },
+      "parent": "jm-mxe6pj0k",
+      "children": [
+        "jm-mxe6pmr5",
+        "jm-mxe6pn58"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6pmr5": {
+      "id": "jm-mxe6pmr5",
+      "content": {
+        "type": "text",
+        "value": "Traffic split"
+      },
+      "parent": "jm-mxe6pmb6",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6pn58": {
+      "id": "jm-mxe6pn58",
+      "content": {
+        "type": "text",
+        "value": "Rollback plan"
+      },
+      "parent": "jm-mxe6pmb6",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6pnkl": {
+      "id": "jm-mxe6pnkl",
+      "content": {
+        "type": "text",
+        "value": "Monitoring alerts"
+      },
+      "parent": "jm-mxe6pj0k",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6pnz0": {
+      "id": "jm-mxe6pnz0",
+      "content": {
+        "type": "text",
+        "value": "DB migration"
+      },
+      "parent": "jm-mxe6pj0k",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6pocc": {
+      "id": "jm-mxe6pocc",
+      "content": {
+        "type": "text",
+        "value": "On-call roster"
+      },
+      "parent": "jm-mxe6pjfd",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6popz": {
+      "id": "jm-mxe6popz",
+      "content": {
+        "type": "text",
+        "value": "Feedback channel"
+      },
+      "parent": "jm-mxe6pjfd",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}
