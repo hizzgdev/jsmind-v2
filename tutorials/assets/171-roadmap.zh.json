@@ -1,0 +1,157 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "本季度产品路线图",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "本季度产品路线图"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe71c4i",
+        "jm-mxe71cwa",
+        "jm-mxe71dme"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe71c4i": {
+      "id": "jm-mxe71c4i",
+      "content": {
+        "type": "text",
+        "value": "已定目标"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe71h4b",
+        "jm-mxe71i2q"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe71cwa": {
+      "id": "jm-mxe71cwa",
+      "content": {
+        "type": "text",
+        "value": "进行中"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe71ixl",
+        "jm-mxe71jnh"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe71dme": {
+      "id": "jm-mxe71dme",
+      "content": {
+        "type": "text",
+        "value": "待评估"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe71kns",
+        "jm-mxe71lie"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe71h4b": {
+      "id": "jm-mxe71h4b",
+      "content": {
+        "type": "text",
+        "value": "登录改版上线"
+      },
+      "parent": "jm-mxe71c4i",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe71i2q": {
+      "id": "jm-mxe71i2q",
+      "content": {
+        "type": "text",
+        "value": "账单导出 PDF"
+      },
+      "parent": "jm-mxe71c4i",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe71ixl": {
+      "id": "jm-mxe71ixl",
+      "content": {
+        "type": "text",
+        "value": "移动端离线草稿"
+      },
+      "parent": "jm-mxe71cwa",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe71jnh": {
+      "id": "jm-mxe71jnh",
+      "content": {
+        "type": "text",
+        "value": "权限分组二期"
+      },
+      "parent": "jm-mxe71cwa",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe71kns": {
+      "id": "jm-mxe71kns",
+      "content": {
+        "type": "text",
+        "value": "多语言自动翻译"
+      },
+      "parent": "jm-mxe71dme",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe71lie": {
+      "id": "jm-mxe71lie",
+      "content": {
+        "type": "text",
+        "value": "公开 API v3"
+      },
+      "parent": "jm-mxe71dme",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}
