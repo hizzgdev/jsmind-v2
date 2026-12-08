@@ -37,6 +37,7 @@
 `site/*.html` 是纯 HTML，只有少数由构建决定的值用 `{{...}}` 占位，由 `scripts/assemble-site.ts` 的 `renderSitePage()` 填入：
 
 - `{{DOCS_LANG_STORAGE_KEY}}` — 语言键，和两个 VitePress 站共用。
+- `{{GTM_HEAD}}` — 只在 production 填入首页 head 的 Google Tag Manager 脚本；preview 构建填空字符串，避免预览流量进入正式统计。容器 ID 与 VitePress `head` 共用 `site.config.mjs`。
 - `{{RECENT_TUTORIALS}}` / `{{RECENT_EMPTY}}` — 首页「最近教程」列表。`listTutorialPosts()` 读 `tutorials/{en,zh}/posts/` 的 frontmatter，`recentTutorialPosts()` 取最新的几条，`renderRecentTutorialItems()` 渲染成 `<li>`；没有文章时填 `RECENT_TUTORIALS_EMPTY_HTML` 的占位句。列表只在首页出现少数几条，**完整列表归教程站**，两者不能各写一份。
 - 重定向页面用 `{{TITLE}}` / `{{ENTRY}}` / `{{TO}}`。
 
