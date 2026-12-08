@@ -143,6 +143,10 @@ class Weka:
         # systemd's PATH lacks ~/.local/bin; fall back to the standard install shim.
         self.hermes_bin = shutil.which("hermes") or os.path.expanduser("~/.local/bin/hermes")
         self.label = config["target_label"]
+        # scout files follow-ups under this label and leaves `target_label`
+        # off; a comment on such an issue is still weka's thread, so the
+        # issue-comment gate must recognise both.
+        self.groom_label = (config.get("groom_label") or "grooming").strip()
         self.assignee = config.get("assignee", "cody")
         self.human = config.get("human_login", "hizzgdev")
         # Assignee gate: an issue triggers the flow only when assigned to this
@@ -718,10 +722,11 @@ class Weka:
                                  text=body, board=target_board)
             return
 
-        if self.label not in labels:
+        if self.label not in labels and self.groom_label not in labels:
             # Ownership, not a refusal: an issue nobody handed to weka and no
             # card is working on is not weka's thread to answer in — the same
-            # silence an unrelated PR gets.
+            # silence an unrelated PR gets. A scout-filed grooming issue is
+            # weka's own queue even without the trigger label, so it is in too.
             print(f"[GATE] issue #{number} is not a weka issue: comment ignored", file=sys.stderr)
             return
 

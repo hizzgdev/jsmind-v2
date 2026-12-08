@@ -39,6 +39,7 @@ ISSUE_NUMBER = 223
 ISSUE_TITLE = "Deliver GitHub comments to cards in every state"
 CONFIG = {
     "target_label": "weka",
+    "groom_label": "grooming",
     "assignee": "cody",
     "human_login": "hizzgdev",
     "bot_login": "zzgbot",
@@ -610,6 +611,20 @@ class IssueCommentRoutingTests(unittest.TestCase):
             "--workspace", create,
             "a conversation about an issue is not a code task: no checkout of the repo",
         )
+        self.assertEqual(weka.object_comments, [], "a created card needs no excuse")
+
+    def test_a_scout_filed_grooming_issue_creates_a_scout_card_without_the_trigger_label(self):
+        # scout deliberately leaves `weka` off; `grooming` alone is still weka's
+        # queue, so the owner's answer reaches the scout conversation.
+        weka = FakeWeka(config=GROOM)
+
+        weka.handle_issue_comment(issue_comment_payload(labels=("grooming",)))
+
+        creates = weka.creates()
+        self.assertEqual(len(creates), 1, weka.kanban_calls)
+        create = creates[0]
+        self.assertEqual(create[create.index("--assignee") + 1], "scout")
+        self.assertEqual(weka.create_boards(), [GROOM["groom_board"]])
         self.assertEqual(weka.object_comments, [], "a created card needs no excuse")
 
     def test_an_unconfigured_groom_branch_is_skipped_with_a_trace(self):
