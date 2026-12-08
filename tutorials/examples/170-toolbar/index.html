@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>170 · 给导图加上工具条</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        font-family: system-ui, sans-serif;
+        background: #f3f4f6;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        background: #1f2937;
+        color: #fff;
+      }
+      header span.title {
+        margin-right: 8px;
+        font-weight: 600;
+      }
+      header a {
+        color: #93c5fd;
+        margin-left: 4px;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-left: auto;
+      }
+      .toolbar button {
+        border: 1px solid #4b5563;
+        background: #374151;
+        color: #fff;
+        border-radius: 4px;
+        padding: 6px 10px;
+        cursor: pointer;
+        font-size: 13px;
+      }
+      .toolbar button:hover {
+        background: #4b5563;
+      }
+      #map {
+        width: 100%;
+        height: calc(100% - 52px);
+        background: #fff;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "jsmind": "https://cdn.jsdelivr.net/npm/jsmind@2.3.0/dist/jsmind.js",
+          "jsmind/interact": "https://cdn.jsdelivr.net/npm/jsmind@2.3.0/dist/jsmind.interact.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <span class="title">产品文档 · 路线图</span>
+      <a href="?lang=zh">中文</a>
+      <a href="?lang=en">EN</a>
+      <div class="toolbar">
+        <button type="button" data-cmd="zoom-in">放大</button>
+        <button type="button" data-cmd="zoom-out">缩小</button>
+        <button type="button" data-cmd="fit">适应窗口</button>
+        <button type="button" data-cmd="pan-left">左移</button>
+        <button type="button" data-cmd="center-root">居中根节点</button>
+        <button type="button" data-cmd="fold-sections">折叠分区</button>
+        <button type="button" data-cmd="expand-sections">展开分区</button>
+      </div>
+    </header>
+    <div id="map"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

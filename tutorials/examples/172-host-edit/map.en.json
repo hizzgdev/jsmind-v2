@@ -1,0 +1,131 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "Weekly standup notes",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "Weekly standup notes"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe72cgy",
+        "jm-mxe72ctm",
+        "jm-mxe72d6f"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe72cgy": {
+      "id": "jm-mxe72cgy",
+      "content": {
+        "type": "text",
+        "value": "Progress"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe72ip7",
+        "jm-mxe72j2m"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe72ctm": {
+      "id": "jm-mxe72ctm",
+      "content": {
+        "type": "text",
+        "value": "Blockers"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe72jg6"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "danger"
+      }
+    },
+    "jm-mxe72d6f": {
+      "id": "jm-mxe72d6f",
+      "content": {
+        "type": "text",
+        "value": "Next week"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe72jtf"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "primary"
+      }
+    },
+    "jm-mxe72ip7": {
+      "id": "jm-mxe72ip7",
+      "content": {
+        "type": "text",
+        "value": "Login redesign merged"
+      },
+      "parent": "jm-mxe72cgy",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe72j2m": {
+      "id": "jm-mxe72j2m",
+      "content": {
+        "type": "text",
+        "value": "Invoice export in QA"
+      },
+      "parent": "jm-mxe72cgy",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe72jg6": {
+      "id": "jm-mxe72jg6",
+      "content": {
+        "type": "text",
+        "value": "Staging cert expired"
+      },
+      "parent": "jm-mxe72ctm",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe72jtf": {
+      "id": "jm-mxe72jtf",
+      "content": {
+        "type": "text",
+        "value": "Permission groups review"
+      },
+      "parent": "jm-mxe72d6f",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}

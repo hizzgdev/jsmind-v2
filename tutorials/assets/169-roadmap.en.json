@@ -1,0 +1,157 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "This quarter's product roadmap",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "This quarter's product roadmap"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe71rh9",
+        "jm-mxe71rzy",
+        "jm-mxe71sj5"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe71rh9": {
+      "id": "jm-mxe71rh9",
+      "content": {
+        "type": "text",
+        "value": "Committed"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe71vqd",
+        "jm-mxe71whv"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe71rzy": {
+      "id": "jm-mxe71rzy",
+      "content": {
+        "type": "text",
+        "value": "In progress"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe71xgq",
+        "jm-mxe71yem"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe71sj5": {
+      "id": "jm-mxe71sj5",
+      "content": {
+        "type": "text",
+        "value": "Under review"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe71za0",
+        "jm-mxe7201l"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe71vqd": {
+      "id": "jm-mxe71vqd",
+      "content": {
+        "type": "text",
+        "value": "Login redesign shipped"
+      },
+      "parent": "jm-mxe71rh9",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe71whv": {
+      "id": "jm-mxe71whv",
+      "content": {
+        "type": "text",
+        "value": "Invoice PDF export"
+      },
+      "parent": "jm-mxe71rh9",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe71xgq": {
+      "id": "jm-mxe71xgq",
+      "content": {
+        "type": "text",
+        "value": "Mobile offline drafts"
+      },
+      "parent": "jm-mxe71rzy",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe71yem": {
+      "id": "jm-mxe71yem",
+      "content": {
+        "type": "text",
+        "value": "Permission groups phase 2"
+      },
+      "parent": "jm-mxe71rzy",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe71za0": {
+      "id": "jm-mxe71za0",
+      "content": {
+        "type": "text",
+        "value": "Auto translation"
+      },
+      "parent": "jm-mxe71sj5",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe7201l": {
+      "id": "jm-mxe7201l",
+      "content": {
+        "type": "text",
+        "value": "Public API v3"
+      },
+      "parent": "jm-mxe71sj5",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}
