@@ -801,11 +801,12 @@ class Weka:
 
     def _queue_groom_for_pr(self, number: int | None, pr: dict, payload: dict,
                             labels: list[str]) -> None:
-        """Add a closed PR to the batch card, or start a new one.
+        """Add a merged PR to the batch card, or start a new one.
 
-        Every close counts, merged or not: that event is what moves the
-        repository on — a merged branch lands, an abandoned one frees its issue —
-        and the follow-ups it leaves behind are what scout files issues for.
+        Only a merge is an event with follow-ups: the code lands, and whatever it
+        leaves behind is what scout files issues for. `handle_pr` keeps an
+        abandoned close out of here — that PR's code never landed, and its issue
+        simply goes back to the pool, so a batch card would have nothing to read.
 
         Joining is scoped to a card still in `ready` (`ready_groom_card`): a card
         a worker has already claimed has been read past, so a number appended now
@@ -832,7 +833,6 @@ class Weka:
                 file=sys.stderr,
             )
             return
-        merged = bool(pr.get("merged"))
         actor = (payload.get("sender") or {}).get("login") or "github"
         existing = self.ready_groom_card()
         if existing:
@@ -1272,7 +1272,13 @@ class Weka:
         # Last, so this cannot cost the cleanup that precedes it: the worktree and
         # the labels are gone either way, and a failed create leaves its trace on
         # the PR instead of raising.
-        self._queue_groom_for_pr(number, pr, payload, labels)
+        if merged:
+            self._queue_groom_for_pr(number, pr, payload, labels)
+        else:
+            # Nothing landed, so there is no follow-up for scout to reconcile: the
+            # issue goes back to the pool on its own. Journal only — a close is not
+            # a human request and nobody is waiting on this.
+            print(f"[INFO] PR #{number} closed unmerged: no groom card", file=sys.stderr)
 
     @staticmethod
     def _pr_number(payload: dict) -> int | None:

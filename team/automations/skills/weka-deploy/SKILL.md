@@ -219,7 +219,7 @@ event is for:
   `team/automations/weka/README.md` →「主机侧准备」is what proves the profile and the board are dispatchable —
   a real merge is too expensive to discover that with. The rehearsal card's title is its own; the
   `#<pr>: Groom — …` shape is covered by `test_a_merged_pr_queues_a_scout_card_on_the_groom_board`, and the
-  next real close is the end-to-end confirmation that the branch fires, not a gate for this deploy.
+  next real merge is the end-to-end confirmation that the branch fires, not a gate for this deploy.
 
 A real event is the one thing here that is not a reset step: it writes to GitHub and can create a card. So it
 is gated on the step-2 diff — run it when that list contained `github-webhook.py` or

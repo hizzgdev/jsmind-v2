@@ -5,7 +5,7 @@
 
 ## 一句话
 
-PR 关闭时把编号塞进一张还没开跑的卡；scout 起来后逐个编号对账，有尾巴就写一条 `grooming` issue；
+PR 合并时把编号塞进一张还没开跑的卡；scout 起来后逐个编号对账，有尾巴就写一条 `grooming` issue；
 每条都带 `grooming` 标签，所以任何时候一次查询就能取出完整的待处理队列。
 
 没有定时任务、没有标签游标、没有时间窗、没有看门狗。所有状态都在 GitHub 和看板上，随时可重建。
@@ -16,7 +16,7 @@ PR 关闭时把编号塞进一张还没开跑的卡；scout 起来后逐个编�
 
 | 角色 | 节奏 | 载体 |
 |---|---|---|
-| 事件流 | 每个 PR 关闭一次 | 卡的评论 |
+| 事件流 | 每个 PR 合并一次 | 卡的评论 |
 | 调度决策 | dispatcher 每 60 秒一次 | guard 读评论决定要不要 spawn |
 | 工作账本 | 一批事件算一次工作 | 卡要跑完一次才算处理过 |
 
@@ -35,10 +35,10 @@ PR 关闭时把编号塞进一张还没开跑的卡；scout 起来后逐个编�
 
 ## 机制
 
-### 1. 入批（webhook，PR closed）
+### 1. 入批（webhook，PR merged）
 
 ```
-PR 关闭
+PR 合并（pull_request.closed 且 merged=true；关闭未合并只走 cleanup，不入批）
   ├─ groom 板上有一张 status=ready 的卡？
   │    ├─ 有 → 往它评论追加一行 `pr/<n>`
   │    └─ 没有 → 新建卡（正文是一句固定说明），随即把这一行写成它的第一条评论
@@ -100,7 +100,7 @@ gh issue list --state open --label grooming
 
 | 部件 | 职责 | 触发 |
 |---|---|---|
-| `github-webhook.py` | 把 PR 编号并进 ready 卡的批次清单 | PR closed / merged |
+| `github-webhook.py` | 把 PR 编号并进 ready 卡的批次清单 | PR merged |
 | `SOUL.scout.md` | 逐个编号对账，写 grooming issue | 卡被 dispatcher spawn |
 | owner | 拿 `grooming` 队列做后续处理（合并怎么做不在本文范围） | 需要时 |
 | owner | 决定下一步做什么功能 | 需要时（不再由 scout 提议） |
@@ -110,7 +110,7 @@ gh issue list --state open --label grooming
 - **不做规划。** 仓库的新功能任务不再由 scout 生成。想要什么，自己开 issue。
 - **不规定怎么合并。** 攒多少条、合成几条、大单长什么样，都留到将来定；这里只保证每条补丁单带 `grooming` 标签。
 - **不加标签游标。** 待处理集合 = ready 卡上的批次清单，不需要额外的 PR 标签来记「算没算过」。
-- **不加数量上限。** 批次只累积「卡在 ready 排队」期间的 PR。实测 PR 关闭最密 7 个/小时，
+- **不加数量上限。** 批次只累积「卡在 ready 排队」期间的合并 PR。实测 PR 关闭（含未合并，是批次量的上界）最密 7 个/小时，
   而一张卡跑一轮中位 4.7 分钟，批次自然就是 1–2 个。
 - **不改 Hermes。** 不需要新 lane、不需要 per-board 配置、不需要 worker 的额外权限。
   lane 在 Hermes 里就是卡状态，只有 `ready` 和 `review` 会被 dispatcher 读，加不了第三个。
@@ -119,7 +119,7 @@ gh issue list --state open --label grooming
 
 | 症状 | 先看什么 |
 |---|---|
-| PR 关了但没进批次 | webhook journal：`journalctl -u github-webhook -n 50`；卡是不是还在 `ready` |
+| PR 合并了但没进批次 | webhook journal：`journalctl -u github-webhook -n 50`；卡是不是还在 `ready` |
 | 卡建了但不跑 | `task_events` 里的 `respawn_guarded` 原因；四个 guard 见 skill `kanban-card-stall-triage` |
 | scout 跑完没写 issue | 卡 summary；它是不是判成「没有尾巴」——那也可能是判断失误 |
 | grooming issue 忘了合并 | `gh issue list --state open --label grooming` 就是待合并队列本身 |
