@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>172 · 用宿主页面改导图</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        font-family: system-ui, sans-serif;
+        background: #f3f4f6;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1fr 280px;
+        height: 100%;
+      }
+      header {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px;
+        background: #1f2937;
+        color: #fff;
+      }
+      header a {
+        color: #93c5fd;
+      }
+      #map {
+        min-height: 0;
+        background: #fff;
+      }
+      aside {
+        padding: 16px;
+        background: #fff;
+        border-left: 1px solid #e5e7eb;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      aside label {
+        font-size: 13px;
+        color: #374151;
+      }
+      aside input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+      }
+      aside button {
+        padding: 8px 10px;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+        background: #f9fafb;
+        cursor: pointer;
+      }
+      aside button.primary {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+      }
+      aside button.danger {
+        background: #fff;
+        border-color: #fca5a5;
+        color: #b91c1c;
+      }
+      #selected {
+        font-size: 12px;
+        color: #6b7280;
+        word-break: break-all;
+      }
+      .hint {
+        font-size: 12px;
+        color: #6b7280;
+        line-height: 1.4;
+      }
+      @media (max-width: 720px) {
+        .layout {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr auto;
+        }
+        aside {
+          border-left: none;
+          border-top: 1px solid #e5e7eb;
+        }
+        #map {
+          height: 50vh;
+        }
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "jsmind": "https://cdn.jsdelivr.net/npm/jsmind@2.3.0/dist/jsmind.js",
+          "jsmind/interact": "https://cdn.jsdelivr.net/npm/jsmind@2.3.0/dist/jsmind.interact.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="layout">
+      <header>
+        周会提纲 · 宿主编辑
+        <a href="?lang=zh">中文</a>
+        <a href="?lang=en">EN</a>
+      </header>
+      <div id="map"></div>
+      <aside>
+        <div id="selected">未选中节点 — 在图上点一下</div>
+        <label for="text">节点文字</label>
+        <input id="text" type="text" disabled placeholder="先选中一个节点" />
+        <button type="button" class="primary" id="apply" disabled>应用文字</button>
+        <button type="button" id="add-child" disabled>添加子节点</button>
+        <button type="button" class="danger" id="remove" disabled>删除节点</button>
+        <p class="hint">
+          选中状态由本页自己保存，不是库内置的多选或撤销。拖拽改结构已打开
+          <code>editing</code> 组；页内双击改文字尚未发布。
+        </p>
+      </aside>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
