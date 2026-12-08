@@ -67,15 +67,17 @@ export default defineConfig({
         '_template.md',
     ],
     vite: {
-        // `.json` example maps are downloaded from the article, so they have
-        // to be emitted as assets instead of inlined. The `.json` extension
-        // itself needs no `assetsInclude` entry: an explicit `?url` import
-        // already asks Vite for the URL.
-        // Vite would otherwise inline a small `.json` as a data: URL, which
-        // is a poor download target, so those files are always emitted.
+        // `.json` / `.html` example maps are downloaded from the article, so
+        // they have to be emitted as assets instead of inlined. An explicit
+        // `?url` import asks Vite for the URL; `.html` also needs
+        // `assetsInclude`, or Vite treats it as an HTML entry and inlines it
+        // as a `data:text/html` URL, which is a poor download target.
+        // Small `.json` files would otherwise become data: URLs too, so both
+        // extensions are always emitted.
+        assetsInclude: ['**/*.html'],
         build: {
             assetsInlineLimit(filePath) {
-                if (filePath.endsWith('.json')) {
+                if (filePath.endsWith('.json') || filePath.endsWith('.html')) {
                     return false;
                 }
                 return undefined;

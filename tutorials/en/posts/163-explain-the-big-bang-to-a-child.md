@@ -98,6 +98,8 @@ The agent will usually give you a PNG, and it may also leave a `.json` file. You
 
 ## Next steps
 
+Next: [Hand a mind map to someone else](./164-hand-a-mind-map-to-someone-else)
+
 - [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill) — install the Skill and draw a map from scratch
 - [Color specific nodes to mark what matters](./162-color-nodes-with-tones) — if you want a closer look at coloring nodes
 - <a href="../../../docs/en/guide/skill.html">Skill</a> — more on installing and using the skill

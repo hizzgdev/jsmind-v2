@@ -1,0 +1,322 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "春季团建安排",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "春季团建安排"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6jzpx",
+        "jm-mxe6k03i",
+        "jm-mxe6k0h0",
+        "jm-mxe6k0zy"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6jzpx": {
+      "id": "jm-mxe6jzpx",
+      "content": {
+        "type": "text",
+        "value": "活动目标"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6k1ez",
+        "jm-mxe6k1sw"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe6k03i": {
+      "id": "jm-mxe6k03i",
+      "content": {
+        "type": "text",
+        "value": "行程草案"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6k25s",
+        "jm-mxe6k2jl"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6k0h0": {
+      "id": "jm-mxe6k0h0",
+      "content": {
+        "type": "text",
+        "value": "物资与预算"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6k4fe",
+        "jm-mxe6k4s9",
+        "jm-mxe6k55k"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6k0zy": {
+      "id": "jm-mxe6k0zy",
+      "content": {
+        "type": "text",
+        "value": "需要确认的事"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6k5je",
+        "jm-mxe6k5xl",
+        "jm-mxe6k6b6"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
+    },
+    "jm-mxe6k1ez": {
+      "id": "jm-mxe6k1ez",
+      "content": {
+        "type": "text",
+        "value": "增进同事了解"
+      },
+      "parent": "jm-mxe6jzpx",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe6k1sw": {
+      "id": "jm-mxe6k1sw",
+      "content": {
+        "type": "text",
+        "value": "放松一下，别只谈工作"
+      },
+      "parent": "jm-mxe6jzpx",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe6k25s": {
+      "id": "jm-mxe6k25s",
+      "content": {
+        "type": "text",
+        "value": "上午：徒步"
+      },
+      "parent": "jm-mxe6k03i",
+      "children": [
+        "jm-mxe6k2wu",
+        "jm-mxe6k3b7"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6k2jl": {
+      "id": "jm-mxe6k2jl",
+      "content": {
+        "type": "text",
+        "value": "下午：野餐"
+      },
+      "parent": "jm-mxe6k03i",
+      "children": [
+        "jm-mxe6k3og",
+        "jm-mxe6k41i"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6k2wu": {
+      "id": "jm-mxe6k2wu",
+      "content": {
+        "type": "text",
+        "value": "集合时间 9:00"
+      },
+      "parent": "jm-mxe6k25s",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6k3b7": {
+      "id": "jm-mxe6k3b7",
+      "content": {
+        "type": "text",
+        "value": "路线约 6 公里"
+      },
+      "parent": "jm-mxe6k25s",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6k3og": {
+      "id": "jm-mxe6k3og",
+      "content": {
+        "type": "text",
+        "value": "公园草地"
+      },
+      "parent": "jm-mxe6k2jl",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6k41i": {
+      "id": "jm-mxe6k41i",
+      "content": {
+        "type": "text",
+        "value": "简易烧烤"
+      },
+      "parent": "jm-mxe6k2jl",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6k4fe": {
+      "id": "jm-mxe6k4fe",
+      "content": {
+        "type": "text",
+        "value": "交通与门票"
+      },
+      "parent": "jm-mxe6k0h0",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6k4s9": {
+      "id": "jm-mxe6k4s9",
+      "content": {
+        "type": "text",
+        "value": "食物和饮料"
+      },
+      "parent": "jm-mxe6k0h0",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6k55k": {
+      "id": "jm-mxe6k55k",
+      "content": {
+        "type": "text",
+        "value": "急救包和防晒"
+      },
+      "parent": "jm-mxe6k0h0",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6k5je": {
+      "id": "jm-mxe6k5je",
+      "content": {
+        "type": "text",
+        "value": "人数与忌口"
+      },
+      "parent": "jm-mxe6k0zy",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
+    },
+    "jm-mxe6k5xl": {
+      "id": "jm-mxe6k5xl",
+      "content": {
+        "type": "text",
+        "value": "是否有人开车"
+      },
+      "parent": "jm-mxe6k0zy",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
+    },
+    "jm-mxe6k6b6": {
+      "id": "jm-mxe6k6b6",
+      "content": {
+        "type": "text",
+        "value": "雨天备选方案"
+      },
+      "parent": "jm-mxe6k0zy",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "accent"
+      }
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}
