@@ -234,7 +234,10 @@
         // whenever the attachment handles pan or zoom and is not native,
         // touch-action stays none for the whole attachment, even if the map
         // cannot currently pan. The shell must not overwrite that from canPan.
-        jsMind.interact.attach(jm);
+        // `editing` is deliberately absent from DEFAULT_GROUPS, so it is listed
+        // here explicitly: the exported page drags a node to move it, not only
+        // pans the map.
+        jsMind.interact.attach(jm, { groups: ['viewport', 'browse', 'editing'] });
         // Last, so the zoom buttons read the state decided above rather than
         // an empty one.
         syncViewportUi(jm.commands);
