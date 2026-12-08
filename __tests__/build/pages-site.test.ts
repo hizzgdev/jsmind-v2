@@ -113,6 +113,18 @@ const PREVIEW_PROFILE_PROBE = `
     console.log('PROFILE ' + JSON.stringify({ SITE_ORIGIN: config.SITE_ORIGIN, PRODUCTION_URL: config.PRODUCTION_URL }));
 `;
 
+const PREVIEW_GTM_PROBE = `
+    const { landingPageHtml } = await import(${JSON.stringify(pathToFileURL(join(ROOT, 'scripts/assemble-site.ts')).href)});
+    const config = await import(${JSON.stringify(pathToFileURL(join(ROOT, 'site.config.mjs')).href)});
+    const page = landingPageHtml(${JSON.stringify(ROOT)});
+    console.log('GTM ' + JSON.stringify({
+        SITE_PROFILE: config.SITE_PROFILE,
+        headLen: config.GTM_HEAD.length,
+        html: config.GTM_HEAD_HTML,
+        pageHasGtm: page.includes('googletagmanager.com/gtm.js'),
+    }));
+`;
+
 const DOCS_README_BLOB = 'https://github.com/hizzgdev/jsmind-v2/blob/master/docs/README.md';
 
 /**
@@ -845,9 +857,20 @@ describe('landing page', () => {
             source.includes('{{DOCS_LANG_STORAGE_KEY}}'),
             'the page source should leave the language key to the build'
         );
+        assert.ok(
+            source.includes('{{GTM_HEAD}}'),
+            'the page source should leave the GTM head scripts to the build'
+        );
 
         const page = landingPageHtml();
         assert.ok(!page.includes('{{'), 'the rendered page should carry no unfilled slot');
+        // Default profile is production: the product page must load the same
+        // GTM container the VitePress faces put in their `head`.
+        assert.ok(
+            page.includes('https://www.googletagmanager.com/gtm.js?id=GTM-PGBMJB3W'),
+            'the production landing page should load the GTM container'
+        );
+        assert.ok(page.includes('window.dataLayer'), 'the production landing page should bootstrap dataLayer');
         for (const href of ['docs/', 'tutorials/', 'playground.html']) {
             assert.ok(
                 page.includes(`href="${href}"`),
@@ -1456,6 +1479,25 @@ describe('pages site assembly', () => {
         // any edit, including the one that moves the site.
         assert.strictEqual(SITE_ORIGIN, 'https://developers.jsmind.online');
         assert.strictEqual(PRODUCTION_URL, 'https://developers.jsmind.online');
+    });
+
+    it('omits the GTM container on a preview landing page', () => {
+        // site.config.mjs pins the profile at import time, so preview needs a
+        // child process the same way the origin probe does.
+        const probe = spawnSync(process.execPath, ['--input-type=module', '-e', PREVIEW_GTM_PROBE], {
+            cwd: ROOT,
+            env: { ...process.env, JSMIND_SITE_ENV: 'preview' },
+            encoding: 'utf8',
+        });
+        assert.strictEqual(probe.status, 0, `the preview GTM probe should succeed:\n${probe.stderr}`);
+        const reported = /^GTM (.+)$/m.exec(probe.stdout);
+        assert.ok(reported, `the probe should report GTM state:\n${probe.stdout}`);
+        assert.deepStrictEqual(JSON.parse(reported[1] ?? ''), {
+            SITE_PROFILE: 'preview',
+            headLen: 0,
+            html: '',
+            pageHasGtm: false,
+        });
     });
 
     it('builds the preview profile on the preview origin and keeps production for its back-link', () => {

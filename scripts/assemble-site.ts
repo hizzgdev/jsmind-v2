@@ -56,7 +56,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 // `JSMIND_SITE_ENV` and exits non-zero, so a mistyped profile stops the build
 // before a single file is written instead of publishing the production
 // address under a preview run.
-import { SITE_PROFILE } from '../site.config.mjs';
+import { GTM_HEAD_HTML, SITE_PROFILE } from '../site.config.mjs';
 import { applyPreviewMarking } from './preview-site.ts';
 import {
     listTutorialPosts,
@@ -169,6 +169,7 @@ export function renderSitePage(root: string, name: string, values: Record<string
 export function landingPageHtml(root: string = ROOT): string {
     const recent = recentTutorialPosts(listTutorialPosts(root));
     return renderSitePage(root, SITE_INDEX_PAGE, {
+        GTM_HEAD: GTM_HEAD_HTML,
         DOCS_LANG_STORAGE_KEY,
         RECENT_TUTORIALS: recent.length === 0 ? '' : `\n${renderRecentTutorialItems(recent)}\n        `,
         RECENT_EMPTY: recent.length === 0 ? RECENT_TUTORIALS_EMPTY_HTML : '',

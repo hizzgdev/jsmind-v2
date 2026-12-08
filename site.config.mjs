@@ -104,3 +104,58 @@ export const DOCS_URL = new URL(DOCS_BASE, SITE_ORIGIN).href;
 
 /** Absolute address of the tutorials column. */
 export const TUTORIALS_URL = new URL(TUTORIALS_BASE, SITE_ORIGIN).href;
+
+/**
+ * Google Tag Manager container on the production developers site.
+ *
+ * One ID for every published face (product page, docs, tutorials). Preview
+ * builds leave the scripts out so preview traffic does not pollute production
+ * stats — the gate is {@link SITE_PROFILE}, the same switch that picks the
+ * origin.
+ */
+export const GTM_CONTAINER_ID = 'GTM-PGBMJB3W';
+
+/**
+ * VitePress `head` entries that load GTM. Empty on preview.
+ *
+ * Shape matches the other `head` rows in the two VitePress configs: a tag
+ * name, its attributes, and (for the inline bootstrap) the script body.
+ */
+export const GTM_HEAD =
+    SITE_PROFILE === 'production'
+        ? [
+              [
+                  'script',
+                  {
+                      async: '',
+                      src: `https://www.googletagmanager.com/gtm.js?id=${GTM_CONTAINER_ID}`,
+                  },
+              ],
+              [
+                  'script',
+                  {},
+                  [
+                      'window.dataLayer = window.dataLayer || [];',
+                      'function gtag(){dataLayer.push(arguments);}',
+                      "gtag('js', new Date());",
+                  ].join('\n'),
+              ],
+          ]
+        : [];
+
+/**
+ * The same GTM head markup for plain HTML pages assembled from `site/`.
+ * Empty string on preview so `{{GTM_HEAD}}` disappears cleanly.
+ */
+export const GTM_HEAD_HTML =
+    SITE_PROFILE === 'production'
+        ? [
+              `<script async src="https://www.googletagmanager.com/gtm.js?id=${GTM_CONTAINER_ID}"></script>`,
+              '<script>',
+              '  window.dataLayer = window.dataLayer || [];',
+              '  function gtag(){dataLayer.push(arguments);}',
+              "  gtag('js', new Date());",
+              '</script>',
+              '',
+          ].join('\n')
+        : '';

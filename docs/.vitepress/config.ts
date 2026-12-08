@@ -1,6 +1,6 @@
 import { defineConfig, type DefaultTheme } from 'vitepress';
 
-import { DOCS_BASE, HOME_URL, TUTORIALS_URL } from '../../site.config.mjs';
+import { DOCS_BASE, GTM_HEAD, HOME_URL, TUTORIALS_URL } from '../../site.config.mjs';
 
 /**
  * The header is the one on all three faces (product page, docs, tutorials):
@@ -207,6 +207,8 @@ export default defineConfig({
     head: [
         ['link', { rel: 'icon', type: 'image/svg+xml', href: `${DOCS_BASE}favicon.svg` }],
         ['link', { rel: 'apple-touch-icon', href: `${DOCS_BASE}favicon.png` }],
+        // Production-only: empty on preview so preview traffic stays out of GTM.
+        ...GTM_HEAD,
     ],
     srcExclude: [
         'README.md',
