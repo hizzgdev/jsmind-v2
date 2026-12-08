@@ -1,0 +1,283 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "Client proposal review",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "Client proposal review"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6r3ha",
+        "jm-mxe6r3wb",
+        "jm-mxe6r49s",
+        "jm-mxe6r4ob"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {},
+      "style": {
+        "fontSize": 22,
+        "fontWeight": "bold"
+      }
+    },
+    "jm-mxe6r3ha": {
+      "id": "jm-mxe6r3ha",
+      "content": {
+        "type": "text",
+        "value": "Proposal goals"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6r522",
+        "jm-mxe6r5fq"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success",
+        "incoming": {
+          "color": "#16a34a",
+          "width": 3
+        }
+      }
+    },
+    "jm-mxe6r3wb": {
+      "id": "jm-mxe6r3wb",
+      "content": {
+        "type": "text",
+        "value": "Scope"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6r5wt",
+        "jm-mxe6r6az"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6r49s": {
+      "id": "jm-mxe6r49s",
+      "content": {
+        "type": "text",
+        "value": "Quote and timeline"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6r7wc",
+        "jm-mxe6r8f2"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {}
+    },
+    "jm-mxe6r4ob": {
+      "id": "jm-mxe6r4ob",
+      "content": {
+        "type": "text",
+        "value": "Risks and open items"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6r8ub",
+        "jm-mxe6r98x",
+        "jm-mxe6r9nl"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6r522": {
+      "id": "jm-mxe6r522",
+      "content": {
+        "type": "text",
+        "value": "Improve revisit rate"
+      },
+      "parent": "jm-mxe6r3ha",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "incoming": {
+          "color": "#16a34a",
+          "width": 3
+        }
+      }
+    },
+    "jm-mxe6r5fq": {
+      "id": "jm-mxe6r5fq",
+      "content": {
+        "type": "text",
+        "value": "Shorten first-response time"
+      },
+      "parent": "jm-mxe6r3ha",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "incoming": {
+          "color": "#16a34a",
+          "width": 3
+        }
+      }
+    },
+    "jm-mxe6r5wt": {
+      "id": "jm-mxe6r5wt",
+      "content": {
+        "type": "text",
+        "value": "In scope this phase"
+      },
+      "parent": "jm-mxe6r3wb",
+      "children": [
+        "jm-mxe6r6po",
+        "jm-mxe6r741"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6r6az": {
+      "id": "jm-mxe6r6az",
+      "content": {
+        "type": "text",
+        "value": "Explicitly out of scope"
+      },
+      "parent": "jm-mxe6r3wb",
+      "children": [
+        "jm-mxe6r7if"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6r6po": {
+      "id": "jm-mxe6r6po",
+      "content": {
+        "type": "text",
+        "value": "Smart ticket routing"
+      },
+      "parent": "jm-mxe6r5wt",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6r741": {
+      "id": "jm-mxe6r741",
+      "content": {
+        "type": "text",
+        "value": "Follow-up reminders"
+      },
+      "parent": "jm-mxe6r5wt",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6r7if": {
+      "id": "jm-mxe6r7if",
+      "content": {
+        "type": "text",
+        "value": "Replace the CRM"
+      },
+      "parent": "jm-mxe6r6az",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6r7wc": {
+      "id": "jm-mxe6r7wc",
+      "content": {
+        "type": "text",
+        "value": "Person-day estimate"
+      },
+      "parent": "jm-mxe6r49s",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6r8f2": {
+      "id": "jm-mxe6r8f2",
+      "content": {
+        "type": "text",
+        "value": "Launch window"
+      },
+      "parent": "jm-mxe6r49s",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6r8ub": {
+      "id": "jm-mxe6r8ub",
+      "content": {
+        "type": "text",
+        "value": "Metric definition TBD"
+      },
+      "parent": "jm-mxe6r4ob",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "borderColor": "#ea580c",
+        "borderWidth": 2,
+        "borderStyle": "dashed"
+      }
+    },
+    "jm-mxe6r98x": {
+      "id": "jm-mxe6r98x",
+      "content": {
+        "type": "text",
+        "value": "Client IT contact"
+      },
+      "parent": "jm-mxe6r4ob",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "borderColor": "#ea580c",
+        "borderWidth": 2,
+        "borderStyle": "dashed"
+      }
+    },
+    "jm-mxe6r9nl": {
+      "id": "jm-mxe6r9nl",
+      "content": {
+        "type": "text",
+        "value": "Pilot store list"
+      },
+      "parent": "jm-mxe6r4ob",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "borderColor": "#ea580c",
+        "borderWidth": 2,
+        "borderStyle": "dashed"
+      }
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}

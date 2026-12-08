@@ -193,6 +193,8 @@ Downloads on this page:
 
 ## What to read next
 
+Next: [Style a mind map beyond tones](./166-style-beyond-tones)
+
 - [Hand a mind map to someone else](./164-hand-a-mind-map-to-someone-else) — after the structure is right, hand over PNG / HTML / `.json`
 - [Color specific nodes to mark what matters](./162-color-nodes-with-tones) — mark priorities with tones (without changing structure)
 - [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill) — create from scratch and meet `--side`

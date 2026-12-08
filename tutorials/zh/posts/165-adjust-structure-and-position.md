@@ -193,6 +193,8 @@ launch-checklist.png: 2400x1600 (169.6 KB)
 
 ## 接下来可以看
 
+下一篇：[在色调之外调整导图外观](./166-style-beyond-tones)
+
 - [把思维导图交给别人](./164-hand-a-mind-map-to-someone-else) — 结构改对之后，按场合交出 PNG / HTML / `.json`
 - [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 用色调标重点（不改结构）
 - [用 jsMind Skill 做你的第一张思维导图](./161-first-mind-map-with-skill) — 从零创建并认识 `--side`
