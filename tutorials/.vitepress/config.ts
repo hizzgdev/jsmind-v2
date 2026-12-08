@@ -1,6 +1,6 @@
 import { defineConfig, type DefaultTheme } from 'vitepress';
 
-import { DOCS_URL, HOME_URL, TUTORIALS_BASE } from '../../site.config.mjs';
+import { DOCS_URL, GTM_HEAD, HOME_URL, TUTORIALS_BASE } from '../../site.config.mjs';
 
 /**
  * The tutorials are a second VitePress site, published beside the docs site.
@@ -61,6 +61,8 @@ export default defineConfig({
     head: [
         ['link', { rel: 'icon', type: 'image/svg+xml', href: `${TUTORIALS_BASE}favicon.svg` }],
         ['link', { rel: 'apple-touch-icon', href: `${TUTORIALS_BASE}favicon.png` }],
+        // Production-only: empty on preview so preview traffic stays out of GTM.
+        ...GTM_HEAD,
     ],
     // The template is a source for the next phase, not a page in the column.
     // Small runnable examples under tutorials/examples/ are downloaded or
