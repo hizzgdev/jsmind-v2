@@ -1,0 +1,283 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "客户方案评审",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "客户方案评审"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6q9vm",
+        "jm-mxe6qaaa",
+        "jm-mxe6qaop",
+        "jm-mxe6qb3d"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {},
+      "style": {
+        "fontSize": 22,
+        "fontWeight": "bold"
+      }
+    },
+    "jm-mxe6q9vm": {
+      "id": "jm-mxe6q9vm",
+      "content": {
+        "type": "text",
+        "value": "方案目标"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6qbi7",
+        "jm-mxe6qbwf"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success",
+        "incoming": {
+          "color": "#16a34a",
+          "width": 3
+        }
+      }
+    },
+    "jm-mxe6qaaa": {
+      "id": "jm-mxe6qaaa",
+      "content": {
+        "type": "text",
+        "value": "范围边界"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6qca0",
+        "jm-mxe6qcnf"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6qaop": {
+      "id": "jm-mxe6qaop",
+      "content": {
+        "type": "text",
+        "value": "报价与排期"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6qe9w",
+        "jm-mxe6qepd"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {}
+    },
+    "jm-mxe6qb3d": {
+      "id": "jm-mxe6qb3d",
+      "content": {
+        "type": "text",
+        "value": "风险与待确认"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6qf3t",
+        "jm-mxe6qfix",
+        "jm-mxe6qfxd"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6qbi7": {
+      "id": "jm-mxe6qbi7",
+      "content": {
+        "type": "text",
+        "value": "解决回访率低"
+      },
+      "parent": "jm-mxe6q9vm",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "incoming": {
+          "color": "#16a34a",
+          "width": 3
+        }
+      }
+    },
+    "jm-mxe6qbwf": {
+      "id": "jm-mxe6qbwf",
+      "content": {
+        "type": "text",
+        "value": "缩短首响时间"
+      },
+      "parent": "jm-mxe6q9vm",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "incoming": {
+          "color": "#16a34a",
+          "width": 3
+        }
+      }
+    },
+    "jm-mxe6qca0": {
+      "id": "jm-mxe6qca0",
+      "content": {
+        "type": "text",
+        "value": "本期包含"
+      },
+      "parent": "jm-mxe6qaaa",
+      "children": [
+        "jm-mxe6qd1h",
+        "jm-mxe6qdg1"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6qcnf": {
+      "id": "jm-mxe6qcnf",
+      "content": {
+        "type": "text",
+        "value": "明确不做"
+      },
+      "parent": "jm-mxe6qaaa",
+      "children": [
+        "jm-mxe6qdu1"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6qd1h": {
+      "id": "jm-mxe6qd1h",
+      "content": {
+        "type": "text",
+        "value": "智能分单"
+      },
+      "parent": "jm-mxe6qca0",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6qdg1": {
+      "id": "jm-mxe6qdg1",
+      "content": {
+        "type": "text",
+        "value": "回访提醒"
+      },
+      "parent": "jm-mxe6qca0",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6qdu1": {
+      "id": "jm-mxe6qdu1",
+      "content": {
+        "type": "text",
+        "value": "换客服系统"
+      },
+      "parent": "jm-mxe6qcnf",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6qe9w": {
+      "id": "jm-mxe6qe9w",
+      "content": {
+        "type": "text",
+        "value": "人天估算"
+      },
+      "parent": "jm-mxe6qaop",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6qepd": {
+      "id": "jm-mxe6qepd",
+      "content": {
+        "type": "text",
+        "value": "上线窗口"
+      },
+      "parent": "jm-mxe6qaop",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6qf3t": {
+      "id": "jm-mxe6qf3t",
+      "content": {
+        "type": "text",
+        "value": "数据口径待确认"
+      },
+      "parent": "jm-mxe6qb3d",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "borderColor": "#ea580c",
+        "borderWidth": 2,
+        "borderStyle": "dashed"
+      }
+    },
+    "jm-mxe6qfix": {
+      "id": "jm-mxe6qfix",
+      "content": {
+        "type": "text",
+        "value": "对方 IT 对接人"
+      },
+      "parent": "jm-mxe6qb3d",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "borderColor": "#ea580c",
+        "borderWidth": 2,
+        "borderStyle": "dashed"
+      }
+    },
+    "jm-mxe6qfxd": {
+      "id": "jm-mxe6qfxd",
+      "content": {
+        "type": "text",
+        "value": "试点门店名单"
+      },
+      "parent": "jm-mxe6qb3d",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "borderColor": "#ea580c",
+        "borderWidth": 2,
+        "borderStyle": "dashed"
+      }
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}
