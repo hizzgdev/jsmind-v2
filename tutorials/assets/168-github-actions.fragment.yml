@@ -1,0 +1,60 @@
+# Fragment only — drop into .github/workflows/ or adapt.
+# Not a full CI tutorial: validate maps on PR; optionally restyle + re-export on main.
+name: maintain-mind-maps
+
+on:
+  pull_request:
+    paths:
+      - 'docs/maps/**/*.json'
+      - 'tutorials/assets/168-maintain-maps.mjs'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/maps/**/*.json'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install jsMind 2.x
+        run: npm i jsmind@2
+      - name: Validate maps (no writes)
+        env:
+          JSMIND_BIN: npx jsmind@2
+        run: |
+          node tutorials/assets/168-maintain-maps.mjs docs/maps/*.json
+
+  restyle-and-export:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install jsMind 2.x and Chromium
+        run: |
+          npm i jsmind@2
+          sudo apt-get update
+          sudo apt-get install -y chromium-browser
+      - name: Apply default tone, backup, re-export PNG
+        env:
+          JSMIND_BIN: npx jsmind@2
+          CHROME_PATH: /usr/bin/chromium-browser
+          DEFAULT_TONE: primary
+          HIGHLIGHT_TEXT: Unify default tone
+        run: |
+          node tutorials/assets/168-maintain-maps.mjs \
+            --apply \
+            --export-dir docs/maps/exports \
+            docs/maps/*.json
+      - name: Upload exported PNGs
+        uses: actions/upload-artifact@v4
+        with:
+          name: mind-map-pngs
+          path: docs/maps/exports/*.png
