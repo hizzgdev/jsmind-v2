@@ -217,6 +217,9 @@ jobs:
 
 ## 接下来可以看
 
+下一篇：[在网页里只读展示一张思维导图](./169-embed-readonly-mind-map)
+
+
 - [用脚本从已有数据生成思维导图](./167-generate-mind-map-from-data) — 从结构化数据生成新图（本页维护的是已有文件）
 - [把思维导图交给别人](./164-hand-a-mind-map-to-someone-else) — 导出 PNG / HTML / `.json` 的场合差别
 - [用 jsMind Skill 做你的第一张思维导图](./161-first-mind-map-with-skill) — CLI 与 skill 的起点

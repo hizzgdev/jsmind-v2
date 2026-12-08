@@ -93,6 +93,9 @@ npx --yes serve tutorials/examples/171-export-image
 
 ## 接下来可以看
 
+下一篇：[用页面上的编辑框改导图](./172-edit-from-host-page)
+
+
 - [在网页里只读展示一张思维导图](./169-embed-readonly-mind-map)
 - <a href="../../../docs/zh/reference/image-export.html">图片导出</a>
 - <a href="../../../docs/zh/reference/api/export.html">导出 API</a>

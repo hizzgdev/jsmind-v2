@@ -111,6 +111,9 @@ Open the printed URL; add `?lang=en` for the English map. Sample button labels a
 
 ## What to read next
 
+Next: [Export a mind map image from a web page](./171-export-image-from-page)
+
+
 - [Embed a read-only mind map in a web page](./169-embed-readonly-mind-map) — the read-only base under the toolbar
 - <a href="../../../docs/en/reference/api/viewport.html">Viewport and display commands</a>
 - <a href="../../../docs/en/reference/interact.html">Interact</a>

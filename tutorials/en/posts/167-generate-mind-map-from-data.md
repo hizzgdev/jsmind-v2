@@ -239,6 +239,9 @@ Ids from your run will differ from this page — that is expected. Each `create 
 
 ## What to read next
 
+Next: [Maintain mind maps in automation](./168-maintain-mind-maps-in-automation)
+
+
 - [Hand a mind map to someone else](./164-hand-a-mind-map-to-someone-else) — after generation, pick PNG / HTML / `.json` for the audience
 - [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill) — create from scratch and meet the CLI
 - [Color specific nodes to mark what matters](./162-color-nodes-with-tones) — how tones mark emphasis (this page only uses tones on sections)

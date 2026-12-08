@@ -217,6 +217,9 @@ Swap `docs/maps/`, highlight text, and the browser path for your repository. You
 
 ## What to read next
 
+Next: [Embed a read-only mind map in a web page](./169-embed-readonly-mind-map)
+
+
 - [Generate a mind map from existing data with a script](./167-generate-mind-map-from-data) — build a new map from structured data (this page maintains existing files)
 - [Hand a mind map to someone else](./164-hand-a-mind-map-to-someone-else) — when to hand over PNG / HTML / `.json`
 - [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill) — starting point for the CLI and skill

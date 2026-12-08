@@ -111,6 +111,9 @@ npx --yes serve tutorials/examples/170-toolbar
 
 ## 接下来可以看
 
+下一篇：[从网页里导出导图图片](./171-export-image-from-page)
+
+
 - [在网页里只读展示一张思维导图](./169-embed-readonly-mind-map) — 工具条之下的只读底
 - <a href="../../../docs/zh/reference/api/viewport.html">视口与显示命令</a>
 - <a href="../../../docs/zh/reference/interact.html">交互</a>

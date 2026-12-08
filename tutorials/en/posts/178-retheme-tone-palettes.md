@@ -12,7 +12,7 @@ tags:
 
 When you embed jsMind in a product, a common mismatch is this: nodes already use the right `primary` / `success` / `warning` names, but the colours are still the library defaults and clash with your brand. This tutorial **keeps the tone names** and only rewrites `mind.style.tones` so the whole map follows the brand palette.
 
-That is not [162](./162-color-nodes-with-tones) (pick a tone on specific nodes) and not [166](./166-style-beyond-tones) (font size or borders on one node). Document default tone and shared geometry belong in the document-level restyle topic; this page stays on palettes.
+That is not [162](./162-color-nodes-with-tones) (pick a tone on specific nodes) and not [166](./166-style-beyond-tones) (font size or borders on one node). Document default tone and shared geometry belong in [Restyle a whole mind map at the document level](./177-restyle-document-look); this page stays on palettes.
 
 The walkthrough uses a “This week’s release check” map inside a fictional internal tool called Blue Harbor. Status nodes already carry tone names; the fill colours should become Blue Harbor teal, without baking raw colours onto every node.
 
@@ -189,6 +189,9 @@ Downloads on this page:
 - After: <a :href="resultMap" download="release-check-branded.json">release-check-branded.json</a>
 
 ## Where to go next
+
+Next: [Reuse one custom look across maps in your app](./179-reuse-shared-look)
+
 
 - [Color specific nodes to mark what matters](./162-color-nodes-with-tones) — pick tone names first
 - [Style a mind map beyond tones](./166-style-beyond-tones) — per-node font / border (not palettes)

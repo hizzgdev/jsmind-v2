@@ -148,6 +148,9 @@ Open the URL the server prints; add `?lang=en` for the English map. The full `ma
 
 ## What to read next
 
+Next: [Add a toolbar to a mind map](./170-add-toolbar)
+
+
 - [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill) — if you do not have an embeddable `.json` yet
 - <a href="../../../docs/en/reference/interact.html">Interact</a> — `attach` and groups
 - <a href="../../../docs/en/reference/api/jsmind.html">JsMind API</a> — `create` / `open`

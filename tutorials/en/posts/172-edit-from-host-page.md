@@ -120,6 +120,9 @@ Open the page: click a node → edit text in the panel → add / remove children
 
 ## What to read next
 
+Next: [Build a knowledge-base web app with jsMind](./173-knowledge-base-webapp)
+
+
 - [Embed a read-only mind map in a web page](./169-embed-readonly-mind-map) — the embed base
 - <a href="../../../docs/en/reference/interact.html">Interact</a> — `editing` group
 - <a href="../../../docs/en/reference/node-content.html">Node content</a>

@@ -190,6 +190,9 @@ Downloads on this page:
 
 ## What to read next
 
+Next: [Generate a mind map from existing data with a script](./167-generate-mind-map-from-data)
+
+
 - [Color specific nodes to mark what matters](./162-color-nodes-with-tones) — mark priorities with tones only
 - [Adjust the structure and position of a mind map](./165-adjust-structure-and-position) — fix structure before polishing look
 - [Hand a mind map to someone else](./164-hand-a-mind-map-to-someone-else) — hand over PNG / HTML / `.json` after the look is settled
