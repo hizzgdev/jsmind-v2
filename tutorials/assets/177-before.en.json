@@ -1,0 +1,178 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "This week's science",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "This week's science"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6ybht",
+        "jm-mxe6ybj0",
+        "jm-mxe6ybk5",
+        "jm-mxe6ybli"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6ybht": {
+      "id": "jm-mxe6ybht",
+      "content": {
+        "type": "text",
+        "value": "Observation goals"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6ybp8",
+        "jm-mxe6ybqn"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ybj0": {
+      "id": "jm-mxe6ybj0",
+      "content": {
+        "type": "text",
+        "value": "Class activities"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6ybsa",
+        "jm-mxe6ybtd"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ybk5": {
+      "id": "jm-mxe6ybk5",
+      "content": {
+        "type": "text",
+        "value": "Home tasks"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6ybus",
+        "jm-mxe6ybvw"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ybli": {
+      "id": "jm-mxe6ybli",
+      "content": {
+        "type": "text",
+        "value": "Safety reminder"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6ybww"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6ybp8": {
+      "id": "jm-mxe6ybp8",
+      "content": {
+        "type": "text",
+        "value": "What seeds need to sprout"
+      },
+      "parent": "jm-mxe6ybht",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ybqn": {
+      "id": "jm-mxe6ybqn",
+      "content": {
+        "type": "text",
+        "value": "How to fill the log sheet"
+      },
+      "parent": "jm-mxe6ybht",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ybsa": {
+      "id": "jm-mxe6ybsa",
+      "content": {
+        "type": "text",
+        "value": "Group experiment, 15 min"
+      },
+      "parent": "jm-mxe6ybj0",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ybtd": {
+      "id": "jm-mxe6ybtd",
+      "content": {
+        "type": "text",
+        "value": "Share what we saw"
+      },
+      "parent": "jm-mxe6ybj0",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ybus": {
+      "id": "jm-mxe6ybus",
+      "content": {
+        "type": "text",
+        "value": "Bring one bean"
+      },
+      "parent": "jm-mxe6ybk5",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ybvw": {
+      "id": "jm-mxe6ybvw",
+      "content": {
+        "type": "text",
+        "value": "Draw a sprouting picture"
+      },
+      "parent": "jm-mxe6ybk5",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ybww": {
+      "id": "jm-mxe6ybww",
+      "content": {
+        "type": "text",
+        "value": "Do not taste the materials"
+      },
+      "parent": "jm-mxe6ybli",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "defaultTone": "primary"
+  }
+}
