@@ -1,0 +1,179 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "New hire path",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "New hire path"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6zduj",
+        "jm-mxe6zdvt",
+        "jm-mxe6zdx0"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6zduj": {
+      "id": "jm-mxe6zduj",
+      "content": {
+        "type": "text",
+        "value": "Week 1"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6zdym",
+        "jm-mxe6zdzr"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zdvt": {
+      "id": "jm-mxe6zdvt",
+      "content": {
+        "type": "text",
+        "value": "Month 1"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6ze14",
+        "jm-mxe6ze27"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zdx0": {
+      "id": "jm-mxe6zdx0",
+      "content": {
+        "type": "text",
+        "value": "FAQ"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6ze3k"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "info"
+      }
+    },
+    "jm-mxe6zdym": {
+      "id": "jm-mxe6zdym",
+      "content": {
+        "type": "text",
+        "value": "Accounts and access"
+      },
+      "parent": "jm-mxe6zduj",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zdzr": {
+      "id": "jm-mxe6zdzr",
+      "content": {
+        "type": "text",
+        "value": "Meet the team"
+      },
+      "parent": "jm-mxe6zduj",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ze14": {
+      "id": "jm-mxe6ze14",
+      "content": {
+        "type": "text",
+        "value": "Ship a small ticket"
+      },
+      "parent": "jm-mxe6zdvt",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ze27": {
+      "id": "jm-mxe6ze27",
+      "content": {
+        "type": "text",
+        "value": "Read the architecture notes"
+      },
+      "parent": "jm-mxe6zdvt",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6ze3k": {
+      "id": "jm-mxe6ze3k",
+      "content": {
+        "type": "text",
+        "value": "How to connect VPN"
+      },
+      "parent": "jm-mxe6zdx0",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "theme": "default",
+    "defaultTone": "primary",
+    "background": "#f4faf9",
+    "node": {
+      "radius": 8,
+      "padding": 12,
+      "fontSize": 16,
+      "rootFontSize": 22,
+      "lineHeight": 1.2,
+      "maxWidth": 320
+    },
+    "line": {
+      "width": 2,
+      "pattern": "solid",
+      "curve": "bezier"
+    },
+    "tones": {
+      "primary": {
+        "fillColor": "#0f766e",
+        "textColor": "#ffffff",
+        "borderColor": "#115e59",
+        "lineColor": "#2dd4bf"
+      },
+      "success": {
+        "fillColor": "#047857",
+        "textColor": "#ffffff",
+        "borderColor": "#065f46",
+        "lineColor": "#34d399"
+      },
+      "warning": {
+        "fillColor": "#c2410c",
+        "textColor": "#ffffff",
+        "borderColor": "#9a3412",
+        "lineColor": "#fb923c"
+      },
+      "info": {
+        "fillColor": "#0369a1",
+        "textColor": "#ffffff",
+        "borderColor": "#075985",
+        "lineColor": "#38bdf8"
+      }
+    }
+  }
+}

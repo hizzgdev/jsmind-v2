@@ -1,0 +1,169 @@
+{
+  "format": "jsmind_v2",
+  "meta": {
+    "author": "hizzgdev@163.com",
+    "name": "Product roadmap",
+    "version": "1.0"
+  },
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "content": {
+        "type": "text",
+        "value": "Product roadmap"
+      },
+      "parent": null,
+      "children": [
+        "jm-mxe6ze87",
+        "jm-mxe6ze96",
+        "jm-mxe6zeaa"
+      ],
+      "folded": false,
+      "side": 0,
+      "data": {}
+    },
+    "jm-mxe6ze87": {
+      "id": "jm-mxe6ze87",
+      "content": {
+        "type": "text",
+        "value": "This quarter"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6zeby",
+        "jm-mxe6zecz"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {},
+      "style": {
+        "tone": "success"
+      }
+    },
+    "jm-mxe6ze96": {
+      "id": "jm-mxe6ze96",
+      "content": {
+        "type": "text",
+        "value": "Next quarter"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6zee5"
+      ],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zeaa": {
+      "id": "jm-mxe6zeaa",
+      "content": {
+        "type": "text",
+        "value": "Risks"
+      },
+      "parent": "root",
+      "children": [
+        "jm-mxe6zef7"
+      ],
+      "folded": false,
+      "side": -1,
+      "data": {},
+      "style": {
+        "tone": "warning"
+      }
+    },
+    "jm-mxe6zeby": {
+      "id": "jm-mxe6zeby",
+      "content": {
+        "type": "text",
+        "value": "Search redesign"
+      },
+      "parent": "jm-mxe6ze87",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zecz": {
+      "id": "jm-mxe6zecz",
+      "content": {
+        "type": "text",
+        "value": "Notification hub"
+      },
+      "parent": "jm-mxe6ze87",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zee5": {
+      "id": "jm-mxe6zee5",
+      "content": {
+        "type": "text",
+        "value": "Mobile app"
+      },
+      "parent": "jm-mxe6ze96",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    },
+    "jm-mxe6zef7": {
+      "id": "jm-mxe6zef7",
+      "content": {
+        "type": "text",
+        "value": "Third-party schedule"
+      },
+      "parent": "jm-mxe6zeaa",
+      "children": [],
+      "folded": false,
+      "side": 1,
+      "data": {}
+    }
+  },
+  "edges": {},
+  "style": {
+    "theme": "default",
+    "defaultTone": "primary",
+    "background": "#f4faf9",
+    "node": {
+      "radius": 8,
+      "padding": 12,
+      "fontSize": 16,
+      "rootFontSize": 22,
+      "lineHeight": 1.2,
+      "maxWidth": 320
+    },
+    "line": {
+      "width": 2,
+      "pattern": "solid",
+      "curve": "bezier"
+    },
+    "tones": {
+      "primary": {
+        "fillColor": "#0f766e",
+        "textColor": "#ffffff",
+        "borderColor": "#115e59",
+        "lineColor": "#2dd4bf"
+      },
+      "success": {
+        "fillColor": "#047857",
+        "textColor": "#ffffff",
+        "borderColor": "#065f46",
+        "lineColor": "#34d399"
+      },
+      "warning": {
+        "fillColor": "#c2410c",
+        "textColor": "#ffffff",
+        "borderColor": "#9a3412",
+        "lineColor": "#fb923c"
+      },
+      "info": {
+        "fillColor": "#0369a1",
+        "textColor": "#ffffff",
+        "borderColor": "#075985",
+        "lineColor": "#38bdf8"
+      }
+    }
+  }
+}
