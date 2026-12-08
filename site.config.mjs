@@ -108,10 +108,10 @@ export const TUTORIALS_URL = new URL(TUTORIALS_BASE, SITE_ORIGIN).href;
 /**
  * Google Tag Manager container on the production developers site.
  *
- * One ID for every published face (product page, docs, tutorials). Preview
- * builds leave the scripts out so preview traffic does not pollute production
- * stats — the gate is {@link SITE_PROFILE}, the same switch that picks the
- * origin.
+ * One ID for every published face (product page, docs, tutorials, playground).
+ * Preview builds leave the scripts out so preview traffic does not pollute
+ * production stats — the gate is {@link SITE_PROFILE}, the same switch that
+ * picks the origin.
  */
 export const GTM_CONTAINER_ID = 'GTM-PGBMJB3W';
 
@@ -144,8 +144,9 @@ export const GTM_HEAD =
         : [];
 
 /**
- * The same GTM head markup for plain HTML pages assembled from `site/`.
- * Empty string on preview so `{{GTM_HEAD}}` disappears cleanly.
+ * The same GTM head markup for plain HTML pages. Empty string on preview so
+ * both sinks (the product page's `{{GTM_HEAD}}` slot and the published
+ * playground head, see `injectGtmHead()`) disappear cleanly.
  */
 export const GTM_HEAD_HTML =
     SITE_PROFILE === 'production'

@@ -37,7 +37,7 @@
 `site/*.html` 是纯 HTML，只有少数由构建决定的值用 `{{...}}` 占位，由 `scripts/assemble-site.ts` 的 `renderSitePage()` 填入：
 
 - `{{DOCS_LANG_STORAGE_KEY}}` — 语言键，和两个 VitePress 站共用。
-- `{{GTM_HEAD}}` — 只在 production 填入首页 head 的 Google Tag Manager 脚本；preview 构建填空字符串，避免预览流量进入正式统计。容器 ID 与 VitePress `head` 共用 `site.config.mjs`。
+- `{{GTM_HEAD}}` — 只在 production 填入首页槽位的 Google Tag Manager 脚本（playground 不走槽位，由构建期注入发布副本的 head，见下一节）；preview 构建填空字符串，避免预览流量进入正式统计。容器 ID 与 VitePress `head` 共用 `site.config.mjs`。
 - `{{RECENT_TUTORIALS}}` / `{{RECENT_EMPTY}}` — 首页「最近教程」列表。`listTutorialPosts()` 读 `tutorials/{en,zh}/posts/` 的 frontmatter，`recentTutorialPosts()` 取最新的几条，`renderRecentTutorialItems()` 渲染成 `<li>`；没有文章时填 `RECENT_TUTORIALS_EMPTY_HTML` 的占位句。列表只在首页出现少数几条，**完整列表归教程站**，两者不能各写一份。
 - 重定向页面用 `{{TITLE}}` / `{{ENTRY}}` / `{{TO}}`。
 
@@ -53,6 +53,8 @@
 
 `assembleRootSite()` 发布前调 `rewritePlayground()`，只把这些路径改写成站点根的同级名字（`jsmind.js`、`jsmind.interact.umd.js`、`favicon.*`），然后**逐项复核**：模块 bundle 必须还在、交互 UMD 必须还在、两个图标都必须被链接，改写后不能残留 `../dist/` 或 `../docs/public/`。少一项就抛错停构建，而不是发一个 404 出去。
 
+改写之后还有一步 `injectGtmHead()`：在发布副本的 `</head>` 前插入 `GTM_HEAD_HTML`。容器不能写进 `example/playground.html` 的槽位——这个文件同时是 `npm run server` 的本地页面，槽位在本地会留成字面量；preview 下 `GTM_HEAD_HTML` 是空字符串，所以预览产物里没有 `gtm.js`，和首页、两个 VitePress 站是同一个开关。production 页面没有 `</head>` 时抛错停构建，而不是发一个不进统计的页面。
+
 图标只有 `docs/public/` 一份签入副本，bundle 取自 `dist/`，两者都由 `assembleRootSite()` 复制到站点根。`skills/` 整目录复制，因为 agent 要从站点取 `skills/jsmind/SKILL.md` 及其 references。
 
 ## 测试钉住哪些元素
@@ -61,7 +63,7 @@
 
 - 顶栏按 `html.indexOf('<header')` 到 `</header>` 切片，`assertSharedHeader()` 比较：标题文字（`jsMind V2` / `jsMind V2 Docs` / `jsMind V2 Tutorials`）、标题链接指向本站入口、`<img>` 的 `src` 能解析到构建产出的文件、菜单项文字与地址与顺序、跨站条目的 `target="_blank"` 与 `rel` 里的 `noopener` / `noreferrer`、以及右侧四个部件按 `site-nav` → `header-lang` → `appearance-switch` → `header-social` 出现。
 - 首页状态另有断言：`<title>`、`<h1>`、`{{` 不能残留、`id="recent-tutorials"`、`<ul class="recent-list">` 里的条目与 `recentTutorialPosts()` 逐项一致（地址与 `data-href-en` / `data-href-zh`）、`LANG_KEY` 与 `APPEARANCE_KEY`、明暗判定出现在 `<body>` 之前、语言按钮是 `aria-haspopup` 的 `<button>` 而开关是 `role="switch"`。
-- GTM 两向都钉住：源码里必须留 `{{GTM_HEAD}}` 槽位（断言只看槽位在不在，不禁止模板里另写脚本），production 的首页产物必须带 `googletagmanager.com/gtm.js?id=GTM-PGBMJB3W` 并 bootstrap `window.dataLayer`。预览一侧 `site.config.mjs` 在 import 时就钉死 profile，所以这条靠一个 `JSMIND_SITE_ENV=preview` 的子进程比对：`GTM_HEAD` 是空数组（`length === 0`，它喂给两个 VitePress 站的 `head`）、`GTM_HEAD_HTML` 是空字符串（它才填进槽位），首页产物里没有 `gtm.js`——预览流量才进不了正式统计。
+- GTM 两向都钉住：源码里必须留 `{{GTM_HEAD}}` 槽位（断言只看槽位在不在，不禁止模板里另写脚本），production 的首页产物与 playground 产物（构建期注入）都必须带 `googletagmanager.com/gtm.js?id=GTM-PGBMJB3W` 并 bootstrap `window.dataLayer`，而 `example/playground.html` 源文件本身不带容器。预览一侧 `site.config.mjs` 在 import 时就钉死 profile，所以这条靠一个 `JSMIND_SITE_ENV=preview` 的子进程比对：`GTM_HEAD` 是空数组（`length === 0`，它喂给两个 VitePress 站的 `head`）、`GTM_HEAD_HTML` 是空字符串（它才填进槽位、也才注入 playground），首页与 playground 产物里都没有 `gtm.js`——预览流量才进不了正式统计。
 - 图标字形与主题 `icons.css` 的 path data 逐字比较（`theme-default/styles/icons.css` 按字面路径读，所以工作树里没有 `node_modules` 时这组会 ENOENT；先 `ln -s ../../node_modules node_modules` 再跑，`git add` 前删掉链接）。
 - 首页与 playground 的产物不许出现写给维护者看的串（测试文件名、`node_modules/`、`rewritePlayground`、assembly 的说明）。这条就是本文档存在的原因：注释要搬到这里，不能写回模板。
 
