@@ -1,5 +1,6 @@
 /**
- * The floating node and the hint line shown while a node is being dragged.
+ * The floating node, the hint line and the stand-in expander shown while a
+ * node is being dragged.
  *
  * @remarks
  * This is preview only: it lives in the host page, never in the view's shadow
@@ -10,7 +11,7 @@
  * @packageDocumentation
  */
 
-import type { JmDragGhostBox, JmDragPlacementResult } from './types.ts';
+import type { JmDragGhostBox, JmDragPlacementResult, JmDragTargetExpander } from './types.ts';
 
 /** Class on the overlay that holds the ghost and the line. */
 export const DRAG_PREVIEW_CLASS = 'jsmind-interact-preview';
@@ -21,8 +22,49 @@ export const DRAG_GHOST_CLASS = 'jsmind-interact-ghost';
 /** Class on the hint line SVG. */
 export const DRAG_LINE_CLASS = 'jsmind-interact-line';
 
+/** Class on the translucent expander drawn beside a target that has none. */
+export const DRAG_EXPANDER_CLASS = 'jsmind-interact-expander';
+
 /** How transparent the ghost is. */
 const GHOST_OPACITY = '0.7';
+
+/**
+ * How transparent the stand-in expander is.
+ *
+ * @remarks
+ * It is a promise about the lift, not a control: the reader is being told a
+ * parent is about to exist there. Strong enough to read, lighter than the real
+ * expander it will be replaced by.
+ */
+const EXPANDER_OPACITY = '0.5';
+
+/**
+ * The glyph a char-style expander draws once its node has children.
+ *
+ * From `src/view/shadow.ts`, where it is the `content` of
+ * `.jsmind-node-expander-expanded::after`. The lift gives the target its first
+ * child, so the copy wears the expanded drawing rather than the folded one.
+ */
+const EXPANDER_EXPANDED_GLYPH = '\u229D';
+
+/**
+ * The count a number-style expander draws once the lift lands.
+ *
+ * The target is a leaf, so the node being dragged becomes its only child.
+ */
+const EXPANDER_CHILD_COUNT = '1';
+
+/** Font and size the char glyph is drawn at, both fixed by the stylesheet. */
+const EXPANDER_GLYPH_FONT = 'Arial, sans-serif';
+const EXPANDER_GLYPH_SIZE = '18px';
+
+/**
+ * Border of a number-style expander, from `src/view/shadow.ts`.
+ *
+ * Deliberately not a theme colour: the control is an affordance drawn beside
+ * the node, so it keeps a neutral ring whatever tone the node wears.
+ */
+const EXPANDER_NUMBER_BORDER_COLOUR = '#666666';
 
 /** Stroke of a placement that would be accepted. */
 const LINE_COLOUR_ALLOWED = 'rgba(0, 0, 0, 0.3)';
@@ -55,7 +97,8 @@ export interface DragPreview {
     moveGhost(x: number, y: number): JmDragGhostBox;
 
     /**
-     * Redraws the hint line from a drag placement answer.
+     * Redraws the hint line and the stand-in expander from a drag placement
+     * answer.
      *
      * @param placement - The latest `dragPlacement` answer for the ghost.
      * @returns Whether a lift now would attach the dragged node to the parent
@@ -148,7 +191,27 @@ export function createDragPreview(options: DragPreviewOptions): DragPreview {
     // be copied into the host page.
     ghost.textContent = options.text;
 
-    overlay.append(svg, ghost);
+    // The stand-in expander. Its rules live in the map's shadow root, so the
+    // appearance is written inline below instead of inherited; the map's scale
+    // is applied as a transform, which is also how the real control gets it.
+    const expander = doc.createElement('div');
+    expander.className = DRAG_EXPANDER_CLASS;
+    setStyle(expander, {
+        'position': 'fixed',
+        'left': '0',
+        'top': '0',
+        'box-sizing': 'border-box',
+        'pointer-events': 'none',
+        'overflow': 'hidden',
+        'display': 'flex',
+        'align-items': 'center',
+        'justify-content': 'center',
+        'transform-origin': 'top left',
+        'opacity': EXPANDER_OPACITY,
+        'visibility': 'hidden',
+    });
+
+    overlay.append(svg, expander, ghost);
     doc.body.append(overlay);
 
     let box = {
@@ -170,9 +233,98 @@ export function createDragPreview(options: DragPreviewOptions): DragPreview {
     };
     positionGhost(options.x, options.y);
 
+    /**
+     * The expander's own metrics, read from the host once per drag.
+     *
+     * @remarks
+     * The control's rules live in the map's shadow root, and the overlay sits
+     * in the host page, so nothing here inherits them: they are read out and
+     * written inline instead. Every length stays in layout pixels - the copy
+     * carries the map's scale as a transform, exactly like the real control, so
+     * none of them is multiplied by hand.
+     *
+     * The theme writes these onto the host as custom properties
+     * (`applyThemeToHost`), which is why one read serves every target.
+     *
+     * @returns The declarations to copy, with the stylesheet's own values as
+     * fallbacks for a host that carries no theme.
+     */
+    let look: {
+        radius: string;
+        fontSize: string;
+        lineHeight: string;
+        borderWidth: string;
+        colour: string;
+        fontFamily: string;
+    } | null = null;
+    const expanderLook = (): NonNullable<typeof look> => {
+        if (look) {
+            return look;
+        }
+        const view = doc.defaultView;
+        const host = view ? view.getComputedStyle(options.container) : null;
+        const custom = (name: string, fallback: string): string => {
+            const value = host?.getPropertyValue(name).trim() ?? '';
+            return value === '' ? fallback : value;
+        };
+        look = {
+            radius: custom('--jm-expander-radius', '50%'),
+            // The built-in theme's own values, for a host that carries none.
+            fontSize: custom('--jm-expander-font-size', '8px'),
+            lineHeight: custom('--jm-expander-line-height', '11px'),
+            borderWidth: custom('--jm-expander-border-width', '1px'),
+            // The control sets no colour of its own in the stylesheet; it wears
+            // whatever the page hands the host, which is what this reads.
+            colour: host?.color || 'inherit',
+            fontFamily: host?.fontFamily || 'inherit',
+        };
+        return look;
+    };
+
+    /**
+     * Puts the stand-in expander where the lift will give the target a real one.
+     *
+     * @param target - The box and drawing the placement answer asked for.
+     */
+    const showExpander = (target: JmDragTargetExpander): void => {
+        const metrics = expanderLook();
+        setStyle(expander, {
+            'left': `${target.left}px`,
+            'top': `${target.top}px`,
+            'width': `${target.size}px`,
+            'height': `${target.size}px`,
+            'transform': `scale(${target.scale})`,
+            'border-radius': metrics.radius,
+            'color': metrics.colour,
+        });
+        if (target.style === 'number') {
+            setStyle(expander, {
+                'font-family': metrics.fontFamily,
+                'font-size': metrics.fontSize,
+                'line-height': metrics.lineHeight,
+                'border': `${metrics.borderWidth} solid ${EXPANDER_NUMBER_BORDER_COLOUR}`,
+            });
+            expander.textContent = EXPANDER_CHILD_COUNT;
+        } else {
+            setStyle(expander, {
+                'font-family': EXPANDER_GLYPH_FONT,
+                'font-size': EXPANDER_GLYPH_SIZE,
+                'line-height': '1',
+                'border': 'none',
+            });
+            expander.textContent = EXPANDER_EXPANDED_GLYPH;
+        }
+        expander.style.visibility = 'visible';
+    };
+
+    const hideExpander = (): void => {
+        expander.style.visibility = 'hidden';
+    };
+
     const drawLine = (placement: JmDragPlacementResult): boolean => {
         if (!placement.allowed) {
             line.setAttribute('visibility', 'hidden');
+            hideExpander();
             return false;
         }
         // The gesture commits this same answer on the lift, so the line is on
@@ -184,6 +336,13 @@ export function createDragPreview(options: DragPreviewOptions): DragPreview {
         line.setAttribute('y2', String(placement.line.to.y));
         line.setAttribute('stroke', LINE_COLOUR_ALLOWED);
         line.setAttribute('visibility', 'visible');
+        // A parent that already wears an expander needs no copy, and the root
+        // never gets one: the answer carries a target only for a leaf.
+        if (placement.expander) {
+            showExpander(placement.expander);
+        } else {
+            hideExpander();
+        }
         return true;
     };
 
@@ -194,6 +353,8 @@ export function createDragPreview(options: DragPreviewOptions): DragPreview {
         },
         drawLine,
         destroy(): void {
+            // The stand-in expander is a child of the overlay, so it leaves the
+            // page with it - no separate teardown to forget.
             overlay.remove();
         },
     };
