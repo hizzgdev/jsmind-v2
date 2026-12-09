@@ -8,6 +8,7 @@ import type { JmViewportMode } from '../common/option.ts';
 import type {
     JmDragGhostBox,
     JmDragPlacementResult,
+    JmDragTargetExpander,
     JmHitPlacementDest,
     JmHitPlacementResult,
     JmHitTargetInput,
@@ -17,6 +18,7 @@ import type {
 export type {
     JmDragGhostBox,
     JmDragPlacementResult,
+    JmDragTargetExpander,
     JmHitPlacementDest,
     JmHitPlacementResult,
     JmHitTargetInput,

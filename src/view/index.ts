@@ -6,7 +6,7 @@ import { JmEdgeView } from './edge.ts';
 import { attachViewShadowRoot, applyThemeToHost } from './shadow.ts';
 import { resolveJmStyle, JmTone, JmLinePattern, JmLineCurve, JSMIND_THEME_DEFAULT } from '../model/data/style.ts';
 import { captureShadowContent, type JmExportImageOptions, type JmExportImageResult } from './export.ts';
-import type { JmDragGhostBox, JmDragPlacementResult, JmFitToViewMode, JmHitPlacementResult, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor, JmViewportMode, JmViewportPoint } from './handle.ts';
+import type { JmDragGhostBox, JmDragPlacementResult, JmDragTargetExpander, JmFitToViewMode, JmHitPlacementResult, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor, JmViewportMode, JmViewportPoint } from './handle.ts';
 import { hitTargetView } from './hit-target.ts';
 import { hitPlacementView } from './hit-placement.ts';
 import { dragPlacementView } from './drag-placement.ts';
@@ -606,7 +606,9 @@ export class JmView implements JmViewHandle {
      * distance limit. The sibling position and the root side are measured from
      * the ghost's centre with the same rules `hitPlacement` uses.
      *
-     * The answer carries both ends of the hint line in CSS viewport pixels.
+     * The answer carries both ends of the hint line in CSS viewport pixels, and
+     * - when the chosen parent is a leaf that shows no expander of its own -
+     * the box a translucent stand-in expander belongs in.
      *
      * @param movingNodeId - Id of the node being dragged.
      * @param ghost - The ghost's box, in CSS viewport pixels.
@@ -615,7 +617,7 @@ export class JmView implements JmViewHandle {
      * @internal
      */
     dragPlacement(movingNodeId: string, ghost: JmDragGhostBox): JmDragPlacementResult {
-        return dragPlacementView(
+        const placement = dragPlacementView(
             movingNodeId,
             ghost,
             this.mind,
@@ -623,6 +625,44 @@ export class JmView implements JmViewHandle {
             this.arranger,
             (point) => this._layoutPointToViewport(point)
         );
+        if (!placement.allowed) {
+            return placement;
+        }
+        const expander = this._dragTargetExpander(placement.dest.parentId);
+        return expander ? { ...placement, expander } : placement;
+    }
+
+    /**
+     * The stand-in expander a drop target that shows none of its own needs.
+     *
+     * @remarks
+     * Only a leaf gets one. The root has no expander element at all, and a node
+     * with children already wears the real control, so a copy would sit on top
+     * of it and say nothing.
+     *
+     * The box is the point `arranger.calculateNodeExpanderPoint` names - the
+     * same point `placeNodeExpander` paints the real control at - mapped to the
+     * viewport the way every other layout point is. Its side is the theme's
+     * expander size, and it travels with the scale the map is painted at so the
+     * copy can be drawn at the same zoom.
+     *
+     * @param parentId - Id of the parent the lift would attach to.
+     * @returns The box and drawing to use, or null when the lift would leave a
+     * real expander beside the node.
+     */
+    private _dragTargetExpander(parentId: string): JmDragTargetExpander | null {
+        const target = this.mind?.findNodeById(parentId);
+        if (!target || target.isRoot() || target.children.length > 0) {
+            return null;
+        }
+        const topLeft = this._layoutPointToViewport(this.arranger.calculateNodeExpanderPoint(target));
+        return {
+            left: topLeft.x,
+            top: topLeft.y,
+            size: this.theme.expander?.size ?? JSMIND_THEME_DEFAULT.expander?.size ?? 0,
+            scale: this._referenceNodeBox()?.scale ?? 1,
+            style: this.options.expander.style,
+        };
     }
 
     /**

@@ -20,6 +20,10 @@
  *    the model is written on release, never while the pointer is down, with
  *    exactly the parent the line ends on.
  * 3. A drag that starts on the root never moves it.
+ * 4. When the line ends on a node that shows no expander of its own — a leaf,
+ *    which the lift is about to make a parent — the preview draws a translucent
+ *    copy of the control where the real one will appear, scaled with the map,
+ *    and takes it away as soon as the line leaves that node.
  *
  * The colour and class names are the shipped ones from
  * `src/interact/preview.ts`; if they change, this file has to change with them.
@@ -53,6 +57,9 @@ const GHOST = '.jsmind-interact-ghost';
 
 /** Class on the hint line's SVG, from `src/interact/preview.ts`. */
 const LINE = '.jsmind-interact-line';
+
+/** Class on the stand-in expander drawn beside a target without one. */
+const EXPANDER = '.jsmind-interact-expander';
 
 /** The ids the fixture is asserted against. */
 const IDS = ['root', 'r1', 'r1c', 'r2', 'l1', 'l2'] as const;
@@ -97,6 +104,16 @@ interface PreviewState {
     ghostText: string | null;
     ghost: Box | null;
     line: LineEnds | null;
+    expanders: number;
+    expander: ExpanderState | null;
+}
+
+/** The stand-in expander the overlay may be showing. */
+interface ExpanderState {
+    visible: boolean;
+    opacity: string;
+    text: string | null;
+    box: Box;
 }
 
 /** The hint line's two ends, in CSS viewport pixels. */
@@ -271,12 +288,14 @@ async function pointInNode(
 /**
  * What the drag overlay currently renders.
  *
- * @returns Counts plus the line's visibility and stroke.
+ * @returns Counts plus the line's visibility and stroke, and the stand-in
+ * expander when the page holds one.
  */
 async function previewState(): Promise<PreviewState> {
     return await browser.evaluate<PreviewState>(`(() => {
         const line = document.querySelector('${LINE} line');
         const ghost = document.querySelector('${GHOST}');
+        const expander = document.querySelector('${EXPANDER}');
         return {
             overlays: document.querySelectorAll('.jsmind-interact-preview').length,
             ghosts: document.querySelectorAll('${GHOST}').length,
@@ -298,8 +317,45 @@ async function previewState(): Promise<PreviewState> {
                     y2: Number(line.getAttribute('y2')),
                 }
                 : null,
+            expanders: document.querySelectorAll('${EXPANDER}').length,
+            expander: expander
+                ? (() => {
+                    const box = expander.getBoundingClientRect();
+                    return {
+                        visible: getComputedStyle(expander).visibility !== 'hidden',
+                        opacity: getComputedStyle(expander).opacity,
+                        text: expander.textContent,
+                        box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+                    };
+                })()
+                : null,
         };
     })()`);
+}
+
+/**
+ * The painted box of one node's real expander element.
+ *
+ * @remarks
+ * A leaf keeps its control in the document with `visibility: hidden` and parked
+ * at `(0, 0)`, so only the size this returns is meaningful for one - that size
+ * is the control's own, though, scaled with everything else the map paints.
+ *
+ * @param nodeId - Which node's expander to measure.
+ * @returns The box, in CSS viewport pixels.
+ */
+async function boxOfExpander(nodeId: string): Promise<Box> {
+    const box = await browser.evaluate<Box | null>(`(() => {
+        const root = document.getElementById('container').shadowRoot;
+        const element = root && root.querySelector('.jsmind-node-expander[data-jm-node-id="${nodeId}"]');
+        if (!element) {
+            return null;
+        }
+        const box = element.getBoundingClientRect();
+        return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+    })()`);
+    assert.ok(box, `no expander element for node ${nodeId}`);
+    return box;
 }
 
 /**
@@ -391,6 +447,9 @@ const EXPANDER_SIZE = 13;
 /** Sub-pixel slack for comparing a line end with an arranger point. */
 const POINT_TOLERANCE = 0.5;
 
+/** Slack for comparing the stand-in expander's box with the real one's. */
+const BOX_TOLERANCE = 1;
+
 /** The ids the outgoing-point reader looks at. */
 const ALL_IDS = ['root', 'r1', 'r1c', 'r2', 'l1', 'l2'] as const;
 
@@ -399,6 +458,10 @@ const ALL_IDS = ['root', 'r1', 'r1c', 'r2', 'l1', 'l2'] as const;
  * arranger places it: the root's centre; for another node, the outer edge of
  * its expander when it has one, else one expander size beyond its outgoing
  * edge. y is the node's vertical centre.
+ *
+ * @remarks
+ * The expander's width is measured rather than assumed, because a zoomed map
+ * paints the control wider or narrower than the layout's 13 pixels.
  *
  * @returns Node id to outgoing point, in CSS viewport pixels.
  */
@@ -413,6 +476,10 @@ async function outgoingPoints(): Promise<Record<string, Point>> {
             const r = element.getBoundingClientRect();
             return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
         };
+        const painted = root.querySelector('.jsmind-node-expander');
+        const expanderSize = painted
+            ? painted.getBoundingClientRect().width
+            : ${EXPANDER_SIZE};
         const rootBox = box('.jsmind-node[data-jm-node-id="root"]');
         const rootCentre = (rootBox.left + rootBox.right) / 2;
         const result = {};
@@ -432,12 +499,51 @@ async function outgoingPoints(): Promise<Record<string, Point>> {
             if (expander) {
                 x = onRight ? expander.right : expander.left;
             } else {
-                x = onRight ? node.right + ${EXPANDER_SIZE} : node.left - ${EXPANDER_SIZE};
+                x = onRight ? node.right + expanderSize : node.left - expanderSize;
             }
             result[id] = { x, y };
         }
         return result;
     })()`);
+}
+
+/**
+ * The box a node's real expander would fill, from its outgoing point.
+ *
+ * @remarks
+ * `calculateNodeExpanderPoint` puts the control in the gap between the node and
+ * its outgoing point: the outgoing point is the outer edge of that gap, the
+ * node's own edge the inner one, and the control is one expander wide, centred
+ * on the node's vertical middle.
+ *
+ * @param node - The node's painted box.
+ * @param outgoing - Its outgoing point.
+ * @param size - The expander's painted side length.
+ * @returns The box the control would fill, in CSS viewport pixels.
+ */
+function expanderBoxFor(node: Box, outgoing: Point, size: number): Box {
+    const centreX = (node.left + node.right) / 2;
+    const left = outgoing.x > centreX ? outgoing.x - size : outgoing.x;
+    return { left, right: left + size, top: outgoing.y - size / 2, bottom: outgoing.y + size / 2 };
+}
+
+/**
+ * Asserts that two boxes cover the same area.
+ *
+ * @param actual - The box that was measured.
+ * @param expected - The box it should match.
+ * @param message - What the comparison means.
+ */
+function assertSameBox(actual: Box, expected: Box, message: string): void {
+    const near = (a: number, b: number): boolean => Math.abs(a - b) <= BOX_TOLERANCE;
+    assert.ok(
+        near(actual.left, expected.left)
+            && near(actual.top, expected.top)
+            && near(actual.right, expected.right)
+            && near(actual.bottom, expected.bottom),
+        `${message}: (${actual.left}, ${actual.top})-(${actual.right}, ${actual.bottom}) against`
+            + ` (${expected.left}, ${expected.top})-(${expected.right}, ${expected.bottom})`
+    );
 }
 
 /**
@@ -708,4 +814,181 @@ testWithShot('ui - moveNode: a drag that starts on the root never moves it', asy
     const preview = await previewState();
     assert.strictEqual(preview.overlays, 0, 'a root drag never opens a preview');
     assert.strictEqual(preview.ghosts, 0, 'a root drag never builds a ghost');
+});
+
+testWithShot('ui - moveNode: a leaf drop target gets a translucent expander where the real one will appear', async () => {
+    await openMap();
+
+    // The same drag as the first case: the line joins the leaf `l1`, which
+    // shows no expander of its own until the lift gives it a child.
+    const outs = await outgoingPoints();
+    const source = await boxOfNode('r2');
+    const width = source.right - source.left;
+    const height = source.bottom - source.top;
+    const { during, pointer } = await dragGhostTo('r2', {
+        x: outs.l1!.x - 10 - width,
+        y: outs.l1!.y - height / 2,
+    });
+
+    assert.strictEqual(during.lineVisible, 'visible', 'the line is drawn to the leaf');
+    assert.ok(during.line, 'the hint line has ends');
+    assertAtPoint({ x: during.line.x2, y: during.line.y2 }, outs.l1!, 'the line ends on the leaf l1');
+    assert.ok(during.expander, 'a stand-in expander appears beside the leaf');
+    assert.strictEqual(during.expander.visible, true, 'the stand-in is on screen');
+    assert.ok(
+        Number(during.expander.opacity) < 1,
+        `the stand-in is translucent, not solid: ${during.expander.opacity}`
+    );
+    assert.strictEqual(during.expander.text, '\u229D', 'it wears the glyph the real control will wear');
+
+    // Where the real one belongs: the arranger's expander point for `l1`,
+    // which the outgoing point and the control's own painted size both pin.
+    const leaf = await boxOfNode('l1');
+    const realBox = await boxOfExpander('l1');
+    const size = realBox.right - realBox.left;
+    assertSameBox(
+        during.expander.box,
+        expanderBoxFor(leaf, outs.l1!, size),
+        'the stand-in covers the box the real expander will'
+    );
+
+    await releaseAt(pointer);
+
+    const after = await previewState();
+    assert.strictEqual(after.expanders, 0, 'the stand-in leaves the page with the preview');
+    assert.strictEqual((await treeState()).byId.r2?.parent, 'l1', 'the lift still attaches r2 to the leaf');
+});
+
+testWithShot('ui - moveNode: a target that already wears an expander gets no stand-in', async () => {
+    await openMap();
+
+    // `r1` has a child, so it shows a real expander: put the line on it with
+    // the geometry the nearest-outgoing-point case uses.
+    const outs = await outgoingPoints();
+    const source = await boxOfNode('l2');
+    const height = source.bottom - source.top;
+    const midX = (outs.root!.x + outs.r1!.x) / 2 + 8;
+    const { during, pointer } = await dragGhostTo('l2', { x: midX, y: outs.r1!.y - height / 2 });
+
+    assert.strictEqual(during.lineVisible, 'visible', 'the hint line is drawn');
+    assert.ok(during.line, 'the hint line has ends');
+    assertAtPoint({ x: during.line.x2, y: during.line.y2 }, outs.r1!, 'the line ends on r1');
+    assert.ok(
+        !during.expander?.visible,
+        `no stand-in beside a node that already wears one: ${JSON.stringify(during.expander)}`
+    );
+
+    await releaseAt(pointer);
+
+    assert.strictEqual((await treeState()).byId.l2?.parent, 'r1', 'the lift attaches l2 to r1');
+});
+
+testWithShot('ui - moveNode: the stand-in follows the line and leaves with the preview', async () => {
+    await openMap();
+
+    const outs = await outgoingPoints();
+    const source = await boxOfNode('l2');
+    const height = source.bottom - source.top;
+    const grab = centreOf(source);
+
+    // Over the leaf `r2` first, so the stand-in is up.
+    const { during, pointer } = await dragGhostTo('l2', {
+        x: outs.r2!.x + 10,
+        y: outs.r2!.y - height / 2,
+    });
+    assert.ok(during.line, 'the hint line has ends');
+    assertAtPoint({ x: during.line.x2, y: during.line.y2 }, outs.r2!, 'the line ends on the leaf r2');
+    assert.ok(during.expander?.visible, 'the stand-in is up beside r2');
+
+    // Then move the ghost onto `r1`, which has a child: same line machinery,
+    // and the stand-in has to go.
+    const midX = (outs.root!.x + outs.r1!.x) / 2 + 8;
+    const movedTo = { x: midX, y: outs.r1!.y - height / 2 };
+    await moveTo(pointer, {
+        x: movedTo.x + (grab.x - source.left),
+        y: movedTo.y + (grab.y - source.top),
+    });
+    await browser.settle();
+
+    const moved = await previewState();
+    assert.ok(moved.line, 'the hint line has ends after the move');
+    assertAtPoint({ x: moved.line.x2, y: moved.line.y2 }, outs.r1!, 'the line ends on r1 now');
+    assert.ok(
+        !moved.expander?.visible,
+        `the stand-in is gone once the line leaves the leaf: ${JSON.stringify(moved.expander)}`
+    );
+
+    await releaseAt(pointer);
+
+    const after = await previewState();
+    assert.strictEqual(after.overlays, 0, 'the preview is torn down on release');
+    assert.strictEqual(after.expanders, 0, 'and nothing of the stand-in is left on the page');
+});
+
+testWithShot('ui - moveNode: at a zoom that is not 1 the stand-in keeps the real expander size', async () => {
+    await openMap();
+
+    // Zoom out, so a stand-in that ignored the scale would stand out: the
+    // control is painted smaller than its 13 layout pixels here.
+    await browser.evaluate(
+        `(async () => {
+            window.__jm.commands.zoomTo(0.8);
+            return true;
+        })()`,
+        true
+    );
+    await browser.settle();
+
+    const outs = await outgoingPoints();
+    const source = await boxOfNode('r2');
+    const width = source.right - source.left;
+    const height = source.bottom - source.top;
+    const { during, pointer } = await dragGhostTo('r2', {
+        x: outs.l1!.x - 10 - width,
+        y: outs.l1!.y - height / 2,
+    });
+
+    assert.ok(during.expander?.visible, 'the stand-in appears beside the leaf at this zoom too');
+
+    const leaf = await boxOfNode('l1');
+    const realBox = await boxOfExpander('l1');
+    const size = realBox.right - realBox.left;
+    assert.ok(
+        Math.abs(size - EXPANDER_SIZE) > BOX_TOLERANCE,
+        `the map really is painted at a zoom, or this case proves nothing: ${size}px`
+    );
+    assertSameBox(
+        during.expander.box,
+        expanderBoxFor(leaf, outs.l1!, size),
+        'the stand-in is the size of the real expander at this zoom'
+    );
+
+    await releaseAt(pointer);
+});
+
+testWithShot('ui - moveNode: a line that ends on the root shows no stand-in expander', async () => {
+    await openMap();
+
+    // The root has no expander element at all, and it is the one parent that
+    // must never be previewed as gaining one.
+    const outs = await outgoingPoints();
+    const rootCentre = outs.root!;
+    const source = await boxOfNode('l1');
+    const height = source.bottom - source.top;
+    const { during, pointer } = await dragGhostTo('l1', {
+        x: rootCentre.x + 12,
+        y: rootCentre.y - height / 2,
+    });
+
+    assert.strictEqual(during.lineVisible, 'visible', 'a hint line to the root is drawn');
+    assert.ok(during.line, 'the hint line has ends');
+    assertAtPoint({ x: during.line.x2, y: during.line.y2 }, rootCentre, 'the line ends on the root centre');
+    assert.ok(
+        !during.expander?.visible,
+        `the root never gets a stand-in: ${JSON.stringify(during.expander)}`
+    );
+
+    await releaseAt(pointer);
+
+    assert.strictEqual((await treeState()).byId.l1?.parent, 'root', 'the lift attaches l1 to the root');
 });

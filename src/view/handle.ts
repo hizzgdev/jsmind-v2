@@ -221,13 +221,47 @@ export interface JmDragGhostBox {
 }
 
 /**
+ * A stand-in expander drawn beside a drop target that shows none of its own.
+ *
+ * @remarks
+ * A leaf wears no expander, but a lift would make it a parent, so the gesture
+ * draws a translucent copy beside it. `left`/`top` are the box the real
+ * control would occupy, in CSS viewport pixels: the same layout point
+ * `placeNodeExpander` paints it at, mapped to the viewport. `size` and `style`
+ * are the control's own geometry, taken before the map's scale — the preview
+ * applies `scale` itself, the way the map's transform does to the real
+ * control, so the copy keeps the stylesheet's metrics (radius, glyph, border)
+ * at any zoom.
+ *
+ * @internal
+ */
+export interface JmDragTargetExpander {
+    /** Left edge of the control, in CSS viewport pixels. */
+    left: number;
+    /** Top edge of the control, in CSS viewport pixels. */
+    top: number;
+    /** Side length of the control before the map's scale, in layout pixels. */
+    size: number;
+    /** The factor the map paints at, which the preview scales the copy by. */
+    scale: number;
+    /** Which of the two expander drawings this map uses. */
+    style: 'char' | 'number';
+}
+
+/**
  * The answer to {@link JmViewHandle.dragPlacement}: the parent a dragged node
- * would join on the lift, and the two ends of the hint line that shows it.
+ * would join on the lift, the two ends of the hint line that shows it, and -
+ * when that parent shows no expander of its own - where to draw a stand-in.
  *
  * @remarks
  * `line.from` is the dragged node's incoming point (the ghost edge facing the
  * root) and `line.to` is the chosen parent's outgoing point. A line is present
  * exactly when `allowed` is true.
+ *
+ * `expander` is present only when the chosen parent is a non-root node with no
+ * children: it shows nothing beside it yet, so the preview has to say that the
+ * lift will put a parent there. The root never gets one, and neither does a
+ * node that already wears a real expander.
  *
  * @internal
  */
@@ -236,6 +270,7 @@ export type JmDragPlacementResult =
         allowed: true;
         dest: JmHitPlacementDest;
         line: { from: JmViewportPoint; to: JmViewportPoint };
+        expander?: JmDragTargetExpander;
     }
     | {
         allowed: false;

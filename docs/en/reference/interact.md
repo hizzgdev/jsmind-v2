@@ -61,6 +61,8 @@ The `browse` group, in this release, has one binding: a click on an expander tog
 
 The `editing` group has one binding: a drag on a node moves that node. While the pointer moves, the module previews the drop with a floating copy of the node and a hint line to the parent it would join. The parent comes from the ghost, as described under `hitPlacement` above: it is never the dragged node or one of its descendants, so when the ghost is near them the line goes to another eligible parent instead. The lift calls `mind.moveNode` once, and only if the hint line was drawn; it then attaches the node to the parent the line ends on. The real node stays put and the tree is unchanged until then; with no line, the lift writes nothing. From the root, a drag never moves: when `viewport` is enabled as well it pans, and with `editing` alone it does nothing. A drag that starts on an expander is not bound, so it neither pans nor moves.
 
+When the line ends on a node that shows no expander of its own — a leaf, which the lift is about to make a parent — the module draws a translucent expander beside it, in the spot the real control will appear, at the map's current zoom. A node that already shows an expander gets no copy, and neither does the root. The copy is a promise about the lift, not a control: it takes no pointer events, and it disappears with the line, leaving the real expander to take over.
+
 Turning `editing` on is explicit, because the default `groups` still does not include it:
 
 ```ts
