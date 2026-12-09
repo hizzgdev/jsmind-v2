@@ -157,9 +157,12 @@ let browser: BrowserHarness;
  * the root's own vertical middle falls above `l2`'s centre and `l1` is above
  * it.
  *
+ * @param style - The document's own `style` declaration, when a case needs a
+ * theme other than the built-in one. Absent leaves the field out, which is what
+ * a map carrying no style declaration looks like.
  * @returns The document, ready to be deserialised in the page.
  */
-function fixture(): unknown {
+function fixture(style?: Record<string, unknown>): unknown {
     const node = (
         id: string,
         value: string,
@@ -178,6 +181,9 @@ function fixture(): unknown {
 
     const document_ = {
         format: 'jsmind_v2',
+        // Only a case that wants a non-default theme passes one, so every other
+        // case keeps deserialising a document with no style declaration.
+        ...(style ? { style } : {}),
         meta: { name: 'move-node', author: 'tests', version: '1.0' },
         root: 'root',
         nodes: {
@@ -223,8 +229,13 @@ async function loadInteractBundle(): Promise<void> {
  * @param options - Extra `create` options, serialised into the page. Empty is
  * what a bare `create(container)` resolves to, so only a case that wants a
  * non-default map has to pass anything.
+ * @param style - The document's own `style` declaration, for a case that needs
+ * a theme other than the built-in one.
  */
-async function openMap(options: Record<string, unknown> = {}): Promise<void> {
+async function openMap(
+    options: Record<string, unknown> = {},
+    style?: Record<string, unknown>
+): Promise<void> {
     await browser.setViewport(VIEWPORT.width, VIEWPORT.height);
     await browser.setContent(
         `<div id="container" style="width:${HOST.width}px;height:${HOST.height}px"></div>`
@@ -235,7 +246,7 @@ async function openMap(options: Record<string, unknown> = {}): Promise<void> {
         `(async () => {
             const container = document.getElementById('container');
             const jm = await jsMind.create(container, ${JSON.stringify(options)});
-            const mind = jsMind.Serializer.create('json').deserialize(${JSON.stringify(fixture())});
+            const mind = jsMind.Serializer.create('json').deserialize(${JSON.stringify(fixture(style))});
             await jm.open(mind);
             // The preview measures the node boxes, so the layout must be done.
             await new Promise(resolve =>
@@ -1047,7 +1058,17 @@ testWithShot('ui - moveNode: a line that ends on the root shows no stand-in expa
 testWithShot('ui - moveNode: a number-style target gets the stand-in the stylesheet draws', async () => {
     // The same drag as the char case, on a map created with the other drawing:
     // the only thing that differs is what the copy wears.
-    await openMap({ view: { expander: { style: 'number' } } });
+    //
+    // The map also carries a non-default expander theme. On the built-in one
+    // `--jm-expander-font-size` / `-line-height` / `-border-width` are exactly
+    // the fallbacks `src/interact/preview.ts` writes (8px / 11px / 1px), so a
+    // copy that stopped reading the host would still match. These three values
+    // differ from those fallbacks on purpose: the host read is what this case
+    // has to fail without.
+    await openMap(
+        { view: { expander: { style: 'number' } } },
+        { expander: { fontSize: 10, lineHeight: 13, borderWidth: 2 } }
+    );
 
     // `r1` has a child, so the map paints it a real number expander: the
     // stylesheet's own drawing, which the stand-in has to reproduce. It reads
