@@ -23,7 +23,7 @@
 import type { Arranger } from '../arranger/index.ts';
 import type { JmMind } from '../model/mind.ts';
 import type { JmNode } from '../model/data/node.ts';
-import { destinationOf, isRendered, withOutgoingSide } from './hit-placement.ts';
+import { destinationOf, isRendered } from './hit-placement.ts';
 import type {
     JmDragGhostBox,
     JmDragPlacementResult,
@@ -96,10 +96,7 @@ export function dragPlacementView(
         return { allowed: false, reason: 'missing-node' };
     }
 
-    const dest = withOutgoingSide(
-        destinationOf(moving, best.node, mind, ghostCentre, shadowRoot),
-        best.node
-    );
+    const dest = destinationOf(moving, best.node, mind, ghostCentre, shadowRoot);
     return {
         allowed: true,
         dest,

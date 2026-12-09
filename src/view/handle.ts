@@ -170,17 +170,6 @@ export interface JmHitPlacementDest {
     position: number;
     /** Which side of the root the node would join, when the parent is the root. */
     side?: JmNodeSide;
-    /**
-     * Which edge of the candidate parent its children grow out of, for the drag
-     * preview's hint line. Not read by `moveNode`.
-     *
-     * @remarks
-     * `SideA` means the parent's right edge and `SideB` its left edge. Below
-     * the root it is the branch the parent is laid out on. The root lays
-     * children out on both sides, so there it is the drop side, the same value
-     * as {@link JmHitPlacementDest.side}.
-     */
-    outgoingSide?: JmNodeSide;
 }
 
 /**

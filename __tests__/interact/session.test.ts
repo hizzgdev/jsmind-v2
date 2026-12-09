@@ -1321,7 +1321,7 @@ describe('interact session', () => {
             nodes: { n1: stubNode('n1', { text: 'Node one' }) },
             onMove: (nodeId, dest) => moves.push({ nodeId, dest }),
         });
-        const dest: JmHitPlacementDest = { parentId: 'n2', position: 0, outgoingSide: 1 };
+        const dest: JmHitPlacementDest = { parentId: 'n2', position: 0 };
         const { jm, log } = stubJm(container, {}, mind, () => ({
             allowed: true,
             dest,
@@ -1475,7 +1475,7 @@ describe('interact session', () => {
         const nodeEl = addNodeElement('n1');
         // Same geometry as above: the ghost ends up wholly right of `n2`.
         paintShadowNodes({ n1: { left: 0, right: 20 }, n2: { left: -50, right: 0 } });
-        const dest: JmHitPlacementDest = { parentId: 'n2', position: 1, outgoingSide: 1 };
+        const dest: JmHitPlacementDest = { parentId: 'n2', position: 1 };
         const viewports: Array<Partial<InteractViewport>> = [
             { mode: 'native', canPan: true },
             { canPan: false },

@@ -64,7 +64,7 @@ export function hitPlacementView(
     }
 
     const point = dropPointOf(input);
-    const dest = withOutgoingSide(destinationOf(moving, parent, mind, point, shadowRoot), parent);
+    const dest = destinationOf(moving, parent, mind, point, shadowRoot);
 
     if (parent.id === moving.id) {
         return { allowed: false, reason: 'self', dest };
@@ -160,49 +160,6 @@ export function destinationOf(
         return { parentId: parent.id, position };
     }
     return { parentId: parent.id, position, side };
-}
-
-/**
- * Records which edge of the candidate parent its children grow out of.
- *
- * This only adds `outgoingSide` for the drag preview; `parentId`, `position`
- * and `side` are returned exactly as {@link destinationOf} decided them.
- *
- * @param dest - The destination {@link destinationOf} built.
- * @param parent - The candidate new parent.
- * @returns The same destination, with `outgoingSide` when it is known.
- */
-export function withOutgoingSide(dest: JmHitPlacementDest, parent: JmNode): JmHitPlacementDest {
-    // The root has children on both sides, so the drop side decides. Any other
-    // parent is laid out on one branch, which is the side the arranger uses
-    // for its outgoing point.
-    const outgoingSide = parent.isRoot() ? dest.side : branchSideOf(parent);
-    if (outgoingSide !== JmNodeSide.SideA && outgoingSide !== JmNodeSide.SideB) {
-        return dest;
-    }
-    return { ...dest, outgoingSide };
-}
-
-/**
- * The branch a non-root parent is laid out on.
- *
- * The arranger copies the root child's side down its subtree into the layout
- * side, so that is read first. Before a layout has run it is still `Center`,
- * and then the branch is found by walking up to the root's child.
- *
- * @param parent - A candidate parent that is not the root.
- * @returns `SideA` or `SideB`, or `Center` when neither can be told.
- */
-function branchSideOf(parent: JmNode): JmNodeSide {
-    const layoutSide = parent._data.layout.side;
-    if (layoutSide === JmNodeSide.SideA || layoutSide === JmNodeSide.SideB) {
-        return layoutSide;
-    }
-    let branch = parent;
-    while (branch.parent && !branch.parent.isRoot()) {
-        branch = branch.parent;
-    }
-    return branch.side;
 }
 
 /**

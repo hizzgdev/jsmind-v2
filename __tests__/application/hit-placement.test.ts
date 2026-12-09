@@ -196,13 +196,13 @@ describe('commands.hitPlacement on an opened map', () => {
         const onA = jm.commands.hitPlacement('c', nodeOf('a'));
         assert.deepStrictEqual(onA, {
             allowed: true,
-            dest: { parentId: 'a', position: 1, outgoingSide: JmNodeSide.SideA },
+            dest: { parentId: 'a', position: 1 },
         });
 
         const onB = jm.commands.hitPlacement('c', nodeOf('b'));
         assert.deepStrictEqual(onB, {
             allowed: true,
-            dest: { parentId: 'b', position: 0, outgoingSide: JmNodeSide.SideA },
+            dest: { parentId: 'b', position: 0 },
         });
 
         // A drop on the expander is a drop on its node: "become a child of
@@ -210,24 +210,8 @@ describe('commands.hitPlacement on an opened map', () => {
         const onExpander = jm.commands.hitPlacement('c', expanderOf('a'));
         assert.deepStrictEqual(onExpander, {
             allowed: true,
-            dest: { parentId: 'a', position: 0, outgoingSide: JmNodeSide.SideA },
+            dest: { parentId: 'a', position: 0 },
         });
-    });
-
-    it('reports the branch a non-root parent is on as its outgoing side', async () => {
-        const { jm } = await openMap();
-
-        // `l` is on the root's left, so its children grow out of its left edge.
-        const onLeft = jm.commands.hitPlacement('c', nodeOf('l'));
-        assert.deepStrictEqual(onLeft, {
-            allowed: true,
-            dest: { parentId: 'l', position: 0, outgoingSide: JmNodeSide.SideB },
-        });
-
-        // `d` is a grandchild on the right branch and carries no side of its
-        // own worth trusting: the branch comes from the layout.
-        const onGrandchild = jm.commands.hitPlacement('c', nodeOf('d'));
-        assert.strictEqual(onGrandchild.dest?.outgoingSide, JmNodeSide.SideA);
     });
 
     it('gives the root branch a side and the position among that side', async () => {
@@ -238,7 +222,7 @@ describe('commands.hitPlacement on an opened map', () => {
         const right = jm.commands.hitPlacement('b', { x: 220, y: 230 });
         assert.deepStrictEqual(right, {
             allowed: true,
-            dest: { parentId: 'r', position: 1, side: JmNodeSide.SideA, outgoingSide: JmNodeSide.SideA },
+            dest: { parentId: 'r', position: 1, side: JmNodeSide.SideA },
         });
 
         // Left of the centre: `l` is the only left child, so the position is
@@ -246,7 +230,7 @@ describe('commands.hitPlacement on an opened map', () => {
         const left = jm.commands.hitPlacement('b', { x: 160, y: 230 });
         assert.deepStrictEqual(left, {
             allowed: true,
-            dest: { parentId: 'r', position: 2, side: JmNodeSide.SideB, outgoingSide: JmNodeSide.SideB },
+            dest: { parentId: 'r', position: 2, side: JmNodeSide.SideB },
         });
 
         // Below every right-side sibling: after the last of them, not at the
@@ -254,7 +238,7 @@ describe('commands.hitPlacement on an opened map', () => {
         const below = jm.commands.hitPlacement('c', { x: 220, y: 399 });
         assert.deepStrictEqual(below, {
             allowed: true,
-            dest: { parentId: 'r', position: 2, side: JmNodeSide.SideA, outgoingSide: JmNodeSide.SideA },
+            dest: { parentId: 'r', position: 2, side: JmNodeSide.SideA },
         });
     });
 
