@@ -24,7 +24,7 @@ import type {
     InteractHandle,
     InteractOptions,
     InteractTarget,
-    JmHitPlacementResult,
+    JmDragPlacementResult,
     JmHitTargetResult,
 } from './types.ts';
 
@@ -63,7 +63,7 @@ interface TrackedPointer {
 interface MoveState {
     nodeId: string;
     preview: DragPreview;
-    placement: JmHitPlacementResult | null;
+    placement: JmDragPlacementResult | null;
     /**
      * Whether the preview's last update drew the hint line to an allowed
      * parent, i.e. whether a lift now attaches the dragged node there.
@@ -704,19 +704,19 @@ function installPointers(
             return;
         }
         event.preventDefault();
-        const placement = commands.hitPlacement(moving.nodeId, {
-            x: event.clientX,
-            y: event.clientY,
-        });
+        const ghost = moving.preview.moveGhost(event.clientX, event.clientY);
+        // The parent comes from the ghost's geometry, not from what is under
+        // the pointer, and the lift commits this same answer.
+        const placement = commands.dragPlacement(moving.nodeId, ghost);
         moving.placement = placement;
-        moving.attaches = moving.preview.update(event.clientX, event.clientY, placement);
+        moving.attaches = moving.preview.drawLine(placement);
     };
 
     /**
      * Ends a node move. The write happens here and only here, and only for a
      * placement the query allowed that the preview also confirmed by drawing
-     * the hint line (the ghost wholly on the parent's outgoing side); every
-     * other ending tears the preview down and leaves the tree alone.
+     * the hint line; every other ending tears the preview down and leaves the
+     * tree alone.
      */
     const finishMove = (cancelled: boolean): void => {
         if (!moving) {

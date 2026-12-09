@@ -6,9 +6,10 @@ import { JmEdgeView } from './edge.ts';
 import { attachViewShadowRoot, applyThemeToHost } from './shadow.ts';
 import { resolveJmStyle, JmTone, JmLinePattern, JmLineCurve, JSMIND_THEME_DEFAULT } from '../model/data/style.ts';
 import { captureShadowContent, type JmExportImageOptions, type JmExportImageResult } from './export.ts';
-import type { JmFitToViewMode, JmHitPlacementResult, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor, JmViewportMode } from './handle.ts';
+import type { JmDragGhostBox, JmDragPlacementResult, JmFitToViewMode, JmHitPlacementResult, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor, JmViewportMode, JmViewportPoint } from './handle.ts';
 import { hitTargetView } from './hit-target.ts';
 import { hitPlacementView } from './hit-placement.ts';
+import { dragPlacementView } from './drag-placement.ts';
 import { viewportCssTransform, panViewport, panViewportTo, viewportOriginFor, zoomViewport, fitViewport, viewportCanPan, settleViewportOrigin, type JmViewportBounds, type JmViewportTransform } from './viewport.ts';
 import type { JmTheme } from '../model/data/style.ts';
 import type { JmResolvedLineStyle } from './edge.ts';
@@ -592,6 +593,108 @@ export class JmView implements JmViewHandle {
      */
     hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult {
         return hitPlacementView(movingNodeId, input, this.mind, this.container, this.shadowRoot);
+    }
+
+    /**
+     * Chooses the parent a dragged node would join from where its ghost is.
+     *
+     * Unlike {@link JmViewHandle.hitPlacement}, the pointer plays no part. The
+     * dragged node's incoming point is the midpoint of the ghost edge facing
+     * the root, and the parent is the shown node (not the dragged node or one
+     * of its descendants; the root may be) whose outgoing point, from
+     * `arranger.calculateNodeOutgoingPoint`, is nearest to it. There is no
+     * distance limit. The sibling position and the root side are measured from
+     * the ghost's centre with the same rules `hitPlacement` uses.
+     *
+     * The answer carries both ends of the hint line in CSS viewport pixels.
+     *
+     * @param movingNodeId - Id of the node being dragged.
+     * @param ghost - The ghost's box, in CSS viewport pixels.
+     * @returns The chosen parent and the hint line, or why there is none.
+     *
+     * @internal
+     */
+    dragPlacement(movingNodeId: string, ghost: JmDragGhostBox): JmDragPlacementResult {
+        return dragPlacementView(
+            movingNodeId,
+            ghost,
+            this.mind,
+            this.shadowRoot,
+            this.arranger,
+            (point) => this._layoutPointToViewport(point)
+        );
+    }
+
+    /**
+     * Maps a layout point to CSS viewport pixels through a painted node.
+     *
+     * A node's canvas coordinate is its layout point plus `viewOffset`, and the
+     * node element's `left`/`top` are that canvas coordinate. Its bounding rect
+     * is where that same corner is painted, after the viewport transform and
+     * any native scrolling, so the two together give the offset and the painted
+     * scale.
+     *
+     * @param point - A point in layout coordinates.
+     * @returns The point in CSS viewport pixels.
+     */
+    private _layoutPointToViewport(point: { x: number; y: number }): JmViewportPoint {
+        const canvas = {
+            x: point.x + this.viewOffset.x,
+            y: point.y + this.viewOffset.y,
+        };
+        const reference = this._referenceNodeBox();
+        if (!reference) {
+            return canvas;
+        }
+        return {
+            x: reference.rect.left + reference.scale * (canvas.x - reference.canvas.x),
+            y: reference.rect.top + reference.scale * (canvas.y - reference.canvas.y),
+        };
+    }
+
+    /**
+     * A painted node with its canvas position, painted box and painted scale.
+     *
+     * @returns The reference, or null when no shown node is painted.
+     */
+    private _referenceNodeBox(): {
+        canvas: { x: number; y: number };
+        rect: DOMRect;
+        scale: number;
+    } | null {
+        const mind = this.mind;
+        if (!mind) {
+            return null;
+        }
+        const candidates: JmNode[] = [mind.root];
+        for (const node of candidates) {
+            for (const child of node.children) {
+                candidates.push(child);
+            }
+            if (!this.arranger.isNodeVisible(node)) {
+                continue;
+            }
+            const element = node._data.view.element?.element;
+            if (!element || element.style.visibility === 'hidden') {
+                continue;
+            }
+            const canvas = {
+                x: Number.parseFloat(element.style.left),
+                y: Number.parseFloat(element.style.top),
+            };
+            if (!Number.isFinite(canvas.x) || !Number.isFinite(canvas.y)) {
+                continue;
+            }
+            const rect = element.getBoundingClientRect();
+            // The layout size is the measured border-box width the node was
+            // placed with; `offsetWidth` would round it to whole pixels.
+            const unscaledWidth = node._data.layout.size.width;
+            const scale = unscaledWidth > 0 && rect.width > 0
+                ? rect.width / unscaledWidth
+                : this.viewport.scale;
+            return { canvas, rect, scale };
+        }
+        return null;
     }
 
     /**

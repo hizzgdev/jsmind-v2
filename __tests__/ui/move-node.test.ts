@@ -7,16 +7,19 @@
  * placement query. This one drives the shipped pointer path instead: a real
  * mouse presses a node, Chrome turns the travel into pointermove events, the
  * session classifies the hit, builds the ghost and the hint line, asks
- * `hitPlacement` on every move, and only the lift hands the destination to
+ * `dragPlacement` with the ghost box on every move, and only the lift hands the destination to
  * `mind.moveNode`. Four contracts are asserted:
  *
- * 1. A drop lands where the query said - parent, sibling position and side.
- * 2. The model is written on release, never while the pointer is down, and
- *    only when the hint line was drawn: the ghost must sit wholly on the
- *    candidate parent's outgoing side.
+ * 1. The parent a lift attaches to is chosen from the ghost, not from the
+ *    pointer: among the nodes that may be a parent (not the dragged node, not
+ *    its descendants, not hidden ones; the root may), it is the one whose
+ *    outgoing point - `arranger.calculateNodeOutgoingPoint`, the root's centre -
+ *    is nearest to the ghost's incoming point, the midpoint of the ghost edge
+ *    facing the root.
+ * 2. The hint line runs from that incoming point to that outgoing point, and
+ *    the model is written on release, never while the pointer is down, with
+ *    exactly the parent the line ends on.
  * 3. A drag that starts on the root never moves it.
- * 4. A drop on the dragged node or on one of its descendants is refused, and
- *    the line is drawn in the refused colour.
  *
  * The colour and class names are the shipped ones from
  * `src/interact/preview.ts`; if they change, this file has to change with them.
@@ -127,7 +130,7 @@ let browser: BrowserHarness;
  *
  * @returns The document, ready to be deserialised in the page.
  */
-function fixture(leftGrandchild = false): unknown {
+function fixture(): unknown {
     const node = (
         id: string,
         value: string,
@@ -153,17 +156,11 @@ function fixture(leftGrandchild = false): unknown {
             r1: node('r1', 'Right 1', 'root', ['r1c'], 1),
             r1c: node('r1c', 'Right 1 child', 'r1', [], 1),
             r2: node('r2', 'Right 2', 'root', [], 1),
-            l1: node('l1', 'Left 1', 'root', leftGrandchild ? ['l1c'] : [], -1),
+            l1: node('l1', 'Left 1', 'root', [], -1),
             l2: node('l2', 'Left 2', 'root', [], -1),
         } as Record<string, FixtureNode>,
         edges: {},
     };
-    if (leftGrandchild) {
-        // Gives `l1` an expander, which sits just outside its left (outgoing)
-        // edge: the one place a pointer can name `l1` as the parent while the
-        // ghost, grabbed by its right edge, stays clear of `l1`.
-        document_.nodes.l1c = node('l1c', 'Left 1 child', 'l1', [], -1);
-    }
     return document_;
 }
 
@@ -192,7 +189,7 @@ async function loadInteractBundle(): Promise<void> {
 }
 
 /** Opens the fixture on a fresh page and attaches the `editing` group. */
-async function openMap(leftGrandchild = false): Promise<void> {
+async function openMap(): Promise<void> {
     await browser.setViewport(VIEWPORT.width, VIEWPORT.height);
     await browser.setContent(
         `<div id="container" style="width:${HOST.width}px;height:${HOST.height}px"></div>`
@@ -203,7 +200,7 @@ async function openMap(leftGrandchild = false): Promise<void> {
         `(async () => {
             const container = document.getElementById('container');
             const jm = await jsMind.create(container);
-            const mind = jsMind.Serializer.create('json').deserialize(${JSON.stringify(fixture(leftGrandchild))});
+            const mind = jsMind.Serializer.create('json').deserialize(${JSON.stringify(fixture())});
             await jm.open(mind);
             // The preview measures the node boxes, so the layout must be done.
             await new Promise(resolve =>
@@ -325,43 +322,6 @@ async function boxOfNode(nodeId: string): Promise<Box> {
     return box;
 }
 
-/**
- * Presses on one node, drags onto a point of another, and reads the preview
- * while the button is still down, then lifts the button.
- *
- * @param movingId - The node to drag.
- * @param target - A point on the candidate parent.
- * @returns The preview as it stands mid-drag.
- */
-async function dragAndHold(movingId: string, target: Point): Promise<PreviewState> {
-    const from = await pointInNode(movingId, 0.5, 0.5);
-    await press(from);
-    await moveTo(from, target);
-    await browser.settle();
-    const during = await previewState();
-    await releaseAt(target);
-    return during;
-}
-
-/**
- * The painted box of one node's expander.
- *
- * @param nodeId - The node whose expander to measure.
- * @returns The box, in CSS viewport pixels.
- */
-async function boxOfExpander(nodeId: string): Promise<Box> {
-    const box = await browser.evaluate<Box | null>(`(() => {
-        const root = document.getElementById('container').shadowRoot;
-        const element = root && root.querySelector('.jsmind-node-expander[data-jm-node-id="${nodeId}"]');
-        if (!element || getComputedStyle(element).visibility === 'hidden') {
-            return null;
-        }
-        const box = element.getBoundingClientRect();
-        return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
-    })()`);
-    assert.ok(box, `no visible expander for node ${nodeId}`);
-    return box;
-}
 
 /**
  * The centre of a box.
@@ -373,58 +333,6 @@ function centreOf(box: Box): Point {
     return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
 }
 
-/**
- * Presses at one point, drags to another, and reads the preview while the
- * button is still down, then lifts the button.
- *
- * Unlike {@link dragAndHold}, the press can be off the dragged node's centre,
- * which decides where the ghost sits relative to the pointer.
- *
- * @param grab - Where to press, inside the dragged node.
- * @param target - Where to drag to.
- * @returns The preview as it stands mid-drag.
- */
-async function holdFrom(grab: Point, target: Point): Promise<PreviewState> {
-    await press(grab);
-    await moveTo(grab, target);
-    await browser.settle();
-    const during = await previewState();
-    await releaseAt(target);
-    return during;
-}
-
-
-/**
- * What `hitPlacement` answers for a dragged node at a point: the destination a
- * lift there would hand to `moveNode`.
- *
- * @param movingId - The node being dragged.
- * @param point - The pointer position.
- * @returns The placement result.
- */
-async function placementAt(
-    movingId: string,
-    point: Point
-): Promise<{ allowed: boolean; dest?: { parentId: string } }> {
-    return await browser.evaluate(`window.__jm.commands.hitPlacement(${JSON.stringify(movingId)}, { x: ${point.x}, y: ${point.y} })`);
-}
-
-/** Sub-pixel slack for comparing a line end with a box edge. */
-const EDGE_TOLERANCE = 0.5;
-
-/**
- * Asserts that a line end sits on one vertical edge of a box.
- *
- * @param actual - The line end's x.
- * @param expected - The box edge's x.
- * @param message - What the comparison means.
- */
-function assertOnEdge(actual: number, expected: number, message: string): void {
-    assert.ok(
-        Math.abs(actual - expected) <= EDGE_TOLERANCE,
-        `${message}: x=${actual}, edge=${expected}`
-    );
-}
 
 /** Presses the left button at a point and leaves it down. */
 async function press(at: Point): Promise<void> {
@@ -476,74 +384,288 @@ after(async () => {
     await browser.close();
 });
 
-testWithShot('ui - moveNode: a drop on another node reparents the dragged node only when the ghost is wholly on its outgoing side', async () => {
-    await openMap();
 
-    // Grabbed by its centre and dropped on the middle of `l1`: the ghost lies
-    // over `l1`, so there is no hint line and the lift must not attach `r2`.
-    const before_ = await treeState();
-    const from = await pointInNode('r2', 0.5, 0.5);
-    const to = await pointInNode('l1', 0.5, 0.5);
-    await browser.dragBy(from, to.x - from.x, to.y - from.y);
-    assert.deepStrictEqual(await treeState(), before_, 'a lift with the ghost over l1 must not attach r2 to l1');
+/** Default expander size, from `DEFAULT_OPTIONS.layout.expanderSize`. */
+const EXPANDER_SIZE = 13;
 
-    // `l1` gets a child so it has an expander, just outside its left
-    // (outgoing) edge. Grab `r2` by its right edge so the ghost lies left of
-    // the pointer, and drop on that expander: the ghost is wholly left of
-    // `l1`, the hint line is drawn, and the lift attaches `r2` to `l1`.
-    await openMap(true);
-    const parent = await boxOfNode('l1');
-    const expander = await boxOfExpander('l1');
-    const source = await boxOfNode('r2');
-    const grab = { x: source.right - 1, y: (source.top + source.bottom) / 2 };
-    const target = centreOf(expander);
+/** Sub-pixel slack for comparing a line end with an arranger point. */
+const POINT_TOLERANCE = 0.5;
+
+/** The ids the outgoing-point reader looks at. */
+const ALL_IDS = ['root', 'r1', 'r1c', 'r2', 'l1', 'l2'] as const;
+
+/**
+ * The outgoing point of every node, read from the painted DOM the way the
+ * arranger places it: the root's centre; for another node, the outer edge of
+ * its expander when it has one, else one expander size beyond its outgoing
+ * edge. y is the node's vertical centre.
+ *
+ * @returns Node id to outgoing point, in CSS viewport pixels.
+ */
+async function outgoingPoints(): Promise<Record<string, Point>> {
+    return await browser.evaluate<Record<string, Point>>(`(() => {
+        const root = document.getElementById('container').shadowRoot;
+        const box = (selector) => {
+            const element = root.querySelector(selector);
+            if (!element || getComputedStyle(element).visibility === 'hidden') {
+                return null;
+            }
+            const r = element.getBoundingClientRect();
+            return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        };
+        const rootBox = box('.jsmind-node[data-jm-node-id="root"]');
+        const rootCentre = (rootBox.left + rootBox.right) / 2;
+        const result = {};
+        for (const id of ${JSON.stringify(ALL_IDS)}) {
+            const node = box('.jsmind-node[data-jm-node-id="' + id + '"]');
+            if (!node) {
+                continue;
+            }
+            const y = (node.top + node.bottom) / 2;
+            if (id === 'root') {
+                result[id] = { x: rootCentre, y };
+                continue;
+            }
+            const onRight = (node.left + node.right) / 2 > rootCentre;
+            const expander = box('.jsmind-node-expander[data-jm-node-id="' + id + '"]');
+            let x;
+            if (expander) {
+                x = onRight ? expander.right : expander.left;
+            } else {
+                x = onRight ? node.right + ${EXPANDER_SIZE} : node.left - ${EXPANDER_SIZE};
+            }
+            result[id] = { x, y };
+        }
+        return result;
+    })()`);
+}
+
+/**
+ * The midpoint of the ghost edge facing the root.
+ *
+ * @param ghost - The ghost box.
+ * @param rootCentreX - The root's horizontal centre.
+ * @returns The incoming point.
+ */
+function ghostIncoming(ghost: Box, rootCentreX: number): Point {
+    const centreX = (ghost.left + ghost.right) / 2;
+    return {
+        x: centreX >= rootCentreX ? ghost.left : ghost.right,
+        y: (ghost.top + ghost.bottom) / 2,
+    };
+}
+
+/**
+ * Presses on the centre of one node, drags so that the ghost's top-left corner
+ * lands on `ghostAt`, and reads the preview while the button is still down.
+ * The button stays down: call {@link releaseAt} after checking the preview.
+ *
+ * @param movingId - The node to drag.
+ * @param ghostAt - Where the ghost's top-left corner should be.
+ * @returns The preview mid-drag, and the pointer position.
+ */
+async function dragGhostTo(
+    movingId: string,
+    ghostAt: Point
+): Promise<{ during: PreviewState; pointer: Point }> {
+    const source = await boxOfNode(movingId);
+    const grab = centreOf(source);
+    const pointer = {
+        x: ghostAt.x + (grab.x - source.left),
+        y: ghostAt.y + (grab.y - source.top),
+    };
     await press(grab);
-    await moveTo(grab, target);
+    await moveTo(grab, pointer);
     await browser.settle();
     const during = await previewState();
-    assert.ok(during.ghost, 'the ghost is on the page mid-drag');
-    assert.ok(during.ghost.right < parent.left, 'the ghost is wholly to the left of l1');
-    assert.strictEqual(during.lineVisible, 'visible', 'wholly on the outgoing side, the hint line is drawn');
-    await releaseAt(target);
+    return { during, pointer };
+}
 
-    const state = await treeState();
-    assert.strictEqual(state.byId.r2?.parent, 'l1', 'the lift attaches the dragged node to l1');
-    assert.deepStrictEqual(
-        state.byId.root?.children,
-        ['r1', 'l1', 'l2'],
-        'the root should no longer list the moved node'
+/**
+ * What is under a viewport point, by the `hitTarget` rules.
+ *
+ * @param point - The point.
+ * @returns The hit.
+ */
+async function hitAt(point: Point): Promise<{ target: string; nodeId?: string }> {
+    return await browser.evaluate(`window.__jm.commands.hitTarget({ x: ${point.x}, y: ${point.y} })`);
+}
+
+/**
+ * Asserts that a line end is at a point.
+ *
+ * @param actual - The line end.
+ * @param expected - The point it should meet.
+ * @param message - What the comparison means.
+ */
+function assertAtPoint(actual: Point, expected: Point, message: string): void {
+    assert.ok(
+        Math.abs(actual.x - expected.x) <= POINT_TOLERANCE
+            && Math.abs(actual.y - expected.y) <= POINT_TOLERANCE,
+        `${message}: line end (${actual.x}, ${actual.y}), point (${expected.x}, ${expected.y})`
     );
-});
+}
 
-testWithShot('ui - moveNode: a drop on the root attaches nothing, because the ghost cannot clear the root', async () => {
+/**
+ * Euclidean distance between two points.
+ *
+ * @param a - First point.
+ * @param b - Second point.
+ * @returns The distance.
+ */
+function distanceBetween(a: Point, b: Point): number {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+testWithShot('ui - moveNode: the hint line joins the ghost incoming point to the outgoing point of a leaf, and the lift attaches to that leaf', async () => {
     await openMap();
 
-    // Just inside the root's left edge, at its vertical middle: the hit is the
-    // root and the x puts the drop side on the left. The pointer is inside the
-    // root and inside the ghost, so the ghost overlaps the root and is not
-    // wholly on its left (outgoing) side: no hint line, and no move. The root
-    // has no expander outside its box, so a pointer drag cannot reach a root
-    // child position under this rule.
-    const before_ = await treeState();
-    const root = await boxOfNode('root');
-    const from = await pointInNode('r2', 0.5, 0.5);
-    const to = await pointInNode('root', 0.04, 0.5);
-    await press(from);
-    await moveTo(from, to);
-    await browser.settle();
-    const during = await previewState();
-    assert.ok(during.ghost, 'the ghost is on the page mid-drag');
-    assert.ok(
-        during.ghost.right > root.left && during.ghost.left < root.right,
-        'the ghost overlaps the root horizontally'
-    );
-    assert.strictEqual(during.lineVisible, 'hidden', 'no hint line to the root');
-    await releaseAt(to);
+    // Drag `r2` (right side) out to the left, past the left-side leaves, so
+    // the ghost's incoming point - its right edge, since the ghost is left of
+    // the root - sits just left of `l1`'s outgoing point. The pointer is at the
+    // ghost's centre, well left of `l1`, over the background.
+    const outs = await outgoingPoints();
+    const source = await boxOfNode('r2');
+    const width = source.right - source.left;
+    const height = source.bottom - source.top;
+    const ghostAt = { x: outs.l1!.x - 10 - width, y: outs.l1!.y - height / 2 };
+    const { during, pointer } = await dragGhostTo('r2', ghostAt);
 
-    assert.deepStrictEqual(await treeState(), before_, 'a lift on the root must not move the node or change its side');
+    assert.strictEqual((await hitAt(pointer)).target, 'background', 'the pointer is not on l1');
+    assert.ok(during.ghost, 'the ghost is on the page mid-drag');
+    assert.strictEqual(during.lineVisible, 'visible', 'the hint line is drawn');
+    assert.ok(during.line, 'the hint line has ends');
+    const rootBox = await boxOfNode('root');
+    const incoming = ghostIncoming(during.ghost, (rootBox.left + rootBox.right) / 2);
+    assertAtPoint({ x: during.line.x1, y: during.line.y1 }, incoming, 'x1/y1 is the ghost edge facing the root');
+    assertAtPoint({ x: during.line.x2, y: during.line.y2 }, outs.l1!, 'x2/y2 is the outgoing point of the leaf l1');
+    assert.deepStrictEqual((await treeState()).byId.r2?.parent, 'root', 'nothing is written while the pointer is down');
+
+    await releaseAt(pointer);
+
+    assert.strictEqual((await treeState()).byId.r2?.parent, 'l1', 'the lift attaches r2 to the leaf l1');
 });
 
-testWithShot('ui - moveNode: the model is never written while the pointer is down, nor on a lift with no hint line', async () => {
+testWithShot('ui - moveNode: a right-side leaf is reached the same way, from the ghost edge facing the root', async () => {
+    await openMap();
+
+    // Symmetric: drag `l2` to the right of `r2`, a leaf on the right.
+    const outs = await outgoingPoints();
+    const source = await boxOfNode('l2');
+    const height = source.bottom - source.top;
+    const ghostAt = { x: outs.r2!.x + 10, y: outs.r2!.y - height / 2 };
+    const { during, pointer } = await dragGhostTo('l2', ghostAt);
+
+    assert.strictEqual((await hitAt(pointer)).target, 'background', 'the pointer is not on r2');
+    assert.ok(during.ghost, 'the ghost is on the page mid-drag');
+    assert.strictEqual(during.lineVisible, 'visible', 'the hint line is drawn');
+    assert.ok(during.line, 'the hint line has ends');
+    const rootBox = await boxOfNode('root');
+    const incoming = ghostIncoming(during.ghost, (rootBox.left + rootBox.right) / 2);
+    assertAtPoint({ x: during.line.x1, y: during.line.y1 }, incoming, 'x1/y1 is the ghost left edge, facing the root');
+    assertAtPoint({ x: during.line.x2, y: during.line.y2 }, outs.r2!, 'x2/y2 is the outgoing point of the leaf r2');
+
+    await releaseAt(pointer);
+
+    assert.strictEqual((await treeState()).byId.l2?.parent, 'r2', 'the lift attaches l2 to the leaf r2');
+});
+
+testWithShot('ui - moveNode: near the root centre the line ends on the root centre, and the lift joins the half the ghost is on', async () => {
+    await openMap();
+
+    // Ghost just right of the root, its incoming (left) edge close to the root
+    // centre.
+    const outs = await outgoingPoints();
+    const rootCentre = outs.root!;
+    const source = await boxOfNode('l1');
+    const height = source.bottom - source.top;
+    const right = await dragGhostTo('l1', { x: rootCentre.x + 12, y: rootCentre.y - height / 2 });
+    assert.strictEqual(right.during.lineVisible, 'visible', 'a hint line to the root is drawn');
+    assert.ok(right.during.line);
+    assertAtPoint(
+        { x: right.during.line.x2, y: right.during.line.y2 },
+        rootCentre,
+        'x2/y2 is the root centre'
+    );
+    await releaseAt(right.pointer);
+    let state = await treeState();
+    assert.strictEqual(state.byId.l1?.parent, 'root', 'the lift attaches l1 to the root');
+    assert.strictEqual(state.byId.l1?.side, 1, 'the ghost centre is right of the root centre: right side');
+
+    await openMap();
+    const width = source.right - source.left;
+    const left = await dragGhostTo('r2', { x: rootCentre.x - 12 - width, y: rootCentre.y - height / 2 });
+    assert.strictEqual(left.during.lineVisible, 'visible', 'a hint line to the root is drawn');
+    assert.ok(left.during.line);
+    assertAtPoint(
+        { x: left.during.line.x2, y: left.during.line.y2 },
+        rootCentre,
+        'x2/y2 is the root centre'
+    );
+    await releaseAt(left.pointer);
+    state = await treeState();
+    assert.strictEqual(state.byId.r2?.parent, 'root', 'the lift attaches r2 to the root');
+    assert.strictEqual(state.byId.r2?.side, -1, 'the ghost centre is left of the root centre: left side');
+});
+
+testWithShot('ui - moveNode: among several possible parents the nearest outgoing point wins', async () => {
+    await openMap();
+
+    // Put the ghost's incoming point between the root centre and r1's outgoing
+    // point, a little closer to r1. Candidates for `l2`: root, r1, r1c, r2.
+    const outs = await outgoingPoints();
+    const source = await boxOfNode('l2');
+    const height = source.bottom - source.top;
+    const midX = (outs.root!.x + outs.r1!.x) / 2 + 8;
+    const { during, pointer } = await dragGhostTo('l2', { x: midX, y: outs.r1!.y - height / 2 });
+    assert.ok(during.ghost && during.line, 'ghost and line are on the page');
+    const rootBox = await boxOfNode('root');
+    const incoming = ghostIncoming(during.ghost, (rootBox.left + rootBox.right) / 2);
+    const distances = ['root', 'r1', 'r1c', 'r2']
+        .map((id) => ({ id, d: distanceBetween(incoming, outs[id]!) }))
+        .sort((a, b) => a.d - b.d);
+    assert.strictEqual(distances[0]!.id, 'r1', `r1 should be nearest: ${JSON.stringify(distances)}`);
+    assertAtPoint({ x: during.line.x2, y: during.line.y2 }, outs.r1!, 'the line ends on r1, the nearest outgoing point');
+    await releaseAt(pointer);
+    assert.strictEqual((await treeState()).byId.l2?.parent, 'r1', 'the lift attaches l2 to r1');
+
+    // Move the incoming point a little the other way: the root becomes nearest.
+    await openMap();
+    const nearerRootX = (outs.root!.x + outs.r1!.x) / 2 - 8;
+    // Ghost is right of root, incoming = left edge.
+    const second = await dragGhostTo('l2', { x: nearerRootX, y: outs.r1!.y - height / 2 });
+    assert.ok(second.during.ghost && second.during.line, 'ghost and line are on the page');
+    const incoming2 = ghostIncoming(second.during.ghost, (rootBox.left + rootBox.right) / 2);
+    const distances2 = ['root', 'r1', 'r1c', 'r2']
+        .map((id) => ({ id, d: distanceBetween(incoming2, outs[id]!) }))
+        .sort((a, b) => a.d - b.d);
+    assert.strictEqual(distances2[0]!.id, 'root', `root should be nearest: ${JSON.stringify(distances2)}`);
+    assertAtPoint({ x: second.during.line.x2, y: second.during.line.y2 }, outs.root!, 'the line ends on the root centre');
+    await releaseAt(second.pointer);
+    assert.strictEqual((await treeState()).byId.l2?.parent, 'root', 'the lift attaches l2 to the root');
+});
+
+testWithShot('ui - moveNode: the dragged node and its descendants are never the parent', async () => {
+    await openMap();
+
+    // Drag `r1` so the ghost's incoming point is right at `r1c`'s outgoing
+    // point. `r1c` is a descendant of `r1`, so the line goes to the next
+    // nearest candidate instead.
+    const outs = await outgoingPoints();
+    const source = await boxOfNode('r1');
+    const height = source.bottom - source.top;
+    const { during, pointer } = await dragGhostTo('r1', { x: outs.r1c!.x + 5, y: outs.r1c!.y - height / 2 });
+    assert.ok(during.ghost && during.line, 'ghost and line are on the page');
+    assert.strictEqual(during.lineVisible, 'visible');
+    const end = { x: during.line.x2, y: during.line.y2 };
+    assert.ok(distanceBetween(end, outs.r1c!) > POINT_TOLERANCE, 'the line does not end on the descendant r1c');
+    assert.ok(distanceBetween(end, outs.r1!) > POINT_TOLERANCE, 'the line does not end on the dragged node r1');
+    await releaseAt(pointer);
+    const parent = (await treeState()).byId.r1?.parent;
+    assert.ok(parent !== 'r1c' && parent !== 'r1', `r1 is not attached to itself or its descendant (parent=${parent})`);
+});
+
+testWithShot('ui - moveNode: the model is never written while the pointer is down', async () => {
     await openMap();
 
     const before_ = await treeState();
@@ -557,26 +679,15 @@ testWithShot('ui - moveNode: the model is never written while the pointer is dow
     await moveTo(from, to);
     await browser.settle();
 
-    assert.deepStrictEqual(
-        await treeState(),
-        before_,
-        'the model must be untouched while the pointer is down'
-    );
+    assert.deepStrictEqual(await treeState(), before_, 'the model must be untouched while the pointer is down');
     const during = await previewState();
     assert.strictEqual(during.overlays, 1, 'the pointer travel should open one preview');
     assert.strictEqual(during.ghosts, 1, 'and draw one ghost');
     assert.strictEqual(during.ghostText, 'Right 2', 'the ghost copies the dragged text');
     assert.strictEqual(during.lines, 1, 'and one hint line');
-    // The ghost is centred on the pointer, which is on `l1`, so the ghost lies
-    // over `l1`: an overlapping ghost and parent get no hint line.
-    assert.strictEqual(during.lineVisible, 'hidden', 'the ghost overlaps l1, so no hint line is drawn');
 
     await releaseAt(to);
 
-    // The ghost lies over `l1`, so the hint line was hidden and the lift does
-    // not attach `r2` to `l1` either.
-    const after_ = await treeState();
-    assert.deepStrictEqual(after_, before_, 'with no hint line, the lift does not write a move');
     const cleared = await previewState();
     assert.strictEqual(cleared.overlays, 0, 'the preview is torn down on release');
     assert.strictEqual(cleared.ghosts, 0, 'the ghost is gone after release');
@@ -597,177 +708,4 @@ testWithShot('ui - moveNode: a drag that starts on the root never moves it', asy
     const preview = await previewState();
     assert.strictEqual(preview.overlays, 0, 'a root drag never opens a preview');
     assert.strictEqual(preview.ghosts, 0, 'a root drag never builds a ghost');
-});
-
-testWithShot('ui - moveNode: a drop on the dragged node itself is refused', async () => {
-    await openMap();
-
-    const before_ = await treeState();
-    const from = await pointInNode('r2', 0.5, 0.5);
-    // A few pixels of travel starts the move; the pointer stays inside the node
-    // it is dragging, so the only candidate parent is the node itself.
-    const hover = { x: from.x + 6, y: from.y };
-
-    await press(from);
-    await moveTo(from, hover, 1);
-    await browser.settle();
-
-    const during = await previewState();
-    assert.strictEqual(during.lines, 1, 'the preview still holds its hint line element');
-    assert.strictEqual(during.lineVisible, 'hidden', 'but the ghost overlaps the node it refuses, so no line is drawn');
-
-    await releaseAt(hover);
-
-    assert.deepStrictEqual(await treeState(), before_, 'a refused drop must not write the model');
-    assert.strictEqual((await previewState()).ghosts, 0, 'and the preview is torn down');
-});
-
-testWithShot('ui - moveNode: a drop on a descendant of the dragged node is refused', async () => {
-    await openMap();
-
-    const before_ = await treeState();
-    const from = await pointInNode('r1', 0.5, 0.5);
-    const to = await pointInNode('r1c', 0.5, 0.5);
-
-    await press(from);
-    await moveTo(from, to);
-    await browser.settle();
-
-    const during = await previewState();
-    assert.strictEqual(during.lineVisible, 'hidden', 'the ghost overlaps the descendant it refuses, so no line is drawn');
-
-    await releaseAt(to);
-
-    assert.deepStrictEqual(
-        await treeState(),
-        before_,
-        'a drop on a descendant must not write the model'
-    );
-    assert.strictEqual((await previewState()).ghosts, 0, 'and the preview is torn down');
-});
-
-testWithShot('ui - moveNode: no hint line and no move while the ghost overlaps a left-branch parent', async () => {
-    await openMap();
-    const before_ = await treeState();
-
-    // `l1` is on the root's left. Aiming at its incoming (right) half, with the
-    // ghost grabbed by its centre, lays the ghost over `l1`. The ghost and the
-    // parent overlap, so no line is drawn - even though the drop is allowed.
-    const parent = await boxOfNode('l1');
-    const target = await pointInNode('l1', 0.9, 0.5);
-    const during = await dragAndHold('r2', target);
-
-    assert.ok(during.ghost, 'the ghost is on the page mid-drag');
-    assert.ok(
-        during.ghost.right > parent.left && during.ghost.left < parent.right,
-        'the ghost overlaps l1 horizontally'
-    );
-    assert.strictEqual(during.lineVisible, 'hidden', 'an overlapping ghost and parent get no hint line');
-    assert.deepStrictEqual(await treeState(), before_, 'with no hint line, the lift does not attach r2 to l1');
-});
-
-testWithShot('ui - moveNode: no hint line and no move while the ghost overlaps a right-branch parent', async () => {
-    await openMap();
-    const before_ = await treeState();
-
-    // Symmetric: `r1` is on the root's right, and aiming at its incoming (left)
-    // half lays the ghost over it.
-    const parent = await boxOfNode('r1');
-    const target = await pointInNode('r1', 0.1, 0.5);
-    const during = await dragAndHold('l1', target);
-
-    assert.ok(during.ghost, 'the ghost is on the page mid-drag');
-    assert.ok(
-        during.ghost.right > parent.left && during.ghost.left < parent.right,
-        'the ghost overlaps r1 horizontally'
-    );
-    assert.strictEqual(during.lineVisible, 'hidden', 'an overlapping ghost and parent get no hint line');
-    assert.deepStrictEqual(await treeState(), before_, 'with no hint line, the lift does not attach l1 to r1');
-});
-
-testWithShot('ui - moveNode: no hint line while the ghost overlaps the root', async () => {
-    await openMap();
-
-    const root = await boxOfNode('root');
-
-    const leftHalf = await pointInNode('root', 0.1, 0.5);
-    const left = await dragAndHold('r2', leftHalf);
-    assert.ok(left.ghost, 'the ghost is on the page mid-drag');
-    assert.ok(
-        left.ghost.right > root.left && left.ghost.left < root.right,
-        'the ghost overlaps the root horizontally'
-    );
-    assert.strictEqual(left.lineVisible, 'hidden', 'on the left half of the root, the overlapping ghost gets no line');
-
-    await openMap();
-    const rightHalf = await pointInNode('root', 0.9, 0.5);
-    const right = await dragAndHold('l1', rightHalf);
-    assert.ok(right.ghost, 'the ghost is on the page mid-drag');
-    assert.ok(
-        right.ghost.right > root.left && right.ghost.left < root.right,
-        'the ghost overlaps the root horizontally'
-    );
-    assert.strictEqual(right.lineVisible, 'hidden', 'on the right half of the root, the overlapping ghost gets no line');
-});
-
-testWithShot('ui - moveNode: a left-branch parent clear of the ghost gets a line from its left (outgoing) edge, and the lift attaches', async () => {
-    // `l1` gets a child so it has an expander, just outside its left edge.
-    await openMap(true);
-
-    // Grab `r2` by its right edge, so the ghost lies to the left of the
-    // pointer, and put the pointer on `l1`'s expander. The drop names `l1`,
-    // while the ghost stays wholly to the left of `l1`.
-    const parent = await boxOfNode('l1');
-    const expander = await boxOfExpander('l1');
-    const source = await boxOfNode('r2');
-    const grab = { x: source.right - 1, y: (source.top + source.bottom) / 2 };
-    const target = centreOf(expander);
-    const placement = await placementAt('r2', target);
-    const during = await holdFrom(grab, target);
-
-    assert.strictEqual(placement.allowed, true, 'the expander of l1 is a valid drop');
-    assert.strictEqual(placement.dest?.parentId, 'l1', 'and names l1 as the parent');
-    assert.strictEqual(during.ghostText, 'Right 2', 'the ghost is the dragged node');
-    assert.ok(during.ghost, 'the ghost is on the page mid-drag');
-    assert.ok(during.ghost.right < parent.left, 'the ghost is wholly to the left of l1');
-    assert.strictEqual(during.lineVisible, 'visible', 'clear of l1, the hint line is drawn');
-    assert.ok(during.line, 'the hint line has ends');
-    assertOnEdge(during.line.x2, parent.left, 'x2 should sit on the left (outgoing) edge of l1');
-    assertOnEdge(during.line.x1, during.ghost.right, 'x1 should sit on the ghost edge facing l1');
-    assert.ok(
-        during.line.x1 < during.line.x2,
-        `left branch: A.incoming.x < B.outgoing.x (x1=${during.line.x1}, x2=${during.line.x2})`
-    );
-    // holdFrom lifted the button at the expander.
-    assert.strictEqual((await treeState()).byId.r2?.parent, 'l1', 'with the hint line drawn, the lift attaches r2 to l1');
-});
-
-testWithShot('ui - moveNode: a right-branch parent clear of the ghost gets a line from its right (outgoing) edge, and the lift attaches', async () => {
-    await openMap();
-
-    // Symmetric: grab `l1` by its left edge and put the pointer on `r1`'s
-    // expander, just outside `r1`'s right edge.
-    const parent = await boxOfNode('r1');
-    const expander = await boxOfExpander('r1');
-    const source = await boxOfNode('l1');
-    const grab = { x: source.left + 1, y: (source.top + source.bottom) / 2 };
-    const target = centreOf(expander);
-    const placement = await placementAt('l1', target);
-    const during = await holdFrom(grab, target);
-
-    assert.strictEqual(placement.allowed, true, 'the expander of r1 is a valid drop');
-    assert.strictEqual(placement.dest?.parentId, 'r1', 'and names r1 as the parent');
-    assert.strictEqual(during.ghostText, 'Left 1', 'the ghost is the dragged node');
-    assert.ok(during.ghost, 'the ghost is on the page mid-drag');
-    assert.ok(during.ghost.left > parent.right, 'the ghost is wholly to the right of r1');
-    assert.strictEqual(during.lineVisible, 'visible', 'clear of r1, the hint line is drawn');
-    assert.ok(during.line, 'the hint line has ends');
-    assertOnEdge(during.line.x2, parent.right, 'x2 should sit on the right (outgoing) edge of r1');
-    assertOnEdge(during.line.x1, during.ghost.left, 'x1 should sit on the ghost edge facing r1');
-    assert.ok(
-        during.line.x1 > during.line.x2,
-        `right branch: A.incoming.x > B.outgoing.x (x1=${during.line.x1}, x2=${during.line.x2})`
-    );
-    // holdFrom lifted the button at the expander.
-    assert.strictEqual((await treeState()).byId.l1?.parent, 'r1', 'with the hint line drawn, the lift attaches l1 to r1');
 });

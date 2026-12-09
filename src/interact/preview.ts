@@ -10,7 +10,7 @@
  * @packageDocumentation
  */
 
-import type { JmHitPlacementResult } from './types.ts';
+import type { JmDragGhostBox, JmDragPlacementResult } from './types.ts';
 
 /** Class on the overlay that holds the ghost and the line. */
 export const DRAG_PREVIEW_CLASS = 'jsmind-interact-preview';
@@ -27,17 +27,8 @@ const GHOST_OPACITY = '0.7';
 /** Stroke of a placement that would be accepted. */
 const LINE_COLOUR_ALLOWED = 'rgba(0, 0, 0, 0.3)';
 
-/** Stroke of a placement that would be refused. */
-const LINE_COLOUR_REFUSED = 'rgba(255, 51, 51, 0.6)';
-
 /** Stroke width of the hint line, in CSS pixels. */
 const LINE_WIDTH = 4;
-
-/**
- * `outgoingSide` of a parent whose children grow to its right
- * (`JmNodeSide.SideA`). The other value, `SideB` (`-1`), is to the left.
- */
-const OUTGOING_SIDE_RIGHT = 1;
 
 /**
  * Above the map's own layers. The host creates no stacking context of its own,
@@ -48,23 +39,29 @@ const OUTGOING_SIDE_RIGHT = 1;
 const OVERLAY_Z_INDEX = '3';
 
 /**
- * A live preview: one ghost following the pointer and one line to the node a
- * drop would land on, if any.
+ * A live preview: one ghost following the pointer and one line to the parent
+ * a lift would attach the dragged node to, if any.
  *
  * @public
  */
 export interface DragPreview {
     /**
-     * Moves the ghost to the pointer and redraws the line.
+     * Moves the ghost to the pointer.
      *
      * @param x - Pointer x, in CSS viewport coordinates.
      * @param y - Pointer y, in CSS viewport coordinates.
-     * @param placement - The latest `hitPlacement` answer for this point.
-     * @returns Whether a lift now would attach the dragged node to the
-     * candidate parent: the placement is allowed and the hint line is drawn,
-     * which is only when the ghost sits wholly on the parent's outgoing side.
+     * @returns The ghost's box after the move, in CSS viewport coordinates.
      */
-    update(x: number, y: number, placement: JmHitPlacementResult): boolean;
+    moveGhost(x: number, y: number): JmDragGhostBox;
+
+    /**
+     * Redraws the hint line from a drag placement answer.
+     *
+     * @param placement - The latest `dragPlacement` answer for the ghost.
+     * @returns Whether a lift now would attach the dragged node to the parent
+     * the answer names: the answer is allowed and carries a hint line.
+     */
+    drawLine(placement: JmDragPlacementResult): boolean;
 
     /** Removes the overlay from the document. Safe to call more than once. */
     destroy(): void;
@@ -173,92 +170,33 @@ export function createDragPreview(options: DragPreviewOptions): DragPreview {
     };
     positionGhost(options.x, options.y);
 
-    const drawLine = (placement: JmHitPlacementResult): boolean => {
-        const reason = placement.allowed ? null : placement.reason;
-        const parentId = placement.dest?.parentId;
-        if (parentId === undefined || reason === 'empty' || reason === 'root' || reason === 'missing-node') {
+    const drawLine = (placement: JmDragPlacementResult): boolean => {
+        if (!placement.allowed) {
             line.setAttribute('visibility', 'hidden');
             return false;
         }
-        const parent = nodeElementOf(options.container, parentId);
-        if (!parent) {
-            line.setAttribute('visibility', 'hidden');
-            return false;
-        }
-        const target = parent.getBoundingClientRect();
-        // The parent end sits on the parent's outgoing edge, where the real
-        // line to a new child starts. That edge follows the parent's branch,
-        // not where the ghost happens to be: a left-branch parent (SideB)
-        // grows children to its left, a right-branch one (SideA) to its right.
-        // The ghost end is the ghost's edge facing that point.
-        const outgoingSide = placement.dest?.outgoingSide;
-        if (outgoingSide === undefined) {
-            // Without the parent's outgoing side there is no honest edge to
-            // anchor to, and guessing from where the ghost is would pick the
-            // incoming edge half the time.
-            line.setAttribute('visibility', 'hidden');
-            return false;
-        }
-        const outgoingToTheRight = outgoingSide === OUTGOING_SIDE_RIGHT;
-        const from = {
-            x: outgoingToTheRight ? box.left : box.left + box.width,
-            y: box.top + box.height / 2,
-        };
-        const to = {
-            x: outgoingToTheRight ? target.right : target.left,
-            y: target.top + target.height / 2,
-        };
-        line.setAttribute('x1', String(from.x));
-        line.setAttribute('y1', String(from.y));
-        line.setAttribute('x2', String(to.x));
-        line.setAttribute('y2', String(to.y));
-        line.setAttribute('stroke', placement.allowed ? LINE_COLOUR_ALLOWED : LINE_COLOUR_REFUSED);
-        // The line is only meaningful while the ghost (A) sits wholly on the
-        // parent's (B) outgoing side, clear of B. Then, and only then, A's
-        // incoming edge (the ghost edge facing B) is beyond B's outgoing edge:
-        //   left branch:  A.incoming.x < B.outgoing.x
-        //   right branch: A.incoming.x > B.outgoing.x
-        // While the ghost overlaps B, or sits on B's incoming side (towards
-        // the root), those no longer hold and the line would run back across
-        // the nodes, so it is not drawn.
-        //
-        // The gesture applies the same answer on the lift: it only hands the
-        // placement to `moveNode` when this returns true, so a hint line to an
-        // allowed parent and "a lift attaches to that parent" are one thing.
-        const ghostClearsParent = outgoingToTheRight ? from.x > to.x : from.x < to.x;
-        if (!ghostClearsParent) {
-            line.setAttribute('visibility', 'hidden');
-            return false;
-        }
+        // The gesture commits this same answer on the lift, so the line is on
+        // screen exactly while a lift would attach the dragged node to the
+        // parent it ends on.
+        line.setAttribute('x1', String(placement.line.from.x));
+        line.setAttribute('y1', String(placement.line.from.y));
+        line.setAttribute('x2', String(placement.line.to.x));
+        line.setAttribute('y2', String(placement.line.to.y));
+        line.setAttribute('stroke', LINE_COLOUR_ALLOWED);
         line.setAttribute('visibility', 'visible');
-        return placement.allowed;
+        return true;
     };
 
     return {
-        update(x: number, y: number, placement: JmHitPlacementResult): boolean {
+        moveGhost(x: number, y: number): JmDragGhostBox {
             positionGhost(x, y);
-            return drawLine(placement);
+            return { ...box };
         },
+        drawLine,
         destroy(): void {
             overlay.remove();
         },
     };
-}
-
-/**
- * Finds the element the view painted for one node id.
- *
- * @param container - The map's host element.
- * @param nodeId - The node id from a placement.
- * @returns The element, or null when it is not painted.
- */
-function nodeElementOf(container: HTMLElement, nodeId: string): Element | null {
-    const root = container.shadowRoot;
-    if (!root) {
-        return null;
-    }
-    const escaped = nodeId.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-    return root.querySelector(`.jsmind-node[data-jm-node-id="${escaped}"]`);
 }
 
 /**

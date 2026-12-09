@@ -6,13 +6,22 @@
 
 import type { JmViewportMode } from '../common/option.ts';
 import type {
+    JmDragGhostBox,
+    JmDragPlacementResult,
     JmHitPlacementDest,
     JmHitPlacementResult,
     JmHitTargetInput,
     JmHitTargetResult,
 } from '../view/handle.ts';
 
-export type { JmHitPlacementDest, JmHitPlacementResult, JmHitTargetInput, JmHitTargetResult };
+export type {
+    JmDragGhostBox,
+    JmDragPlacementResult,
+    JmHitPlacementDest,
+    JmHitPlacementResult,
+    JmHitTargetInput,
+    JmHitTargetResult,
+};
 
 /**
  * The browser gesture a binding answers.
@@ -112,6 +121,10 @@ export interface InteractCommands {
     getViewport(): InteractViewport;
     hitTarget(input: JmHitTargetInput): JmHitTargetResult;
     hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult;
+    /**
+     * Chooses the parent a dragged node would join from where its ghost is.
+     */
+    dragPlacement(movingNodeId: string, ghost: JmDragGhostBox): JmDragPlacementResult;
     panBy(dx: number, dy: number): void;
     zoomTo(scale: number, anchor?: { x: number; y: number }): void;
     fitToView(mode?: 'shrink' | 'fit'): void;

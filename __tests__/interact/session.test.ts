@@ -17,6 +17,8 @@ import type {
     InteractMind,
     InteractMindNode,
     InteractViewport,
+    JmDragGhostBox,
+    JmDragPlacementResult,
     JmHitPlacementDest,
     JmHitPlacementResult,
     JmHitTargetInput,
@@ -34,11 +36,17 @@ interface PlacementCall {
     input: JmHitTargetInput;
 }
 
+interface DragPlacementCall {
+    nodeId: string;
+    ghost: JmDragGhostBox;
+}
+
 interface CommandLog {
     zoomTo: ZoomCall[];
     panBy: Array<{ dx: number; dy: number }>;
     fitToView: Array<string | undefined>;
     hitPlacement: PlacementCall[];
+    dragPlacement: DragPlacementCall[];
 }
 
 interface MoveCall {
@@ -143,7 +151,7 @@ function stubJm(
         y: 0,
         ...viewport,
     };
-    const log: CommandLog = { zoomTo: [], panBy: [], fitToView: [], hitPlacement: [] };
+    const log: CommandLog = { zoomTo: [], panBy: [], fitToView: [], hitPlacement: [], dragPlacement: [] };
     const commands: InteractCommands = {
         getContainer: () => container,
         getViewport: () => current,
@@ -151,6 +159,21 @@ function stubJm(
         hitPlacement: (nodeId, input) => {
             log.hitPlacement.push({ nodeId, input });
             return placement(nodeId, input);
+        },
+        dragPlacement: (nodeId, ghost): JmDragPlacementResult => {
+            log.dragPlacement.push({ nodeId, ghost });
+            const answer = placement(nodeId, { x: ghost.left, y: ghost.top });
+            if (!answer.allowed) {
+                return { allowed: false, reason: 'missing-node' };
+            }
+            return {
+                allowed: true,
+                dest: answer.dest,
+                line: {
+                    from: { x: ghost.left, y: ghost.top + ghost.height / 2 },
+                    to: { x: ghost.left + 100, y: ghost.top + ghost.height / 2 },
+                },
+            };
         },
         zoomTo: (scale, anchor) => {
             log.zoomTo.push({ scale, anchor });
@@ -1318,10 +1341,11 @@ describe('interact session', () => {
         assert.deepStrictEqual(captures, [1]);
         assert.deepStrictEqual(moves, [], 'the tree stays unchanged while dragging');
         assert.deepStrictEqual(log.panBy, [], 'a node drag must not pan');
+        assert.deepStrictEqual(log.hitPlacement, [], 'the pointer position is not what picks the parent');
         assert.deepStrictEqual(
-            log.hitPlacement.map((call) => call.input),
-            [{ x: 30, y: 40 }],
-            'the query takes the current pointer coordinates'
+            log.dragPlacement.map((call) => call.ghost),
+            [{ left: 20, top: 30, width: 20, height: 20 }],
+            'the query takes the ghost box: grabbed at the left edge, so it starts at the pointer'
         );
         assert.ok(
             document.querySelector('.jsmind-interact-preview'),
@@ -1333,7 +1357,7 @@ describe('interact session', () => {
         assert.deepStrictEqual(
             moves,
             [{ nodeId: 'n1', dest }],
-            'the destination comes from hitPlacement, and is written once'
+            'the destination comes from dragPlacement, and is written once'
         );
         assert.strictEqual(
             document.querySelector('.jsmind-interact-preview'),
@@ -1342,35 +1366,23 @@ describe('interact session', () => {
         );
     });
 
-    it('attaches on the lift only while the ghost is wholly on the candidate parent\'s outgoing side', () => {
-        // `n1` is 100px wide. `n2` spans 300..400 and grows children to its
-        // right (outgoingSide 1); `l2` spans 300..400 and grows them to its
-        // left (outgoingSide -1). The pointer is pressed on `n1`'s left edge,
-        // so the ghost's left edge is the pointer x.
+    it('draws the hint line and attaches on the lift exactly when dragPlacement allows it', () => {
+        // Where the ghost is relative to the parent no longer gates anything:
+        // the gesture draws the line the query returns and commits the query's
+        // destination on the lift. Only a refused query hides the line.
         const cases: Array<{
             name: string;
             parentId: string;
-            outgoingSide: 1 | -1;
             grabX: number;
             pointerX: number;
-            line: boolean;
-            moves: boolean;
+            allowed: boolean;
         }> = [
-            // Right branch: ghost 410..510, A.incoming.x = 410 > 400 = B.outgoing.x.
-            { name: 'right branch, ghost wholly right of the parent', parentId: 'n2', outgoingSide: 1, grabX: 0, pointerX: 410, line: true, moves: true },
-            // Ghost 320..420 lies over the parent.
-            { name: 'right branch, ghost overlaps the parent', parentId: 'n2', outgoingSide: 1, grabX: 0, pointerX: 320, line: false, moves: false },
-            // Ghost 150..250 is left of the parent, on its incoming side.
-            { name: 'right branch, ghost on the incoming side', parentId: 'n2', outgoingSide: 1, grabX: 0, pointerX: 150, line: false, moves: false },
-            // Left branch, grabbed by the right edge: ghost 180..280, A.incoming.x = 280 < 300.
-            { name: 'left branch, ghost wholly left of the parent', parentId: 'l2', outgoingSide: -1, grabX: 100, pointerX: 280, line: true, moves: true },
-            // Ghost 280..380 lies over the parent.
-            { name: 'left branch, ghost overlaps the parent', parentId: 'l2', outgoingSide: -1, grabX: 100, pointerX: 380, line: false, moves: false },
-            // Ghost 450..550 is right of the parent, on its incoming side.
-            { name: 'left branch, ghost on the incoming side', parentId: 'l2', outgoingSide: -1, grabX: 100, pointerX: 550, line: false, moves: false },
-            // The root: outgoingSide is the drop side. Same spans, same answers.
-            { name: 'root, right drop side, ghost wholly right of the root', parentId: 'root', outgoingSide: 1, grabX: 0, pointerX: 410, line: true, moves: true },
-            { name: 'root, left drop side, ghost on the incoming side', parentId: 'root', outgoingSide: -1, grabX: 100, pointerX: 550, line: false, moves: false },
+            { name: 'right branch, ghost wholly right of the parent', parentId: 'n2', grabX: 0, pointerX: 410, allowed: true },
+            { name: 'right branch, ghost overlaps the parent', parentId: 'n2', grabX: 0, pointerX: 320, allowed: true },
+            { name: 'left branch, ghost wholly left of the parent', parentId: 'l2', grabX: 100, pointerX: 280, allowed: true },
+            { name: 'left branch, ghost on the incoming side', parentId: 'l2', grabX: 100, pointerX: 550, allowed: true },
+            { name: 'root as the chosen parent', parentId: 'root', grabX: 0, pointerX: 410, allowed: true },
+            { name: 'query refused', parentId: 'n2', grabX: 0, pointerX: 320, allowed: false },
         ];
         for (const c of cases) {
             detachAll();
@@ -1378,19 +1390,15 @@ describe('interact session', () => {
             container = document.createElement('div');
             document.body.append(container);
             const nodeEl = addNodeElement('n1');
-            paintShadowNodes({
-                n1: { left: 0, right: 100 },
-                n2: { left: 300, right: 400 },
-                l2: { left: 300, right: 400 },
-                root: { left: 300, right: 400 },
-            });
             const moves: MoveCall[] = [];
             const mind = stubMind({
                 nodes: { n1: stubNode('n1') },
                 onMove: (nodeId, dest) => moves.push({ nodeId, dest }),
             });
-            const dest: JmHitPlacementDest = { parentId: c.parentId, position: 0, outgoingSide: c.outgoingSide };
-            const { jm } = stubJm(container, {}, mind, () => ({ allowed: true, dest }));
+            const dest: JmHitPlacementDest = { parentId: c.parentId, position: 0 };
+            const { jm } = stubJm(container, {}, mind, () => (c.allowed
+                ? { allowed: true, dest }
+                : { allowed: false, reason: 'empty' }));
             polyfillPointerCapture(container);
             bind(jm, { groups: ['editing'] });
 
@@ -1401,7 +1409,7 @@ describe('interact session', () => {
             assert.ok(line, `${c.name}: the preview holds a line element`);
             assert.strictEqual(
                 line.getAttribute('visibility'),
-                c.line ? 'visible' : 'hidden',
+                c.allowed ? 'visible' : 'hidden',
                 `${c.name}: hint line`
             );
 
@@ -1409,10 +1417,31 @@ describe('interact session', () => {
 
             assert.deepStrictEqual(
                 moves,
-                c.moves ? [{ nodeId: 'n1', dest }] : [],
+                c.allowed ? [{ nodeId: 'n1', dest }] : [],
                 `${c.name}: lift`
             );
         }
+    });
+
+    it('draws the hint line between the two ends dragPlacement returns', () => {
+        const nodeEl = addNodeElement('n1');
+        const mind = stubMind({ nodes: { n1: stubNode('n1') } });
+        const { jm } = stubJm(container, {}, mind, () => ({
+            allowed: true,
+            dest: { parentId: 'n2', position: 0 },
+        }));
+        polyfillPointerCapture(container);
+        bind(jm, { groups: ['editing'] });
+
+        dispatch(nodeEl, pointerEvent('pointerdown', { clientX: 10, clientY: 10 }));
+        dispatch(nodeEl, pointerEvent('pointermove', { clientX: 30, clientY: 40 }));
+
+        const ghost = document.querySelector('.jsmind-interact-ghost') as HTMLElement;
+        const line = document.querySelector('.jsmind-interact-line line');
+        assert.ok(line);
+        // The stub's line runs from the ghost's top-left corner 100px to the right.
+        assert.strictEqual(Number(line.getAttribute('x1')), Number.parseFloat(ghost.style.left));
+        assert.strictEqual(Number(line.getAttribute('x2')), Number.parseFloat(ghost.style.left) + 100);
     });
 
     it('does not move a node whose placement was refused, and does not throw', () => {

@@ -123,7 +123,7 @@ function isElementInput(input: JmHitTargetInput): input is Element {
  * @param shadowRoot - This view's own shadow root.
  * @returns The destination.
  */
-function destinationOf(
+export function destinationOf(
     moving: JmNode,
     parent: JmNode,
     mind: JmMind,
@@ -172,7 +172,7 @@ function destinationOf(
  * @param parent - The candidate new parent.
  * @returns The same destination, with `outgoingSide` when it is known.
  */
-function withOutgoingSide(dest: JmHitPlacementDest, parent: JmNode): JmHitPlacementDest {
+export function withOutgoingSide(dest: JmHitPlacementDest, parent: JmNode): JmHitPlacementDest {
     // The root has children on both sides, so the drop side decides. Any other
     // parent is laid out on one branch, which is the side the arranger uses
     // for its outgoing point.
@@ -253,7 +253,7 @@ function lastIndexOnSide(order: readonly JmNode[], side: JmNodeSide | undefined)
  * @param shadowRoot - This view's own shadow root.
  * @returns Whether the node has an element that is not `visibility: hidden`.
  */
-function isRendered(node: JmNode, shadowRoot: ShadowRoot): boolean {
+export function isRendered(node: JmNode, shadowRoot: ShadowRoot): boolean {
     const element = nodeElement(node.id, shadowRoot);
     if (!element) {
         return false;
