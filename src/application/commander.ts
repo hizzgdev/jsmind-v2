@@ -16,7 +16,7 @@
  */
 
 import type { JmExportImageOptions, JmExportImageResult } from '../view/export.ts';
-import type { JmFitToViewMode, JmHitPlacementResult, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor } from '../view/handle.ts';
+import type { JmDragGhostBox, JmDragPlacementResult, JmFitToViewMode, JmHitPlacementResult, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor } from '../view/handle.ts';
 
 /**
  * Issues commands that change what is displayed, never what is stored.
@@ -138,6 +138,21 @@ export class JmCommander {
      */
     hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult {
         return this.view.hitPlacement(movingNodeId, input);
+    }
+
+    /**
+     * Chooses the parent a dragged node would join from where its ghost is.
+     *
+     * Same query as {@link JmViewHandle.dragPlacement}.
+     *
+     * @param movingNodeId - Id of the node being dragged.
+     * @param ghost - The ghost's box, in CSS viewport pixels.
+     * @returns The chosen parent and the hint line, or why there is none.
+     *
+     * @internal
+     */
+    dragPlacement(movingNodeId: string, ghost: JmDragGhostBox): JmDragPlacementResult {
+        return this.view.dragPlacement(movingNodeId, ghost);
     }
 
     /**

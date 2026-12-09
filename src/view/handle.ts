@@ -199,6 +199,50 @@ export type JmHitPlacementResult =
     | { allowed: false; reason: JmHitPlacementReason; dest?: JmHitPlacementDest };
 
 /**
+ * A point in CSS viewport pixels, the space `getBoundingClientRect()` reports.
+ *
+ * @internal
+ */
+export interface JmViewportPoint {
+    x: number;
+    y: number;
+}
+
+/**
+ * The box of the drag ghost, in CSS viewport pixels.
+ *
+ * @internal
+ */
+export interface JmDragGhostBox {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+}
+
+/**
+ * The answer to {@link JmViewHandle.dragPlacement}: the parent a dragged node
+ * would join on the lift, and the two ends of the hint line that shows it.
+ *
+ * @remarks
+ * `line.from` is the dragged node's incoming point (the ghost edge facing the
+ * root) and `line.to` is the chosen parent's outgoing point. A line is present
+ * exactly when `allowed` is true.
+ *
+ * @internal
+ */
+export type JmDragPlacementResult =
+    | {
+        allowed: true;
+        dest: JmHitPlacementDest;
+        line: { from: JmViewportPoint; to: JmViewportPoint };
+    }
+    | {
+        allowed: false;
+        reason: 'missing-node' | 'root';
+    };
+
+/**
  * What the application layer is allowed to ask of the view.
  *
  * @public
@@ -301,6 +345,18 @@ export interface JmViewHandle {
      * there is a candidate parent to name.
      */
     hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult;
+
+    /**
+     * Chooses the parent a dragged node would join from where its ghost is,
+     * and gives both ends of the hint line that shows it.
+     *
+     * @param movingNodeId - Id of the node being dragged.
+     * @param ghost - The ghost's box, in CSS viewport pixels.
+     * @returns The chosen parent and the hint line, or why there is none.
+     *
+     * @internal
+     */
+    dragPlacement(movingNodeId: string, ghost: JmDragGhostBox): JmDragPlacementResult;
 
     /**
      * Reads the current viewport.

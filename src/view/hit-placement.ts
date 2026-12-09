@@ -123,7 +123,7 @@ function isElementInput(input: JmHitTargetInput): input is Element {
  * @param shadowRoot - This view's own shadow root.
  * @returns The destination.
  */
-function destinationOf(
+export function destinationOf(
     moving: JmNode,
     parent: JmNode,
     mind: JmMind,
@@ -210,7 +210,7 @@ function lastIndexOnSide(order: readonly JmNode[], side: JmNodeSide | undefined)
  * @param shadowRoot - This view's own shadow root.
  * @returns Whether the node has an element that is not `visibility: hidden`.
  */
-function isRendered(node: JmNode, shadowRoot: ShadowRoot): boolean {
+export function isRendered(node: JmNode, shadowRoot: ShadowRoot): boolean {
     const element = nodeElement(node.id, shadowRoot);
     if (!element) {
         return false;

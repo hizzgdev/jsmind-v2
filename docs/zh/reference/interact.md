@@ -25,7 +25,7 @@ ui.detach();
 
 `jm.commands.hitTarget` 是官方的命中查询，和 `getContainer()` 在同一层。传入一个元素，或 CSS 视口坐标 `{ x, y }`（与 `MouseEvent.clientX` / `clientY` 相同）。不要传入 `Event`。返回值是 `node` 或 `expander`（两者都带 `nodeId`），或者 `background`。`attach` 通过这次查询来分类事件。
 
-`jm.commands.hitPlacement` 是搭配的落点查询。传入被拖节点的 id 和同样的「元素或 `{ x, y }`」入参；返回值说明这次落点是否允许，以及允许时该交给 `mind.moveNode` 的 `parentId`、`position` 和 `side`。它用 `hitTarget` 的规则选候选父节点，所以不会吸附到附近的节点，并且会拒绝根节点、被拖节点自身、它自己的后代以及空白。它从不写入：写入由手势在松手时完成。
+`jm.commands.hitPlacement` 是搭配的落点查询。传入被拖节点的 id 和同样的「元素或 `{ x, y }`」入参；返回值说明这次落点是否允许，以及允许时该交给 `mind.moveNode` 的 `parentId`、`position` 和 `side`。它用 `hitTarget` 的规则选候选父节点，所以不会吸附到附近的节点，并且会拒绝根节点、被拖节点自身、它自己的后代以及空白。它从不写入：写入由手势在松手时完成。不过，`editing` 组的拖拽手势不按指针选父节点，而是按 ghost 选：在能当父节点的节点里（所有显示出来的节点，除去被拖节点和它的后代；根节点可以），取 outgoing 点离 ghost 的 incoming 点最近的那个。incoming 点是 ghost 朝向根节点那条边的中点。提示线从这个 incoming 点连到那个 outgoing 点；只有画了线，松手才把节点移到同一个父节点下。
 
 当 `getViewport().mode` 是 `'native'` 时，模块不会去调那五条视口命令，因此这些抛错不会在滚轮或拖动时变成未捕获的异常。折叠是文档数据，不是视口命令：点 expander 仍然会切换 `folded`。移动节点同样是文档数据，`'native'` 也不会短路它。
 
@@ -59,7 +59,7 @@ attach(jm, {
 
 本轮的 `browse` 组有一条绑定：点击 expander 会切换该节点的 `folded`（`node.folded = !node.folded`）。已经打开的视图会走既有的 coordinator 重排，不必再调用 `open()`。重排之后视口保持原位：缩放不变，也不会把整张图重新居中。默认列表里已经包含 `browse`，所以已经调用 `attach(jm)` 的官方宿主，点 expander 就会折叠。
 
-`editing` 组有一条绑定：在节点上拖动会移动该节点。指针移动时，模块用一份跟随指针的节点副本和一条连向目标父节点的提示线来预览落点（允许时是低调的颜色，落在节点自身或它的后代上是红色），松手时才调用一次 `mind.moveNode`。真正的节点留在原地，松手之前树结构不变；被拒绝的落点什么也不写。从根节点开始的拖动永远不移动节点：同时打开 `viewport` 时按平移处理，只有 `editing` 时是 no-op。从 expander 上开始的拖动没有绑定，所以既不平移也不移动。
+`editing` 组有一条绑定：在节点上拖动会移动该节点。指针移动时，模块用一份跟随指针的节点副本和一条连向目标父节点的提示线来预览落点。父节点像上文 `hitPlacement` 一段说的那样按 ghost 选出：它不会是被拖节点自身或它的后代，所以 ghost 靠近它们时，线会连到另一个合法的父节点。松手时才调用 `mind.moveNode`，而且只在画了提示线时调用一次，把节点挂到线所连的那个父节点下。真正的节点留在原地，松手之前树结构不变；没有线时，松手什么也不写。从根节点开始的拖动永远不移动节点：同时打开 `viewport` 时按平移处理，只有 `editing` 时是 no-op。从 expander 上开始的拖动没有绑定，所以既不平移也不移动。
 
 `editing` 需要显式打开，默认的 `groups` 仍然不含它：
 

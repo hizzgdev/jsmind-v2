@@ -17,6 +17,8 @@ import type {
     InteractMind,
     InteractMindNode,
     InteractViewport,
+    JmDragGhostBox,
+    JmDragPlacementResult,
     JmHitPlacementDest,
     JmHitPlacementResult,
     JmHitTargetInput,
@@ -34,11 +36,17 @@ interface PlacementCall {
     input: JmHitTargetInput;
 }
 
+interface DragPlacementCall {
+    nodeId: string;
+    ghost: JmDragGhostBox;
+}
+
 interface CommandLog {
     zoomTo: ZoomCall[];
     panBy: Array<{ dx: number; dy: number }>;
     fitToView: Array<string | undefined>;
     hitPlacement: PlacementCall[];
+    dragPlacement: DragPlacementCall[];
 }
 
 interface MoveCall {
@@ -143,7 +151,7 @@ function stubJm(
         y: 0,
         ...viewport,
     };
-    const log: CommandLog = { zoomTo: [], panBy: [], fitToView: [], hitPlacement: [] };
+    const log: CommandLog = { zoomTo: [], panBy: [], fitToView: [], hitPlacement: [], dragPlacement: [] };
     const commands: InteractCommands = {
         getContainer: () => container,
         getViewport: () => current,
@@ -151,6 +159,21 @@ function stubJm(
         hitPlacement: (nodeId, input) => {
             log.hitPlacement.push({ nodeId, input });
             return placement(nodeId, input);
+        },
+        dragPlacement: (nodeId, ghost): JmDragPlacementResult => {
+            log.dragPlacement.push({ nodeId, ghost });
+            const answer = placement(nodeId, { x: ghost.left, y: ghost.top });
+            if (!answer.allowed) {
+                return { allowed: false, reason: 'missing-node' };
+            }
+            return {
+                allowed: true,
+                dest: answer.dest,
+                line: {
+                    from: { x: ghost.left, y: ghost.top + ghost.height / 2 },
+                    to: { x: ghost.left + 100, y: ghost.top + ghost.height / 2 },
+                },
+            };
         },
         zoomTo: (scale, anchor) => {
             log.zoomTo.push({ scale, anchor });
@@ -1241,6 +1264,33 @@ describe('interact session', () => {
     }
 
     /**
+     * Paints node boxes inside the container's shadow root, where the preview
+     * looks for the candidate parent, and gives them fixed horizontal spans.
+     *
+     * @param boxes - Node id to horizontal span, in CSS pixels.
+     */
+    function paintShadowNodes(boxes: Record<string, { left: number; right: number }>): void {
+        const shadow = container.shadowRoot ?? container.attachShadow({ mode: 'open' });
+        for (const [nodeId, span] of Object.entries(boxes)) {
+            const element = document.createElement('div');
+            element.className = 'jsmind-node';
+            element.setAttribute('data-jm-node-id', nodeId);
+            element.getBoundingClientRect = (): DOMRect => ({
+                x: span.left,
+                y: 0,
+                left: span.left,
+                top: 0,
+                right: span.right,
+                bottom: 20,
+                width: span.right - span.left,
+                height: 20,
+                toJSON: () => ({}),
+            }) as DOMRect;
+            shadow.append(element);
+        }
+    }
+
+    /**
      * Drags a pointer from one point to another, one event per step.
      *
      * @param target - The element the events are dispatched on.
@@ -1262,14 +1312,19 @@ describe('interact session', () => {
 
     it('moves a non-root node with the editing group and writes only on the lift', () => {
         const nodeEl = addNodeElement('n1');
+        // The dragged node is 20px wide and grabbed at its left edge, and the
+        // candidate parent `n2` grows children to its right and ends at x=0:
+        // at x=30 the ghost spans 20..40, wholly on `n2`'s outgoing side.
+        paintShadowNodes({ n1: { left: 0, right: 20 }, n2: { left: -50, right: 0 } });
         const moves: MoveCall[] = [];
         const mind = stubMind({
             nodes: { n1: stubNode('n1', { text: 'Node one' }) },
             onMove: (nodeId, dest) => moves.push({ nodeId, dest }),
         });
+        const dest: JmHitPlacementDest = { parentId: 'n2', position: 0 };
         const { jm, log } = stubJm(container, {}, mind, () => ({
             allowed: true,
-            dest: { parentId: 'n2', position: 0 },
+            dest,
         }));
         const { captures } = polyfillPointerCapture(container);
 
@@ -1286,10 +1341,11 @@ describe('interact session', () => {
         assert.deepStrictEqual(captures, [1]);
         assert.deepStrictEqual(moves, [], 'the tree stays unchanged while dragging');
         assert.deepStrictEqual(log.panBy, [], 'a node drag must not pan');
+        assert.deepStrictEqual(log.hitPlacement, [], 'the pointer position is not what picks the parent');
         assert.deepStrictEqual(
-            log.hitPlacement.map((call) => call.input),
-            [{ x: 30, y: 40 }],
-            'the query takes the current pointer coordinates'
+            log.dragPlacement.map((call) => call.ghost),
+            [{ left: 20, top: 30, width: 20, height: 20 }],
+            'the query takes the ghost box: grabbed at the left edge, so it starts at the pointer'
         );
         assert.ok(
             document.querySelector('.jsmind-interact-preview'),
@@ -1300,14 +1356,92 @@ describe('interact session', () => {
 
         assert.deepStrictEqual(
             moves,
-            [{ nodeId: 'n1', dest: { parentId: 'n2', position: 0 } }],
-            'the destination comes from hitPlacement, and is written once'
+            [{ nodeId: 'n1', dest }],
+            'the destination comes from dragPlacement, and is written once'
         );
         assert.strictEqual(
             document.querySelector('.jsmind-interact-preview'),
             null,
             'the preview is torn down on the lift'
         );
+    });
+
+    it('draws the hint line and attaches on the lift exactly when dragPlacement allows it', () => {
+        // Where the ghost is relative to the parent no longer gates anything:
+        // the gesture draws the line the query returns and commits the query's
+        // destination on the lift. Only a refused query hides the line.
+        const cases: Array<{
+            name: string;
+            parentId: string;
+            grabX: number;
+            pointerX: number;
+            allowed: boolean;
+        }> = [
+            { name: 'right branch, ghost wholly right of the parent', parentId: 'n2', grabX: 0, pointerX: 410, allowed: true },
+            { name: 'right branch, ghost overlaps the parent', parentId: 'n2', grabX: 0, pointerX: 320, allowed: true },
+            { name: 'left branch, ghost wholly left of the parent', parentId: 'l2', grabX: 100, pointerX: 280, allowed: true },
+            { name: 'left branch, ghost on the incoming side', parentId: 'l2', grabX: 100, pointerX: 550, allowed: true },
+            { name: 'root as the chosen parent', parentId: 'root', grabX: 0, pointerX: 410, allowed: true },
+            { name: 'query refused', parentId: 'n2', grabX: 0, pointerX: 320, allowed: false },
+        ];
+        for (const c of cases) {
+            detachAll();
+            document.body.innerHTML = '';
+            container = document.createElement('div');
+            document.body.append(container);
+            const nodeEl = addNodeElement('n1');
+            const moves: MoveCall[] = [];
+            const mind = stubMind({
+                nodes: { n1: stubNode('n1') },
+                onMove: (nodeId, dest) => moves.push({ nodeId, dest }),
+            });
+            const dest: JmHitPlacementDest = { parentId: c.parentId, position: 0 };
+            const { jm } = stubJm(container, {}, mind, () => (c.allowed
+                ? { allowed: true, dest }
+                : { allowed: false, reason: 'empty' }));
+            polyfillPointerCapture(container);
+            bind(jm, { groups: ['editing'] });
+
+            dispatch(nodeEl, pointerEvent('pointerdown', { clientX: c.grabX, clientY: 10 }));
+            dispatch(nodeEl, pointerEvent('pointermove', { clientX: c.pointerX, clientY: 10 }));
+
+            const line = document.querySelector('.jsmind-interact-line line');
+            assert.ok(line, `${c.name}: the preview holds a line element`);
+            assert.strictEqual(
+                line.getAttribute('visibility'),
+                c.allowed ? 'visible' : 'hidden',
+                `${c.name}: hint line`
+            );
+
+            dispatch(nodeEl, pointerEvent('pointerup', { clientX: c.pointerX, clientY: 10 }));
+
+            assert.deepStrictEqual(
+                moves,
+                c.allowed ? [{ nodeId: 'n1', dest }] : [],
+                `${c.name}: lift`
+            );
+        }
+    });
+
+    it('draws the hint line between the two ends dragPlacement returns', () => {
+        const nodeEl = addNodeElement('n1');
+        const mind = stubMind({ nodes: { n1: stubNode('n1') } });
+        const { jm } = stubJm(container, {}, mind, () => ({
+            allowed: true,
+            dest: { parentId: 'n2', position: 0 },
+        }));
+        polyfillPointerCapture(container);
+        bind(jm, { groups: ['editing'] });
+
+        dispatch(nodeEl, pointerEvent('pointerdown', { clientX: 10, clientY: 10 }));
+        dispatch(nodeEl, pointerEvent('pointermove', { clientX: 30, clientY: 40 }));
+
+        const ghost = document.querySelector('.jsmind-interact-ghost') as HTMLElement;
+        const line = document.querySelector('.jsmind-interact-line line');
+        assert.ok(line);
+        // The stub's line runs from the ghost's top-left corner 100px to the right.
+        assert.strictEqual(Number(line.getAttribute('x1')), Number.parseFloat(ghost.style.left));
+        assert.strictEqual(Number(line.getAttribute('x2')), Number.parseFloat(ghost.style.left) + 100);
     });
 
     it('does not move a node whose placement was refused, and does not throw', () => {
@@ -1339,6 +1473,8 @@ describe('interact session', () => {
 
     it('still moves a node in native mode and when the map cannot pan', () => {
         const nodeEl = addNodeElement('n1');
+        // Same geometry as above: the ghost ends up wholly right of `n2`.
+        paintShadowNodes({ n1: { left: 0, right: 20 }, n2: { left: -50, right: 0 } });
         const dest: JmHitPlacementDest = { parentId: 'n2', position: 1 };
         const viewports: Array<Partial<InteractViewport>> = [
             { mode: 'native', canPan: true },

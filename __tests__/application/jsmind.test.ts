@@ -826,6 +826,68 @@ describe('JsMind', async () => {
         );
     });
 
+    it('hides the expander of a node whose only child is moved away', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        const mind = new JmMind({ name: 'Last child moved' }, { rootNodeId: 'last_root' });
+        mind.addNode(JmNodeContent.createText('A'), { parentId: 'last_root' }, { nodeId: 'last_a' });
+        mind.addNode(JmNodeContent.createText('B'), { parentId: 'last_a' }, { nodeId: 'last_b' });
+        mind.addNode(JmNodeContent.createText('C'), { parentId: 'last_root' }, { nodeId: 'last_c' });
+        await jm.open(mind);
+
+        const expanderVisibility = (nodeId: string): string => {
+            const element = viewRoot().querySelector(`.jsmind-node-expander[data-jm-node-id="${nodeId}"]`) as HTMLElement | null;
+            assert.ok(element, `the expander of ${nodeId} should exist`);
+            return element.style.visibility;
+        };
+
+        assert.strictEqual(expanderVisibility('last_a'), 'visible', 'A has a child, so its expander is shown');
+        assert.strictEqual(expanderVisibility('last_c'), 'hidden', 'C is a leaf, so it has no expander');
+
+        // B is A's only child: moving it under C makes A a leaf and C a parent.
+        mind.moveNode('last_b', { parentId: 'last_c' });
+
+        await waitFor(
+            () => mind.findNodeById('last_b')?.parent?.id === 'last_c' && expanderVisibility('last_c') === 'visible',
+            'C to be painted with an expander after B joins it'
+        );
+        await waitFor(
+            () => expanderVisibility('last_a') === 'hidden',
+            'the expander of A to disappear after its only child moved away'
+        );
+        assert.strictEqual(nodeVisibility('last_a'), 'visible', 'A itself stays on screen');
+
+        // Moving B back swaps the two again.
+        mind.moveNode('last_b', { parentId: 'last_a' });
+
+        await waitFor(
+            () => expanderVisibility('last_a') === 'visible',
+            'the expander of A to come back after B returns'
+        );
+        await waitFor(
+            () => expanderVisibility('last_c') === 'hidden',
+            'the expander of C to disappear after its only child moved away'
+        );
+    });
+
+    it('hides the expander of a node whose only child is removed', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        const mind = new JmMind({ name: 'Last child removed' }, { rootNodeId: 'removed_root' });
+        mind.addNode(JmNodeContent.createText('A'), { parentId: 'removed_root' }, { nodeId: 'removed_a' });
+        mind.addNode(JmNodeContent.createText('B'), { parentId: 'removed_a' }, { nodeId: 'removed_b' });
+        await jm.open(mind);
+
+        const expander = viewRoot().querySelector('.jsmind-node-expander[data-jm-node-id="removed_a"]') as HTMLElement | null;
+        assert.ok(expander, 'the expander of A should exist');
+        assert.strictEqual(expander.style.visibility, 'visible', 'A has a child, so its expander is shown');
+
+        mind.removeNode('removed_b');
+
+        await waitFor(
+            () => expander.style.visibility === 'hidden',
+            'the expander of A to disappear after its only child was removed'
+        );
+    });
+
     it('keeps the current zoom after a node is moved', async () => {
         // The zoom is what this case is about, and it needs an instance that
         // owns the box - which is the default mode.

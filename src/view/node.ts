@@ -219,6 +219,10 @@ export class JmNodeView {
             return;
         }
         if(node.children.length === 0) {
+            // A shown node that lost its last child is still placed on every
+            // settle. Leaving here without hiding would keep the expander it
+            // wore while it had children, so the leaf goes on showing one.
+            this.hideNodeExpander(node);
             return;
         }
 
