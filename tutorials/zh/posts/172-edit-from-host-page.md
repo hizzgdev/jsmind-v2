@@ -10,21 +10,19 @@ tags:
 
 > 适用版本：2.x（当前为 preview，内容可能随版本变化）
 
-只读嵌入够浏览；要在自己的产品里改结构，目前正确做法是：**选中发生在图上，改文字和增删发生在宿主页面的输入框与按钮上**。页内双击改文字还没有发布，本篇不写它。官方拖拽移动已经可用，文末可选打开 `editing` 组，但不把拖拽当主线。
+只读嵌入够浏览；要在自己的产品里改结构，目前正确做法是：**选中发生在图上，改文字和增删发生在你页面上的输入框与按钮上**。页内双击改文字还没有发布，本篇不写它。官方拖拽移动已经可用，文末可选打开 `editing` 组，但不把拖拽当主线。
 
-这篇做的是最小可编辑页，不是完整编辑器产品（完整小应用见后续应用类文章）。关系边不写。
-
-建立在[只读展示](./169-embed-readonly-mind-map)之上。
+这篇做的是最小可编辑页，不是完整编辑器产品（完整小应用见后续应用类文章）。
 
 <script setup>
 import sampleMap from '../../assets/172-agenda.zh.json?url'
 </script>
 
-![周会提纲：图在左，宿主编辑在右](../../assets/172-agenda.zh.png)
+![周会提纲：图在左，页面上的编辑框在右](../../assets/172-agenda.zh.png)
 
 ## 你将做成什么
 
-1. 用 `hitTarget` 知道点到了哪个节点（选中是宿主自己的状态）
+1. 用 `hitTarget` 知道点到了哪个节点（选中状态由你的页面自己保存）
 2. 用输入框改文字（`NodeContent.createText`）
 3. 用按钮添加 / 删除子节点
 4. （可选）打开 `editing` 组，在图上拖拽调整结构
@@ -40,7 +38,7 @@ import sampleMap from '../../assets/172-agenda.zh.json?url'
 
 ## 要做成什么
 
-左侧是周会提纲图，右侧是宿主面板：显示当前选中 id、改文字、加子节点、删节点。选中谁、面板里显示什么，全部由你的页面保存——库不提供「当前选中」全局状态。
+左侧是周会提纲图，右侧是你自己的面板：显示当前选中 id、改文字、加子节点、删节点。选中谁、面板里显示什么，全部由你的页面保存——库不提供「当前选中」全局状态。
 
 ## 用 hitTarget 知道点到了哪个节点
 
@@ -50,7 +48,7 @@ import sampleMap from '../../assets/172-agenda.zh.json?url'
 jm.commands.getContainer().addEventListener('click', (event) => {
   const hit = jm.commands.hitTarget({ x: event.clientX, y: event.clientY });
   if (hit.target === 'node' || hit.target === 'expander') {
-    setSelected(hit.nodeId); // 宿主自己的函数
+    setSelected(hit.nodeId); // 你自己的函数
   } else {
     setSelected(null);
   }
@@ -59,7 +57,7 @@ jm.commands.getContainer().addEventListener('click', (event) => {
 
 `hit.target` 为 `'node'` | `'expander'` | `'background'`；前两种带 `nodeId`。
 
-`hitPlacement` 是给宿主自建拖拽手势用的公开落点查询：传入被拖节点的 id 和同样的坐标，它按指针命中选候选父节点（不吸附到附近的节点），返回的 `parentId`、`position`、`side` 交给 `mind.moveNode`。库自己的 `editing` 组手势不走它，所以本篇不必单独展开；需要自定义拖拽手势时再查交互文档。
+`hitPlacement` 是一个公开的查询接口：传入被拖节点的 id 和同样的坐标，它按指针命中选候选父节点（不吸附到附近的节点），返回的 `parentId`、`position`、`side` 交给 `mind.moveNode`。这个接口留给页面自己实现的拖拽手势；库自带的 `editing` 手势不用它。要自定义拖拽手势时再查交互文档。
 
 ## 用输入框改文字
 
@@ -97,9 +95,9 @@ if (selectedId !== mind.root.id) {
 attach(jm, { groups: ['viewport', 'browse', 'editing'] });
 ```
 
-此时：非根节点上的拖拽会移动节点；背景或根上的拖拽仍平移；双击背景仍适应窗口。拖拽过程中的落点预览由库内部完成：父节点按 ghost 选，不按指针选，宿主不必自己写，也不用调 `hitPlacement`。
+此时：非根节点上的拖拽会移动节点；背景或根上的拖拽仍平移；双击背景仍适应窗口。拖拽时的预览由库内部完成：它按跟随指针的那份节点副本（ghost）选父节点，不按指针选；你的页面不用自己实现，也不用调 `hitPlacement`。
 
-**仍然没有**双击改文字。改文字继续走宿主输入框。
+**仍然没有**双击改文字。改文字继续走页面上的输入框。
 
 ## 可运行的例子
 
@@ -114,13 +112,13 @@ npx --yes serve tutorials/examples/172-host-edit
 - `jm.commands.hitTarget`（坐标形式）
 - `jsMind.NodeContent.createText`
 - `mind.addNode` / `removeNode` / `findNodeById`
-- 宿主侧选中状态与输入框
+- 你自己的选中状态与输入框
 - 可选：`attach(..., { groups: ['viewport', 'browse', 'editing'] })`
-- `hitPlacement` 只作对比提及：库自己的拖拽手势不调它，它留给宿主自建手势
+- `hitPlacement` 只作对比提及：库自己的拖拽手势不调它，它留给页面自己实现的手势
 
 ## 接下来可以看
 
-- [在网页里只读展示一张思维导图](./169-embed-readonly-mind-map) — 嵌入底
+- [在网页里只读展示一张思维导图](./169-embed-readonly-mind-map) — 只读嵌入
 - <a href="../../../docs/zh/reference/interact.html">交互</a> — `editing` 组
 - <a href="../../../docs/zh/reference/node-content.html">节点内容</a>
 - <a href="../../../docs/zh/reference/api/mind.html">JmMind API</a>

@@ -10,13 +10,11 @@ tags:
 
 > 适用版本：2.x（当前为 preview，内容可能随版本变化）
 
-仓库里已经有导图文件。每次改完再手工校验、换默认语气、重新导出 PNG，很容易漏。把这些步骤放进 CI 或定时任务：失败就红灯，成功就留下备份和新的配图。这篇给一个**读得懂、改得动**的自动化例子，不是 CI 平台教程。
+仓库里已经有导图文件。每次改完再手工校验、换默认色调、重新导出 PNG，很容易漏。把这些步骤放进 CI 或定时任务：失败就红灯，成功就留下备份和新的配图。这篇给一个**读得懂、改得动**的自动化例子，不是 CI 平台教程。
 
 若还要从数据生成新图，请先看[用脚本从已有数据生成思维导图](./167-generate-mind-map-from-data)。本页假定 `.json` 已经在仓库里。
 
-下面用「文档站总览」作例子：PR 上只校验；合入主分支后再统一默认语气、标出维护要点、重新导出 PNG。你的路径和文件名可以不同。
-
-本页**不写**关系边（edge）。
+下面用「文档站总览」作例子：PR 上只校验；合入主分支后再统一默认色调、标出维护要点、重新导出 PNG。你的路径和文件名可以不同。
 
 <script setup>
 import beforeMap from '../../assets/168-before.zh.json?url'
@@ -31,7 +29,7 @@ import workflowFragment from '../../assets/168-github-actions.fragment.yml?url'
 
 1. 用 `validate` 检查仓库里的导图，并看懂退出码
 2. 用 `--dry-run` 预看文档级改动，再用 `--backup` 安全写入
-3. 按规则更新默认语气（以及一处节点强调），再次校验
+3. 按规则更新默认色调（以及一处节点强调），再次校验
 4. 导出最新 PNG
 5. 把以上步骤串进一份 GitHub Actions 片段
 
@@ -97,7 +95,7 @@ npx jsmind@2 mind find site-overview.json --node-id root --sdie --strict
 
 写入选项只对会改导图文件的命令有效：`create`，以及会写文件的 `mind` / `node` 子命令。`validate`、`context`、`export` 不接受它们。
 
-本例要把文档默认语气从 `default` 换成 `primary`，先预看：
+本例要把文档默认色调从 `default` 换成 `primary`，先预看：
 
 ```bash
 npx jsmind@2 mind set-style site-overview.json --default-tone primary --dry-run
@@ -121,7 +119,7 @@ npx jsmind@2 mind set-style site-overview.json --default-tone primary --output s
 
 ## 按规则更新样式或内容，并再次校验
 
-文档默认语气换好后，还可以用 `context --highlight` 找到「维护要点」节点，给它一个 `warning` 色调，让总览里那一项更醒目：
+文档默认色调换好后，还可以用 `context --highlight` 找到「维护要点」节点，给它一个 `warning` 色调，让总览里那一项更醒目：
 
 ```bash
 npx jsmind@2 context site-overview.json --highlight "统一默认语气" --json
@@ -148,7 +146,7 @@ node maintain-maps.mjs --apply --export-dir exports site-overview.json
 | 变量 | 作用 |
 | --- | --- |
 | `JSMIND_BIN` | CLI 命令（默认 `npx jsmind@2`） |
-| `DEFAULT_TONE` | 要写入的文档默认语气（默认 `primary`） |
+| `DEFAULT_TONE` | 要写入的文档默认色调（默认 `primary`） |
 | `HIGHLIGHT_TEXT` | 可选；按标签高亮并设为 `warning` |
 | `CHROME_PATH` | 导出 PNG 时的浏览器路径 |
 

@@ -16,8 +16,6 @@ If you still need to generate a new map from structured data, see [Generate a mi
 
 The walkthrough uses a “Docs site overview” map: validate on pull requests; on the default branch, unify the document default tone, mark one maintain tip, and re-export a PNG. Your paths and names can differ.
 
-This page does **not** cover relation edges.
-
 <script setup>
 import beforeMap from '../../assets/168-before.en.json?url'
 import afterMap from '../../assets/168-after.en.json?url'

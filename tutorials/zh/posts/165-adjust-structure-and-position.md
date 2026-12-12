@@ -16,8 +16,6 @@ tags:
 
 下面用一张「新产品上线清单」作例子。会上刚过完一轮，图里有几处明显别扭。你的图可以是别的主题；要学的是怎么按问题改结构，而不是抄这份清单。
 
-本页**不写**关系边（edge）。
-
 <script setup>
 import startMap from '../../assets/165-before.zh.json?url'
 import resultMap from '../../assets/165-after.zh.json?url'
@@ -50,7 +48,7 @@ import resultMap from '../../assets/165-after.zh.json?url'
 
 ## 这张图哪里不顺
 
-改之前，这张上线清单看起来「都有」，但拿去开站前对齐会会别扭：
+改之前，这张上线清单看起来「都有」，但拿去开站前对齐会别扭：
 
 | 问题 | 打算怎么改 |
 | --- | --- |
