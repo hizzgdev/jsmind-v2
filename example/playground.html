@@ -1215,11 +1215,6 @@ if (jm && mind) {
                     return Boolean(window.Prism) && typeof window.Prism.highlightElement === 'function';
                 },
 
-                /**
-                 * Injects the theme and the runtime as ordinary (non-module)
-                 * tags, so the page's single module script stays the jsMind
-                 * bundle and nothing here blocks rendering.
-                 */
                 load: function() {
                     const theme = document.createElement('link');
                     theme.rel = 'stylesheet';
