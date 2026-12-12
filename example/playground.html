@@ -1216,9 +1216,10 @@ if (jm && mind) {
                 },
 
                 /**
-                 * Injects the theme and the runtime as ordinary (non-module)
-                 * tags, so the page's single module script stays the jsMind
-                 * bundle and nothing here blocks rendering.
+                 * Injects the theme and the runtime through
+                 * document.createElement, so neither blocks rendering; if the
+                 * CDN never answers, the queued blocks keep the plain text
+                 * they already have.
                  */
                 load: function() {
                     const theme = document.createElement('link');
