@@ -166,7 +166,6 @@ style: theme=default defaultTone=info overrides=defaultTone,background,node,line
 
 - [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 节点级 tone
 - [在色调之外调整导图外观](./166-style-beyond-tones) — 节点级字号 / 边框 / 连线
-- [按品牌色改写语气调色板](./178-retheme-tone-palettes) — 只换 `mind.style.tones`，不动语气名
 - <a href="../../../docs/zh/design/theme-system.html">主题系统</a> — 覆盖链与深合并
 - <a href="../../../docs/zh/reference/api/style.html">样式与主题 API</a> — `JmStyle` 字段
 - <a href="../../../docs/zh/guide/cli.html">CLI</a> — `mind set-style --default-tone`

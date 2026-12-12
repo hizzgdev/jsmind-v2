@@ -166,7 +166,6 @@ Next: [Retheme tone palettes to match your brand](./178-retheme-tone-palettes)
 
 - [Color specific nodes to mark what matters](./162-color-nodes-with-tones) — node-level tones
 - [Style a mind map beyond tones](./166-style-beyond-tones) — node-level font / border / lines
-- [Retheme tone palettes to match your brand](./178-retheme-tone-palettes) — change `mind.style.tones` only, not the tone names
 - <a href="../../../docs/en/design/theme-system.html">Theme system</a> — override chain and deep merge
 - <a href="../../../docs/en/reference/api/style.html">Style and theme API</a> — `JmStyle` fields
 - <a href="../../../docs/en/guide/cli.html">CLI</a> — `mind set-style --default-tone`
