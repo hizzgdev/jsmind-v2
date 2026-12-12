@@ -26,7 +26,7 @@
  *    and takes it away as soon as the line leaves that node. Both drawings are
  *    covered: the default `char` glyph, and the `number` count a map created
  *    with `view.expander.style: 'number'` wears, which has to match what
- *    `src/view/shadow.ts` draws for a real control.
+ *    `src/view/view-styles.ts` draws for a real control.
  *
  * The colour and class names are the shipped ones from
  * `src/interact/preview.ts`; if they change, this file has to change with them.
@@ -1095,7 +1095,7 @@ testWithShot('ui - moveNode: a number-style target gets the stand-in the stylesh
     assert.strictEqual(standIn.text, '1', 'the lift gives the leaf its first child, so the count says 1');
     // Font size, line height, border width and the border's colour are written
     // twice - read out of the host by `src/interact/preview.ts`, declared for
-    // the control by `src/view/shadow.ts` - and reading both elements back is
+    // the control by `src/view/view-styles.ts` - and reading both elements back is
     // what makes a change to either copy fail here instead of shipping.
     assert.deepStrictEqual(
         standIn,

@@ -3,7 +3,7 @@ import { JsMindError } from '../common/error.ts';
 import type { ViewOptions } from '../common/option.ts';
 import { JmNodeView, resolveNodeTone } from './node.ts';
 import { JmEdgeView } from './edge.ts';
-import { attachViewShadowRoot, applyThemeToHost } from './shadow.ts';
+import { attachViewShadowRoot, applyThemeToHost } from './view-styles.ts';
 import { resolveJmStyle, JmTone, JmLinePattern, JmLineCurve, JSMIND_THEME_DEFAULT } from '../model/data/style.ts';
 import { captureShadowContent, type JmExportImageOptions, type JmExportImageResult } from './export.ts';
 import type { JmDragGhostBox, JmDragPlacementResult, JmDragTargetExpander, JmFitToViewMode, JmHitPlacementResult, JmHitTargetInput, JmHitTargetResult, JmViewHandle, JmViewport, JmViewportAnchor, JmViewportMode, JmViewportPoint } from './handle.ts';

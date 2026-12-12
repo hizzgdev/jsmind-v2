@@ -80,6 +80,6 @@ Model change → JmMindChangeCoordinator → JmView    (reactions: node add / re
 | model | `src/model/mind.ts`, `src/model/data/node.ts`, `src/model/data/edge.ts`, `src/model/data/node-content.ts`, `src/model/data/style.ts`, `src/model/manager/node-manager.ts`, `src/model/manager/style-manager.ts` |
 | serialization | `src/serialization/json.ts`, `src/serialization/freemind.ts`, `src/serialization/serializer.ts`, `src/serialization/validation.ts`, `src/serialization/serializer-factory.ts` |
 | arranger | `src/arranger/mindmap.ts` |
-| view | `src/view/index.ts`, `src/view/node.ts`, `src/view/edge.ts`, `src/view/shadow.ts`, `src/view/export.ts`, `src/view/handle.ts` |
+| view | `src/view/index.ts`, `src/view/node.ts`, `src/view/edge.ts`, `src/view/view-styles.ts`, `src/view/export.ts`, `src/view/handle.ts` |
 | application | `src/application/jsmind.ts`, `src/application/mind-change-coordinator.ts`, `src/application/commander.ts` |
 | CLI | `src/cli/index.ts`, `src/cli/io.ts`, `src/cli/browser.ts`, `src/cli/commands/*.ts` |

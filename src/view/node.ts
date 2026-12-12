@@ -3,7 +3,7 @@ import { JmDomUtility, type JmElement } from '../common/dom.ts';
 import { JmSize, type JmPoint } from '../common/index.ts';
 import { ViewExpanderStyle, type ViewOptions } from '../common/option.ts';
 import { JmTone, type JmNodeStyle, type JmTheme } from '../model/data/style.ts';
-import { applyTonePalette } from './shadow.ts';
+import { applyTonePalette } from './view-styles.ts';
 
 /**
  * Picks the tone a node is painted with.

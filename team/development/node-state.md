@@ -18,9 +18,9 @@
 
 「选中的样式要定义在 tone 里」这个直觉是对的，但落点要精确：不是「每个 tone 手写一整套选中样式」（那是组合爆炸），而是「state 是 tone 的一个字段，跟着 tone 走」。选中一个 `danger`（红）节点，它**还是红的**，只是多了一层「我是选中的」强调——不是变成别的颜色。
 
-## 现状的毛病：写死 + 覆盖
+## 改造前的毛病：写死 + 覆盖
 
-`src/view/shadow.ts` 里 `:hover` 和 `.jsmind-node-selected` 两条规则的颜色是**写死的字面量**：
+`src/view/view-styles.ts` 里 `:hover` 和 `.jsmind-node-selected` 两条规则的颜色是**写死的字面量**：
 
 ```css
 .jsmind-node:hover {
