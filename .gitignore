@@ -21,6 +21,9 @@ _site
 # agent scratch space (experiments, screenshots, probes)
 /tmp/
 
+# WorkBuddy 本机会话状态（记忆、会话记录），不属于仓库内容
+/.workbuddy/
+
 # UI test failure screenshots: diagnostic material, uploaded to the run's
 # Actions artifacts by .github/workflows/ci.yml and never committed
 /test-results/
