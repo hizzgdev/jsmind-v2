@@ -1215,12 +1215,6 @@ if (jm && mind) {
                     return Boolean(window.Prism) && typeof window.Prism.highlightElement === 'function';
                 },
 
-                /**
-                 * Injects the theme and the runtime through
-                 * document.createElement, so neither blocks rendering; if the
-                 * CDN never answers, the queued blocks keep the plain text
-                 * they already have.
-                 */
                 load: function() {
                     const theme = document.createElement('link');
                     theme.rel = 'stylesheet';
