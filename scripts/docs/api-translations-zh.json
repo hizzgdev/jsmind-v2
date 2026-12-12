@@ -543,7 +543,7 @@
     "remarks": "节点上始终存在——空对象表示「由主题决定」。设为必填，调用方写 `node.style.incoming.color` 时不必先检查线条样式块是否存在。"
   },
   "JmNodeStyle.tone": {
-    "summary": "该节点的语义语气。会覆盖主题中的背景、边框和文本颜色。"
+    "summary": "该节点的语义色调。会覆盖主题中的背景、边框和文本颜色。"
   },
   "JmObserver": {
     "summary": "观察者模式的接口。"
@@ -592,14 +592,14 @@
   },
   "JmStyle": {
     "summary": "整张思维导图的样式声明，按数据文件中的存储形式。",
-    "remarks": "名称用单数，与节点和边上的 style 字段一致：同一种 `style` 概念，范围由它所在的位置决定。`mind.style` 覆盖整张图；`node.style` 覆盖一个节点；`edge.style` 覆盖一条边。在同一份文档里同时携带 `styles` 和 `style`，差别只在一个 `s`，对生成 JSON 的 agent 是个陷阱。\n\n可以读作：「这张思维导图看起来是这样——它继承 `theme`，再覆盖下列字段。」\n\n把继承与覆盖放在一份扁平声明里，可以避免嵌套 `{ name, ...overrides }` 的歧义：那里的 `name` 既可能被读成「这个主题叫什么」，也可能被读成「继承哪个主题」。这里的 `theme` 只能是后者。\n\n- `theme` 指定要继承的内置预设。省略时表示 `\"default\"`，因此一份只覆盖几种颜色的文件不必写出主题名。\n- `defaultTone` 指定没有自己 tone 的节点用哪个语气。存名字而不是调色板，这份声明才仍然是一个继承决策：在 `tones` 里改一次，整张图跟着变。\n- 其余每个字段都是叠加在该预设之上的覆盖，并且会深合并。"
+    "remarks": "名称用单数，与节点和边上的 style 字段一致：同一种 `style` 概念，范围由它所在的位置决定。`mind.style` 覆盖整张图；`node.style` 覆盖一个节点；`edge.style` 覆盖一条边。在同一份文档里同时携带 `styles` 和 `style`，差别只在一个 `s`，对生成 JSON 的 agent 是个陷阱。\n\n可以读作：「这张思维导图看起来是这样——它继承 `theme`，再覆盖下列字段。」\n\n把继承与覆盖放在一份扁平声明里，可以避免嵌套 `{ name, ...overrides }` 的歧义：那里的 `name` 既可能被读成「这个主题叫什么」，也可能被读成「继承哪个主题」。这里的 `theme` 只能是后者。\n\n- `theme` 指定要继承的内置预设。省略时表示 `\"default\"`，因此一份只覆盖几种颜色的文件不必写出主题名。\n- `defaultTone` 指定没有自己 tone 的节点用哪个色调。存名字而不是调色板，这份声明才仍然是一个继承决策：在 `tones` 里改一次，整张图跟着变。\n- 其余每个字段都是叠加在该预设之上的覆盖，并且会深合并。"
   },
   "JmStyle.background": {
     "summary": "画布背景色。"
   },
   "JmStyle.defaultTone": {
-    "summary": "没有自己 tone 的节点使用的语气。`Since: 2.1.0`",
-    "remarks": "存的是语气**名字**，不是调色板快照。把解析后的颜色存进来会把颜色冻死：之后改 `tones` 覆盖、或换 preset，依赖这个字段的节点就不再跟着变。名字走的是和节点级 tone 同一套查表，所以 `style.tones` 仍然叠在它上面生效。"
+    "summary": "没有自己 tone 的节点使用的色调。`Since: 2.1.0`",
+    "remarks": "存的是色调**名字**，不是调色板快照。把解析后的颜色存进来会把颜色冻死：之后改 `tones` 覆盖、或换 preset，依赖这个字段的节点就不再跟着变。名字走的是和节点级 tone 同一套查表，所以 `style.tones` 仍然叠在它上面生效。"
   },
   "JmStyle.expander": {
     "summary": "展开/折叠控件的几何覆盖。"
@@ -614,7 +614,7 @@
     "summary": "要继承的内置主题名称。默认为 `\"default\"`。"
   },
   "JmStyle.tones": {
-    "summary": "按语气覆盖的颜色。"
+    "summary": "按色调覆盖的颜色。"
   },
   "JmThemeExpander": {
     "summary": "折叠/展开控件的几何。"
@@ -727,33 +727,33 @@
     "summary": "选中投影的覆盖。"
   },
   "JmTone": {
-    "summary": "语义语气。只表达颜色，从不表达几何。",
+    "summary": "语义色调。只表达颜色，从不表达几何。",
     "remarks": "语义角色只关于颜色；几何是正交的（一个节点可以同时是警告色、粗边框和大字号）。把它们分开，agent 每次改动的副作用更少，生成的结果也更好控制。"
   },
   "JmTone.Accent": {
-    "summary": "强调色语气，让元素突出但不带评判。",
-    "remarks": "`primary` 已经表示「这是重要的那个」，这是对内容的判断。`accent` 用于「让这个在视觉上与众不同」，不附带判断——也就是 v1 以 `theme-wisteria` 提供、而其他语义语气都吸收不了的紫色。"
+    "summary": "强调色色调，让元素突出但不带评判。",
+    "remarks": "`primary` 已经表示「这是重要的那个」，这是对内容的判断。`accent` 用于「让这个在视觉上与众不同」，不附带判断——也就是 v1 以 `theme-wisteria` 提供、而其他语义色调都吸收不了的紫色。"
   },
   "JmTone.Danger": {
-    "summary": "危险或负面语气。"
+    "summary": "危险或负面色调。"
   },
   "JmTone.Default": {
-    "summary": "默认语气，从主题的中性色板解析。"
+    "summary": "默认色调，从主题的中性色板解析。"
   },
   "JmTone.Info": {
-    "summary": "信息或中性强调语气。"
+    "summary": "信息或中性强调色调。"
   },
   "JmTone.Primary": {
-    "summary": "主要或强调语气。"
+    "summary": "主要或强调色调。"
   },
   "JmTone.Success": {
-    "summary": "成功或正面语气。"
+    "summary": "成功或正面色调。"
   },
   "JmTone.Warning": {
-    "summary": "警告或谨慎语气。"
+    "summary": "警告或谨慎色调。"
   },
   "JmTonePalette": {
-    "summary": "一种语气解析得到的颜色。",
+    "summary": "一种色调解析得到的颜色。",
     "remarks": "`line` 是连接线的颜色，通常与 `border` 不同，这样一棵子树可以读成一个视觉分组。"
   },
   "JmTonePalette.borderColor": {

@@ -38,7 +38,7 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 | `fontSize` (可选) | number | 字号，单位为像素。 |
 | `fontWeight` (可选) | [JmFontWeight](/zh/reference/api/style#JmFontWeight) | 字重。 |
 | `incoming` | [JmLineStyle](/zh/reference/api/style#JmLineStyle) | 连接本节点与其父节点的线条样式。节点上始终存在——空对象表示「由主题决定」。设为必填，调用方写 `node.style.incoming.color` 时不必先检查线条样式块是否存在。 |
-| `tone` (可选) | [JmTone](/zh/reference/api/style#JmTone) | 该节点的语义语气。会覆盖主题中的背景、边框和文本颜色。 |
+| `tone` (可选) | [JmTone](/zh/reference/api/style#JmTone) | 该节点的语义色调。会覆盖主题中的背景、边框和文本颜色。 |
 
 ## JmLineStyle {#JmLineStyle}
 
@@ -74,7 +74,7 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 把继承与覆盖放在一份扁平声明里，可以避免嵌套 `{ name, ...overrides }` 的歧义：那里的 `name` 既可能被读成「这个主题叫什么」，也可能被读成「继承哪个主题」。这里的 `theme` 只能是后者。
 
 - `theme` 指定要继承的内置预设。省略时表示 `"default"`，因此一份只覆盖几种颜色的文件不必写出主题名。
-- `defaultTone` 指定没有自己 tone 的节点用哪个语气。存名字而不是调色板，这份声明才仍然是一个继承决策：在 `tones` 里改一次，整张图跟着变。
+- `defaultTone` 指定没有自己 tone 的节点用哪个色调。存名字而不是调色板，这份声明才仍然是一个继承决策：在 `tones` 里改一次，整张图跟着变。
 - 其余每个字段都是叠加在该预设之上的覆盖，并且会深合并。
 
 **属性**
@@ -82,12 +82,12 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
 | `background` (可选) | string | 画布背景色。 |
-| `defaultTone` (可选) | string | 没有自己 tone 的节点使用的语气。`Since: 2.1.0`存的是语气**名字**，不是调色板快照。把解析后的颜色存进来会把颜色冻死：之后改 `tones` 覆盖、或换 preset，依赖这个字段的节点就不再跟着变。名字走的是和节点级 tone 同一套查表，所以 `style.tones` 仍然叠在它上面生效。 |
+| `defaultTone` (可选) | string | 没有自己 tone 的节点使用的色调。`Since: 2.1.0`存的是色调**名字**，不是调色板快照。把解析后的颜色存进来会把颜色冻死：之后改 `tones` 覆盖、或换 preset，依赖这个字段的节点就不再跟着变。名字走的是和节点级 tone 同一套查表，所以 `style.tones` 仍然叠在它上面生效。 |
 | `expander` (可选) | `Partial`<[JmThemeExpander](/zh/reference/api/style#JmThemeExpander)> | 展开/折叠控件的几何覆盖。 |
 | `line` (可选) | `Partial`<[JmThemeLine](/zh/reference/api/style#JmThemeLine)> | 线条几何覆盖。 |
 | `node` (可选) | [JmThemeNodeOverride](/zh/reference/api/style#JmThemeNodeOverride) | 节点几何覆盖。 |
 | `theme` (可选) | string | 要继承的内置主题名称。默认为 `"default"`。 |
-| `tones` (可选) | `Partial`<`Record`<[JmTone](/zh/reference/api/style#JmTone), `Partial`<[JmTonePalette](/zh/reference/api/style#JmTonePalette)>>> | 按语气覆盖的颜色。 |
+| `tones` (可选) | `Partial`<`Record`<[JmTone](/zh/reference/api/style#JmTone), `Partial`<[JmTonePalette](/zh/reference/api/style#JmTonePalette)>>> | 按色调覆盖的颜色。 |
 
 ## JmThemeNode {#JmThemeNode}
 
@@ -208,7 +208,7 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 
 *接口*
 
-一种语气解析得到的颜色。
+一种色调解析得到的颜色。
 
 **说明**
 
@@ -227,7 +227,7 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 
 *枚举*
 
-语义语气。只表达颜色，从不表达几何。
+语义色调。只表达颜色，从不表达几何。
 
 **说明**
 
@@ -237,13 +237,13 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 
 | 名称 | 值 | 说明 |
 | --- | --- | --- |
-| `Accent` | `"accent"` | 强调色语气，让元素突出但不带评判。`primary` 已经表示「这是重要的那个」，这是对内容的判断。`accent` 用于「让这个在视觉上与众不同」，不附带判断——也就是 v1 以 `theme-wisteria` 提供、而其他语义语气都吸收不了的紫色。 |
-| `Danger` | `"danger"` | 危险或负面语气。 |
-| `Default` | `"default"` | 默认语气，从主题的中性色板解析。 |
-| `Info` | `"info"` | 信息或中性强调语气。 |
-| `Primary` | `"primary"` | 主要或强调语气。 |
-| `Success` | `"success"` | 成功或正面语气。 |
-| `Warning` | `"warning"` | 警告或谨慎语气。 |
+| `Accent` | `"accent"` | 强调色色调，让元素突出但不带评判。`primary` 已经表示「这是重要的那个」，这是对内容的判断。`accent` 用于「让这个在视觉上与众不同」，不附带判断——也就是 v1 以 `theme-wisteria` 提供、而其他语义色调都吸收不了的紫色。 |
+| `Danger` | `"danger"` | 危险或负面色调。 |
+| `Default` | `"default"` | 默认色调，从主题的中性色板解析。 |
+| `Info` | `"info"` | 信息或中性强调色调。 |
+| `Primary` | `"primary"` | 主要或强调色调。 |
+| `Success` | `"success"` | 成功或正面色调。 |
+| `Warning` | `"warning"` | 警告或谨慎色调。 |
 
 ## JmFontWeight {#JmFontWeight}
 
