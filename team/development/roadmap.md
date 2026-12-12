@@ -214,10 +214,10 @@ PNG 导出必须经过 canvas 转码，canvas 有面积上限。Chromium 实测 
 
 | 功能 | 状态 | 说明 |
 |---|---|---|
-| 展开/折叠（`expand_node` / `collapse_node` / `toggle_node`） | ❌ | S10 做 |
+| 展开/折叠（`expand_node` / `collapse_node` / `toggle_node`） | ❌ | 由 `folded` 字段 + `node set-folded` 覆盖 |
 | 批量折叠（`expand_all` / `collapse_all` / `expand_to_depth`） | ❌ | S10 做 |
 | 同级节点导航（`find_node_before` / `find_node_after`） | ❌ | 低优先级 |
-| `select_node` / `get_selected_node` / `select_clear` | ❌ | 由 `jm.commands.selectNode` / `getSelectedNodeId` 覆盖 |
+| `select_node` / `get_selected_node` / `select_clear` | ❌ | S10 做 |
 | `begin_edit` / `end_edit` | ❌ | S10 做 |
 | 快捷键系统 | ❌ | 低优先级，S10 之后 |
 | 插件系统 | ❌ | 低优先级 |
