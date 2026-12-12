@@ -5,7 +5,10 @@
 // them, so the prose may only cross-reference a tutorial by its title
 // (`[Hand a mind map to someone else](./164-...)`).
 //
-// Run from the repo root: node scripts/check-tutorial-prose.mjs
+// Fenced code blocks are skipped: `--id 169` in a shell example is a value the
+// reader types, not a pointer to article 169.
+//
+// Run from the repo root: npm run tutorials:check-prose
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,9 +24,15 @@ for (const lang of ['zh', 'en']) {
         if (!name.endsWith('.md')) continue;
         const file = join(dir, name);
         let frontMatterDelimiters = 0;
+        let inFence = false;
         readFileSync(file, 'utf8')
             .split('\n')
             .forEach((line, index) => {
+                if (line.trimStart().startsWith('```')) {
+                    inFence = !inFence;
+                    return;
+                }
+                if (inFence) return;
                 if (line.trim() === '---' && frontMatterDelimiters < 2) {
                     frontMatterDelimiters += 1;
                     return;
@@ -34,9 +43,8 @@ for (const lang of ['zh', 'en']) {
                 const prose = line
                     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
                     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-                    .replace(/`[^`]*`/g, '')
                     .replace(/\S*assets\/\S*/g, '')
-                    .replace(/\d+(\.\d+)? KB/g, '');
+                    .replace(/\d+(\.\d+)?\s*KB/g, '');
                 // Links keep their text above, so `[162](./162-...)` is a hit:
                 // a number used as link text is the same defect as a bare one.
                 if (TUTORIAL_NUMBER.test(prose)) {
