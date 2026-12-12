@@ -61,7 +61,7 @@ jsmind-v2/
 
 编号：只取会话文本里出现的 `#数字`，issue 和 PR 都算（GitHub 共用编号空间），多个用 `, ` 分隔写在末尾。不做工具调用去查证或补全。
 
-示例：`docs: UI 超时问题 #124, #234` / `docs: 排查 tutorials 难懂表述并提 issue #500` / `gen: 解释什么叫 esm`
+示例：`prod: UI 超时问题 #124, #234` / `docs: 排查 tutorials 难懂表述并提 issue #500` / `gen: 解释什么叫 esm`
 
 ## Branch & PR
 
