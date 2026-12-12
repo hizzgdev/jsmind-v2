@@ -275,6 +275,14 @@ jobs:
       - name: Skill metadata
         run: npm run skill-meta-check
 
+      # Tutorial numbers are an author-side coordinate: the reader sees `see 169`
+      # and learns nothing. Ungated like the two steps above - a tutorial-only
+      # change is markdown, so `library` is false and the steps below would
+      # never run the one check that guards it. The tutorials site is not built
+      # in CI; this asserts the text, not the render.
+      - name: Tutorial prose
+        run: npm run tutorials:check-prose
+
       # Everything below compiles or exercises the TypeScript library sources.
       # Changes that only touch docs/ or other markdown cannot change those
       # answers, so these steps are skipped. Docs-site checks live in the

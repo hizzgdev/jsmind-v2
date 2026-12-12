@@ -12,7 +12,7 @@ tags:
 
 A knowledge site or docs portal often embeds many maps. If each file restyles its own background and brand colours, the next visual refresh means touching every page. This tutorial folds the document-level look into **one** reusable `style` and applies it whenever a map opens; change that one place, and newly opened maps follow.
 
-Embedding and read-only browsing (`create` / `open` / `attach`) are the integration base. This page builds on that track and only covers look reuse—it does not retell toolbars or host editing. Node tones and per-node font size stay in [162](./162-color-nodes-with-tones) / [166](./166-style-beyond-tones).
+Embedding and read-only browsing (`create` / `open` / `attach`) are the integration base. This page builds on that track and only covers look reuse. For a tone or a font size on a single node, see [Color specific nodes to mark what matters](./162-color-nodes-with-tones) and [Style a mind map beyond tones](./166-style-beyond-tones).
 
 The walkthrough uses two different maps on a fictional “Blue Harbor knowledge site”: a new-hire path and a product roadmap. Different content, one shared look.
 

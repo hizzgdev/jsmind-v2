@@ -16,7 +16,7 @@ import exampleMap from '../../assets/163-result.en.json?url';
 
 This is a complete example. You want to explain the Big Bang to a child, and put the finished map into your slides. That job is usually not done in one pass: first you ask an agent to draw a draft, then you check whether the content is enough, then you make the wording easier to say to a child, then you dress up the whole map — color each part together with its child nodes, and add a few emoji — and finally you export a PNG. Along the way, you use jsMind to create the map, revise it, and export it.
 
-If you have not installed the Skill, or have not drawn a map from scratch yet, start with [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill). This page does not repeat those steps, and it does not reuse the weekend outing map from that tutorial — this map starts from scratch.
+If you have not installed the Skill, or have not drawn a map from scratch yet, start with [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill). This map starts from scratch and reuses no starting file.
 
 To learn more about coloring nodes, see [Color specific nodes to mark what matters](./162-color-nodes-with-tones). In this article, coloring is how you make the slide look good, not the whole lesson.
 

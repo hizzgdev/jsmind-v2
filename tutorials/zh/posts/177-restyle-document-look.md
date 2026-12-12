@@ -10,7 +10,7 @@ tags:
 
 > 适用版本：2.x（当前为 preview，内容可能随版本变化）
 
-个别节点的色调（162）和字号、边框（166）解决的是「这一处要突出」。这篇做的是另一件事：为幻灯片或内部材料，把**整张图共用**的底色、默认语气、共用字号/圆角/线条一起改好。改的是 `mind.style`，不是某个节点的 `node.style`。
+给一个节点上色调，或给它改字号、边框，解决的是「这一处要突出」。这篇做的是另一件事：为幻灯片或内部材料，把**整张图共用**的底色、默认语气、共用字号/圆角/线条一起改好。改的是 `mind.style`，不是某个节点的 `node.style`。
 
 当前 2.x 只有一个内置预设：`default`。没有「注册一个新主题名」的公开 API。自定义做法是在 `mind.style` 里写覆盖，系统会深合并到 `default` 上。
 
@@ -151,15 +151,13 @@ style: theme=default defaultTone=info overrides=defaultTone,background,node,line
 - 改前：<a :href="startMap" download="science-week.json">science-week.json</a>
 - 改后：<a :href="resultMap" download="science-week-restyled.json">science-week-restyled.json</a>
 
-## 和 162 / 166 怎么分工
+## 改哪一层：节点还是整张图
 
-| 篇 | 改什么 |
+| 想改的 | 改哪里 |
 | --- | --- |
-| [162](./162-color-nodes-with-tones) | 给**指定节点**选 tone |
-| [166](./166-style-beyond-tones) | 给**单个节点**改字号 / 边框 / 进入连线 |
-| **本篇** | 改**整张图共用**的 `mind.style`（默认语气、背景、共用几何） |
-
-需要品牌色对齐语气调色板时，是[按品牌色改写语气调色板](./178-retheme-tone-palettes)（改 `mind.style.tones`），不是把颜色写死在每个节点上。
+| 一个节点的语气色 | `node.style.tone` |
+| 一个节点的字号 / 边框 / 进入连线 | `node.style` |
+| 整张图共用的底色、默认语气、共用几何 | `mind.style` |
 
 ## 接下来可以看
 
@@ -168,6 +166,7 @@ style: theme=default defaultTone=info overrides=defaultTone,background,node,line
 
 - [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 节点级 tone
 - [在色调之外调整导图外观](./166-style-beyond-tones) — 节点级字号 / 边框 / 连线
+- [按品牌色改写语气调色板](./178-retheme-tone-palettes) — 只换 `mind.style.tones`，不动语气名
 - <a href="../../../docs/zh/design/theme-system.html">主题系统</a> — 覆盖链与深合并
 - <a href="../../../docs/zh/reference/api/style.html">样式与主题 API</a> — `JmStyle` 字段
 - <a href="../../../docs/zh/guide/cli.html">CLI</a> — `mind set-style --default-tone`

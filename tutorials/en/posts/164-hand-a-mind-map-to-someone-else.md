@@ -12,7 +12,7 @@ tags:
 
 The map is already done. The next step is often not more structure work — it is **handing it to someone else**: drop a picture into chat, send a page that opens offline with no jsMind install, or give a colleague the editable file. This tutorial walks through one complete handoff. You do not need to redraw the map; assume you already have an official `.json` file.
 
-If you have not drawn a map from scratch yet, start with [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill). This page does not repeat installing the Skill or creating a map.
+If you have not drawn a map from scratch yet, start with [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill). This page assumes the Skill is installed and you have drawn a map once.
 
 The walkthrough uses a finished “Spring team outing” map as the example. Yours can be about something else. What you are learning is how to pick the right deliverable for each situation, not how to copy this outing outline.
 

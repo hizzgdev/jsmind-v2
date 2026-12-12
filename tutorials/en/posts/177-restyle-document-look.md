@@ -10,7 +10,7 @@ tags:
 
 > Applies to jsMind 2.x (currently a preview; details may change between releases).
 
-Node tones ([162](./162-color-nodes-with-tones)) and per-node font size or borders ([166](./166-style-beyond-tones)) solve “make this one stand out.” This tutorial does something else: for a slide deck or an internal handout, change the **shared document look**—canvas background, default tone, shared font size / radius / lines—in one place. You edit `mind.style`, not a single `node.style`.
+A tone on one node, or a font size and border on one node, solves “make this one stand out.” This tutorial does something else: for a slide deck or an internal handout, change the **shared document look**—canvas background, default tone, shared font size / radius / lines—in one place. You edit `mind.style`, not a single `node.style`.
 
 jsMind 2.x currently ships one built-in preset: `default`. There is no public “register a new theme name” API. Customisation is deep-merge overrides on `mind.style` on top of `default`.
 
@@ -151,15 +151,13 @@ Downloads on this page:
 - Before: <a :href="startMap" download="science-week.json">science-week.json</a>
 - After: <a :href="resultMap" download="science-week-restyled.json">science-week-restyled.json</a>
 
-## How this differs from 162 / 166
+## Which layer to change: one node or the whole map
 
-| Tutorial | What it changes |
+| What you want to change | Where to change it |
 | --- | --- |
-| [162](./162-color-nodes-with-tones) | Tone on **specific nodes** |
-| [166](./166-style-beyond-tones) | Font size / border / incoming line on **one node** |
-| **This page** | Shared `mind.style` for the **whole map** (default tone, background, shared geometry) |
-
-Aligning tone palettes with brand colours is the next theme topic ([Retheme tone palettes to match your brand](./178-retheme-tone-palettes), `mind.style.tones`), not hard-coding colours on every node.
+| The tone of one node | `node.style.tone` |
+| Font size / border / incoming line on one node | `node.style` |
+| Shared background, default tone and geometry | `mind.style` |
 
 ## Where to go next
 
@@ -168,6 +166,7 @@ Next: [Retheme tone palettes to match your brand](./178-retheme-tone-palettes)
 
 - [Color specific nodes to mark what matters](./162-color-nodes-with-tones) — node-level tones
 - [Style a mind map beyond tones](./166-style-beyond-tones) — node-level font / border / lines
+- [Retheme tone palettes to match your brand](./178-retheme-tone-palettes) — change `mind.style.tones` only, not the tone names
 - <a href="../../../docs/en/design/theme-system.html">Theme system</a> — override chain and deep merge
 - <a href="../../../docs/en/reference/api/style.html">Style and theme API</a> — `JmStyle` fields
 - <a href="../../../docs/en/guide/cli.html">CLI</a> — `mind set-style --default-tone`

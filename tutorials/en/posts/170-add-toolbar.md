@@ -107,7 +107,7 @@ Open the printed URL; add `?lang=en` for the English map. Sample button labels a
 - `jm.commands.zoomTo` / `fitToView` / `panBy` / `centerOn` / `getViewport`
 - Zoom clamp 0.1–4
 - Toolbar-level fold via `node.folded`
-- Built on 169’s `create` / `open` / `attach`
+- Built on the read-only embed’s `create` / `open` / `attach`
 
 ## What to read next
 

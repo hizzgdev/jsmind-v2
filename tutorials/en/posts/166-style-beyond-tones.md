@@ -12,9 +12,9 @@ tags:
 
 Tones only pick a colour pair (fill + readable text on that fill). For a projector, a printout, or a map that has to sit next to existing materials, you often still need font size, borders, incoming lines, and sometimes custom colours. This tutorial makes a few motivated **node-level** appearance changes on an existing map, and shows how to take overrides back when they are wrong.
 
-If you have not used tones yet, start with [Color specific nodes to mark what matters](./162-color-nodes-with-tones). This page only reminds you briefly: a tone is about colour, and it does **not** inherit. It does not retell 162.
+If you have not used tones yet, start with [Color specific nodes to mark what matters](./162-color-nodes-with-tones). This page only reminds you in one line: a tone is about colour, and it does **not** inherit.
 
-Document-level look-and-feel (`mind.style`, brand palettes) is a different track and is out of scope here.
+A shared look for the whole map (`mind.style`, brand palettes) is out of scope here.
 
 The walkthrough uses a “Client proposal review” outline. Before the meeting, the map will be projected in a conference room: the title needs to read from farther away, open items need a clear mark, and the main path should stand out. Yours can be about something else.
 
@@ -50,7 +50,7 @@ Install and run 2.x explicitly with `npx jsmind@2`.
 
 ## Why tones alone are not enough
 
-On the starting map, “Proposal goals” is already `success` (green) and “Risks and open items” is already `warning` (orange). Children without their own tone still follow the document `primary` — a tone does **not** flow down the branch. That matches 162.
+On the starting map, “Proposal goals” is already `success` (green) and “Risks and open items” is already `warning` (orange). Children without their own tone still follow the document `primary` — a tone does **not** flow down the branch.
 
 For a projected meeting, three needs remain that tones do not cover:
 
