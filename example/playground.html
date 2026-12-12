@@ -105,9 +105,10 @@
             flex-shrink: 0;
         }
 
-        /* Only the Initialization Code header carries controls. Adding flex to
-           .panel-header itself would re-lay-out the other three headers, which
-           share the class. */
+        /* Two headers carry controls: the Setup header its ESM tutorial link,
+           the Initialization Code header the option checkboxes. Adding flex to
+           .panel-header itself would re-lay-out the other two, which share the
+           class. */
         .panel-header-options {
             display: flex;
             align-items: center;
@@ -116,6 +117,30 @@
 
         .panel-header-options > span:first-child {
             flex: 1 1 auto;
+        }
+
+        .panel-header-setup {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .panel-header-setup > span:first-child {
+            flex: 1 1 auto;
+        }
+
+        /* The way out for readers who want the ESM form: the snippet below is
+           classic scripts only, so the link says another setup exists. */
+        .setup-doc-link {
+            font-size: 12px;
+            font-weight: 400;
+            color: #2b6cb0;
+        }
+
+        .setup-doc-link:hover,
+        .setup-doc-link:focus-visible {
+            color: #2c5282;
+            text-decoration: underline;
         }
 
         .init-options {
@@ -495,7 +520,7 @@
 
         /* The right column stacks three blocks. Each one names its own flex
            share: :first-child / :last-child would give the 35% to whichever
-           block happens to come first, which is now the one-line Setup block. */
+           block happens to come first, which is now the two-line Setup block. */
         .code-section-setup {
             flex: 0 0 auto;
         }
@@ -646,14 +671,12 @@
 
         <div class="right-panel">
             <div class="code-section code-section-setup">
-                <div class="panel-header">Setup (Read-only)</div>
-                <!-- The Setup snippet has to be copyable as it stands: the
-                     initialization code below calls jsMind.interact.attach, so
-                     the core bundle alone leaves it undefined. `defer` on the
-                     interact line keeps it behind the deferred module without
-                     claiming a classic UMD file is an ES module. -->
-                <pre class="code-display"><code id="setup-code" class="language-html">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.js"&gt;&lt;/script&gt;
-&lt;script defer src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.interact.umd.js"&gt;&lt;/script&gt;</code></pre>
+                <div class="panel-header panel-header-setup">
+                    <span>Setup (Read-only)</span>
+                    <a class="setup-doc-link" href="/tutorials/en/posts/169-embed-readonly-mind-map.html" target="_blank" rel="noopener noreferrer">ESM setup ↗</a>
+                </div>
+                <pre class="code-display"><code id="setup-code" class="language-html">&lt;script src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.umd.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.interact.umd.js"&gt;&lt;/script&gt;</code></pre>
             </div>
 
             <div class="code-section code-section-init">
@@ -697,8 +720,8 @@
         </div>
     </div>
 
-    <script type="module" src="../dist/jsmind.js"></script>
-    <script defer src="../dist/jsmind.interact.umd.js"></script>
+    <script src="../dist/jsmind.umd.js"></script>
+    <script src="../dist/jsmind.interact.umd.js"></script>
 
     <script type="text/javascript">
         /**

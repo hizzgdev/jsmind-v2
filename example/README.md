@@ -16,7 +16,7 @@ Two pages and one data file.
    npm run build
    ```
 
-2. Serve the repository root — the pages load `../dist/jsmind.js` as a module, and `file://` will hit CORS:
+2. Serve the repository root — `demo.html` loads `../dist/jsmind.js` as a module and `playground.html` the UMD builds, and `file://` will hit CORS:
 
    ```bash
    npm run server
