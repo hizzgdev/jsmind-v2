@@ -29,6 +29,7 @@
 - [v2-requirements.md](development/v2-requirements.md) — v2 目标与功能边界
 - [coordinator.md](development/coordinator.md) — 模型改了之后谁负责让画面跟上
 - [viewport-mode.md](development/viewport-mode.md) — 谁拥有滚动（构造时定，不懒切换）
+- [node-state.md](development/node-state.md) — 节点交互态：tone / hover / selected 的关系（颜色归 tone、阴影归 node、缺省不补全）
 - [ci-verification.md](development/ci-verification.md) — CI 怎么把「能看的结果」交给人
 - [render-test-plan.md](development/render-test-plan.md) — 渲染回归测试清单
 - [tutorials-catalog.md](development/tutorials-catalog.md) — 教程栏目目录与各篇大纲，以及栏目规则与发布流程（原 tutorials-plan.md 已并入 catalog，该文件已删除）
