@@ -59,7 +59,7 @@ jm.commands.getContainer().addEventListener('click', (event) => {
 
 `hit.target` is `'node'` | `'expander'` | `'background'`; the first two include `nodeId`.
 
-`hitPlacement` is the drop query used inside official drag, feeding `mind.moveNode`. This page does not teach it as a standalone lesson. Look it up in the interact docs when you build a custom drag gesture.
+`hitPlacement` is the public drop query for a drag gesture the host writes itself: pass the dragged node's id and the same coordinates, and it picks the candidate parent from the pointer (it never snaps to a nearby node), returning the `parentId`, `position` and `side` to hand to `mind.moveNode`. The library's own `editing` gesture does not go through it, so this page does not teach it as a standalone lesson. Look it up in the interact docs when you build a custom drag gesture.
 
 ## Edit text from an input
 
@@ -97,7 +97,7 @@ Default `attach(jm)` is browse-only. To drag nodes on the map:
 attach(jm, { groups: ['viewport', 'browse', 'editing'] });
 ```
 
-Then: a drag on a non-root node moves it; a drag on the background or the root still pans; a double-click on the background still fits. Drop preview during the gesture uses `hitPlacement` inside the library — the host does not write that query.
+Then: a drag on a non-root node moves it; a drag on the background or the root still pans; a double-click on the background still fits. Drop preview during the gesture is the library's own work — it picks the parent from the ghost, not from the pointer — so the host writes nothing and does not call `hitPlacement`.
 
 There is still **no** double-click text edit. Keep using the host input for words.
 
@@ -116,7 +116,7 @@ Open the page: click a node → edit text in the panel → add / remove children
 - `mind.addNode` / `removeNode` / `findNodeById`
 - Host-owned selection and inputs
 - Optional: `attach(..., { groups: ['viewport', 'browse', 'editing'] })`
-- `hitPlacement` mentioned only as internal to official drag
+- `hitPlacement` mentioned only by contrast: the library's own drag gesture does not call it, and it stays available for a host-written gesture
 
 ## What to read next
 
