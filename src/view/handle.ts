@@ -341,7 +341,12 @@ export interface JmViewHandle {
      * the state with an element that was re-created.
      *
      * @param nodeId - Id of a node in the open mind map, or null to clear.
-     * @throws {@link JsMindError} When an id is given and no map is open, or when the id is not one of the open map's nodes. `null` never throws.
+     * @throws {@link JsMindError} When this view has not been given a map yet,
+     * or when the id is not one of that map's nodes. `null` never throws.
+     *
+     * A closed map is not the same as no map: nothing tells the view a map was
+     * closed, it keeps the last one it was shown, and an id of that map still
+     * selects instead of throwing.
      */
     selectNode(nodeId: string | null): void;
 

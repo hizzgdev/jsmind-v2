@@ -226,8 +226,7 @@ selectNode(nodeId: string | null): void
 
 **异常**
 
-- `JsMindError` 如果给了 ID 但还没有打开导图。
-- `JsMindError` 如果该 ID 不属于已打开的导图。`null` 永不抛错，所以在任何状态下清除都是安全的。
+- `JsMindError` 如果视图还没有拿到导图，或者该 ID 不属于那张导图的任何节点。`null` 永不抛错，所以在任何状态下清除都是安全的。关闭导图不会清空视图：之后再选中，仍然作用在最后显示的那张导图上，不会抛错。
 
 **参数**
 
@@ -483,7 +482,7 @@ selectNode(nodeId: string | null): void
 
 **异常**
 
-- `JsMindError` 如果给了 ID 但还没有打开导图，或该 ID 不属于已打开的导图。传 `null` 永不抛错。
+- `JsMindError` 如果视图还没有拿到导图，或者该 ID 不属于那张导图的任何节点。传 `null` 永不抛错。关闭导图不会清空视图：之后再选中，仍然作用在最后显示的那张导图上，不会抛错。
 
 **参数**
 
