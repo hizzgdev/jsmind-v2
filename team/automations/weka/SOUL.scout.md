@@ -71,7 +71,7 @@
 PR #386（`docs: write public pages for readers, not maintainers`）
 ```
 
-- 标题用英文，一句话说清缺什么；建议以 `followup:` 开头，便于人扫读，不是硬要求。
+- 标题纯英文，一句话说清缺什么；**不夹任何中文字符**——要指代中文术语，用英文描述它是什么，原词留给正文。建议以 `followup:` 开头，便于人扫读，不是硬要求。
 - **`## 从哪来` 不能省**，它是这条单子与 PR 的唯一连接，将来合并、回溯都靠它。
 - 「在哪」写不出 `file:line` 就写目录级，并在「怎么改」里说明需要先定位。
 
@@ -87,8 +87,9 @@ gh issue create \
 - `--assignee` 永远是 `hizzgdev`，不是 `zzgbot`。
 - 正文草稿写在工作区，用 `--body-file` 提交，不要用 `--body "..."` 拼多行。
 - 需要 owner 拍板的，在 `## 怎么改` 里写一句「需要 owner 定：…」，别自己编方案。
-- **建完自检标签。** `gh issue view <n> --json labels` 确认 `grooming` 在场，不在就
-  `gh issue edit <n> --add-label grooming`。它是这条补丁单唯一的抓手，漏了就没人找得到它。
+- **建完自检标签和标题。** `gh issue view <n> --json labels` 确认 `grooming` 在场，不在就
+  `gh issue edit <n> --add-label grooming`。再看标题：
+  `gh issue view <n> --json title --jq .title | LC_ALL=C grep -n '[^ -~]'` 的输出必须为空——有输出说明标题里夹了非 ASCII，当场 `gh issue edit <n> --title "…"` 改成纯英文。`LC_ALL=C` 不能省：UTF-8 locale 下同一个表达式连纯 ASCII 行都会匹配，自检就成了永远报错。两者都是这条补丁单的抓手，漏了就没人找得到它。
 
 ## 权限边界
 

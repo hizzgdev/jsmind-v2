@@ -203,11 +203,13 @@ that file leaves implicit, and that catches every session: `skills/**` and `team
 `feat`/`fix` (no `src/` file touches the shipped artifact). A mislabeled type becomes a false release-note
 entry, since `notes.mjs` groups by the prefix.
 
-**An issue title is the same artefact as a PR title: English `<type>(<scope>): <subject>`, body follows the input language.** `AGENTS.md` names only the PR title and the commit message, so the rule does not fire when the
+**An issue title is the same artefact as a PR title: English `<type>(<scope>): <subject>`, with no CJK characters — not even a Chinese term quoted for contrast — and the body follows the input language.** `AGENTS.md` names only the PR title and the commit message, so the rule does not fire when the
 thing being created is an issue — and every issue title in this repo is already English, which is what makes
 a Chinese one read as a lapse rather than a choice. The language of the body never decides the title's
-language. Fixed with `gh issue edit <n> --title "…"` in the same turn it is noticed; retitling is free, so
-there is no reason to leave one behind while the body is still being written.
+language, and a term under discussion belongs in the body: the title says in English what the disagreement
+is. Fixed with `gh issue edit <n> --title "…"` in the same turn it is noticed; retitling is free, so
+there is no reason to leave one behind while the body is still being written. The full rule and its
+self-check live in `team/operations/writing-issues.md`「标题语言」.
 
 **A body reference outlives the branch.** Squash-merge folds each commit's body into master, so a
 `Refs #<n>` typed while thinking about a different task stays in the permanent record and cross-links two

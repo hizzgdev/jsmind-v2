@@ -12,6 +12,18 @@
 
 owner 说了"建个 issue"，或者一轮讨论达成共识要落地。讨论内容就是输入——不用重新解释背景，那已经在了。
 
+## 标题语言：纯英文，不含中文字符
+
+issue 标题（含 `followup:` 补丁单）一律纯英文：`<type>(<scope>): <subject>` 或 `followup: <subject>`。
+
+- **不夹中文字符**，也不拿拼音充当术语。正文是中文不改变这一条——标题是索引，混进中文就变成两套措辞。
+- **要指代中文术语，就用英文描述它是什么**，原词留给正文。#502 的标题曾经是
+  `followup: docs still call a tone 语气 while the tutorials say 色调`，改成了
+  `followup: docs still call tone by a different Chinese name than the tutorials`
+  （`gh issue edit <n> --title "…"`，改标题是免费的）。
+- 自检：`gh issue view <n> --json title --jq .title | LC_ALL=C grep -n '[^ -~]'` 的输出必须为空。
+  `LC_ALL=C` 不能省：UTF-8 locale 下同一个表达式会把纯 ASCII 行也匹配出来，自检变成永远报错。
+
 ## 流程
 
 每一步结束之后才进下一步。跳过一步的结果通常是整张卡重写。
@@ -133,6 +145,7 @@ c. 建完子 issue 后，回过头更新父 issue：在正文末尾把子任务�
 逐条过：
 
 - [ ] 七个 section 标题是英文，正文语言和「输入」一致？
+- [ ] 标题纯英文、不含中文字符（`LC_ALL=C grep -n '[^ -~]'` 无输出），也没用拼音代替术语？
 - [ ] 每条反证都在位：Tests 每条"改回去就红"，验收每项"没改对会是 ___"？
 - [ ] 现状断言有实测支撑，跑不了的写了"未验证"，没写"应该是"？
 - [ ] Goals / Non-Goals 是目标性质的一句话、管行为，没写成文件清单？
@@ -151,7 +164,7 @@ gh issue create \
 
 - **不传 `--label`（特指 `weka`）**：`weka` 是开工触发键，不传它，issue 就静默等 owner 审阅；owner 决定开工时自己加 `weka` + 改 assignee。这条只约束 `weka`——别的用途的标签不在此列。例如对账流程用 `grooming` 做队列抓手（`gh issue list --label grooming` 取出待处理队列），它不触发任何 worker，照打不误。
 - **必须用 `--body-file`**：正文含 backtick 时 `--body` 会被 shell 误解释。
-- **标题用英文**：`<type>(<scope>): <subject>`，和 PR title 同规则。正文用「输入」所用语言（中文讨论写中文、英文讨论写英文）；七个 section 标题固定英文，见 Step 6。
+- **标题用英文，且不含中文字符**：`<type>(<scope>): <subject>`，和 PR title 同规则，细则见上节「标题语言」。正文用「输入」所用语言（中文讨论写中文、英文讨论写英文）；七个 section 标题固定英文，见 Step 6。
 
 子 issue 建完后回去更新父 issue：
 
