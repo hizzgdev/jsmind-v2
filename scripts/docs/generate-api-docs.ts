@@ -58,6 +58,8 @@ const INCLUDE = new Set([
     'JmThemeShadowOverride',
     'JmThemeNodeOverride',
     'JmTonePalette',
+    'JmToneState',
+    'JmToneStateLayer',
     'JmTone',
     'JmFontWeight',
     'JmLinePattern',
@@ -95,6 +97,7 @@ const PAGE_SYMBOLS: Record<string, string[]> = {
         'JmNodeStyle', 'JmLineStyle', 'JmStyle', 'JmThemeNode', 'JmThemeLine',
         'JmThemeExpander', 'JmThemeShadow', 'JmThemeShadowLayer',
         'JmThemeShadowOverride', 'JmThemeNodeOverride', 'JmTonePalette',
+        'JmToneState', 'JmToneStateLayer',
         'JmTone', 'JmFontWeight', 'JmLinePattern', 'JmLineCurve',
     ],
 };

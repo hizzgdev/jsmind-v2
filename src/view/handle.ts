@@ -328,6 +328,31 @@ export interface JmViewHandle {
     getContainer(): HTMLElement;
 
     /**
+     * Selects one node, or clears the selection.
+     *
+     * @remarks
+     * Selection is display state, not document state: it paints the selected
+     * style on one node and leaves the model untouched, so it is not written by
+     * `serialize()` and cannot change what a save contains. One node at a time
+     * — selecting a second node takes the state off the first.
+     *
+     * The class is re-applied on every settle, so a node that is hidden and
+     * shown again by folding an ancestor comes back selected rather than losing
+     * the state with an element that was re-created.
+     *
+     * @param nodeId - Id of a node in the open mind map, or null to clear.
+     * @throws {@link JsMindError} When an id is given and no map is open, or when the id is not one of the open map's nodes. `null` never throws.
+     */
+    selectNode(nodeId: string | null): void;
+
+    /**
+     * Reads which node is selected.
+     *
+     * @returns The selected node's id, or null when nothing is selected.
+     */
+    getSelectedNodeId(): string | null;
+
+    /**
      * Classifies what sits at an element or a viewport point: a node, its expander, or the background.
      *
      * This is a query, not a DOM listener. The official entry is

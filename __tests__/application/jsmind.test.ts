@@ -1188,4 +1188,145 @@ describe('JsMind', async () => {
             stopTracking();
         }
     });
+
+    it('selects one node at a time and paints only that node', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        await jm.open(TEST_MIND);
+
+        /** Ids of the painted nodes wearing the selected class. */
+        const selectedIds = (): string[] =>
+            [...viewRoot().querySelectorAll('.jsmind-node-selected')]
+                .map((element) => element.getAttribute('data-jm-node-id') ?? '');
+
+        assert.deepStrictEqual(selectedIds(), [], 'nothing is selected before a click');
+        assert.strictEqual(jm.commands.getSelectedNodeId(), null);
+
+        jm.commands.selectNode(TEST_NODE_1.id);
+        assert.deepStrictEqual(selectedIds(), [TEST_NODE_1.id], 'the selected node wears the state');
+        assert.strictEqual(jm.commands.getSelectedNodeId(), TEST_NODE_1.id);
+
+        // Selecting a second node moves the state instead of adding to it: one
+        // highlight is the whole promise of a single-selection model.
+        jm.commands.selectNode(TEST_NODE_2.id);
+        assert.deepStrictEqual(selectedIds(), [TEST_NODE_2.id], 'the state moves to the second node');
+        assert.strictEqual(jm.commands.getSelectedNodeId(), TEST_NODE_2.id);
+
+        jm.commands.selectNode(null);
+        assert.deepStrictEqual(selectedIds(), [], 'clearing takes the state off');
+        assert.strictEqual(jm.commands.getSelectedNodeId(), null);
+    });
+
+    it('keeps the selection on the same node across a relayout', async () => {
+        // jsdom has no layout engine, so the measurement is stubbed: a text
+        // change only relayouts when the new text measures differently.
+        const originalMeasureElement = DomUtility.measureElement;
+        let width = 60;
+        DomUtility.measureElement = async (): Promise<DOMRect> => stubRect(width, 20);
+        try {
+            const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+            const mind = new JmMind({ name: 'Selection' }, { rootNodeId: 'sel_root' });
+            mind.addNode(JmNodeContent.createText('Parent'), { parentId: 'sel_root' }, { nodeId: 'sel_parent' });
+            mind.addNode(JmNodeContent.createText('Child'), { parentId: 'sel_parent' }, { nodeId: 'sel_child' });
+            await jm.open(mind);
+
+            /** The node the class is on, or null. */
+            const selectedId = (): string | null =>
+                viewRoot().querySelector('.jsmind-node-selected')
+                    ?.getAttribute('data-jm-node-id') ?? null;
+
+            jm.commands.selectNode('sel_child');
+            assert.strictEqual(selectedId(), 'sel_child');
+
+            // A content change: the map settles again, and the element is
+            // reused, so the class has to still be on it.
+            width = 120;
+            const child = mind.findNodeById('sel_child');
+            assert.ok(child, 'the child should be findable by id');
+            child.content = JmNodeContent.createText('Child, edited');
+            await waitFor(() => nodeText('sel_child') === 'Child, edited', 'the relayout after a text change');
+            assert.strictEqual(selectedId(), 'sel_child', 'a text change must not move the selection');
+
+            // A fold hides the node and settles; unfolding shows it again. The
+            // selection has to survive both, and there must still be one.
+            const parent = mind.findNodeById('sel_parent');
+            assert.ok(parent, 'the parent should be findable by id');
+            parent.folded = true;
+            await waitFor(() => nodeVisibility('sel_child') === 'hidden', 'the child to be hidden');
+            assert.strictEqual(selectedId(), 'sel_child', 'folding must not drop the selection');
+
+            parent.folded = false;
+            await waitFor(() => nodeVisibility('sel_child') === 'visible', 'the child to be shown again');
+            assert.strictEqual(selectedId(), 'sel_child', 'unfolding must not drop the selection');
+            assert.strictEqual(viewRoot().querySelectorAll('.jsmind-node-selected').length, 1);
+        } finally {
+            DomUtility.measureElement = originalMeasureElement;
+        }
+    });
+
+    it('keeps the selection out of the serialized document', async () => {
+        // Selection is view state: a save made while a node is highlighted is
+        // byte-for-byte the save that was read, which is what keeps the
+        // document free of a mode the file cannot carry.
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        await jm.open(TEST_MIND);
+
+        const before = jm.serialize();
+        jm.commands.selectNode(TEST_NODE_1.id);
+        assert.strictEqual(jm.serialize(), before, 'selecting must not change the serialized map');
+
+        jm.commands.selectNode(null);
+        assert.strictEqual(jm.serialize(), before, 'clearing must not change it either');
+    });
+
+    it('refuses a selection that names a node outside the open map', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+
+        // Clearing is valid in every state, including with no map open: that is
+        // the call a click on an empty background makes.
+        jm.commands.selectNode(null);
+        assert.throws(() => jm.commands.selectNode(TEST_NODE_1.id), /No mind map is currently open/);
+
+        await jm.open(TEST_MIND);
+        assert.throws(
+            () => jm.commands.selectNode('no_such_node'),
+            /is not in the open mind map/,
+            'an id the map does not have is refused instead of silently selecting nothing'
+        );
+        // An id that only exists on the prototype must not resolve to a node.
+        assert.throws(() => jm.commands.selectNode('constructor'), /is not in the open mind map/);
+        assert.strictEqual(jm.commands.getSelectedNodeId(), null, 'a refused selection selects nothing');
+    });
+
+    it('writes only the state colours a tone states', async () => {
+        // A tone that states one colour of a state must not be completed from
+        // the palette: the stylesheet's var() fallback keeps the node's own
+        // text colour when the selection text property is absent, so writing
+        // it here would both duplicate the value and defeat the fallback.
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        const mind = new JmMind({ name: 'StateColours' }, { rootNodeId: 'state_root' });
+        mind.addNode(
+            JmNodeContent.createText('Toned'),
+            { parentId: 'state_root' },
+            { nodeId: 'state_child', style: { incoming: {}, tone: JmTone.Primary } }
+        );
+        mind.style = { tones: { [JmTone.Primary]: { state: { selected: { fillColor: '#010203' } } } } };
+        await jm.open(mind);
+
+        const element = viewRoot().querySelector(
+            '.jsmind-node[data-jm-node-id="state_child"]'
+        ) as HTMLElement | null;
+        assert.ok(element, 'the toned node should be rendered');
+
+        assert.strictEqual(element.style.getPropertyValue('--jm-node-selected-fill'), '#010203');
+        assert.strictEqual(
+            element.style.getPropertyValue('--jm-node-selected-text'),
+            '',
+            'a text colour the tone did not state must not be written'
+        );
+        assert.strictEqual(
+            element.style.getPropertyValue('--jm-node-hover-fill'),
+            JSMIND_THEME_DEFAULT.tones![JmTone.Primary]!.state!.hover!.fillColor,
+            'the state the override did not name keeps the colour it already had'
+        );
+    });
 });

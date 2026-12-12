@@ -221,7 +221,42 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 | `borderColor` | string | 节点边框颜色。 |
 | `fillColor` | string | 节点背景色。这里的每个字段都带 `Color` 后缀。色板与已经使用 `borderColor` 的 `JmNodeStyle` 并列，因此两处的 `borderColor` 含义相同，读 JSON 的 agent 不必猜测 `fill` 或 `border` 到底是颜色还是长度。 |
 | `lineColor` | string | 连接线颜色。 |
+| `state` (可选) | [JmToneState](/zh/reference/api/style#JmToneState) | 悬停与选中两态的颜色。可选，且内部每个状态也是可选的：什么都没写的 tone，在节点被悬停或选中时保持自己的填充色和字色。它没有「解析后」的对应物——没写的字段交给样式表里 `var()` 的第二参数兜底，而不是从色板抄一份过来。 |
 | `textColor` | string | 节点文本颜色。 |
+
+## JmToneState {#JmToneState}
+
+*接口*
+
+一种 tone 可以为交互状态重新指定的颜色。
+
+**说明**
+
+悬停和选中是同一类东西——指针或点击把节点放进的状态——所以 tone 用同一种写法描述两者。这里没有「常态」层：静止时的样子就是色板自己的填充色和字色。
+
+**属性**
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `hover` (可选) | [JmToneStateLayer](/zh/reference/api/style#JmToneStateLayer) | 指针停在节点上时的颜色。可选——省略则保持 tone 不变。 |
+| `selected` (可选) | [JmToneStateLayer](/zh/reference/api/style#JmToneStateLayer) | 节点被选中时的颜色。可选——省略则保持 tone 不变。 |
+
+## JmToneStateLayer {#JmToneStateLayer}
+
+*接口*
+
+tone 在某个交互状态下穿的颜色。
+
+**说明**
+
+两个字段都是可选的，没写的那一个不会从色板里补全：样式表里 `var()` 的第二参数会保留节点当前显示的颜色。写下这个字段是改变它的唯一方式，所以想让字色在某个状态变化，主题必须明说。
+
+**属性**
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `fillColor` (可选) | string | 该状态下的背景色。可选——省略则保持节点当前的填充色。 |
+| `textColor` (可选) | string | 该状态下的文本色。可选——省略则保持节点当前的文本色。 |
 
 ## JmTone {#JmTone}
 

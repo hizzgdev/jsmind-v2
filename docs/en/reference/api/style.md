@@ -252,7 +252,47 @@ Colors a tone resolves to.
 | `borderColor` | string | Node border color. |
 | `fillColor` | string | Node background color. Every field here carries a `Color` suffix. The palette sits alongside `JmNodeStyle`, which already uses `borderColor`, so `borderColor` means the same thing in both places and an agent reading the JSON never has to guess whether `fill` or `border` is a color or a length. |
 | `lineColor` | string | Connecting line color. |
+| `state` (optional) | [JmToneState](/en/reference/api/style#JmToneState) | Colors for the hover and selected states. Optional, and each state is optional inside it: a tone that says nothing keeps its own fill and text when a node is hovered or selected. There is no resolved counterpart — an omitted field is left to the stylesheet's `var()` fallback rather than copied from the palette. |
 | `textColor` | string | Node text color. |
+
+## JmToneState {#JmToneState}
+
+*Interface*
+
+The interaction states a tone can restyle.
+
+**Remarks**
+
+Hover and selection are the same kind of thing — a state the pointer or a
+click puts the node in — so a tone states both the same way. There is no
+"normal" layer here: the resting look is the palette's own fill and text.
+
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `hover` (optional) | [JmToneStateLayer](/en/reference/api/style#JmToneStateLayer) | Colors while the pointer is over the node. Optional — omit to keep the tone unchanged. |
+| `selected` (optional) | [JmToneStateLayer](/en/reference/api/style#JmToneStateLayer) | Colors while the node is selected. Optional — omit to keep the tone unchanged. |
+
+## JmToneStateLayer {#JmToneStateLayer}
+
+*Interface*
+
+Colors a tone wears while a node is in one interaction state.
+
+**Remarks**
+
+Both fields are optional, and an omitted one is not filled in from the
+palette: the stylesheet's `var()` fallback keeps whatever the node already
+shows. Writing the field is the only way to change it, which is why a theme
+that wants the text to change in this state has to say so.
+
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `fillColor` (optional) | string | Background color in this state. Optional — omit to keep the node's current fill. |
+| `textColor` (optional) | string | Text color in this state. Optional — omit to keep the node's current text color. |
 
 ## JmTone {#JmTone}
 

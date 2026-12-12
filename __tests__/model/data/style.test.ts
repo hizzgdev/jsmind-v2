@@ -78,6 +78,65 @@ test('style - only the default preset is built in', () => {
     );
 });
 
+test('style - default theme states a hover and selected fill for every tone', () => {
+    // Selection is a state a tone can colour, so the built-in theme has to say
+    // something for each one: a tone that stated nothing would make a selected
+    // node look exactly like an unselected one - which is the bug the state
+    // fields exist to fix.
+    const tones = JSMIND_THEME_DEFAULT.tones;
+    assert.ok(tones, 'default theme must define tones');
+
+    for (const tone of Object.values(JmTone)) {
+        const state = tones[tone]?.state;
+        const hover = state?.hover ?? {};
+        const selected = state?.selected ?? {};
+        assert.strictEqual(typeof hover.fillColor, 'string', `tone ${tone} must give hover a fill`);
+        assert.strictEqual(typeof selected.fillColor, 'string', `tone ${tone} must give selection a fill`);
+        // The text is deliberately left to the tone's own colour in both
+        // states; stating it would be a second source for the same value.
+        assert.strictEqual(hover.textColor, undefined, `tone ${tone} must not restate hover text`);
+        assert.strictEqual(selected.textColor, undefined, `tone ${tone} must not restate selected text`);
+    }
+});
+
+test('style - mergeJmTheme keeps the other state when an override restyles one', () => {
+    // `state` is the one field of a palette that nests further than one level,
+    // so a field-by-field merge has to reach into it. Without that, overriding
+    // `selected` alone replaces the whole block and the tone silently loses its
+    // hover colours.
+    const basePrimary = JSMIND_THEME_DEFAULT.tones![JmTone.Primary]!;
+
+    const merged = mergeJmTheme(JSMIND_THEME_DEFAULT, {
+        tones: { [JmTone.Primary]: { state: { selected: { fillColor: '#010203' } } } },
+    });
+    const mergedPrimary = merged.tones![JmTone.Primary]!;
+
+    assert.strictEqual(mergedPrimary.state?.selected?.fillColor, '#010203', 'selection takes the override');
+    assert.strictEqual(
+        mergedPrimary.state?.hover?.fillColor,
+        basePrimary.state?.hover?.fillColor,
+        'hover must survive an override that only names selection'
+    );
+    assert.strictEqual(mergedPrimary.fillColor, basePrimary.fillColor, 'the resting fill is untouched');
+    assert.strictEqual(
+        JSMIND_THEME_DEFAULT.tones![JmTone.Primary]!.state?.selected?.fillColor,
+        basePrimary.state!.selected!.fillColor,
+        'the default theme must not be mutated'
+    );
+});
+
+test('style - a tone may state a state colour without the other of the pair', () => {
+    // The omission is the contract: nothing fills a missing text colour in from
+    // the palette, because the stylesheet's var() fallback keeps the node's own
+    // colour. A resolved value here would be a second source for it.
+    const merged = mergeJmTheme(JSMIND_THEME_DEFAULT, {
+        tones: { [JmTone.Primary]: { state: { selected: { fillColor: '#010203' } } } },
+    });
+
+    assert.strictEqual(merged.tones![JmTone.Primary]!.state?.selected?.textColor, undefined,
+        'a text colour the theme did not state must stay absent');
+});
+
 test('style - mergeJmTheme deep merges tone palettes', () => {
     // Regression guard for the shallow-merge trap: overriding only fillColor
     // must keep textColor/borderColor/lineColor. A shallow merge would drop

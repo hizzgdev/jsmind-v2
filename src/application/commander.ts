@@ -226,6 +226,40 @@ export class JmCommander {
         this.view.fitToView(mode);
     }
 
+    /**
+     * Selects one node, or clears the selection.
+     *
+     * @remarks
+     * Selection changes what is displayed and nothing that is stored. The node
+     * wears a highlighted style; `serialize()` output is identical before and
+     * after, and no field of the model records it — reopening the same file
+     * shows no selection.
+     *
+     * One node at a time. Selecting a second node moves the state rather than
+     * adding to it, and passing `null` clears it, which is what a click on the
+     * empty background does through [jsmind/interact](/en/reference/interact).
+     *
+     * The state survives a relayout: it is re-applied whenever the map settles,
+     * including after the node was hidden by folding an ancestor and shown
+     * again.
+     *
+     * @param nodeId - Id of a node in the open mind map, or null to clear.
+     * @throws {@link JsMindError} When an id is given and no map is open.
+     * @throws {@link JsMindError} When the id is not one of the open map's nodes. `null` never throws, so clearing is safe in every state.
+     */
+    selectNode(nodeId: string | null): void {
+        this.view.selectNode(nodeId);
+    }
+
+    /**
+     * Reads which node is selected.
+     *
+     * @returns The selected node's id, or null when nothing is selected.
+     */
+    getSelectedNodeId(): string | null {
+        return this.view.getSelectedNodeId();
+    }
+
     // The rest of the viewport commands land here, next to these.
     //
     // Folding and moving do not, for the reason given in the handle: they change

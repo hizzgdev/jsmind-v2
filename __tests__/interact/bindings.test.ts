@@ -20,13 +20,23 @@ describe('interact bindings', () => {
         const resolved = resolveBindings();
         assert.deepStrictEqual(
             resolved.map((binding) => bindingKey(binding.action, binding.target)),
-            ['wheel:*', 'drag:background', 'drag:node', 'dblclick:background', 'click:expander']
+            [
+                'wheel:*',
+                'drag:background',
+                'drag:node',
+                'dblclick:background',
+                'click:expander',
+                'click:node',
+                'click:background',
+            ]
         );
     });
 
-    it('fills browse with toggleFold and gives editing the node-drag move', () => {
+    it('fills browse with toggleFold and the two selection rules', () => {
         assert.deepStrictEqual(PRESET_GROUPS.browse, [
             { action: 'click', target: 'expander', command: 'toggleFold' },
+            { action: 'click', target: 'node', command: 'select' },
+            { action: 'click', target: 'background', command: 'select' },
         ]);
         assert.deepStrictEqual(PRESET_GROUPS.editing, [
             { action: 'drag', target: 'node', command: 'moveNode' },
@@ -34,16 +44,22 @@ describe('interact bindings', () => {
         const browse = resolveBindings({ groups: ['browse'] });
         assert.deepStrictEqual(
             browse.map((binding) => bindingKey(binding.action, binding.target)),
-            ['click:expander']
+            ['click:expander', 'click:node', 'click:background']
         );
         assert.strictEqual(browse[0]?.command, 'toggleFold');
+        // Selection is bound on the node and on the background, and the
+        // expander keeps its own rule: a click that lands on the control folds
+        // and does not select.
+        assert.strictEqual(matchBinding(browse, 'click', 'node')?.command, 'select');
+        assert.strictEqual(matchBinding(browse, 'click', 'background')?.command, 'select');
+        assert.strictEqual(matchBinding(browse, 'click', 'expander')?.command, 'toggleFold');
     });
 
     it('keeps moveNode out of the default groups', () => {
         const resolved = resolveBindings();
         assert.deepStrictEqual(
             resolved.map((binding) => binding.command),
-            ['zoom', 'pan', 'pan', 'fit', 'toggleFold']
+            ['zoom', 'pan', 'pan', 'fit', 'toggleFold', 'select', 'select']
         );
         assert.ok(
             !resolved.some((binding) => binding.command === 'moveNode'),

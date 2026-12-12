@@ -98,6 +98,21 @@
       "mode": "`'shrink'` 用于比盒子大的导图，`'expand'` 用于比盒子小的导图。省略则两个方向都纠正。"
     }
   },
+  "JmCommander.selectNode": {
+    "summary": "选中一个节点，或清除选中。",
+    "remarks": "选中只改变显示，不改变存储。节点会穿上高亮样式；`serialize()` 在选中前后的输出完全相同，模型里也没有任何字段记录它——重新打开同一个文件不会带出选中状态。同一时间只有一个节点：选中第二个节点是把状态移过去，而不是叠加；传 `null` 清除，也就是 [jsmind/interact](/zh/reference/interact) 里点击空白背景时发生的事。这个状态能挺过重排：每次导图 settle 后都会重新应用，包括节点曾被折叠的祖先藏起来又显示出来的情况。",
+    "throws": [
+      "{@link JsMindError} 如果给了 ID 但还没有打开导图。",
+      "{@link JsMindError} 如果该 ID 不属于已打开的导图。`null` 永不抛错，所以在任何状态下清除都是安全的。"
+    ],
+    "params": {
+      "nodeId": "已打开导图中的节点 ID，传 `null` 清除选中。"
+    }
+  },
+  "JmCommander.getSelectedNodeId": {
+    "summary": "读取当前选中的是哪个节点。",
+    "returns": "选中节点的 ID；没有选中时为 `null`。"
+  },
   "JmEdge": {
     "summary": "思维导图中的边。",
     "remarks": "边表示节点之间的额外关系（不是父子关系）。"
@@ -766,8 +781,32 @@
   "JmTonePalette.lineColor": {
     "summary": "连接线颜色。"
   },
+  "JmTonePalette.state": {
+    "summary": "悬停与选中两态的颜色。",
+    "remarks": "可选，且内部每个状态也是可选的：什么都没写的 tone，在节点被悬停或选中时保持自己的填充色和字色。它没有「解析后」的对应物——没写的字段交给样式表里 `var()` 的第二参数兜底，而不是从色板抄一份过来。"
+  },
   "JmTonePalette.textColor": {
     "summary": "节点文本颜色。"
+  },
+  "JmToneState": {
+    "summary": "一种 tone 可以为交互状态重新指定的颜色。",
+    "remarks": "悬停和选中是同一类东西——指针或点击把节点放进的状态——所以 tone 用同一种写法描述两者。这里没有「常态」层：静止时的样子就是色板自己的填充色和字色。"
+  },
+  "JmToneState.hover": {
+    "summary": "指针停在节点上时的颜色。可选——省略则保持 tone 不变。"
+  },
+  "JmToneState.selected": {
+    "summary": "节点被选中时的颜色。可选——省略则保持 tone 不变。"
+  },
+  "JmToneStateLayer": {
+    "summary": "tone 在某个交互状态下穿的颜色。",
+    "remarks": "两个字段都是可选的，没写的那一个不会从色板里补全：样式表里 `var()` 的第二参数会保留节点当前显示的颜色。写下这个字段是改变它的唯一方式，所以想让字色在某个状态变化，主题必须明说。"
+  },
+  "JmToneStateLayer.fillColor": {
+    "summary": "该状态下的背景色。可选——省略则保持节点当前的填充色。"
+  },
+  "JmToneStateLayer.textColor": {
+    "summary": "该状态下的文本色。可选——省略则保持节点当前的文本色。"
   },
   "JmViewHandle": {
     "summary": "应用层可以向视图请求的全部操作。"
@@ -791,6 +830,18 @@
   "JmViewHandle.getContainer": {
     "summary": "返回创建这个视图时使用的宿主元素。绑定输入监听的调用方用这个查询，不必持有视图或再传一次容器；视图本身并不监听。可选模块 [`jsmind/interact`](/zh/reference/interact) 把监听绑在这里。与 {@link JmCommander.getContainer} 是同一次查询。",
     "returns": "宿主容器元素。"
+  },
+  "JmViewHandle.selectNode": {
+    "summary": "选中一个节点，或清除选中。",
+    "remarks": "选中是显示状态，不是文档状态：它把一个节点的样式改成选中样式，模型一动不动，所以 `serialize()` 不会写出它，存档的内容也不会因此改变。同一时间只有一个节点——选中第二个就先把状态从第一个上摘掉。这个 class 在每次 settle 后都会重新应用，所以节点被折叠的祖先藏起来又显示出来时，回来的仍是选中的样子，而不是随着元素重建丢掉状态。",
+    "throws": "{@link JsMindError} 如果给了 ID 但还没有打开导图，或该 ID 不属于已打开的导图。传 `null` 永不抛错。",
+    "params": {
+      "nodeId": "已打开导图中的节点 ID，传 `null` 清除。"
+    }
+  },
+  "JmViewHandle.getSelectedNodeId": {
+    "summary": "读取当前选中的是哪个节点。",
+    "returns": "选中节点的 ID；没有选中时为 `null`。"
   },
   "JmViewHandle.hitTarget": {
     "summary": "判断某个元素或视口坐标上是节点、它的 expander，还是背景。",

@@ -49,9 +49,18 @@ const VIEWPORT_BINDINGS: readonly InteractBinding[] = [
     { action: 'dblclick', target: 'background', command: 'fit' },
 ];
 
-/** Bindings for the `browse` group. */
+/**
+ * Bindings for the `browse` group.
+ *
+ * The two selection rules share one command: a click on a node selects it, a
+ * click on the background clears the selection. `select` is not bound on the
+ * expander - that target has its own binding, and a more specific target wins,
+ * so clicking the control still only folds.
+ */
 const BROWSE_BINDINGS: readonly InteractBinding[] = [
     { action: 'click', target: 'expander', command: 'toggleFold' },
+    { action: 'click', target: 'node', command: 'select' },
+    { action: 'click', target: 'background', command: 'select' },
 ];
 
 /** Bindings for the `editing` group. */
