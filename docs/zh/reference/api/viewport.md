@@ -103,6 +103,16 @@ getContainer(): HTMLElement
 
 **返回值:** 宿主容器元素。
 
+### getSelectedNodeId {#JmCommander.getSelectedNodeId}
+
+```ts
+getSelectedNodeId(): string | null
+```
+
+读取当前选中的是哪个节点。
+
+**返回值:** 选中节点的 ID；没有选中时为 `null`。
+
 ### getViewport {#JmCommander.getViewport}
 
 ```ts
@@ -201,6 +211,28 @@ panTo(x: number, y: number): void
 | --- | --- | --- |
 | `x` | number | 在左边缘显示的导图 x 坐标。 |
 | `y` | number | 在上边缘显示的导图 y 坐标。 |
+
+### selectNode {#JmCommander.selectNode}
+
+```ts
+selectNode(nodeId: string | null): void
+```
+
+选中一个节点，或清除选中。
+
+**说明**
+
+选中只改变显示，不改变存储。节点会穿上高亮样式；`serialize()` 在选中前后的输出完全相同，模型里也没有任何字段记录它——重新打开同一个文件不会带出选中状态。同一时间只有一个节点：选中第二个节点是把状态移过去，而不是叠加；传 `null` 清除，也就是 [jsmind/interact](/zh/reference/interact) 里点击空白背景时发生的事。这个状态能挺过重排：每次导图 settle 后都会重新应用，包括节点曾被折叠的祖先藏起来又显示出来的情况。
+
+**异常**
+
+- `JsMindError` 如果视图还没有拿到导图，或者该 ID 不属于那张导图的任何节点。`null` 永不抛错，所以在任何状态下清除都是安全的。关闭导图不会清空视图：之后再选中，仍然作用在最后显示的那张导图上，不会抛错。
+
+**参数**
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `nodeId` | string \| null | 已打开导图中的节点 ID，传 `null` 清除选中。 |
 
 ### zoomTo {#JmCommander.zoomTo}
 
@@ -317,6 +349,16 @@ getContainer(): HTMLElement
 
 **返回值:** 宿主容器元素。
 
+### getSelectedNodeId {#JmViewHandle.getSelectedNodeId}
+
+```ts
+getSelectedNodeId(): string | null
+```
+
+读取当前选中的是哪个节点。
+
+**返回值:** 选中节点的 ID；没有选中时为 `null`。
+
 ### getViewport {#JmViewHandle.getViewport}
 
 ```ts
@@ -425,6 +467,28 @@ panTo(x: number, y: number): void
 | --- | --- | --- |
 | `x` | number | 在左边缘显示的导图 x 坐标。 |
 | `y` | number | 在上边缘显示的导图 y 坐标。 |
+
+### selectNode {#JmViewHandle.selectNode}
+
+```ts
+selectNode(nodeId: string | null): void
+```
+
+选中一个节点，或清除选中。
+
+**说明**
+
+选中是显示状态，不是文档状态：它把一个节点的样式改成选中样式，模型一动不动，所以 `serialize()` 不会写出它，存档的内容也不会因此改变。同一时间只有一个节点——选中第二个就先把状态从第一个上摘掉。这个 class 在每次 settle 后都会重新应用，所以节点被折叠的祖先藏起来又显示出来时，回来的仍是选中的样子，而不是随着元素重建丢掉状态。
+
+**异常**
+
+- `JsMindError` 如果视图还没有拿到导图，或者该 ID 不属于那张导图的任何节点。传 `null` 永不抛错。关闭导图不会清空视图：之后再选中，仍然作用在最后显示的那张导图上，不会抛错。
+
+**参数**
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `nodeId` | string \| null | 已打开导图中的节点 ID，传 `null` 清除。 |
 
 ### zoomTo {#JmViewHandle.zoomTo}
 

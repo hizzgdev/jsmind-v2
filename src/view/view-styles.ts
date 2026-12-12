@@ -93,20 +93,25 @@ export const JSMIND_VIEW_STYLES = `
         box-shadow: var(--jm-node-shadow-normal);
     }
 
-    /* Hover and selection change colour as well as shadow. Those two colours
-       are interaction state, not theme: the theme describes what a node looks
-       like at rest, and its tones say what a node means. Folding state colours
-       into that would make --jm-node-fill mean two things at once. */
+    /* Hover and selection change colour as well as shadow, and the two halves
+       come from different layers on purpose. The colour belongs to the tone:
+       a node's hover/selected fill is the same statement about what the node
+       means, so a toned node keeps its tone's state colours and an untoned one
+       falls back to whatever the element already paints. The shadow belongs to
+       node.shadow, which is geometry, not colour, and is orthogonal to tone.
+       The second argument of each var() is the whole default mechanism: when a
+       tone states no colour for a state, nothing was written and the node
+       keeps the fill/text it already has. Nothing fills that in from JS. */
     .jsmind-node:hover {
         box-shadow: var(--jm-node-shadow-hover);
-        background-color: #ebebeb;
-        color: #333333;
+        background-color: var(--jm-node-hover-fill, var(--jm-node-fill));
+        color: var(--jm-node-hover-text, var(--jm-node-text));
     }
 
     .jsmind-node-selected {
         box-shadow: var(--jm-node-shadow-selected);
-        background-color: #11f;
-        color: #ffffff;
+        background-color: var(--jm-node-selected-fill, var(--jm-node-fill));
+        color: var(--jm-node-selected-text, var(--jm-node-text));
     }
 
     .jsmind-node-root {
@@ -289,14 +294,20 @@ interface CustomPropertyTarget {
 }
 
 /**
- * Writes a tone palette's three colours onto an element as custom properties.
+ * Writes a tone palette's colours onto an element as custom properties.
  *
  * @remarks
- * One function rather than two copies of the same three lines. `applyThemeToHost`
+ * One function rather than two copies of the same lines. `applyThemeToHost`
  * calls it for the default tone, which becomes the fallback for every node that
  * names no tone of its own; `JmNodeView` calls it per node, where the value wins
  * for that node and nothing else. Keeping the mapping here means a tone that
  * gains a field gains it in both places at once.
+ *
+ * The hover and selected colours follow the same "write only what is stated"
+ * rule as the resting ones: a field a tone does not carry is not written, and
+ * the stylesheet's `var()` fallback then keeps the node's current fill or text.
+ * Filling it in here would defeat that - the fallback exists so a state that
+ * changes one colour does not have to restate the other.
  *
  * The expander is deliberately not a consumer: it sits outside the node box,
  * and colouring its outline from the node's tone would make a white-toned node
@@ -323,6 +334,15 @@ export function applyTonePalette(
     set('--jm-node-fill', palette.fillColor);
     set('--jm-node-text', palette.textColor);
     set('--jm-node-border-color', palette.borderColor);
+
+    // Only the state colours the tone states. An omitted one is deliberately
+    // not written: `var(--jm-node-selected-fill, var(--jm-node-fill))` in the
+    // stylesheet then keeps the node's current fill, which is the value the
+    // node actually paints with - including a per-node `style.background`.
+    set('--jm-node-hover-fill', palette.state?.hover?.fillColor);
+    set('--jm-node-hover-text', palette.state?.hover?.textColor);
+    set('--jm-node-selected-fill', palette.state?.selected?.fillColor);
+    set('--jm-node-selected-text', palette.state?.selected?.textColor);
 }
 
 /**

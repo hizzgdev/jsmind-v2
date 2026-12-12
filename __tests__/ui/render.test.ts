@@ -749,3 +749,120 @@ testWithShot('ui - exportImage can emit a transparent WebP background', async ()
         assert.strictEqual(corner.a, 0, `transparent WebP should have an empty background, got ${JSON.stringify(corner)}`);
     }
 });
+
+/**
+ * One painted node's colours, as the browser resolved them.
+ *
+ * @remarks
+ * Computed values, not the custom properties: the point of the selection style
+ * is what the reader sees, and the custom-property half (which value was
+ * written, which was left absent) is pinned in the jsdom suite where the
+ * stylesheet's var() fallback cannot be observed.
+ */
+interface SelectionPaint {
+    id: string;
+    selected: boolean;
+    background: string;
+    color: string;
+    shadow: string;
+}
+
+/**
+ * Renders a two-child map under the given style declaration, selects one child
+ * and reports the colours both children are painted with.
+ *
+ * @param style - The document's `style` block, or nothing for the default theme.
+ * @param tone - Tone to give the selected child, when the case needs one.
+ * @returns Every painted node's computed colours plus what the command reports.
+ */
+async function selectionPaint(style?: unknown, tone?: string): Promise<{
+    nodes: SelectionPaint[];
+    selectedId: string | null;
+}> {
+    await browser.setContent(
+        `<div id="container" style="width:${CONTAINER_WIDTH}px;height:${CONTAINER_HEIGHT}px"></div>`
+    );
+    await browser.loadBundle();
+
+    return await browser.evaluate(
+        `
+        (async () => {
+            const container = document.getElementById('container');
+            const jm = await jsMind.create(container);
+            const mind = new jsMind.Mind({ name: 'selection' }, { rootNodeId: 'root' });
+            mind.addChildNode('Alpha', mind.root.id);
+            const bravo = mind.addChildNode('Bravo', mind.root.id);
+            const style = ${JSON.stringify(style ?? null)};
+            if (style) {
+                mind.style = style;
+            }
+            const tone = ${JSON.stringify(tone ?? null)};
+            if (tone) {
+                bravo.style = Object.assign({}, bravo.style, { tone });
+            }
+            await jm.open(mind);
+            jm.commands.selectNode(bravo.id);
+
+            const nodes = [...container.shadowRoot.querySelectorAll('.jsmind-node')].map(el => {
+                const computed = getComputedStyle(el);
+                return {
+                    id: el.getAttribute('data-jm-node-id'),
+                    selected: el.classList.contains('jsmind-node-selected'),
+                    background: computed.backgroundColor,
+                    color: computed.color,
+                    shadow: computed.boxShadow,
+                };
+            });
+            return { nodes, selectedId: jm.commands.getSelectedNodeId() };
+        })()
+        `,
+        true
+    );
+}
+
+testWithShot('ui - a selected node is painted differently from an unselected one', async () => {
+    // The bug this closes: the selected stylesheet rule existed but nothing put
+    // the class on a node, and the colours it named were the hover ones, so a
+    // selected node looked exactly like an unselected one once the pointer left.
+    const paint = await selectionPaint();
+    const selected = paint.nodes.filter((node) => node.selected);
+    const plain = paint.nodes.filter((node) => !node.selected);
+
+    assert.strictEqual(selected.length, 1, `exactly one node should be selected, got ${JSON.stringify(paint.nodes)}`);
+    assert.strictEqual(selected[0]!.id, paint.selectedId, 'the painted selection is the one the command reports');
+    assert.strictEqual(plain.length, 2, 'the root and the other child stay unselected');
+
+    for (const node of plain) {
+        assert.notStrictEqual(
+            selected[0]!.background,
+            node.background,
+            `a selected node must not paint the same fill as an unselected one (both ${node.background})`
+        );
+        assert.notStrictEqual(
+            selected[0]!.shadow,
+            node.shadow,
+            `a selected node must not paint the same shadow as an unselected one (both ${node.shadow})`
+        );
+    }
+});
+
+testWithShot('ui - a tone that states only a selected fill keeps its own text colour', async () => {
+    // The default mechanism is the stylesheet's second var() argument: a state
+    // that does not state a text colour writes no property, and the node keeps
+    // the colour its tone gave it. Filling that in from JS would make this pass
+    // for the wrong reason, which is why the jsdom suite pins the absent
+    // property as well.
+    const paint = await selectionPaint(
+        { tones: { primary: { textColor: '#123456', state: { selected: { fillColor: '#010203' } } } } },
+        'primary'
+    );
+    const selected = paint.nodes.find((node) => node.selected);
+    assert.ok(selected, 'the toned child should be the selected one');
+
+    assert.strictEqual(selected.background, 'rgb(1, 2, 3)', 'selection paints the fill the tone stated');
+    assert.strictEqual(selected.color, 'rgb(18, 52, 86)', 'an unstated state text colour falls back to the tone text');
+
+    const unselected = paint.nodes.find((node) => !node.selected && node.id !== 'root');
+    assert.ok(unselected, 'the other child should still be painted');
+    assert.notStrictEqual(unselected.background, selected.background);
+});

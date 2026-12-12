@@ -73,8 +73,11 @@ interface MoveState {
 
 /**
  * One click, kept so a `dblclick` can see where its series began. `handled`
- * means a binding matched that click; `target` records what it landed on,
- * which is the only evidence there is when no click is bound at all.
+ * means a binding claimed that click and the gesture is that binding's; the
+ * built-in selection is deliberately not counted, because it is bound on the
+ * background too and a double-click on the background is still the viewport's
+ * fit. `target` records what the click landed on, which is the only evidence
+ * there is when no click is bound at all.
  */
 interface ClickRecord {
     target: InteractTarget;
@@ -222,8 +225,9 @@ function invoke(binding: InteractBinding, context: InteractContext): void {
 /**
  * Dispatches a built-in command. `'native'` mode skips only `zoom`, `pan`
  * and `fit`, so those throws never surface as uncaught errors. `toggleFold`
- * is document data and still runs. `moveNode` is driven from the pointer loop
- * rather than from one event, so it never reaches this dispatcher.
+ * is document data and still runs, and `select` is display state that does not
+ * depend on which mechanism owns the box. `moveNode` is driven from the pointer
+ * loop rather than from one event, so it never reaches this dispatcher.
  *
  * @param command - The built-in command name.
  * @param context - The event context.
@@ -234,6 +238,10 @@ function runCommand(command: InteractCommand, context: InteractContext): void {
         return;
     }
     if (command === 'moveNode') {
+        return;
+    }
+    if (command === 'select') {
+        selectFromHit(context);
         return;
     }
     const { commands, container, event, jm } = context;
@@ -302,6 +310,23 @@ function toggleFold(context: InteractContext): void {
         return;
     }
     node.folded = !node.folded;
+}
+
+/**
+ * Applies or clears the selection from a click.
+ *
+ * @remarks
+ * One command covers both directions because the hit already says which one it
+ * is: a click that landed on a node selects that node, and a click on the
+ * background - the only other target a click binding can be reached with -
+ * clears the selection. An expander click never arrives here: it matches the
+ * expander's own binding, which is more specific.
+ *
+ * @param context - The event context, including the hit from `hitTarget`.
+ */
+function selectFromHit(context: InteractContext): void {
+    const { commands, hit } = context;
+    commands.selectNode(hit.target === 'node' ? hit.nodeId : null);
 }
 
 /**
@@ -407,7 +432,14 @@ function installListeners(sessionRef: Session): Array<() => void> {
                 invoke(binding, ctx);
             }
             previousClick = lastClick;
-            lastClick = { target: ctx.target, handled: Boolean(binding) };
+            // Selection is bound on the background as well, and it must not
+            // count here: the `dblclick` rule holds the default fit back for a
+            // series that began on a control, and a click that only selected
+            // something has not claimed the gesture.
+            lastClick = {
+                target: ctx.target,
+                handled: Boolean(binding) && binding?.command !== 'select',
+            };
         };
         container.addEventListener('click', onClick);
         teardown.push(() => container.removeEventListener('click', onClick));

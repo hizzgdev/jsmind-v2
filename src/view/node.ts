@@ -3,7 +3,7 @@ import { JmDomUtility, type JmElement } from '../common/dom.ts';
 import { JmSize, type JmPoint } from '../common/index.ts';
 import { ViewExpanderStyle, type ViewOptions } from '../common/option.ts';
 import { JmTone, type JmNodeStyle, type JmTheme } from '../model/data/style.ts';
-import { applyTonePalette } from './shadow.ts';
+import { applyTonePalette } from './view-styles.ts';
 
 /**
  * Picks the tone a node is painted with.
@@ -365,6 +365,14 @@ export class JmNodeView {
         element.style.removeProperty('--jm-node-fill');
         element.style.removeProperty('--jm-node-text');
         element.style.removeProperty('--jm-node-border-color');
+        // The state colours go too. A tone that used to state a selected fill
+        // and now states none would otherwise keep the old one: the stylesheet
+        // only falls back to `--jm-node-fill` when the state property is
+        // absent, and a leftover value is not absent.
+        element.style.removeProperty('--jm-node-hover-fill');
+        element.style.removeProperty('--jm-node-hover-text');
+        element.style.removeProperty('--jm-node-selected-fill');
+        element.style.removeProperty('--jm-node-selected-text');
         element.style.borderWidth = '';
         element.style.borderStyle = '';
         element.style.fontSize = '';

@@ -41,7 +41,7 @@ const EXPANDER_OPACITY = '0.5';
 /**
  * The glyph a char-style expander draws once its node has children.
  *
- * From `src/view/shadow.ts`, where it is the `content` of
+ * From `src/view/view-styles.ts`, where it is the `content` of
  * `.jsmind-node-expander-expanded::after`. The lift gives the target its first
  * child, so the copy wears the expanded drawing rather than the folded one.
  */
@@ -59,7 +59,7 @@ const EXPANDER_GLYPH_FONT = 'Arial, sans-serif';
 const EXPANDER_GLYPH_SIZE = '18px';
 
 /**
- * Border of a number-style expander, from `src/view/shadow.ts`.
+ * Border of a number-style expander, from `src/view/view-styles.ts`.
  *
  * Deliberately not a theme colour: the control is an affordance drawn beside
  * the node, so it keeps a neutral ring whatever tone the node wears.

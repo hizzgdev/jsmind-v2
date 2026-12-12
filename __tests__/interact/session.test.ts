@@ -47,6 +47,8 @@ interface CommandLog {
     fitToView: Array<string | undefined>;
     hitPlacement: PlacementCall[];
     dragPlacement: DragPlacementCall[];
+    /** Node ids the `select` command was called with, `null` for a clear. */
+    selectNode: Array<string | null>;
 }
 
 interface MoveCall {
@@ -151,7 +153,7 @@ function stubJm(
         y: 0,
         ...viewport,
     };
-    const log: CommandLog = { zoomTo: [], panBy: [], fitToView: [], hitPlacement: [], dragPlacement: [] };
+    const log: CommandLog = { zoomTo: [], panBy: [], fitToView: [], hitPlacement: [], dragPlacement: [], selectNode: [] };
     const commands: InteractCommands = {
         getContainer: () => container,
         getViewport: () => current,
@@ -183,6 +185,9 @@ function stubJm(
         },
         fitToView: (mode) => {
             log.fitToView.push(mode);
+        },
+        selectNode: (nodeId) => {
+            log.selectNode.push(nodeId);
         },
     };
     return {
@@ -620,6 +625,58 @@ describe('interact session', () => {
         dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
         assert.strictEqual(node.folded, true);
         assert.strictEqual(openCalls, 0);
+        assert.deepStrictEqual(log.zoomTo, []);
+        assert.deepStrictEqual(log.panBy, []);
+        assert.deepStrictEqual(log.fitToView, []);
+    });
+
+    it('selects the clicked node and clears the selection on a background click', () => {
+        const nodeEl = document.createElement('div');
+        nodeEl.className = 'jsmind-node';
+        nodeEl.setAttribute('data-jm-node-id', 'n1');
+        container.append(nodeEl);
+        const { jm, log } = stubJm(container, {}, stubMind({ nodes: { n1: stubNode('n1') } }));
+        bind(jm);
+
+        dispatch(nodeEl, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        assert.deepStrictEqual(log.selectNode, ['n1'], 'a click on a node selects it');
+
+        dispatch(container, new MouseEvent('click', { bubbles: true, cancelable: true }));
+        assert.deepStrictEqual(
+            log.selectNode,
+            ['n1', null],
+            'a click on the empty background clears the selection'
+        );
+    });
+
+    it('leaves the selection alone when the click lands on an expander', () => {
+        const expander = document.createElement('div');
+        expander.className = 'jsmind-node-expander';
+        expander.setAttribute('data-jm-node-id', 'n1');
+        container.append(expander);
+        const node = stubNode('n1');
+        const { jm, log } = stubJm(container, {}, stubMind({ nodes: { n1: node } }));
+        bind(jm);
+
+        dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+
+        assert.strictEqual(node.folded, true, 'the expander click is the fold gesture');
+        assert.deepStrictEqual(log.selectNode, [], 'folding must not select');
+    });
+
+    it('selects in native mode, where the viewport commands are refused', () => {
+        // Selection is display state that does not need the transform, so it
+        // runs in both modes. The native guard is about zoom/pan/fit only.
+        const nodeEl = document.createElement('div');
+        nodeEl.className = 'jsmind-node';
+        nodeEl.setAttribute('data-jm-node-id', 'n1');
+        container.append(nodeEl);
+        const { jm, log } = stubJm(container, { mode: 'native', canPan: true }, stubMind({ nodes: { n1: stubNode('n1') } }));
+        bind(jm);
+
+        dispatch(nodeEl, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+
+        assert.deepStrictEqual(log.selectNode, ['n1']);
         assert.deepStrictEqual(log.zoomTo, []);
         assert.deepStrictEqual(log.panBy, []);
         assert.deepStrictEqual(log.fitToView, []);

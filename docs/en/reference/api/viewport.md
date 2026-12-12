@@ -122,6 +122,16 @@ Callers that bind input listeners use this query rather than holding the view or
 
 **Returns:** The container element given to `jsMind.create`.
 
+### getSelectedNodeId {#JmCommander.getSelectedNodeId}
+
+```ts
+getSelectedNodeId(): string | null
+```
+
+Reads which node is selected.
+
+**Returns:** The selected node's id, or null when nothing is selected.
+
 ### getViewport {#JmCommander.getViewport}
 
 ```ts
@@ -243,6 +253,45 @@ Puts a map-space point at the viewport's top-left corner.
 | --- | --- | --- |
 | `x` | number | Map-space x to show at the left edge. |
 | `y` | number | Map-space y to show at the top edge. |
+
+### selectNode {#JmCommander.selectNode}
+
+```ts
+selectNode(nodeId: string | null): void
+```
+
+Selects one node, or clears the selection.
+
+**Remarks**
+
+Selection changes what is displayed and nothing that is stored. The node
+wears a highlighted style; `serialize()` output is identical before and
+after, and no field of the model records it — reopening the same file
+shows no selection.
+
+One node at a time. Selecting a second node moves the state rather than
+adding to it, and passing `null` clears it, which is what a click on the
+empty background does through [jsmind/interact](/en/reference/interact).
+
+The state survives a relayout: it is re-applied whenever the map settles,
+including after the node was hidden by folding an ancestor and shown
+again.
+
+**Throws**
+
+- `JsMindError` When this view has not been given a map yet,
+or when the id is not one of that map's nodes. `null` never throws, so
+clearing is safe in every state.
+
+A closed map is not the same as no map: nothing tells the view a map was
+closed, it keeps the last one it was shown, and an id of that map still
+selects instead of throwing.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `nodeId` | string \| null | Id of a node in the open mind map, or null to clear. |
 
 ### zoomTo {#JmCommander.zoomTo}
 
@@ -403,6 +452,16 @@ Callers that bind input listeners use this query rather than holding the view or
 
 **Returns:** The container element given to `jsMind.create`.
 
+### getSelectedNodeId {#JmViewHandle.getSelectedNodeId}
+
+```ts
+getSelectedNodeId(): string | null
+```
+
+Reads which node is selected.
+
+**Returns:** The selected node's id, or null when nothing is selected.
+
 ### getViewport {#JmViewHandle.getViewport}
 
 ```ts
@@ -547,6 +606,40 @@ view.
 | --- | --- | --- |
 | `x` | number | Map-space x to show at the left edge. |
 | `y` | number | Map-space y to show at the top edge. |
+
+### selectNode {#JmViewHandle.selectNode}
+
+```ts
+selectNode(nodeId: string | null): void
+```
+
+Selects one node, or clears the selection.
+
+**Remarks**
+
+Selection is display state, not document state: it paints the selected
+style on one node and leaves the model untouched, so it is not written by
+`serialize()` and cannot change what a save contains. One node at a time
+— selecting a second node takes the state off the first.
+
+The class is re-applied on every settle, so a node that is hidden and
+shown again by folding an ancestor comes back selected rather than losing
+the state with an element that was re-created.
+
+**Throws**
+
+- `JsMindError` When this view has not been given a map yet,
+or when the id is not one of that map's nodes. `null` never throws.
+
+A closed map is not the same as no map: nothing tells the view a map was
+closed, it keeps the last one it was shown, and an id of that map still
+selects instead of throwing.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `nodeId` | string \| null | Id of a node in the open mind map, or null to clear. |
 
 ### zoomTo {#JmViewHandle.zoomTo}
 

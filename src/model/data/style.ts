@@ -322,6 +322,41 @@ export function compactNodeStyle(style: JmNodeStyle): JmNodeStyleOutput {
 }
 
 /**
+ * Colors a tone wears while a node is in one interaction state.
+ *
+ * @remarks
+ * Both fields are optional, and an omitted one is not filled in from the
+ * palette: the stylesheet's `var()` fallback keeps whatever the node already
+ * shows. Writing the field is the only way to change it, which is why a theme
+ * that wants the text to change in this state has to say so.
+ *
+ * @public
+ */
+export interface JmToneStateLayer {
+    /** Background color in this state. Optional — omit to keep the node's current fill. */
+    fillColor?: string;
+    /** Text color in this state. Optional — omit to keep the node's current text color. */
+    textColor?: string;
+}
+
+/**
+ * The interaction states a tone can restyle.
+ *
+ * @remarks
+ * Hover and selection are the same kind of thing — a state the pointer or a
+ * click puts the node in — so a tone states both the same way. There is no
+ * "normal" layer here: the resting look is the palette's own fill and text.
+ *
+ * @public
+ */
+export interface JmToneState {
+    /** Colors while the pointer is over the node. Optional — omit to keep the tone unchanged. */
+    hover?: JmToneStateLayer;
+    /** Colors while the node is selected. Optional — omit to keep the tone unchanged. */
+    selected?: JmToneStateLayer;
+}
+
+/**
  * Colors a tone resolves to.
  *
  * @remarks
@@ -347,6 +382,16 @@ export interface JmTonePalette {
     borderColor: string;
     /** Connecting line color. */
     lineColor: string;
+    /**
+     * Colors for the hover and selected states.
+     *
+     * @remarks
+     * Optional, and each state is optional inside it: a tone that says nothing
+     * keeps its own fill and text when a node is hovered or selected. There is
+     * no resolved counterpart — an omitted field is left to the stylesheet's
+     * `var()` fallback rather than copied from the palette.
+     */
+    state?: JmToneState;
 }
 
 /**
@@ -616,14 +661,29 @@ export const JSMIND_THEME_DEFAULT: JmTheme = {
     // from across the canvas. The v1 palette names that map onto these tones
     // (belizehole, nephrite, pumpkin, pomegranate) are the same hue a few
     // degrees away, so they fold in rather than getting their own entry.
+    //
+    // Hover and selection share a fill on purpose: the selected state is the
+    // pointer's state made to stay, so a node that is both does not flicker
+    // between two colours. The fills are written out rather than derived from
+    // `borderColor` — a theme is a statement of colours, and a reader of this
+    // file should see the exact value a state paints. Only `fillColor` is
+    // stated; the text keeps the tone's own colour in both states, which the
+    // stylesheet's `var()` fallback provides.
     tones: {
-        default: { fillColor: '#ffffff', textColor: '#333333', borderColor: '#cccccc', lineColor: '#b0b0b0' },
-        primary: { fillColor: '#428bca', textColor: '#ffffff', borderColor: '#357ebd', lineColor: '#689ece' },
-        success: { fillColor: '#5cb85c', textColor: '#ffffff', borderColor: '#4cae4c', lineColor: '#79c279' },
-        warning: { fillColor: '#f0ad4e', textColor: '#ffffff', borderColor: '#eea236', lineColor: '#f2b968' },
-        danger:  { fillColor: '#d9534f', textColor: '#ffffff', borderColor: '#d43f3a', lineColor: '#df6f6b' },
-        info:    { fillColor: '#5dc0de', textColor: '#ffffff', borderColor: '#46b8da', lineColor: '#74cae3' },
-        accent:  { fillColor: '#9b59b6', textColor: '#ffffff', borderColor: '#8e44ad', lineColor: '#aa73c2' },
+        default: { fillColor: '#ffffff', textColor: '#333333', borderColor: '#cccccc', lineColor: '#b0b0b0',
+            state: { hover: { fillColor: '#e6e6e6' }, selected: { fillColor: '#e6e6e6' } } },
+        primary: { fillColor: '#428bca', textColor: '#ffffff', borderColor: '#357ebd', lineColor: '#689ece',
+            state: { hover: { fillColor: '#357ebd' }, selected: { fillColor: '#357ebd' } } },
+        success: { fillColor: '#5cb85c', textColor: '#ffffff', borderColor: '#4cae4c', lineColor: '#79c279',
+            state: { hover: { fillColor: '#4cae4c' }, selected: { fillColor: '#4cae4c' } } },
+        warning: { fillColor: '#f0ad4e', textColor: '#ffffff', borderColor: '#eea236', lineColor: '#f2b968',
+            state: { hover: { fillColor: '#eea236' }, selected: { fillColor: '#eea236' } } },
+        danger:  { fillColor: '#d9534f', textColor: '#ffffff', borderColor: '#d43f3a', lineColor: '#df6f6b',
+            state: { hover: { fillColor: '#d43f3a' }, selected: { fillColor: '#d43f3a' } } },
+        info:    { fillColor: '#5dc0de', textColor: '#ffffff', borderColor: '#46b8da', lineColor: '#74cae3',
+            state: { hover: { fillColor: '#46b8da' }, selected: { fillColor: '#46b8da' } } },
+        accent:  { fillColor: '#9b59b6', textColor: '#ffffff', borderColor: '#8e44ad', lineColor: '#aa73c2',
+            state: { hover: { fillColor: '#8e44ad' }, selected: { fillColor: '#8e44ad' } } },
     },
     node: {
         radius: 5,
@@ -797,10 +857,64 @@ function mergeTonePalettes(
         if (!overridePalette) {
             continue;
         }
-        tones[key] = mergeObjects(tones[key], overridePalette);
+        tones[key] = mergeTonePalette(tones[key], overridePalette);
     }
 
     return tones;
+}
+
+/**
+ * Merges one tone palette's overrides onto another.
+ *
+ * @remarks
+ * `mergeObjects` stops one level short here: `state` is the one field of a
+ * palette that nests further still (state -> layer), so an override that
+ * restyles only `selected` would replace the whole `state` block and leave the
+ * tone with no hover colours at all. The layers are merged one at a time, the
+ * way `mergeShadow` does for the same shape.
+ *
+ * @param base - The palette to merge onto, possibly absent.
+ * @param override - The fields to apply.
+ * @returns A new palette; neither input is mutated.
+ *
+ * @private
+ */
+function mergeTonePalette(
+    base: Partial<JmTonePalette> | undefined,
+    override: Partial<JmTonePalette>
+): Partial<JmTonePalette> {
+    const merged = mergeObjects<Partial<JmTonePalette>>(base ?? {}, override);
+    const baseState = base?.state;
+    if (baseState && override.state) {
+        merged.state = mergeToneStates(baseState, override.state);
+    }
+    return merged;
+}
+
+/**
+ * Merges tone state overrides into the states a palette already defines.
+ *
+ * @remarks
+ * Each state the override does not mention is passed through, and each layer
+ * is merged field by field so `selected.fillColor` alone is a legal override.
+ *
+ * @param base - The states to merge onto.
+ * @param override - The states to apply.
+ * @returns New states; neither input is mutated.
+ *
+ * @private
+ */
+function mergeToneStates(base: JmToneState, override: JmToneState): JmToneState {
+    const result: JmToneState = { ...base };
+
+    for (const state of ['hover', 'selected'] as const) {
+        const layer = override[state];
+        if (layer) {
+            result[state] = mergeObjects({ ...base[state] }, layer);
+        }
+    }
+
+    return result;
 }
 
 /**

@@ -45,19 +45,25 @@ export type InteractTarget = 'node' | 'expander' | 'background';
 /**
  * Built-in commands this module can run.
  *
- * `zoom`, `pan` and `fit` go through `jm.commands`. `toggleFold` and
+ * `zoom`, `pan`, `fit` and `select` go through `jm.commands`. `toggleFold` and
  * `moveNode` are interact-module commands: `toggleFold` writes `node.folded`,
  * `moveNode` calls `jm.mind.moveNode`, and neither adds a method to
  * `jm.commands`.
  *
+ * `select` names the one call, `jm.commands.selectNode`, for both directions
+ * of the gesture: a click that hit a node passes its id, and a click that hit
+ * the background passes `null`, which clears the selection.
+ *
  * @public
  */
-export type InteractCommand = 'zoom' | 'pan' | 'fit' | 'toggleFold' | 'moveNode';
+export type InteractCommand = 'zoom' | 'pan' | 'fit' | 'toggleFold' | 'moveNode' | 'select';
 
 /**
  * Named preset groups that `attach` can enable.
  *
- * `viewport` and `browse` have bindings in this release. `editing` has one: a
+ * `viewport` and `browse` have bindings in this release. `browse` folds a node
+ * when its expander is clicked, selects a node when it is clicked, and clears
+ * the selection when the background is clicked. `editing` has one binding: a
  * drag on a node moves that node. It is not in {@link DEFAULT_GROUPS}, so a
  * host opens editing by naming it.
  *
@@ -69,7 +75,7 @@ export type InteractGroupName = 'viewport' | 'browse' | 'editing';
  * Groups `attach(jm)` enables when the caller does not pass `groups`.
  *
  * `browse` is included, so a default `attach(jm)` already folds a node when
- * its expander is clicked.
+ * its expander is clicked and keeps one node selected from ordinary clicks.
  *
  * @public
  */
@@ -112,9 +118,9 @@ export interface Interactable {
 }
 
 /**
- * Viewport commands, the host-container query `attach` binds listeners on,
- * and the two hit queries used to classify a pointer and to find where a
- * dragged node would land.
+ * Viewport commands, the selection command, the host-container query `attach`
+ * binds listeners on, and the two hit queries used to classify a pointer and to
+ * find where a dragged node would land.
  *
  * @public
  */
@@ -127,6 +133,15 @@ export interface InteractCommands {
      * Chooses the parent a dragged node would join from where its ghost is.
      */
     dragPlacement(movingNodeId: string, ghost: JmDragGhostBox): JmDragPlacementResult;
+    /**
+     * Selects a node, or clears the selection with `null`.
+     *
+     * @remarks
+     * Same call `jm.commands.selectNode` publishes. Declared here so the
+     * module's `select` command has one method to reach for in both
+     * directions, and so a host stubbing the surface knows what a click does.
+     */
+    selectNode(nodeId: string | null): void;
     panBy(dx: number, dy: number): void;
     zoomTo(scale: number, anchor?: { x: number; y: number }): void;
     fitToView(mode?: 'shrink' | 'fit'): void;

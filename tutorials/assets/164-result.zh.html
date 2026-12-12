@@ -65,9 +65,9 @@ body {
  * The z-index has to clear the map's own layers, not merely sit above the
  * page's: `:host` does not create a stacking context, so the node layer's
  * `z-index: 2` and the edge layer's `z-index: 1` (both in
- * `src/view/shadow.ts`) compete here rather than inside the shadow root. At
- * `z-index: 1` the nodes paint over the buttons and every press lands on the
- * map - measured, which is why the number is 3 and not 1.
+ * `src/view/view-styles.ts`) compete here rather than inside the shadow
+ * root. At `z-index: 1` the nodes paint over the buttons and every press
+ * lands on the map - measured, which is why the number is 3 and not 1.
  */
 #jsmind-toolbar {
     position: fixed;
@@ -142,7 +142,7 @@ body {
  * The opposite corner from the toolbar, so the two do not cover each other
  * once the window is narrow. Its `z-index` has to clear the map's own node
  * layer for the same reason the toolbar's does - `z-index: 2` in
- * `src/view/shadow.ts`, see the toolbar's comment above.
+ * `src/view/view-styles.ts`, see the toolbar's comment above.
  *
  * The address is text, not a link: the page may not carry a single `href`
  * (`__tests__/build/artifact.test.ts`), and what a reader wants is an address
