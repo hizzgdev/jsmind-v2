@@ -23,7 +23,10 @@
  * 4. When the line ends on a node that shows no expander of its own — a leaf,
  *    which the lift is about to make a parent — the preview draws a translucent
  *    copy of the control where the real one will appear, scaled with the map,
- *    and takes it away as soon as the line leaves that node.
+ *    and takes it away as soon as the line leaves that node. Both drawings are
+ *    covered: the default `char` glyph, and the `number` count a map created
+ *    with `view.expander.style: 'number'` wears, which has to match what
+ *    `src/view/shadow.ts` draws for a real control.
  *
  * The colour and class names are the shipped ones from
  * `src/interact/preview.ts`; if they change, this file has to change with them.
@@ -132,6 +135,15 @@ interface Box {
     bottom: number;
 }
 
+/** How an expander is drawn: its text and the stylesheet's sizing of it. */
+interface ExpanderFace {
+    text: string | null;
+    fontSize: string;
+    lineHeight: string;
+    borderTopWidth: string;
+    borderTopColor: string;
+}
+
 let browser: BrowserHarness;
 
 /**
@@ -145,9 +157,12 @@ let browser: BrowserHarness;
  * the root's own vertical middle falls above `l2`'s centre and `l1` is above
  * it.
  *
+ * @param style - The document's own `style` declaration, when a case needs a
+ * theme other than the built-in one. Absent leaves the field out, which is what
+ * a map carrying no style declaration looks like.
  * @returns The document, ready to be deserialised in the page.
  */
-function fixture(): unknown {
+function fixture(style?: Record<string, unknown>): unknown {
     const node = (
         id: string,
         value: string,
@@ -166,6 +181,9 @@ function fixture(): unknown {
 
     const document_ = {
         format: 'jsmind_v2',
+        // Only a case that wants a non-default theme passes one, so every other
+        // case keeps deserialising a document with no style declaration.
+        ...(style ? { style } : {}),
         meta: { name: 'move-node', author: 'tests', version: '1.0' },
         root: 'root',
         nodes: {
@@ -205,8 +223,19 @@ async function loadInteractBundle(): Promise<void> {
     );
 }
 
-/** Opens the fixture on a fresh page and attaches the `editing` group. */
-async function openMap(): Promise<void> {
+/**
+ * Opens the fixture on a fresh page and attaches the `editing` group.
+ *
+ * @param options - Extra `create` options, serialised into the page. Empty is
+ * what a bare `create(container)` resolves to, so only a case that wants a
+ * non-default map has to pass anything.
+ * @param style - The document's own `style` declaration, for a case that needs
+ * a theme other than the built-in one.
+ */
+async function openMap(
+    options: Record<string, unknown> = {},
+    style?: Record<string, unknown>
+): Promise<void> {
     await browser.setViewport(VIEWPORT.width, VIEWPORT.height);
     await browser.setContent(
         `<div id="container" style="width:${HOST.width}px;height:${HOST.height}px"></div>`
@@ -216,8 +245,8 @@ async function openMap(): Promise<void> {
     await browser.evaluate(
         `(async () => {
             const container = document.getElementById('container');
-            const jm = await jsMind.create(container);
-            const mind = jsMind.Serializer.create('json').deserialize(${JSON.stringify(fixture())});
+            const jm = await jsMind.create(container, ${JSON.stringify(options)});
+            const mind = jsMind.Serializer.create('json').deserialize(${JSON.stringify(fixture(style))});
             await jm.open(mind);
             // The preview measures the node boxes, so the layout must be done.
             await new Promise(resolve =>
@@ -356,6 +385,39 @@ async function boxOfExpander(nodeId: string): Promise<Box> {
     })()`);
     assert.ok(box, `no expander element for node ${nodeId}`);
     return box;
+}
+
+/**
+ * How one expander element is drawn.
+ *
+ * @remarks
+ * The sizes are read from computed style rather than from the declarations
+ * either side writes, which is the point: the stand-in in the host page and the
+ * real control inside the shadow root are written by two different files, and
+ * only the element the browser laid out says whether the two agree.
+ *
+ * @param element - A JS expression in the page that yields the element, so one
+ * helper serves the stand-in in the document and the control in the shadow
+ * root.
+ * @returns The text and the computed sizing.
+ */
+async function faceOf(element: string): Promise<ExpanderFace> {
+    const face = await browser.evaluate<ExpanderFace | null>(`(() => {
+        const found = ${element};
+        if (!found) {
+            return null;
+        }
+        const style = getComputedStyle(found);
+        return {
+            text: found.textContent,
+            fontSize: style.fontSize,
+            lineHeight: style.lineHeight,
+            borderTopWidth: style.borderTopWidth,
+            borderTopColor: style.borderTopColor,
+        };
+    })()`);
+    assert.ok(face, `no expander element for ${element}`);
+    return face;
 }
 
 /**
@@ -991,4 +1053,57 @@ testWithShot('ui - moveNode: a line that ends on the root shows no stand-in expa
     await releaseAt(pointer);
 
     assert.strictEqual((await treeState()).byId.l1?.parent, 'root', 'the lift attaches l1 to the root');
+});
+
+testWithShot('ui - moveNode: a number-style target gets the stand-in the stylesheet draws', async () => {
+    // The same drag as the char case, on a map created with the other drawing:
+    // the only thing that differs is what the copy wears.
+    //
+    // The map also carries a non-default expander theme. On the built-in one
+    // `--jm-expander-font-size` / `-line-height` / `-border-width` are exactly
+    // the fallbacks `src/interact/preview.ts` writes (8px / 11px / 1px), so a
+    // copy that stopped reading the host would still match. These three values
+    // differ from those fallbacks on purpose: the host read is what this case
+    // has to fail without.
+    await openMap(
+        { view: { expander: { style: 'number' } } },
+        { expander: { fontSize: 10, lineHeight: 13, borderWidth: 2 } }
+    );
+
+    // `r1` has a child, so the map paints it a real number expander: the
+    // stylesheet's own drawing, which the stand-in has to reproduce. It reads
+    // "1" - the same count the lift is about to give the leaf - so the two
+    // faces are comparable whole.
+    const real = await faceOf(
+        `document.getElementById('container').shadowRoot
+            .querySelector('.jsmind-node-expander-number[data-jm-node-id="r1"]')`
+    );
+
+    const outs = await outgoingPoints();
+    const source = await boxOfNode('r2');
+    const width = source.right - source.left;
+    const height = source.bottom - source.top;
+    const { during, pointer } = await dragGhostTo('r2', {
+        x: outs.l1!.x - 10 - width,
+        y: outs.l1!.y - height / 2,
+    });
+
+    assert.strictEqual(during.lineVisible, 'visible', 'the line is drawn to the leaf');
+    assert.ok(during.expander?.visible, 'a stand-in appears beside the leaf');
+
+    const standIn = await faceOf(`document.querySelector('${EXPANDER}')`);
+    assert.strictEqual(standIn.text, '1', 'the lift gives the leaf its first child, so the count says 1');
+    // Font size, line height, border width and the border's colour are written
+    // twice - read out of the host by `src/interact/preview.ts`, declared for
+    // the control by `src/view/shadow.ts` - and reading both elements back is
+    // what makes a change to either copy fail here instead of shipping.
+    assert.deepStrictEqual(
+        standIn,
+        real,
+        'the stand-in is drawn the way the stylesheet draws a real number expander'
+    );
+
+    await releaseAt(pointer);
+
+    assert.strictEqual((await treeState()).byId.r2?.parent, 'l1', 'the lift still attaches r2 to the leaf');
 });
