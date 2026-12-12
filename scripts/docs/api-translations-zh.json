@@ -53,7 +53,7 @@
   },
   "JmCommander.hitPlacement": {
     "summary": "算出被拖节点会落到哪里：可交给 `mind.moveNode` 的目的地，或者不能交出去的原因。",
-    "remarks": "这是查询，不是 DOM 监听，也是宿主和 [jsmind/interact](/zh/reference/interact) 的官方入口。与 {@link JmCommander.getContainer} 在同一层，调用方不必持有视图。与 {@link JmViewHandle.hitPlacement} 是同一次查询。\n\n候选父节点沿用 {@link JmCommander.hitTarget} 的规则，所以隐藏节点和被折叠藏起的子节点都不可能成为父节点：点中节点或它的 expander 就认定该节点为父节点，点中空白则是 `empty`。不会吸附到附近的节点。\n\n`position` 由可见兄弟的盒子算出来：按盒子垂直中心从上到下排序，被拖节点插在第一个中心低于落点的兄弟之前，否则排在这些兄弟末尾。新父节点是根时只数会落到同一侧的可见子节点，并用落点相对根盒子水平中心的位置给出 `side`。\n\n被拒绝的落点也可能带 `dest`（`self` 和 `descendant` 就是），供预览画出被拒绝的连线。写入仍然只走 `mind.moveNode`，这次查询从不写。",
+    "remarks": "这是查询，不是 DOM 监听，也是宿主和 [jsmind/interact](/zh/reference/interact) 的官方入口。与 {@link JmCommander.getContainer} 在同一层，调用方不必持有视图。与 {@link JmViewHandle.hitPlacement} 是同一次查询。\n\n候选父节点沿用 {@link JmCommander.hitTarget} 的规则，所以隐藏节点和被折叠藏起的子节点都不可能成为父节点：点中节点或它的 expander 就认定该节点为父节点，点中空白则是 `empty`。不会吸附到附近的节点。\n\n`position` 由可见兄弟的盒子算出来：按盒子垂直中心从上到下排序，被拖节点插在第一个中心低于落点的兄弟之前，否则排在这些兄弟末尾。新父节点是根时只数会落到同一侧的可见子节点，并用落点相对根盒子水平中心的位置给出 `side`。\n\n被拒绝的落点也可能带 `dest`（`self` 和 `descendant` 就是），宿主自建的预览可以用它画出节点要去的地方。写入仍然只走 `mind.moveNode`，这次查询从不写。",
     "params": {
       "movingNodeId": "被拖节点的 id。",
       "input": "一个元素，或 CSS 视口坐标。不要传 `Event`。"

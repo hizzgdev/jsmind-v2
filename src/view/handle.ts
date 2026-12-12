@@ -189,8 +189,8 @@ export type JmHitPlacementReason = 'missing-node' | 'root' | 'self' | 'descendan
  * The answer to {@link JmViewHandle.hitPlacement}.
  *
  * @remarks
- * A refused placement can still carry `dest` - `self` and `descendant` do - so
- * a preview can draw the connection it is refusing.
+ * A refused placement can still carry `dest` - `self` and `descendant` do - so a
+ * host's own preview can show where the node would go.
  *
  * @public
  */

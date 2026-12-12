@@ -158,7 +158,7 @@ dropped side are counted, and `side` is the one the drop point is on
 relative to the root's box.
 
 A refused placement can still carry `dest` - `self` and `descendant` do -
-so a preview can draw the connection it is refusing. Applying the answer
+so a host's own preview can show where the node would go. Applying the answer
 stays `mind.moveNode`'s job; this query never writes.
 
 **Returns:** Whether the drop is allowed, with the destination when there is a
