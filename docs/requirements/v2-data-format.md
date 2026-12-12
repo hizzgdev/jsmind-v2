@@ -312,11 +312,22 @@ interface JmNodeStyle {
 ### 5.3 `JmTheme`
 
 ```typescript
+interface JmToneStateLayer {
+    fillColor?: string;             // 省略 = 沿用节点此刻的 fill
+    textColor?: string;             // 省略 = 沿用节点此刻的 text
+}
+
+interface JmToneState {
+    hover?: JmToneStateLayer;       // 指针悬停
+    selected?: JmToneStateLayer;    // 选中
+}
+
 interface JmTonePalette {
     fillColor: string;
     textColor: string;
     borderColor: string;
     lineColor: string;
+    state?: JmToneState;            // 省略 = 悬停/选中时保持 tone 不变
 }
 
 interface JmThemeShadowLayer {
@@ -367,6 +378,10 @@ interface JmStyle {
 }
 ```
 
+**`state` 是 tone 的延伸，不是第四组独立颜色。** 节点外观是 `tone（含义色）× node.shadow（立体感）× state（交互态）` 三层正交叠加：交互态的颜色归 tone，阴影仍归 `node.shadow`。`state.hover` / `state.selected` 各自声明该状态下要换的 `fillColor` / `textColor`，二者都可省；省掉的字段不是「回到 tone 的原值」——渲染层不补全、也不做加深变浅一类的数值变换，而是由 CSS `var()` 的第二参数兜底到节点此刻实际显示的 fill/text（那可能已经是节点级 `style.background` 覆盖后的颜色）。要精确控制就显式写出来，没有第三条路。
+
+**`state` 可以落盘。** 它是 `tones` 覆盖的一部分，所以 `"tones": { "primary": { "state": { "selected": { "fillColor": "#357ebd" } } } }` 是合法的文件内容；省略整个 `state` 表示该 tone 在悬停与选中时维持原样。
+
 **`shadow` 为什么拆成四段而不是一个 CSS 字符串** —— `"1px 1px 1px #666"` 没法按字段合并，改一个模糊半径也得重写整串；拆开之后 `hover.blur` 单独设置是合法的，其余沿用预设。
 
 **`rootFontSize` 与 `fontSize` 分开** —— 根节点是这张图的标题，v1 用 24px 配 16px 正文。合成一个字段就必须二选一，层级感随之消失。
@@ -387,6 +402,8 @@ interface JmStyle {
 
 **必须深度合并，不能用浅合并** —— `tones: { primary: { fillColor: "#f00" } }` 做浅合并会把整个 `primary` 替换掉，`textColor`/`borderColor`/`lineColor` 全丢，节点变黑底黑字。
 
+**`state` 比 palette 再深一层，必须逐层合并。** 覆盖 `state.selected.fillColor` 只改这一个字段：`state.selected` 里没写的 `textColor` 要留下，`state.hover` 整个也要留下——只覆盖 `selected` 不能把 `hover` 一起替换掉。形状与 `node.shadow` 的 state → layer 合并相同。
+
 **第一版只内置 `default` 一个预设。** 暗色是另一个预设，不是「同一主题的 dark 变体」。
 
 ### 5.4 覆盖链
@@ -394,6 +411,7 @@ interface JmStyle {
 ```
 tone：  node.style.tone            ??  theme.defaultTone       ??  "default"
 颜色：  node.style.<显式>          ??  theme.tones[有效 tone].<对应色>
+状态色：theme.tones[有效 tone].state.<态>.<字段>      （缺省 = 该节点此刻的显示色，由 CSS var() 兜底）
 几何：  node.style.<显式>          ??  theme.node.<默认>
 线色：  node.style.incoming.color  ??  theme.tones[子节点 tone].lineColor
 线宽：  node.style.incoming.width  ??  theme.line.width
