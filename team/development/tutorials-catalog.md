@@ -282,7 +282,7 @@
 - **状态**：已发布（2026-12-08）
 - **类型**：技巧
 - **目标**：选中节点后，用页面上的输入框改文字，用按钮添加或删除子节点。这是宿主页面用 API 做的编辑界面。页内双击改文字还没有，这篇不写它。结构上的拖拽移动已经可以用官方 `editing` 组，这篇可以附带说明如何打开，但不把拖拽当作主线。
-- **用到的能力**：`jm.commands.hitTarget`；`NodeContent.createText`（目前公开的内容类型是文本）；`addNode`；`removeNode`；修改节点文本的 API；需要时用 `moveNode` 和 `jsMind.NodeSide`；可选：`attach(jm, { groups: ['viewport', 'browse', 'editing'] })` 以打开页内拖拽移动。`hitPlacement` 是官方拖拽内部使用的落点查询，本篇不必展开成独立教程。
+- **用到的能力**：`jm.commands.hitTarget`；`NodeContent.createText`（目前公开的内容类型是文本）；`addNode`；`removeNode`；修改节点文本的 API；需要时用 `moveNode` 和 `jsMind.NodeSide`；可选：`attach(jm, { groups: ['viewport', 'browse', 'editing'] })` 以打开页内拖拽移动。`hitPlacement` 是宿主自建拖拽手势时用的公开落点查询，库自己的 `editing` 组手势不走它，本篇不必展开成独立教程。
 - **写到什么程度**：一个最小可编辑页：点选、改文字、加子节点、删除。讲清「选中」是宿主自己的状态，不是库内置的多选或撤销。不要写成完整编辑器产品（完整产品放到 173–176）。
 - **配套材料**：本仓库 `tutorials/examples/172-host-edit/` 小例子和截图。
 - **大纲**：

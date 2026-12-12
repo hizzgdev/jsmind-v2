@@ -59,7 +59,7 @@ jm.commands.getContainer().addEventListener('click', (event) => {
 
 `hit.target` 为 `'node'` | `'expander'` | `'background'`；前两种带 `nodeId`。
 
-`hitPlacement` 是官方拖拽内部用的落点查询，把结果交给 `mind.moveNode`；本篇不必单独展开。需要自定义拖拽手势时再查交互文档。
+`hitPlacement` 是给宿主自建拖拽手势用的公开落点查询：传入被拖节点的 id 和同样的坐标，它按指针命中选候选父节点（不吸附到附近的节点），返回的 `parentId`、`position`、`side` 交给 `mind.moveNode`。库自己的 `editing` 组手势不走它，所以本篇不必单独展开；需要自定义拖拽手势时再查交互文档。
 
 ## 用输入框改文字
 
@@ -97,7 +97,7 @@ if (selectedId !== mind.root.id) {
 attach(jm, { groups: ['viewport', 'browse', 'editing'] });
 ```
 
-此时：非根节点上的拖拽会移动节点；背景或根上的拖拽仍平移；双击背景仍适应窗口。拖拽过程中的落点预览由库内部调用 `hitPlacement`，宿主不必自己写。
+此时：非根节点上的拖拽会移动节点；背景或根上的拖拽仍平移；双击背景仍适应窗口。拖拽过程中的落点预览由库内部完成：父节点按 ghost 选，不按指针选，宿主不必自己写，也不用调 `hitPlacement`。
 
 **仍然没有**双击改文字。改文字继续走宿主输入框。
 
@@ -116,7 +116,7 @@ npx --yes serve tutorials/examples/172-host-edit
 - `mind.addNode` / `removeNode` / `findNodeById`
 - 宿主侧选中状态与输入框
 - 可选：`attach(..., { groups: ['viewport', 'browse', 'editing'] })`
-- `hitPlacement` 仅作为官方拖拽内部能力提及
+- `hitPlacement` 只作对比提及：库自己的拖拽手势不调它，它留给宿主自建手势
 
 ## 接下来可以看
 
