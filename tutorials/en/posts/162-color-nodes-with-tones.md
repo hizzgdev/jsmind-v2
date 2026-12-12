@@ -15,9 +15,9 @@ import startMap from '../../assets/162-start.en.json?url';
 import exampleMap from '../../assets/162-example.en.json?url';
 </script>
 
-In [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill), the whole map was given one tone. This tutorial starts from that finished map and colours only the options that matter, so you can see them at a glance. If you have not followed 161, download the starting map below and continue from here — you do not need to redraw it.
+In [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill), the whole map was given one tone. This tutorial starts from that finished map and colours only the options that matter, so you can see them at a glance. If you do not have that map, download the starting map below and continue from here — you do not need to redraw it.
 
-You can download the starting map here: <a :href="startMap" download="weekend-outing.json">weekend-outing.json</a>. If you already have the file from 161, you can keep using that one.
+You can download the starting map here: <a :href="startMap" download="weekend-outing.json">weekend-outing.json</a>. If you already built that map, keep using the file you have.
 
 ![The first-level options "Walk in the park" and "Hike with friends" change colour; their children stay the document's primary blue](../../assets/162-color-nodes.en.gif)
 
@@ -47,7 +47,7 @@ You do not need to run the commands yourself. The agent should change the map th
 
 In [the first tutorial](./161-first-mind-map-with-skill), the whole map was recoloured with `mind set-style --default-tone`. Here the document default stays `primary`. To colour a single node, the agent uses `node set-style --tone`.
 
-On this map, "Walk in the park" appears twice: once as a first-level option, and once as a child under it. The agent needs to identify the first-level option before colouring it. If you start from the file downloaded on this page, the ids will match this walkthrough. If you start from a map your agent generated in 161, the ids will differ; the agent should inspect that file again, and should not reuse the ids from this page.
+On this map, "Walk in the park" appears twice: once as a first-level option, and once as a child under it. The agent needs to identify the first-level option before colouring it. If you start from the file downloaded on this page, the ids will match this walkthrough. If you start from a map your agent generated from scratch, the ids will differ; the agent should inspect that file again, and should not reuse the ids from this page.
 
 These are the commands the agent used in this run, only to show what it did — not for you to type them yourself:
 

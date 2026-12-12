@@ -61,9 +61,9 @@ Prefer `npx jsmind@2` in scripts and in this page unless you know PATH resolves 
 | Situation | Better approach |
 | --- | --- |
 | Source data already lives in the repo and will change | **Script** regenerates the map from data |
-| One-off drawing while the structure is still shifting | Agent / manual edits (see 161) |
-| The map is done; you only need to hand it off | Export and handoff (see [164](./164-hand-a-mind-map-to-someone-else)) |
-| CI should validate, restyle, and re-export images | Automation (the next CLI topic in this series) |
+| One-off drawing while the structure is still shifting | Agent / manual edits (see [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill)) |
+| The map is done; you only need to hand it off | Export and handoff (see [Hand a mind map to someone else](./164-hand-a-mind-map-to-someone-else)) |
+| CI should validate, restyle, and re-export images | Automation |
 
 The CLI fits repeatable, repo-friendly generation. It is a poor canvas for trying every subcommand by hand.
 

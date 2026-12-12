@@ -12,7 +12,7 @@ tags:
 
 You already have a finished map and want it on a docs site, a wiki page, or a product screen: readers can view, pan, zoom, and fold, but they must not change the content. This page builds that foundation. Toolbars, image export, and host-side editing all sit on top of it.
 
-If you are still drawing maps with an agent or the CLI, start with [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill) or the script-generation topic in this series. This page starts from an **existing official `.json`** and shows how to embed it.
+If you are still drawing maps with an agent or the CLI, start with [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill) or [Generate a mind map from existing data with a script](./167-generate-mind-map-from-data). This page starts from an **existing official `.json`** and shows how to embed it.
 
 The walkthrough embeds “this quarter’s product roadmap” on a product docs page. Your map can be about something else. You are learning the embed steps, not copying this roadmap.
 

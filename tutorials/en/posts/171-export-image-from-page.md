@@ -10,7 +10,7 @@ tags:
 
 > Applies to jsMind 2.x (currently a preview; details may change between releases).
 
-The roadmap on the docs page is already viewable; sometimes you also need a PNG for a slide or a chat. This page adds a host button on top of [Embed a read-only mind map](./169-embed-readonly-mind-map) and calls `jm.commands.exportImage` in the browser (the same capability as `jm.exportImage` on the instance). It is the same family of feature as the CLI’s `export image`, but the trigger is the web page, not the terminal — this page does not rehash CLI export.
+The roadmap on the docs page is already viewable; sometimes you also need a PNG for a slide or a chat. This page adds a host button on top of [Embed a read-only mind map](./169-embed-readonly-mind-map) and calls `jm.commands.exportImage` in the browser (the same capability as `jm.exportImage` on the instance). It is the same family of feature as the CLI’s `export image`, but the trigger is the web page, not the terminal.
 
 No PDF, no server-side rendering. Relation edges are out of scope.
 
@@ -89,7 +89,7 @@ Open the page and click “下载 PNG”. Add `?lang=en` for the English map.
 
 - `jm.commands.exportImage` (same as `jm.exportImage`)
 - `JmExportImageOptions`: `scale` / `type` / `quality` / `transparent`
-- Built on the 169 read-only embed
+- Built on the read-only embed
 
 ## What to read next
 

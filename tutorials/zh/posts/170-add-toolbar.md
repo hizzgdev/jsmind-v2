@@ -107,7 +107,7 @@ npx --yes serve tutorials/examples/170-toolbar
 - `jm.commands.zoomTo` / `fitToView` / `panBy` / `centerOn` / `getViewport`
 - 缩放范围 0.1–4
 - 通过设置 `node.folded` 做工具条级折叠
-- 建立在 169 的 `create` / `open` / `attach` 之上
+- 建立在只读嵌入的 `create` / `open` / `attach` 之上
 
 ## 接下来可以看
 
