@@ -40,6 +40,19 @@ const LISTENER_DELAY_MS = 250;
 /** Where the playground keeps the typed editor text. */
 const EDITOR_STORAGE_KEY = 'jsmind.playground.editor.v1';
 
+/**
+ * The comment block the playground puts in front of every editable buffer:
+ * the default code and each template alike, so a picked template still says
+ * what `jm`, `mind` and `jsMind` are.
+ */
+const CODE_HEADER = [
+    '// Write your code here',
+    '// You can use the following global variables:',
+    '// - jm: jsMind instance',
+    '// - mind: mind map instance',
+    '// - jsMind: jsMind namespace',
+].join('\n');
+
 /** Values shown in the playground info bar. */
 interface InfoBar {
     nodeId: string;
@@ -160,6 +173,8 @@ interface TemplatePicker {
         reachableTop: boolean;
         reachableBottom: boolean;
     };
+    /** The editor's starting text, i.e. the default code. */
+    defaultValue: string;
     picked: {
         hidden: boolean;
         expanded: string | null;
@@ -181,11 +196,19 @@ interface TemplatePicker {
     rowFocused: boolean;
     /** Where focus landed after Escape closed the menu from a focused row. */
     focusAfterEscape: string;
-    /** The last row of the menu: Reset to default, behind a rule. */
+    /**
+     * Reset is an action on the editor, so it is a button beside the picker
+     * rather than a row of the list, and the list holds nothing but templates.
+     */
     reset: {
-        text: string;
-        previousRole: string | null;
-        isTemplateRow: boolean;
+        /** The bar button's label, read from beside the picker. */
+        barText: string;
+        /** Whether that button really sits right of the picker. */
+        barRightOfPicker: boolean;
+        /** Buttons in the list that are not templates: must be none. */
+        menuActionRows: number;
+        /** Rules in the list: with the action gone there is nothing to separate. */
+        menuSeparators: number;
     };
 }
 
@@ -227,12 +250,17 @@ interface NodeDragResult {
     scaleAfter: number;
 }
 
-/** The editor after the template menu's Reset to default row was clicked. */
+/** The editor after the bar's Reset to default button was clicked. */
 interface EditorResetState {
     value: string;
     stored: string | null;
     buttonText: string;
-    resetRowFound: boolean;
+    /** The Reset button exists in the templates bar. */
+    resetButtonFound: boolean;
+    /** It must not also be a row of the template list. */
+    resetRowInMenu: boolean;
+    /** Reset closes the picker beside it. */
+    menuClosed: boolean;
 }
 
 /**
@@ -578,12 +606,19 @@ testWithShot('ui - the right column shows the CDN setup line above the read-only
         'the right column should read Setup, then Initialization Code, then Code Editor'
     );
 
-    // The escaped tag is shown as text: the page itself keeps loading the local
-    // bundle, and @2 (not @latest, still v1) is the range the docs advertise.
+    // The escaped tags are shown as text: the page itself keeps loading the
+    // local bundle, and @2 (not @latest, still v1) is the range the docs
+    // advertise. Both lines are in the block because the initialization code
+    // below calls `jsMind.interact.attach`, which the core bundle alone does
+    // not define; the interact line is deferred so it cannot run before the
+    // deferred core module and be overwritten by it.
     assert.strictEqual(
         view.setupText,
-        '<script type="module" src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.js"></script>',
-        'the Setup block should show the CDN script tag as text'
+        [
+            '<script type="module" src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.js"></script>',
+            '<script defer src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.interact.umd.js"></script>',
+        ].join('\n'),
+        'the Setup block should show the core script tag and the interact one below it, as text'
     );
 
     assert.ok(
@@ -925,15 +960,17 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
                 editorValue: textarea.value,
             };
 
-            // The last row is Reset to default, separated from the templates
-            // by a rule and deliberately not a template row.
-            const lastRow = menu.lastElementChild;
+            // Reset belongs to the bar, not to the list: a row here would
+            // read as an eleventh template. Read the button beside the
+            // picker, and confirm the list now holds templates only.
+            const resetButton = document.querySelector('#code-templates-reset');
             const reset = {
-                text: lastRow ? lastRow.textContent : '',
-                previousRole: lastRow && lastRow.previousElementSibling
-                    ? lastRow.previousElementSibling.getAttribute('role')
-                    : null,
-                isTemplateRow: lastRow ? lastRow.hasAttribute('data-template') : true,
+                barText: resetButton ? resetButton.textContent : '',
+                barRightOfPicker: Boolean(resetButton)
+                    && resetButton.getBoundingClientRect().left >= button.getBoundingClientRect().right,
+                menuActionRows: [...menu.querySelectorAll('button')]
+                    .filter(row => !row.hasAttribute('data-template')).length,
+                menuSeparators: menu.querySelectorAll('[role="separator"]').length,
             };
 
             // The menu is a listbox, so whichever row was picked has to report
@@ -951,6 +988,7 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
                 present: true,
                 closed,
                 open,
+                defaultValue: before,
                 picked,
                 selection,
                 innerClick,
@@ -1021,16 +1059,35 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
     assert.strictEqual(picker.selection.picked, 'true', 'the picked row should report itself selected');
     assert.strictEqual(picker.selection.other, 'false', 'a row that was not picked should not report selected');
 
-    assert.strictEqual(picker.reset.text, 'Reset to default', 'the menu should end with Reset to default');
+    // Every template opens with the same comment block the default code has,
+    // so a picked template still says what jm / mind / jsMind are.
+    assert.ok(
+        picker.defaultValue.startsWith(CODE_HEADER + '\n\n'),
+        `the default code should open with the header, got ${JSON.stringify(picker.defaultValue.slice(0, 60))}`
+    );
+    assert.ok(
+        picker.picked.editorValue.startsWith(CODE_HEADER + '\n\n'),
+        `a template should open with the same header and one blank line, got ${JSON.stringify(picker.picked.editorValue.slice(0, 60))}`
+    );
+
     assert.strictEqual(
-        picker.reset.previousRole,
-        'separator',
-        'Reset is an action on the editor, so a rule separates it from the templates'
+        picker.reset.barText,
+        'Reset to default',
+        'the bar should carry Reset to default as its own button'
+    );
+    assert.ok(
+        picker.reset.barRightOfPicker,
+        'Reset should sit beside the picker, to the right of it'
     );
     assert.strictEqual(
-        picker.reset.isTemplateRow,
-        false,
-        'Reset must not be a data-template row: select() and the aria reset both walk that attribute'
+        picker.reset.menuActionRows,
+        0,
+        'the template list should hold nothing but templates: an action row reads as one of them'
+    );
+    assert.strictEqual(
+        picker.reset.menuSeparators,
+        0,
+        'with the action gone from the list there is nothing left to separate'
     );
 });
 
@@ -1563,26 +1620,40 @@ testWithShot('ui - the editor restores typed code after a reload, and Reset to d
     const reset = await browser.evaluate<EditorResetState>(
         `(async () => {
             const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-            const button = document.querySelector('#code-templates-button');
-            button.click();
+            const picker = document.querySelector('#code-templates-button');
+            const menu = document.querySelector('#code-templates-menu');
+            picker.click();
             await sleep(80);
-            const row = document.querySelector('#code-templates-menu [data-reset]');
-            if (!row) {
-                return { value: '', stored: 'no row', buttonText: button.textContent, resetRowFound: false };
+            // Reset is not in the list any more: it is the bar button beside it.
+            const rowInMenu = document.querySelector('#code-templates-menu [data-reset]');
+            const resetButton = document.querySelector('#code-templates-reset');
+            if (!resetButton) {
+                return {
+                    value: '',
+                    stored: 'no button',
+                    buttonText: picker.textContent,
+                    resetButtonFound: false,
+                    resetRowInMenu: Boolean(rowInMenu),
+                    menuClosed: menu.hidden,
+                };
             }
-            row.click();
+            resetButton.click();
             await sleep(120);
             return {
                 value: document.querySelector('#code-editor textarea').value,
                 stored: localStorage.getItem('${EDITOR_STORAGE_KEY}'),
-                buttonText: button.textContent,
-                resetRowFound: true,
+                buttonText: picker.textContent,
+                resetButtonFound: true,
+                resetRowInMenu: Boolean(rowInMenu),
+                menuClosed: menu.hidden,
             };
         })()`,
         true
     );
 
-    assert.ok(reset.resetRowFound, 'the template menu should end with a Reset to default row');
+    assert.ok(reset.resetButtonFound, 'the templates bar should carry a Reset to default button');
+    assert.strictEqual(reset.resetRowInMenu, false, 'Reset must not be a row of the template list as well');
+    assert.ok(reset.menuClosed, 'Reset should close the picker it sits beside');
     assert.strictEqual(reset.value, defaultCode, 'Reset to default should refill the editor with the default code');
     assert.strictEqual(reset.stored, null, 'Reset to default should forget the stored copy');
     assert.strictEqual(reset.buttonText, 'Choose…', 'Reset to default should put the control back to its placeholder');

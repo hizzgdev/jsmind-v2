@@ -440,12 +440,29 @@
             color: #a0aec0;
         }
 
-        /* Separates the template rows from Reset to default, which is an
-           action on the editor rather than a template. */
-        .code-templates-separator {
-            height: 1px;
-            margin: 4px 0;
-            background: #e2e8f0;
+        /* The editor's own reset sits at the far end of the bar: it is not
+           part of the picker, and it is not a template, so it must not look
+           like one row among the rest of the list. */
+        .code-templates-reset {
+            margin-left: auto;
+            padding: 2px 8px;
+            border: 1px solid #e2e8f0;
+            border-radius: 3px;
+            background: #fff;
+            font-size: 12px;
+            font-family: inherit;
+            color: #2d3748;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .code-templates-reset:hover {
+            background: #ebf8ff;
+        }
+
+        .code-templates-reset:focus-visible {
+            outline: 2px solid #4299e1;
+            outline-offset: 1px;
         }
 
         .code-templates-option {
@@ -630,7 +647,13 @@
         <div class="right-panel">
             <div class="code-section code-section-setup">
                 <div class="panel-header">Setup (Read-only)</div>
-                <pre class="code-display"><code id="setup-code" class="language-html">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.js"&gt;&lt;/script&gt;</code></pre>
+                <!-- The Setup snippet has to be copyable as it stands: the
+                     initialization code below calls jsMind.interact.attach, so
+                     the core bundle alone leaves it undefined. `defer` on the
+                     interact line keeps it behind the deferred module without
+                     claiming a classic UMD file is an ES module. -->
+                <pre class="code-display"><code id="setup-code" class="language-html">&lt;script type="module" src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.js"&gt;&lt;/script&gt;
+&lt;script defer src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.interact.umd.js"&gt;&lt;/script&gt;</code></pre>
             </div>
 
             <div class="code-section code-section-init">
@@ -658,6 +681,10 @@
                         <div id="code-templates-menu" class="code-templates-menu" role="listbox"
                              aria-label="Templates" hidden></div>
                     </div>
+                    <!-- An action on the editor, so it sits beside the picker
+                         instead of inside the list, where it read as an
+                         eleventh template. -->
+                    <button id="code-templates-reset" class="code-templates-reset" type="button">Reset to default</button>
                 </div>
                 <div class="code-editor-wrapper">
                     <div id="code-editor" class="code-editor"></div>
@@ -876,21 +903,30 @@
 
             const INIT_WINDOW_VARIABLES = `window.jm = jm; window.mind = mind;`;
 
-            // Default user code
-            const DEFAULT_USER_CODE = `// Write your code here
+            // What every editor buffer opens with. The default code and each
+            // template share it, so `jm` / `mind` / `jsMind` are introduced
+            // wherever the code came from instead of only on first load.
+            const CODE_HEADER = `// Write your code here
 // You can use the following global variables:
 // - jm: jsMind instance
 // - mind: mind map instance
-// - jsMind: jsMind namespace
+// - jsMind: jsMind namespace`;
 
-// Example: Add a new node
+            // One blank line between the header and the code, so the comment
+            // block does not sit on top of the first statement.
+            const withCodeHeader = function(code) {
+                return CODE_HEADER + '\n\n' + code;
+            };
+
+            // Default user code
+            const DEFAULT_USER_CODE = withCodeHeader(`// Example: Add a new node
 if (mind && mind.root) {
     const newNode = mind.addNode(
         {'type': 'text', 'value': 'New Node ' + new Date().toLocaleTimeString()},
         { parentId: mind.root.id }
     );
     console.log('Added node:', newNode);
-}`;
+}`);
 
             // ============================================================================
             // Code Templates
@@ -1668,7 +1704,9 @@ if (jm && mind) {
                         console.error('Template not found:', templateName);
                         return;
                     }
-                    this.setValue(template.code);
+                    // The header is added here rather than written into each
+                    // template, so a new template cannot forget it.
+                    this.setValue(withCodeHeader(template.code));
                 }
             };
 
@@ -1684,10 +1722,12 @@ if (jm && mind) {
             const TemplateMenu = {
                 button: null,
                 menu: null,
+                resetButton: null,
 
                 init: function() {
                     this.button = document.getElementById('code-templates-button');
                     this.menu = document.getElementById('code-templates-menu');
+                    this.resetButton = document.getElementById('code-templates-reset');
                     if (!this.button || !this.menu) {
                         return;
                     }
@@ -1699,6 +1739,15 @@ if (jm && mind) {
                         self.toggle();
                     });
 
+                    // Reset lives beside the picker rather than in its list:
+                    // it is an action on the editor, not a template the list
+                    // offers.
+                    if (this.resetButton) {
+                        this.resetButton.addEventListener('click', function() {
+                            self.reset();
+                        });
+                    }
+
                     this.menu.addEventListener('click', function(event) {
                         // Everything inside the menu belongs to the menu: the
                         // group labels and the menu's own padding are not
@@ -1706,12 +1755,6 @@ if (jm && mind) {
                         // handler below they would close the menu exactly as a
                         // click outside does.
                         event.stopPropagation();
-                        // Reset is an action on the editor, not a template, so
-                        // it is its own row and its own branch.
-                        if (event.target.closest('[data-reset]')) {
-                            self.reset();
-                            return;
-                        }
                         const option = event.target.closest('[data-template]');
                         if (!option) {
                             return;
@@ -1747,8 +1790,9 @@ if (jm && mind) {
 
                 /**
                  * Fills the menu from the single CODE_TEMPLATES list, one group
-                 * per category, with Reset to default below them. Runs once:
-                 * picking a row only fills the editor.
+                 * per category. Runs once: picking a row only fills the editor.
+                 * Reset is not in here — it is a button beside the picker, so
+                 * the list holds nothing but templates.
                  */
                 build: function() {
                     const groups = new Map();
@@ -1776,24 +1820,6 @@ if (jm && mind) {
                         option.textContent = template.label;
                         group.appendChild(option);
                     }, this);
-
-                    // Reset sits below every template, behind a rule, because it
-                    // is an action on the editor rather than a template. It is
-                    // not a `data-template` row: select() and the aria reset
-                    // both walk that attribute, and this must be neither.
-                    const separator = document.createElement('div');
-                    separator.className = 'code-templates-separator';
-                    separator.setAttribute('role', 'separator');
-                    this.menu.appendChild(separator);
-
-                    const reset = document.createElement('button');
-                    reset.type = 'button';
-                    reset.className = 'code-templates-option';
-                    reset.setAttribute('role', 'option');
-                    reset.setAttribute('aria-selected', 'false');
-                    reset.setAttribute('data-reset', '');
-                    reset.textContent = 'Reset to default';
-                    this.menu.appendChild(reset);
                 },
 
                 isOpen: function() {
@@ -1873,7 +1899,7 @@ if (jm && mind) {
 
                 /**
                  * Puts the editor back to the default code and forgets the
-                 * stored copy.
+                 * stored copy. The bar's Reset button calls this.
                  *
                  * Like picking a template, this only fills the editor: it does
                  * not execute the code and does not reset the map.
