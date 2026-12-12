@@ -105,6 +105,41 @@
             flex-shrink: 0;
         }
 
+        /* Only the Initialization Code header carries controls. Adding flex to
+           .panel-header itself would re-lay-out the other three headers, which
+           share the class. */
+        .panel-header-options {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .panel-header-options > span:first-child {
+            flex: 1 1 auto;
+        }
+
+        .init-options {
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+            font-weight: 400;
+            font-size: 12px;
+            color: #4a5568;
+        }
+
+        .init-option {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .init-option input {
+            margin: 0;
+            accent-color: #2d3748;
+        }
+
         .mindmap-container {
             flex: 1 1 0;
             padding: 20px;
@@ -405,6 +440,14 @@
             color: #a0aec0;
         }
 
+        /* Separates the template rows from Reset to default, which is an
+           action on the editor rather than a template. */
+        .code-templates-separator {
+            height: 1px;
+            margin: 4px 0;
+            background: #e2e8f0;
+        }
+
         .code-templates-option {
             display: block;
             width: 100%;
@@ -591,7 +634,14 @@
             </div>
 
             <div class="code-section code-section-init">
-                <div class="panel-header">Initialization Code (Read-only)</div>
+                <div class="panel-header panel-header-options">
+                    <span>Initialization Code (Read-only)</span>
+                    <span class="init-options">
+                        <label class="init-option"><input type="checkbox" id="option-tone" />Random tone</label>
+                        <label class="init-option"><input type="checkbox" id="option-gestures" />Mouse gestures</label>
+                        <label class="init-option"><input type="checkbox" id="option-drag" />Drag nodes</label>
+                    </span>
+                </div>
                 <div class="code-editor-wrapper">
                     <div id="init-code-editor" class="code-editor"></div>
                 </div>
@@ -603,7 +653,8 @@
                     <label class="template-label" for="code-templates-button">Templates</label>
                     <div class="template-menu">
                         <button id="code-templates-button" class="code-templates-button" type="button"
-                                aria-haspopup="listbox" aria-expanded="false">Templates…</button>
+                                aria-haspopup="listbox" aria-expanded="false"
+                                aria-label="Choose a code template">Choose…</button>
                         <div id="code-templates-menu" class="code-templates-menu" role="listbox"
                              aria-label="Templates" hidden></div>
                     </div>
@@ -649,21 +700,179 @@
                 theme: 'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css'
             };
 
-            // Initialization code (read-only)
-            const INIT_CODE = `// Create jsMind instance
-// The library default is viewport mode. This page wires drag, wheel zoom
-// and double-click-to-fit, so a map larger than the container stays movable.
-const jm = await jsMind.create('jsmind_container');
+            // Initialization code (read-only). The panel is generated from the
+            // three option checkboxes above it, so what it shows is what the
+            // page actually runs — a constant string here would make the panel
+            // a picture of a setup that no control can change.
+            const TONE_POOL = ['primary', 'success', 'warning', 'danger', 'info', 'accent'];
+            const DEFAULT_OPTIONS = { tone: true, gestures: true, drag: false };
+            const OPTION_PARAMS = { tone: 'tone', gestures: 'gestures', drag: 'drag' };
 
-// Create mind map
-const mind = new jsMind.Mind();
+            /**
+             * Turns option state into interaction groups.
+             *
+             * `browse` is always on: the expanders are not a gesture, and no
+             * option should be able to disable them. `editing` has to come
+             * last — its `drag:node` binding has to win over viewport's pan,
+             * and a later group overrides an earlier one.
+             *
+             * @param state - `{ tone, gestures, drag }`.
+             * @returns The group names, in the order `attach` applies them.
+             */
+            function resolveGroups(state) {
+                const groups = [];
+                if (state.gestures) {
+                    groups.push('viewport');
+                }
+                groups.push('browse');
+                if (state.drag) {
+                    groups.push('editing');
+                }
+                return groups;
+            }
 
-// Add two child nodes
-mind.addChildNode('Node 1', mind.root.id);
-mind.addChildNode('Node 2', mind.root.id);
+            /**
+             * Picks the tone the Random tone option shows.
+             *
+             * `default` is deliberately absent from TONE_POOL: it is the
+             * absence of a tone, so picking it would make about one load in
+             * seven look like the checkbox did nothing.
+             *
+             * @returns One of the six named tones.
+             */
+            function randomTone() {
+                return TONE_POOL[Math.floor(Math.random() * TONE_POOL.length)];
+            }
 
-// Open mind map
-await jm.open(mind);`;
+            /**
+             * Renders the read-only initialization panel.
+             *
+             * The default tone is written before `open()` so the map is never
+             * painted in the default colour first and then re-coloured.
+             *
+             * @param options - `{ tone, groups }`; a null tone drops the
+             * default-tone block.
+             * @returns The code shown in the panel and executed by the page.
+             */
+            function renderInitCode(options) {
+                const blocks = [
+                    "// Create jsMind instance\nconst jm = await jsMind.create('jsmind_container');",
+                    '// Create mind map\nconst mind = new jsMind.Mind();'
+                ];
+                if (options.tone) {
+                    blocks.push(
+                        "// The Random tone option picked this one\n" +
+                        `mind.style.defaultTone = '${options.tone}';`
+                    );
+                }
+                blocks.push(
+                    '// Add two child nodes\n' +
+                    "mind.addChildNode('Node 1', mind.root.id);\n" +
+                    "mind.addChildNode('Node 2', mind.root.id);"
+                );
+                blocks.push('// Open mind map\nawait jm.open(mind);');
+                const quotedGroups = options.groups.map(group => `'${group}'`).join(',');
+                blocks.push(
+                    '// Bind the interaction groups the options above select\n' +
+                    `window.jmInteract = jsMind.interact.attach(jm, { groups: [${quotedGroups}] });`
+                );
+                return blocks.join('\n\n');
+            }
+
+            // ============================================================================
+            // Initialization options
+            // ============================================================================
+            // The three checkboxes are backed by the address bar, not by
+            // storage: this page is pasted into issues and chats as a link, so
+            // the address is its saved state. Each parameter is independent of
+            // the others, so `?drag=1` adds node dragging and leaves the two
+            // defaults that are on alone.
+            const Options = {
+                state: { ...DEFAULT_OPTIONS },
+
+                /**
+                 * Reads the address, ticks each box to match, and listens for
+                 * changes.
+                 */
+                init: function() {
+                    this.state = this.parse(new URLSearchParams(location.search));
+                    Object.keys(DEFAULT_OPTIONS).forEach(key => {
+                        const input = document.getElementById('option-' + key);
+                        if (!input) {
+                            return;
+                        }
+                        input.checked = this.state[key];
+                        input.addEventListener('change', () => {
+                            this.state[key] = input.checked;
+                            this.writeUrl();
+                            App.applyOptions(key);
+                        });
+                    });
+                },
+
+                /**
+                 * Resolves the address parameters into option state.
+                 *
+                 * Only `0` and `1` are accepted. Anything else (`?tone=true`)
+                 * warns once and keeps the default, so a hand-edited address
+                 * cannot throw or leave the page blank.
+                 *
+                 * @param params - The page's query string.
+                 * @returns The resolved state.
+                 */
+                parse: function(params) {
+                    const state = { ...DEFAULT_OPTIONS };
+                    Object.keys(DEFAULT_OPTIONS).forEach(key => {
+                        const name = OPTION_PARAMS[key];
+                        if (!params.has(name)) {
+                            return;
+                        }
+                        const raw = params.get(name);
+                        if (raw === '1') {
+                            state[key] = true;
+                        } else if (raw === '0') {
+                            state[key] = false;
+                        } else {
+                            console.warn(
+                                'Ignoring ' + name + '=' + raw + ': expected 0 or 1, keeping the default'
+                            );
+                        }
+                    });
+                    return state;
+                },
+
+                /**
+                 * @returns The interaction groups the current state selects.
+                 */
+                groups: function() {
+                    return resolveGroups(this.state);
+                },
+
+                /**
+                 * Writes the three options back into the address.
+                 *
+                 * `URLSearchParams(location.search)` and not a hand-built
+                 * string, so parameters someone else added (`utm_*`) survive.
+                 * `replaceState` and not `pushState`: ticking a box must not
+                 * put an entry in the history.
+                 */
+                writeUrl: function() {
+                    try {
+                        const params = new URLSearchParams(location.search);
+                        Object.keys(OPTION_PARAMS).forEach(key => {
+                            params.set(OPTION_PARAMS[key], this.state[key] ? '1' : '0');
+                        });
+                        history.replaceState(
+                            null,
+                            '',
+                            location.pathname + '?' + params.toString() + location.hash
+                        );
+                    } catch {
+                        // A file:// page refuses replaceState. The options
+                        // still work; only the shareable address is missing.
+                    }
+                }
+            };
 
             const INIT_WINDOW_VARIABLES = `window.jm = jm; window.mind = mind;`;
 
@@ -1215,6 +1424,110 @@ if (jm && mind) {
             };
 
             // ============================================================================
+            // Editor Storage
+            // ============================================================================
+            // Whatever is typed in the editor survives a reload. The value is a
+            // small envelope so an older format can be told apart from a
+            // corrupt entry. Every failure falls back to the default code:
+            // losing storage must never break the editor — the same rule as the
+            // Prism CDN, where the missing piece costs a feature and not the
+            // page.
+            const EDITOR_STORAGE_KEY = 'jsmind.playground.editor.v1';
+            const EDITOR_SAVE_DELAY = 400;
+
+            const EditorStore = {
+                /** Last text typed, kept for the synchronous pagehide flush. */
+                lastCode: null,
+                timer: null,
+
+                /**
+                 * Reads the stored code back.
+                 *
+                 * @returns The stored text, or null when there is nothing
+                 * usable (no entry, unreadable storage, another version).
+                 */
+                load: function() {
+                    try {
+                        const raw = localStorage.getItem(EDITOR_STORAGE_KEY);
+                        if (!raw) {
+                            return null;
+                        }
+                        const saved = JSON.parse(raw);
+                        if (!saved || saved.v !== 1 || typeof saved.code !== 'string') {
+                            return null;
+                        }
+                        return saved.code;
+                    } catch (error) {
+                        console.warn('Could not read the saved editor content:', error);
+                        return null;
+                    }
+                },
+
+                /**
+                 * Queues a save. Typing is a stream, so writing on every
+                 * keystroke would spend the whole storage budget on a page
+                 * that is still being edited.
+                 *
+                 * @param code - The textarea's current content.
+                 */
+                save: function(code) {
+                    this.lastCode = code;
+                    if (this.timer !== null) {
+                        clearTimeout(this.timer);
+                    }
+                    this.timer = setTimeout(() => {
+                        this.timer = null;
+                        this.flush();
+                    }, EDITOR_SAVE_DELAY);
+                },
+
+                /**
+                 * Writes the last typed content now.
+                 *
+                 * The default code is not worth an entry, so returning to it
+                 * removes the entry instead of storing it as if it were
+                 * something the reader wrote.
+                 */
+                flush: function() {
+                    if (this.lastCode === null) {
+                        return;
+                    }
+                    try {
+                        if (this.lastCode === DEFAULT_USER_CODE) {
+                            localStorage.removeItem(EDITOR_STORAGE_KEY);
+                        } else {
+                            localStorage.setItem(
+                                EDITOR_STORAGE_KEY,
+                                JSON.stringify({ v: 1, code: this.lastCode, savedAt: Date.now() })
+                            );
+                        }
+                    } catch (error) {
+                        console.warn('Could not save the editor content:', error);
+                    }
+                },
+
+                /**
+                 * Drops the stored code and any queued write.
+                 */
+                clear: function() {
+                    this.lastCode = null;
+                    if (this.timer !== null) {
+                        clearTimeout(this.timer);
+                        this.timer = null;
+                    }
+                    try {
+                        localStorage.removeItem(EDITOR_STORAGE_KEY);
+                    } catch (error) {
+                        console.warn('Could not clear the saved editor content:', error);
+                    }
+                }
+            };
+
+            // The debounce is up to 400ms behind the last keystroke; closing the
+            // tab inside that window must not lose the text.
+            window.addEventListener('pagehide', () => EditorStore.flush());
+
+            // ============================================================================
             // Code Editor Management
             // ============================================================================
             const CodeEditor = {
@@ -1222,23 +1535,24 @@ if (jm && mind) {
                 highlightPre: null,
                 highlightCode: null,
                 initCodeElement: null,
+                initCode: null,
 
                 init: function() {
-                    // Initialize read-only code display area
+                    // The read-only panel is an empty shell; its text is
+                    // generated from the options by setInitCode() below.
                     this.initCodeElement = document.getElementById('init-code-editor');
                     const initPre = document.createElement('pre');
                     initPre.className = 'code-display';
-                    const initCode = document.createElement('code');
-                    initCode.className = 'language-javascript';
-                    initCode.textContent = INIT_CODE;
-                    initPre.appendChild(initCode);
+                    this.initCode = document.createElement('code');
+                    this.initCode.className = 'language-javascript';
+                    initPre.appendChild(this.initCode);
                     this.initCodeElement.appendChild(initPre);
 
-                    // Both read-only snippets get token colours. The Setup one
-                    // ships in the page; this one was built just above, which is
-                    // why it is highlighted after insertion rather than before.
+                    // The Setup snippet ships in the page; the initialization
+                    // panel is written after insertion instead, which is why it
+                    // is highlighted by setInitCode() rather than here.
                     SyntaxHighlight.highlight(
-                        [document.getElementById('setup-code'), initCode].filter(Boolean)
+                        [document.getElementById('setup-code')].filter(Boolean)
                     );
 
                     // Initialize editable code editor.
@@ -1266,12 +1580,17 @@ if (jm && mind) {
                     codeEditorElement.appendChild(this.highlightPre);
 
                     this.textarea = document.createElement('textarea');
-                    this.textarea.value = DEFAULT_USER_CODE;
+                    // A reload restores what was typed; the stored copy is
+                    // filled in, never executed.
+                    this.textarea.value = EditorStore.load() ?? DEFAULT_USER_CODE;
                     this.textarea.className = 'code-textarea';
                     // No squiggles: they would be the only thing painted inside
                     // the transparent textarea.
                     this.textarea.spellcheck = false;
-                    this.textarea.addEventListener('input', () => this.syncHighlight());
+                    this.textarea.addEventListener('input', () => {
+                        this.syncHighlight();
+                        EditorStore.save(this.textarea.value);
+                    });
                     this.textarea.addEventListener('scroll', () => this.syncScroll());
                     codeEditorElement.appendChild(this.textarea);
 
@@ -1327,6 +1646,20 @@ if (jm && mind) {
                     }
                 },
 
+                /**
+                 * Fills the read-only initialization panel.
+                 *
+                 * @param code - The generated initialization code the page is
+                 * about to run.
+                 */
+                setInitCode: function(code) {
+                    if (!this.initCode) {
+                        return;
+                    }
+                    this.initCode.textContent = code;
+                    SyntaxHighlight.highlight([this.initCode]);
+                },
+
                 loadTemplate: function(templateName) {
                     const template = CODE_TEMPLATES.find(function(item) {
                         return item.id === templateName;
@@ -1373,6 +1706,12 @@ if (jm && mind) {
                         // handler below they would close the menu exactly as a
                         // click outside does.
                         event.stopPropagation();
+                        // Reset is an action on the editor, not a template, so
+                        // it is its own row and its own branch.
+                        if (event.target.closest('[data-reset]')) {
+                            self.reset();
+                            return;
+                        }
                         const option = event.target.closest('[data-template]');
                         if (!option) {
                             return;
@@ -1408,7 +1747,8 @@ if (jm && mind) {
 
                 /**
                  * Fills the menu from the single CODE_TEMPLATES list, one group
-                 * per category. Runs once: Reset replaces the map, not this menu.
+                 * per category, with Reset to default below them. Runs once:
+                 * picking a row only fills the editor.
                  */
                 build: function() {
                     const groups = new Map();
@@ -1436,6 +1776,24 @@ if (jm && mind) {
                         option.textContent = template.label;
                         group.appendChild(option);
                     }, this);
+
+                    // Reset sits below every template, behind a rule, because it
+                    // is an action on the editor rather than a template. It is
+                    // not a `data-template` row: select() and the aria reset
+                    // both walk that attribute, and this must be neither.
+                    const separator = document.createElement('div');
+                    separator.className = 'code-templates-separator';
+                    separator.setAttribute('role', 'separator');
+                    this.menu.appendChild(separator);
+
+                    const reset = document.createElement('button');
+                    reset.type = 'button';
+                    reset.className = 'code-templates-option';
+                    reset.setAttribute('role', 'option');
+                    reset.setAttribute('aria-selected', 'false');
+                    reset.setAttribute('data-reset', '');
+                    reset.textContent = 'Reset to default';
+                    this.menu.appendChild(reset);
                 },
 
                 isOpen: function() {
@@ -1511,6 +1869,24 @@ if (jm && mind) {
                     this.button.textContent = template.label;
                     this.button.setAttribute('title', template.label);
                     CodeEditor.loadTemplate(template.id);
+                },
+
+                /**
+                 * Puts the editor back to the default code and forgets the
+                 * stored copy.
+                 *
+                 * Like picking a template, this only fills the editor: it does
+                 * not execute the code and does not reset the map.
+                 */
+                reset: function() {
+                    this.close();
+                    this.menu.querySelectorAll('[data-template]').forEach(function(option) {
+                        option.setAttribute('aria-selected', 'false');
+                    });
+                    this.button.textContent = 'Choose…';
+                    this.button.removeAttribute('title');
+                    CodeEditor.setValue(DEFAULT_USER_CODE);
+                    EditorStore.clear();
                 }
             };
 
@@ -1523,6 +1899,45 @@ if (jm && mind) {
                  * before a new map is created on the same container.
                  */
                 interact: null,
+
+                /**
+                 * What the generated initialization code is built from.
+                 *
+                 * The tone is drawn once per load and only re-drawn when the
+                 * Random tone box changes: ticking Mouse gestures twice must
+                 * not repaint the map in a new colour, which would read as a
+                 * misfire.
+                 */
+                initOptions: { tone: null, groups: [] },
+
+                /**
+                 * Applies a changed option to the panel and to the live map,
+                 * without recreating the instance or reloading the page.
+                 *
+                 * @param changed - Which box changed (`tone` / `gestures` /
+                 * `drag`); only the tone box re-draws the colour.
+                 */
+                applyOptions: function(changed) {
+                    if (changed === 'tone') {
+                        this.initOptions.tone = Options.state.tone ? randomTone() : null;
+                    }
+                    this.initOptions.groups = Options.groups();
+                    CodeEditor.setInitCode(renderInitCode(this.initOptions));
+
+                    // Before the map exists the initialization code is the one
+                    // that applies these; executeInitCode() reads initOptions.
+                    if (!window.jm || !window.mind) {
+                        return;
+                    }
+                    if (changed === 'tone') {
+                        window.mind.style.defaultTone = this.initOptions.tone ?? 'default';
+                    }
+                    // attach() releases the session already bound to this
+                    // container, so there is nothing to detach first.
+                    this.interact = jsMind.interact.attach(window.jm, {
+                        groups: this.initOptions.groups
+                    });
+                },
 
                 /**
                  * Execute user code
@@ -1570,12 +1985,17 @@ if (jm && mind) {
                         return;
                     }
 
+                    // The panel shows exactly this text: the same string is
+                    // rendered and executed.
+                    const initCode = renderInitCode(App.initOptions);
+                    CodeEditor.setInitCode(initCode);
+
                     try {
-                        await CodeExecutor.execute(INIT_CODE + '\n' + INIT_WINDOW_VARIABLES);
+                        await CodeExecutor.execute(initCode + '\n' + INIT_WINDOW_VARIABLES);
                         console.log('Initialization code execution completed, mind map created');
-                        // attach() releases any session already bound to the same container
-                        // (src/interact/session.ts:656), so there is nothing to detach here.
-                        App.interact = jsMind.interact.attach(window.jm);
+                        // attach() is the last line of the generated code, which
+                        // is what lets the panel show the binding it describes.
+                        App.interact = window.jmInteract;
                         // Wait for DOM rendering to complete before setting up node click listener
                         setTimeout(() => {
                             NodeClickListener.setup();
@@ -1589,13 +2009,23 @@ if (jm && mind) {
                  * Initialize application
                  */
                 init: function() {
-                    // Initialize components
+                    // Initialize components. The options are parsed before the
+                    // editor renders, so the checkboxes and the panel are never
+                    // painted in one state and then corrected.
                     ConsoleOutput.init();
                     ConsoleInterceptor.setup();
                     NodeInfoBar.init();
+                    Options.init();
                     CodeEditor.init();
                     TemplateMenu.init();
 
+                    // One tone per load; the panel is filled from it and
+                    // executeInitCode() executes the same string.
+                    this.initOptions = {
+                        tone: Options.state.tone ? randomTone() : null,
+                        groups: Options.groups(),
+                    };
+                    CodeEditor.setInitCode(renderInitCode(this.initOptions));
 
                     // Setup event handlers using event delegation
                     this.setupEventHandlers();

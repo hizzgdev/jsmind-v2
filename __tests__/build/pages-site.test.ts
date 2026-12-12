@@ -1350,8 +1350,13 @@ describe('pages site assembly', () => {
         );
         assert.match(
             html,
-            /<button\b[^>]*\bid="code-templates-button"[^>]*>Templates…<\/button>/,
-            'the closed control should read Templates… until a template is picked'
+            /<button\b[^>]*\bid="code-templates-button"[^>]*>Choose…<\/button>/,
+            'the closed control names the action; the Templates label beside it already names the list'
+        );
+        assert.match(
+            html,
+            /<button\b[^>]*\bid="code-templates-button"[^>]*\baria-label="Choose a code template"/,
+            'the control needs an accessible name, since "Choose…" alone names no object'
         );
         assert.match(
             html,

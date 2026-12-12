@@ -37,6 +37,9 @@ const READY_TIMEOUT_MS = 15_000;
 /** Extra wait after nodes appear, so the delayed click listener is attached. */
 const LISTENER_DELAY_MS = 250;
 
+/** Where the playground keeps the typed editor text. */
+const EDITOR_STORAGE_KEY = 'jsmind.playground.editor.v1';
+
 /** Values shown in the playground info bar. */
 interface InfoBar {
     nodeId: string;
@@ -143,6 +146,7 @@ interface TemplatePicker {
         controlWidth: number;
         toolbarWidth: number;
         expanded: string | null;
+        buttonText: string;
     };
     open: {
         hidden: boolean;
@@ -177,6 +181,12 @@ interface TemplatePicker {
     rowFocused: boolean;
     /** Where focus landed after Escape closed the menu from a focused row. */
     focusAfterEscape: string;
+    /** The last row of the menu: Reset to default, behind a rule. */
+    reset: {
+        text: string;
+        previousRole: string | null;
+        isTemplateRow: boolean;
+    };
 }
 
 /** The code each View template puts in the editor after it is picked. */
@@ -185,6 +195,44 @@ interface ViewTemplates {
     zoom: string;
     center: string;
     buttonText: string;
+}
+
+/** The initialization panel and the three option boxes above it. */
+interface InitPanelState {
+    present: boolean;
+    tone: boolean;
+    gestures: boolean;
+    drag: boolean;
+    initText: string;
+    liveTone: string | null;
+    mind: boolean;
+}
+
+/** Two nodes and their centres, for a node-to-node drag. */
+interface NodeDragSetup {
+    nodeId: string;
+    siblingId: string;
+    rootId: string;
+    from: Point;
+    to: Point;
+    scale: number;
+}
+
+/** What a node drag left behind. */
+interface NodeDragResult {
+    parentId: string | null;
+    siblingId: string;
+    rootId: string;
+    scaleBefore: number;
+    scaleAfter: number;
+}
+
+/** The editor after the template menu's Reset to default row was clicked. */
+interface EditorResetState {
+    value: string;
+    stored: string | null;
+    buttonText: string;
+    resetRowFound: boolean;
 }
 
 /**
@@ -491,12 +539,21 @@ testWithShot('ui - the right column shows the CDN setup line above the read-only
             const initCode = initPre ? initPre.querySelector('code') : null;
             const textarea = document.querySelector('#code-editor textarea');
             const fontSize = el => (el ? Number.parseFloat(getComputedStyle(el).fontSize) : 0);
+            // The Initialization Code header also carries the option
+            // checkboxes, so read its title span rather than the whole header's
+            // text, which would now include the three labels.
+            const headerText = section => {
+                const header = section.querySelector('.panel-header');
+                if (!header) return '';
+                const title = header.firstElementChild;
+                return (title ? title.textContent : header.textContent).trim();
+            };
             const colors = el => (el
                 ? [...new Set([...el.querySelectorAll('.token')].map(token => getComputedStyle(token).color))]
                 : []);
 
             return {
-                headers: sections.map(section => section.querySelector('.panel-header').textContent),
+                headers: sections.map(headerText),
                 setupText: setupCode ? setupCode.textContent : '',
                 setupFontSize: fontSize(setupCode),
                 initFontSize: fontSize(initCode),
@@ -769,6 +826,13 @@ testWithShot('ui - the code editor paints a highlighted copy under a transparent
 });
 
 testWithShot('ui - the template picker stays narrow when closed and scrolls a capped, grouped menu', async () => {
+    // Every case in this file drives the same page, and the one above loads a
+    // template into the editor, so the control can arrive carrying a template
+    // name. This case is about the control's initial state and the menu, so
+    // measure it on a page that has not been touched yet.
+    await browser.navigate(`${server.origin}/example/playground.html`);
+    await waitForPlayground();
+
     const picker = await browser.evaluate<TemplatePicker>(
         `(async () => {
             const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -781,14 +845,13 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
                 return { present: false };
             }
 
-            // Whatever an earlier case left behind, start closed.
-            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-            await sleep(50);
+            // A fresh page starts closed; that initial state is the baseline.
 
             const closed = {
                 controlWidth: button.getBoundingClientRect().width,
                 toolbarWidth: bar.getBoundingClientRect().width,
                 expanded: button.getAttribute('aria-expanded'),
+                buttonText: button.textContent,
             };
 
             button.click();
@@ -862,6 +925,17 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
                 editorValue: textarea.value,
             };
 
+            // The last row is Reset to default, separated from the templates
+            // by a rule and deliberately not a template row.
+            const lastRow = menu.lastElementChild;
+            const reset = {
+                text: lastRow ? lastRow.textContent : '',
+                previousRole: lastRow && lastRow.previousElementSibling
+                    ? lastRow.previousElementSibling.getAttribute('role')
+                    : null,
+                isTemplateRow: lastRow ? lastRow.hasAttribute('data-template') : true,
+            };
+
             // The menu is a listbox, so whichever row was picked has to report
             // itself selected and the rest not.
             const selection = {
@@ -883,6 +957,7 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
                 closedByEscape,
                 rowFocused,
                 focusAfterEscape,
+                reset,
             };
         })()`,
         true
@@ -890,6 +965,11 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
 
     assert.ok(picker.present, 'the playground should render a template button over a template menu');
     assert.strictEqual(picker.closed.expanded, 'false', 'the picker starts closed');
+    assert.strictEqual(
+        picker.closed.buttonText,
+        'Choose…',
+        'the closed control names the action; the Templates label beside it already names the list'
+    );
     assert.ok(
         picker.closed.controlWidth < picker.closed.toolbarWidth / 2,
         `the closed control should follow its content, by ${picker.closed.controlWidth}px of a ${picker.closed.toolbarWidth}px toolbar`
@@ -940,6 +1020,18 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
     );
     assert.strictEqual(picker.selection.picked, 'true', 'the picked row should report itself selected');
     assert.strictEqual(picker.selection.other, 'false', 'a row that was not picked should not report selected');
+
+    assert.strictEqual(picker.reset.text, 'Reset to default', 'the menu should end with Reset to default');
+    assert.strictEqual(
+        picker.reset.previousRole,
+        'separator',
+        'Reset is an action on the editor, so a rule separates it from the templates'
+    );
+    assert.strictEqual(
+        picker.reset.isTemplateRow,
+        false,
+        'Reset must not be a data-template row: select() and the aria reset both walk that attribute'
+    );
 });
 
 testWithShot('ui - each View template demonstrates only its own viewport command', async () => {
@@ -1208,6 +1300,299 @@ testWithShot('ui - playground double-click fits the map the way fitToView shrink
         fitted.y,
         'double-click should leave the same origin y as fitToView shrink'
     );
+});
+
+testWithShot('ui - the init checkboxes follow the URL and the panel names the tone', async () => {
+    const read = (): Promise<InitPanelState> =>
+        browser.evaluate<InitPanelState>(`(() => {
+            const code = document.querySelector('#init-code-editor code');
+            const toneBox = document.getElementById('option-tone');
+            const gesturesBox = document.getElementById('option-gestures');
+            const dragBox = document.getElementById('option-drag');
+            return {
+                present: Boolean(code && toneBox && gesturesBox && dragBox),
+                tone: Boolean(toneBox && toneBox.checked),
+                gestures: Boolean(gesturesBox && gesturesBox.checked),
+                drag: Boolean(dragBox && dragBox.checked),
+                initText: code ? code.textContent : '',
+                liveTone: window.mind ? window.mind.style.defaultTone : null,
+                mind: Boolean(window.mind && window.mind.root),
+            };
+        })()`);
+
+    // Three zeros: every box off, and the panel must not name a tone it is not
+    // applying.
+    await browser.navigate(`${server.origin}/example/playground.html?tone=0&gestures=0&drag=0`);
+    await waitForPlayground();
+    const off = await read();
+    assert.ok(off.present, 'the initialization panel should render its three option boxes');
+    assert.deepStrictEqual(
+        [off.tone, off.gestures, off.drag],
+        [false, false, false],
+        'three zeros in the address should leave all three boxes unticked'
+    );
+    assert.ok(off.mind, 'the page should still build its map with every option off');
+    assert.doesNotMatch(off.initText, /defaultTone/, 'with Random tone off the panel must not name a tone');
+    assert.match(
+        off.initText,
+        /groups: \['browse'\]/,
+        `the panel should show the groups it actually bound, got ${JSON.stringify(off.initText)}`
+    );
+
+    // No parameters: the two defaults that are on stay on, drag stays off.
+    await browser.navigate(`${server.origin}/example/playground.html`);
+    await waitForPlayground();
+    const defaults = await read();
+    assert.deepStrictEqual(
+        [defaults.tone, defaults.gestures, defaults.drag],
+        [true, true, false],
+        'the default state is tone on, gestures on, drag off'
+    );
+    const named = defaults.initText.match(/mind\.style\.defaultTone = '([a-z]+)';/);
+    assert.ok(
+        named,
+        `the panel should name the default tone it applied, got ${JSON.stringify(defaults.initText)}`
+    );
+    const toneInPanel = named ? named[1] : null;
+    assert.strictEqual(
+        toneInPanel,
+        defaults.liveTone,
+        'the tone printed in the panel must be the tone the live map uses'
+    );
+    assert.match(
+        defaults.initText,
+        /groups: \['viewport','browse'\]/,
+        `the panel should show viewport and browse, got ${JSON.stringify(defaults.initText)}`
+    );
+
+    // An unreadable value keeps the default instead of throwing.
+    await browser.navigate(`${server.origin}/example/playground.html?tone=abc`);
+    await waitForPlayground();
+    const invalid = await read();
+    assert.deepStrictEqual(
+        [invalid.tone, invalid.gestures, invalid.drag],
+        [true, true, false],
+        'an unreadable ?tone= value should fall back to the default state'
+    );
+    assert.ok(invalid.mind, 'an unreadable parameter must not stop the page from initializing');
+    assert.match(invalid.initText, /defaultTone/, 'the default tone is still on, so the panel still names it');
+});
+
+testWithShot('ui - unchecking gestures stops zoom and pan without reloading', async () => {
+    await browser.navigate(`${server.origin}/example/playground.html`);
+    await waitForPlayground();
+
+    const centre = await browser.evaluate<Point>(`(() => {
+        const box = document.getElementById('jsmind_container').getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    })()`);
+
+    // Zoom in first. At scale 1 a pan is clamped away, so "the origin did not
+    // move" would be true whether or not the gesture was unbound.
+    await browser.evaluate('window.jm.commands.zoomTo(2.5)');
+    await browser.settle();
+    const zoomed = await browser.evaluate<{ scale: number }>('window.jm.commands.getViewport()');
+    assert.ok(zoomed.scale > 2, `the map should be zoomed in before the check, got ${zoomed.scale}`);
+
+    await browser.evaluate('document.getElementById(\'option-gestures\').click()');
+    await browser.settle();
+    const beforeOff = await browser.evaluate<{ x: number; y: number; scale: number }>(
+        'window.jm.commands.getViewport()'
+    );
+
+    await browser.wheelAt(centre.x, centre.y, -160);
+    await browser.settle();
+    const afterWheelOff = await browser.evaluate<{ scale: number }>('window.jm.commands.getViewport()');
+    assert.strictEqual(
+        afterWheelOff.scale,
+        beforeOff.scale,
+        'wheel zoom must stop once Mouse gestures is unchecked'
+    );
+
+    const blankOff = await browser.backgroundPoint('jsmind_container');
+    await browser.dragBy(blankOff, 90, 50);
+    const afterDragOff = await browser.evaluate<{ x: number; y: number }>('window.jm.commands.getViewport()');
+    assert.deepStrictEqual(
+        [afterDragOff.x, afterDragOff.y],
+        [beforeOff.x, beforeOff.y],
+        'a drag on the background must not pan while Mouse gestures is unchecked'
+    );
+
+    // Re-ticking the box brings the same gestures back, without a reload.
+    await browser.evaluate('document.getElementById(\'option-gestures\').click()');
+    await browser.settle();
+    const beforeOn = await browser.evaluate<{ x: number; y: number; scale: number }>(
+        'window.jm.commands.getViewport()'
+    );
+
+    await browser.wheelAt(centre.x, centre.y, 160);
+    await browser.settle();
+    const afterWheelOn = await browser.evaluate<{ scale: number }>('window.jm.commands.getViewport()');
+    assert.notStrictEqual(
+        afterWheelOn.scale,
+        beforeOn.scale,
+        `re-checking Mouse gestures should bring wheel zoom back, still ${beforeOn.scale}`
+    );
+
+    // Pan from a known pannable scale, so the check cannot pass by being
+    // against an edge.
+    await browser.evaluate('window.jm.commands.zoomTo(2.5)');
+    await browser.settle();
+    const beforePan = await browser.evaluate<{ x: number; y: number }>('window.jm.commands.getViewport()');
+    const blankOn = await browser.backgroundPoint('jsmind_container');
+    await browser.dragBy(blankOn, 90, 50);
+    const afterPan = await browser.evaluate<{ x: number; y: number }>('window.jm.commands.getViewport()');
+    assert.ok(
+        afterPan.x !== beforePan.x || afterPan.y !== beforePan.y,
+        `dragging the background should pan again once gestures are back; it stayed at ${beforePan.x}/${beforePan.y}`
+    );
+});
+
+testWithShot('ui - checking drag moves a node instead of panning', async () => {
+    await browser.navigate(`${server.origin}/example/playground.html?drag=1`);
+    await waitForPlayground();
+
+    const dragNode = async (fromLabel: string, toLabel: string): Promise<NodeDragResult> => {
+        const setup = await browser.evaluate<NodeDragSetup>(`(() => {
+            const root = document.getElementById('jsmind_container').shadowRoot;
+            const nodes = root ? [...root.querySelectorAll('.jsmind-node')] : [];
+            const find = label => nodes.find(el => el.textContent.trim() === label);
+            const from = find(${JSON.stringify(fromLabel)});
+            const to = find(${JSON.stringify(toLabel)});
+            const centre = el => {
+                const box = el.getBoundingClientRect();
+                return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+            };
+            return {
+                nodeId: from ? from.getAttribute('data-jm-node-id') : null,
+                siblingId: to ? to.getAttribute('data-jm-node-id') : null,
+                rootId: window.mind.root.id,
+                from: from ? centre(from) : null,
+                to: to ? centre(to) : null,
+                scale: window.jm.commands.getViewport().scale,
+            };
+        })()`);
+        assert.ok(setup && setup.nodeId && setup.siblingId, `both nodes should be rendered: ${fromLabel} and ${toLabel}`);
+        await browser.dragBy(setup.from, setup.to.x - setup.from.x, setup.to.y - setup.from.y);
+        const after = await browser.evaluate<{ parentId: string | null; scale: number }>(`(() => {
+            const node = window.mind.findNodeById(${JSON.stringify(setup.nodeId)});
+            return {
+                parentId: node && node.parent ? node.parent.id : null,
+                scale: window.jm.commands.getViewport().scale,
+            };
+        })()`);
+        return {
+            parentId: after.parentId,
+            siblingId: setup.siblingId,
+            rootId: setup.rootId,
+            scaleBefore: setup.scale,
+            scaleAfter: after.scale,
+        };
+    };
+
+    const reparented = await dragNode('Node 1', 'Node 2');
+    assert.strictEqual(
+        reparented.parentId,
+        reparented.siblingId,
+        'dropping Node 1 on Node 2 should reparent it under Node 2'
+    );
+    assert.strictEqual(
+        reparented.scaleAfter,
+        reparented.scaleBefore,
+        'moving a node must not zoom the map'
+    );
+
+    await browser.evaluate('document.getElementById(\'option-drag\').click()');
+    await browser.settle();
+    const dragChecked = await browser.evaluate<boolean>('document.getElementById(\'option-drag\').checked');
+    assert.strictEqual(dragChecked, false, 'the Drag nodes box should be unticked');
+
+    // Node 2 is still under the root, so the same kind of gesture with drag off
+    // either pans the map or leaves the tree alone — it never reparents. Origin
+    // is not asserted here: a reparent re-lays-out the map, so it moves either
+    // way.
+    const panned = await dragNode('Node 2', 'Node 1');
+    assert.strictEqual(
+        panned.parentId,
+        panned.rootId,
+        'with Drag nodes off the drag must not reparent the node'
+    );
+});
+
+testWithShot('ui - the editor restores typed code after a reload, and Reset to default clears it', async () => {
+    const url = `${server.origin}/example/playground.html`;
+
+    // Start from a clean slot: an earlier case may have left something in the
+    // editor, and this case is about the restore, not about the leftovers.
+    await browser.navigate(url);
+    await waitForPlayground();
+    await browser.evaluate(`localStorage.removeItem('${EDITOR_STORAGE_KEY}')`);
+    await browser.navigate(url);
+    await waitForPlayground();
+
+    const defaultCode = await browser.evaluate<string>(
+        'document.querySelector(\'#code-editor textarea\').value'
+    );
+    assert.ok(defaultCode.length > 0, 'a fresh editor should start from the default code');
+
+    const typed = 'console.log(\'restore probe\', Boolean(mind && mind.root));\n// typed into the editor, restored after a reload';
+    await browser.evaluate(`(() => {
+        const textarea = document.querySelector('#code-editor textarea');
+        textarea.value = ${JSON.stringify(typed)};
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        return textarea.value;
+    })()`);
+    // The save is debounced, so wait past the delay rather than racing it.
+    await browser.evaluate('new Promise(resolve => setTimeout(resolve, 700))', true);
+
+    await browser.navigate(url);
+    await waitForPlayground();
+
+    const restored = await browser.evaluate<string>(
+        'document.querySelector(\'#code-editor textarea\').value'
+    );
+    assert.strictEqual(restored, typed, 'a reload should restore what was typed');
+
+    const lines = await consoleLines();
+    assert.strictEqual(
+        lines.filter(line => line.text.includes('restore probe')).length,
+        0,
+        'the restored code is filled into the editor, never executed'
+    );
+
+    const reset = await browser.evaluate<EditorResetState>(
+        `(async () => {
+            const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+            const button = document.querySelector('#code-templates-button');
+            button.click();
+            await sleep(80);
+            const row = document.querySelector('#code-templates-menu [data-reset]');
+            if (!row) {
+                return { value: '', stored: 'no row', buttonText: button.textContent, resetRowFound: false };
+            }
+            row.click();
+            await sleep(120);
+            return {
+                value: document.querySelector('#code-editor textarea').value,
+                stored: localStorage.getItem('${EDITOR_STORAGE_KEY}'),
+                buttonText: button.textContent,
+                resetRowFound: true,
+            };
+        })()`,
+        true
+    );
+
+    assert.ok(reset.resetRowFound, 'the template menu should end with a Reset to default row');
+    assert.strictEqual(reset.value, defaultCode, 'Reset to default should refill the editor with the default code');
+    assert.strictEqual(reset.stored, null, 'Reset to default should forget the stored copy');
+    assert.strictEqual(reset.buttonText, 'Choose…', 'Reset to default should put the control back to its placeholder');
+
+    await browser.navigate(url);
+    await waitForPlayground();
+    const afterReload = await browser.evaluate<string>(
+        'document.querySelector(\'#code-editor textarea\').value'
+    );
+    assert.strictEqual(afterReload, defaultCode, 'after Reset a reload still shows the default code');
 });
 
 testWithShot('ui - with the CDN blocked the editor still reads and still executes', async () => {
