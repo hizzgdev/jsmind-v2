@@ -10,21 +10,21 @@ tags:
 
 > 适用版本：2.x（当前为 preview，内容可能随版本变化）
 
-只读图已经能嵌进页面了，但有的读者更习惯点按钮：放大、缩小、适应窗口、折叠分区。这篇在[只读展示](./169-embed-readonly-mind-map)之上，用**宿主页面自己的按钮**去调用已有的 `jm.commands`。jsMind **没有**自带的一套官方工具条；按钮长什么样、放哪里，由你的产品决定。
+只读图已经能嵌进页面了，但有的读者更习惯点按钮：放大、缩小、适应窗口、折叠分区。这一页用**你自己页面上的按钮**去调用已有的 `jm.commands`。jsMind **没有**自带的一套官方工具条；按钮长什么样、放哪里，由你的产品决定。
 
-本篇不做编辑，也不做自定义皮肤。关系边不写。
+本篇不做编辑，也不做自定义皮肤。
 
 <script setup>
 import sampleMap from '../../assets/170-roadmap.zh.json?url'
 </script>
 
-![带宿主工具条的本季度产品路线图](../../assets/170-roadmap.zh.png)
+![带工具条的本季度产品路线图](../../assets/170-roadmap.zh.png)
 
 ## 你将做成什么
 
 1. 在只读页上方加一条简单工具条
 2. 放大 / 缩小 / 适应窗口 / 平移 / 居中根节点
-3. 用 API 折叠或展开一级分区（不只依赖点 expander）
+3. 用 API 折叠或展开一级分区，不只依赖点展开器（expander）
 4. 跑通本仓库小例子
 
 示例导图：<a :href="sampleMap" download="quarter-roadmap.json">quarter-roadmap.json</a>
@@ -37,7 +37,7 @@ import sampleMap from '../../assets/170-roadmap.zh.json?url'
 
 ## 为什么要在页面上放工具条
 
-触摸板和滚轮不是人人都会用。文档站、大屏投屏、第一次打开的访客，往往需要一眼能找到的「适应窗口」和「放大」。工具条是宿主 UI；jsMind 只提供命令。
+触摸板和滚轮不是人人都会用。文档站、大屏投屏、第一次打开的访客，往往需要一眼能找到的「适应窗口」和「放大」。工具条是你页面自己的 UI；jsMind 只提供命令。
 
 ## 放大、缩小、适应窗口
 
@@ -92,7 +92,7 @@ document.querySelector('.toolbar').addEventListener('click', (event) => {
 });
 ```
 
-宿主持有 `jm`（或单独保存 `jm.commands` 引用），按钮只负责发命令——和键盘快捷键、菜单项是同一层。
+你的页面持有 `jm`（或单独保存 `jm.commands` 引用），按钮只负责发命令——和键盘快捷键、菜单项是同一层。
 
 ## 可运行的例子
 
@@ -107,14 +107,14 @@ npx --yes serve tutorials/examples/170-toolbar
 - `jm.commands.zoomTo` / `fitToView` / `panBy` / `centerOn` / `getViewport`
 - 缩放范围 0.1–4
 - 通过设置 `node.folded` 做工具条级折叠
-- 建立在只读嵌入的 `create` / `open` / `attach` 之上
+- 只读嵌入用的 `create` / `open` / `attach`
 
 ## 接下来可以看
 
 下一篇：[从网页里导出导图图片](./171-export-image-from-page)
 
 
-- [在网页里只读展示一张思维导图](./169-embed-readonly-mind-map) — 工具条之下的只读底
+- [在网页里只读展示一张思维导图](./169-embed-readonly-mind-map) — 只读嵌入
 - <a href="../../../docs/zh/reference/api/viewport.html">视口与显示命令</a>
 - <a href="../../../docs/zh/reference/interact.html">交互</a>
 - <a href="../../../playground.html">Playground</a>

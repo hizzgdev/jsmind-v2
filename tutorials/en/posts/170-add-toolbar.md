@@ -10,9 +10,9 @@ tags:
 
 > Applies to jsMind 2.x (currently a preview; details may change between releases).
 
-A read-only embed already works, but some readers prefer buttons: zoom in, zoom out, fit to view, fold sections. This page sits on top of [Embed a read-only mind map](./169-embed-readonly-mind-map) and drives the existing `jm.commands` from **host page buttons**. jsMind does **not** ship an official built-in toolbar; how the buttons look and where they live is your product’s choice.
+A read-only embed already works, but some readers prefer buttons: zoom in, zoom out, fit to view, fold sections. This page drives the existing `jm.commands` from **host page buttons**. jsMind does **not** ship an official built-in toolbar; how the buttons look and where they live is your product’s choice.
 
-This page does not add editing or a custom skin library. Relation edges are out of scope.
+This page does not add editing or a custom skin library.
 
 <script setup>
 import sampleMap from '../../assets/170-roadmap.en.json?url'
@@ -107,14 +107,14 @@ Open the printed URL; add `?lang=en` for the English map. Sample button labels a
 - `jm.commands.zoomTo` / `fitToView` / `panBy` / `centerOn` / `getViewport`
 - Zoom clamp 0.1–4
 - Toolbar-level fold via `node.folded`
-- Built on the read-only embed’s `create` / `open` / `attach`
+- The read-only embed’s `create` / `open` / `attach`
 
 ## What to read next
 
 Next: [Export a mind map image from a web page](./171-export-image-from-page)
 
 
-- [Embed a read-only mind map in a web page](./169-embed-readonly-mind-map) — the read-only base under the toolbar
+- [Embed a read-only mind map in a web page](./169-embed-readonly-mind-map) — read-only embedding
 - <a href="../../../docs/en/reference/api/viewport.html">Viewport and display commands</a>
 - <a href="../../../docs/en/reference/interact.html">Interact</a>
 - <a href="../../../playground.html">Playground</a>

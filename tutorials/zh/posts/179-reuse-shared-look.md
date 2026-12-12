@@ -12,7 +12,7 @@ tags:
 
 知识站或文档站里往往嵌很多张导图。如果每张图各自改一遍背景和品牌色，以后换一套外观就要扫全站。这篇把文档级外观收成**一份**可复用的 `style`，打开任意一张图时套上它；改这一处，新打开的图都跟着变。
 
-嵌入与只读浏览（`create` / `open` / `attach`）是集成的底。本篇建立在那一类能力之上，只讲外观复用。要在单个节点上改 tone 或字号，见[给指定节点上色，把重点标出来](./162-color-nodes-with-tones)与[在色调之外调整导图外观](./166-style-beyond-tones)。
+这一页假定你已经能把图嵌进页面并保持只读，只讲外观复用。要在单个节点上改色调或字号，见[给指定节点上色，把重点标出来](./162-color-nodes-with-tones)与[在色调之外调整导图外观](./166-style-beyond-tones)。
 
 下面用「蓝湾知识站」里两张不同内容的图作例子：新人入职路径、产品路线图。内容不同，外观同一份。
 
@@ -52,7 +52,7 @@ import sharedLook from '../../assets/179-shared-look.json?url'
 
 - 同一画布底色和品牌主色
 - 同一套字号 / 圆角
-- 节点仍用 `primary` / `success` / `warning` 等语气名
+- 节点仍用 `primary` / `success` / `warning` 等色调名
 
 如果把外观写进每一份 JSON 再手工同步，迟早会漂。更好的做法是：内容文件可以只带节点数据和少量节点 tone；**打开时**再套站点级 `sharedLook`。
 
@@ -110,7 +110,7 @@ export const sharedLook = {
 };
 ```
 
-这里同时包含了文档级几何（接近「整图换外观」）和品牌调色板（接近「按品牌色改语气」）。站点只需维护这一份。
+这里同时包含了文档级几何（接近「整图换外观」）和品牌调色板（接近「按品牌色改色调」）。站点只需维护这一份。
 
 ## 打开导图时套上这份配置
 
@@ -151,7 +151,7 @@ await openStyled('map-roadmap', './roadmap.zh.json');
 
 回落顺序没有变：
 
-- 颜色：`node.style.tone`（或显式颜色）> 主题里该语气的调色板
+- 颜色：`node.style.tone`（或显式颜色）> 主题里该色调的调色板
 - 几何：`node.style` 显式字段 > `mind.style.node` 文档默认
 
 所以路线图里「本季度」仍可设 `success`，「风险」仍可设 `warning`；它们吃的是共享调色板里的品牌色，而不是默认蓝绿橙。某个节点若写了自己的 `fontSize`，也不会被文档级 `node.fontSize` 盖掉。
@@ -168,7 +168,7 @@ $ npx --yes serve tutorials/examples/179-shared-look
 
 ## 接下来可以看
 
-- [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 节点仍用 tone 名
+- [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 节点仍用色调名
 - [在色调之外调整导图外观](./166-style-beyond-tones) — 个别节点的额外覆盖
 - <a href="../../../docs/zh/reference/api.html">API</a> — `create` / `open` / 序列化
 - <a href="../../../docs/zh/reference/interact.html">交互</a> — `attach` 只读浏览

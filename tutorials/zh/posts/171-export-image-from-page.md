@@ -10,9 +10,9 @@ tags:
 
 > 适用版本：2.x（当前为 preview，内容可能随版本变化）
 
-文档页上的路线图已经能看了；有时还要把当前画面存成 PNG，丢进幻灯片或聊天。这篇在[只读嵌入](./169-embed-readonly-mind-map)之上加一个宿主按钮，调用浏览器里的 `jm.commands.exportImage`（与实例上的 `jm.exportImage` 是同一能力）。这和 CLI 的 `export image` 同类，但触发方是网页，不是终端。
+文档页上的路线图已经能看了；有时还要把当前画面存成 PNG，丢进幻灯片或聊天。这一页在页面上加一个下载按钮，调用浏览器里的 `jm.commands.exportImage`（与实例上的 `jm.exportImage` 是同一能力）。这和 CLI 的 `export image` 同类，但触发方是网页，不是终端。
 
-不做 PDF，也不做服务端出图。关系边不写。
+不做 PDF，也不做服务端出图。
 
 <script setup>
 import sampleMap from '../../assets/171-roadmap.zh.json?url'
@@ -37,7 +37,7 @@ import sampleMap from '../../assets/171-roadmap.zh.json?url'
 
 ## 什么时候需要从页面导出
 
-读者要把当前图贴进周报或幻灯片，又不想装 CLI。宿主给一个按钮即可。若图是在 CI 里批量出的，仍更适合 CLI；本篇只覆盖**当前页上正在展示的那一张**。
+读者要把当前图贴进周报或幻灯片，又不想装 CLI。页面上给一个按钮即可。若图是在 CI 里批量出的，仍更适合 CLI；本篇只覆盖**当前页上正在展示的那一张**。
 
 ## 加上导出按钮并调用 exportImage
 
@@ -89,7 +89,6 @@ npx --yes serve tutorials/examples/171-export-image
 
 - `jm.commands.exportImage`（等同 `jm.exportImage`）
 - `JmExportImageOptions`：`scale` / `type` / `quality` / `transparent`
-- 建立在只读嵌入之上
 
 ## 接下来可以看
 

@@ -12,9 +12,7 @@ tags:
 
 A read-only embed is enough for browsing. To change structure inside your own product today, the right pattern is: **selection happens on the map; text edits and add/remove happen in host inputs and buttons**. In-map double-click text editing is not shipped yet — this page does not cover it. Official drag-to-move is available: the sample optionally turns on the `editing` group, without making drag the main lesson.
 
-This page builds a minimal editable page, not a full editor product (full mini-apps belong to later application topics). Relation edges are out of scope.
-
-It builds on [Embed a read-only mind map](./169-embed-readonly-mind-map).
+This page builds a minimal editable page, not a full editor product (full mini-apps belong to later application topics).
 
 <script setup>
 import sampleMap from '../../assets/172-agenda.en.json?url'
@@ -59,7 +57,7 @@ jm.commands.getContainer().addEventListener('click', (event) => {
 
 `hit.target` is `'node'` | `'expander'` | `'background'`; the first two include `nodeId`.
 
-`hitPlacement` is the public drop query for a drag gesture the host writes itself: pass the dragged node's id and the same coordinates, and it picks the candidate parent from the pointer (it never snaps to a nearby node), returning the `parentId`, `position` and `side` to hand to `mind.moveNode`. The library's own `editing` gesture does not go through it, so this page does not teach it as a standalone lesson. Look it up in the interact docs when you build a custom drag gesture.
+`hitPlacement` is a public query: pass the dragged node's id and the same coordinates, and it picks the candidate parent from the pointer (it never snaps to a nearby node), returning the `parentId`, `position` and `side` to hand to `mind.moveNode`. This API is for drag gestures you implement in your own page; the library's own `editing` gesture does not use it. See the interact docs when you build a custom drag gesture.
 
 ## Edit text from an input
 
@@ -97,7 +95,7 @@ Default `attach(jm)` is browse-only. To drag nodes on the map:
 attach(jm, { groups: ['viewport', 'browse', 'editing'] });
 ```
 
-Then: a drag on a non-root node moves it; a drag on the background or the root still pans; a double-click on the background still fits. Drop preview during the gesture is the library's own work — it picks the parent from the ghost, not from the pointer — so the host writes nothing and does not call `hitPlacement`.
+Then: a drag on a non-root node moves it; a drag on the background or the root still pans; a double-click on the background still fits. Drop preview during the gesture is the library's own work — it picks the parent from a copy of the dragged node that follows the pointer (the ghost), not from the pointer — so your page writes nothing and does not call `hitPlacement`.
 
 There is still **no** double-click text edit. Keep using the host input for words.
 
@@ -120,7 +118,7 @@ Open the page: click a node → edit text in the panel → add / remove children
 
 ## What to read next
 
-- [Embed a read-only mind map in a web page](./169-embed-readonly-mind-map) — the embed base
+- [Embed a read-only mind map in a web page](./169-embed-readonly-mind-map) — read-only embedding
 - <a href="../../../docs/en/reference/interact.html">Interact</a> — `editing` group
 - <a href="../../../docs/en/reference/node-content.html">Node content</a>
 - <a href="../../../docs/en/reference/api/mind.html">JmMind API</a>

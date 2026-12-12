@@ -16,8 +16,6 @@ If you have not used the CLI yet, start with [Build your first mind map with the
 
 The walkthrough uses a “Product docs navigation” outline: a JSON file is the source, the script writes an official `.json` map, then exports a PNG and an offline HTML page for the docs site. Your data can be about something else. What you are learning is the pipeline, not how to copy this navigation.
 
-This page does **not** cover relation edges.
-
 <script setup>
 import outlineData from '../../assets/167-docs-outline.en.json?url'
 import resultMap from '../../assets/167-docs-nav.en.json?url'

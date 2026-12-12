@@ -1,20 +1,20 @@
 ---
-title: 按品牌色改写语气调色板
+title: 按品牌色改写色调调色板
 id: 178
 date: "2026-12-08"
 tags:
   - 技巧
 ---
 
-# 按品牌色改写语气调色板
+# 按品牌色改写色调调色板
 
 > 适用版本：2.x（当前为 preview，内容可能随版本变化）
 
-产品里要嵌 jsMind 时，常见麻烦是：节点已经正确用了 `primary` / `success` / `warning`，可颜色仍是库的默认蓝绿橙，和品牌色对不上。这篇**不换语气名字**，只改 `mind.style.tones` 里的调色板，让整张图跟着品牌色走。
+产品里要嵌 jsMind 时，常见麻烦是：节点已经正确用了 `primary` / `success` / `warning`，可颜色仍是库的默认蓝绿橙，和品牌色对不上。这篇**不换色调名字**，只改 `mind.style.tones` 里的调色板，让整张图跟着品牌色走。
 
-调色板改的是**语气名对应的那组颜色**，不是某个节点的 tone，也不是单个节点的字号或边框。整图默认语气和共用几何见[给整张导图换一套文档级外观](./177-restyle-document-look)；本篇只盯调色板。
+调色板改的是**色调名对应的那组颜色**，不是某个节点的 tone，也不是单个节点的字号或边框。整图默认色调和共用几何见[给整张导图换一套文档级外观](./177-restyle-document-look)；本篇只盯调色板。
 
-下面用「蓝湾」内部工具里的「本周发布检查」作例子。图上的状态节点已经设好了语气名；要把填充色换成蓝湾青绿系，而不是把每个节点改成裸颜色。
+下面用「蓝湾」内部工具里的「本周发布检查」作例子。图上的状态节点已经设好了色调名；要把填充色换成蓝湾青绿系，而不是把每个节点改成裸颜色。
 
 <script setup>
 import startMap from '../../assets/178-before.zh.json?url'
@@ -25,7 +25,7 @@ import resultMap from '../../assets/178-after.zh.json?url'
 
 ## 你将做成什么
 
-1. 看清：品牌色和默认语气色对不上时，该改调色板，而不是改语气名
+1. 看清：品牌色和默认色调对不上时，该改调色板，而不是改色调名
 2. 用深合并只覆盖需要的颜色字段
 3. 节点继续设 `tone`，打开后整张图跟着品牌色
 4. 跑一个可嵌入的小例子（或下载改后 JSON）
@@ -46,7 +46,7 @@ import resultMap from '../../assets/178-after.zh.json?url'
 
 起始图里：
 
-| 节点 | 语气名 | 默认颜色（内置 `default`） |
+| 节点 | 色调名 | 默认颜色（内置 `default`） |
 | --- | --- | --- |
 | 根 / 未单独设 tone 的子节点 | `primary`（文档默认） | `#428bca` 蓝 |
 | 已通过 | `success` | `#5cb85c` 绿 |
@@ -54,11 +54,11 @@ import resultMap from '../../assets/178-after.zh.json?url'
 | 阻塞项 | `danger` | `#d9534f` 红 |
 | 说明 | `info` | `#5dc0de` 青 |
 
-蓝湾主色是青绿 `#0f766e`。如果把每个节点的 `background` 写成品牌色，以后改品牌、或换预设，都要再扫一遍节点。正确做法是：**语气名留着，只改调色板**。
+蓝湾主色是青绿 `#0f766e`。如果把每个节点的 `background` 写成品牌色，以后改品牌、或换预设，都要再扫一遍节点。正确做法是：**色调名留着，只改调色板**。
 
-## 保留语气名字，只改调色板
+## 保留色调名字，只改调色板
 
-把品牌覆盖写进文档级 `style.tones`。每种语气是一组 `fillColor` / `textColor` / `borderColor` / `lineColor`：
+把品牌覆盖写进文档级 `style.tones`。每种色调是一组 `fillColor` / `textColor` / `borderColor` / `lineColor`：
 
 ```json
 {
@@ -102,9 +102,9 @@ import resultMap from '../../assets/178-after.zh.json?url'
 }
 ```
 
-也可以只改某一个字段。解析时是**深合并**：`tones.primary.fillColor` 单独覆盖时，同语气的 `textColor` / `borderColor` / `lineColor` 仍来自内置预设，不会整段丢掉。
+也可以只改某一个字段。解析时是**深合并**：`tones.primary.fillColor` 单独覆盖时，同色调的 `textColor` / `borderColor` / `lineColor` 仍来自内置预设，不会整段丢掉。
 
-不要发明新的语气名，也不要指望有 `registerTheme`——当前公开路径就是覆盖内置 `default`。
+不要发明新的色调名，也不要指望有 `registerTheme`——当前公开路径就是覆盖内置 `default`。
 
 CLI 的 `mind set-style` 目前只能写 `--default-tone`，**写不了** `tones`。持久化请改 JSON 的 `style`，或在库里给 `mind.style` 赋值。
 
@@ -138,9 +138,9 @@ mind.style.tones = { primary: { fillColor: '#0f766e', textColor: '#ffffff', bord
 $ npx jsmind@2 node set-style release-check.json --node-id jm-… --tone success
 ```
 
-不必改成 `--background`。调色板一换，所有仍使用该语气名的节点一起变色——包括文档 `defaultTone` 指向的那些。
+不必改成 `--background`。调色板一换，所有仍使用该色调名的节点一起变色——包括文档 `defaultTone` 指向的那些。
 
-`defaultTone` 存的是语气**名字**，不是颜色快照。所以先改 `tones`，再改或不改 `defaultTone`，依赖默认语气的节点都会查到新调色板。
+`defaultTone` 存的是色调**名字**，不是颜色快照。所以先改 `tones`，再改或不改 `defaultTone`，依赖默认色调的节点都会查到新调色板。
 
 ## 在页面里套上品牌调色板
 
@@ -180,7 +180,7 @@ $ npx --yes serve tutorials/examples/178-brand-tones
 改后可以核对到：
 
 - 根节点和默认子节点是蓝湾青绿，不再是默认 `#428bca`
-- `success` / `warning` / `danger` / `info` 仍是原来的语气名，只是颜色换成品牌系
+- `success` / `warning` / `danger` / `info` 仍是原来的色调名，只是颜色换成品牌系
 - 节点 JSON 里没有写死 `background`，仍是 `"tone": "success"` 这种写法
 
 本页下载：
@@ -193,7 +193,7 @@ $ npx --yes serve tutorials/examples/178-brand-tones
 下一篇：[在自己的应用里复用同一套自定义外观](./179-reuse-shared-look)
 
 
-- [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 先选对语气名
+- [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 先选对色调名
 - [在色调之外调整导图外观](./166-style-beyond-tones) — 单个节点的字号 / 边框（不是调色板）
 - <a href="../../../docs/zh/design/theme-system.html">主题系统</a> — tone 与深合并
 - <a href="../../../docs/zh/reference/api/style.html">样式与主题 API</a> — `JmTonePalette`

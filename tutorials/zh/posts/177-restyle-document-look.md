@@ -10,7 +10,7 @@ tags:
 
 > 适用版本：2.x（当前为 preview，内容可能随版本变化）
 
-给一个节点上色调，或给它改字号、边框，解决的是「这一处要突出」。这篇做的是另一件事：为幻灯片或内部材料，把**整张图共用**的底色、默认语气、共用字号/圆角/线条一起改好。改的是 `mind.style`，不是某个节点的 `node.style`。
+给一个节点上色调，或给它改字号、边框，解决的是「这一处要突出」。这篇做的是另一件事：为幻灯片或内部材料，把**整张图共用**的底色、默认色调、共用字号/圆角/线条一起改好。改的是 `mind.style`，不是某个节点的 `node.style`。
 
 当前 2.x 只有一个内置预设：`default`。没有「注册一个新主题名」的公开 API。自定义做法是在 `mind.style` 里写覆盖，系统会深合并到 `default` 上。
 
@@ -25,7 +25,7 @@ import resultMap from '../../assets/177-after.zh.json?url'
 
 ## 你将做成什么
 
-1. 用 CLI 换文档默认语气（`defaultTone`）
+1. 用 CLI 换文档默认色调（`defaultTone`）
 2. 在 JSON 的 `style` 里改画布背景和共用几何（字号、圆角、内边距、线条、展开器）
 3. 看清：节点上已有的覆盖（例如「安全提醒」的 `warning`）仍然优先生效
 4. 导出改前 / 改后 PNG
@@ -61,7 +61,7 @@ import resultMap from '../../assets/177-after.zh.json?url'
 
 ```
 这是本周科学课提纲，要放进浅色讲义。请换一套文档级外观：
-默认语气改成 info；画布背景用米色 #f5f0e6；共用字号、圆角、内边距放大一点；连线略粗。
+默认色调改成 info；画布背景用米色 #f5f0e6；共用字号、圆角、内边距放大一点；连线略粗。
 「安全提醒」上已有的 warning 不要动。改完导出 PNG。
 ```
 
@@ -69,7 +69,7 @@ import resultMap from '../../assets/177-after.zh.json?url'
 
 agent 应当通过 CLI 能直接改的部分用 CLI；CLI 目前写不了的字段，再写进 JSON 顶层的 `style`。不要把字号写到每个节点上冒充「整图换外观」。
 
-### 1. 先换文档默认语气
+### 1. 先换文档默认色调
 
 CLI 的 `mind set-style` **目前只开放** `--default-tone`：
 
@@ -78,7 +78,7 @@ $ npx jsmind@2 mind set-style science-week.json --default-tone info
 set style of science-week.json: default-tone=info
 ```
 
-优先级是：`node.style.tone` > `mind.style.defaultTone` > `"default"`。「安全提醒」已有 `warning`，不会被这次默认语气盖掉。
+优先级是：`node.style.tone` > `mind.style.defaultTone` > `"default"`。「安全提醒」已有 `warning`，不会被这次默认色调盖掉。
 
 ### 2. 再改背景和共用几何
 
@@ -143,7 +143,7 @@ style: theme=default defaultTone=info overrides=defaultTone,background,node,line
 
 - 画布是米色，不再是默认白底
 - 没有自己 tone 的节点跟着 `info`，字号和圆角比改前更大
-- 「安全提醒」仍是 `warning` 橙——节点级覆盖优先于文档默认语气
+- 「安全提醒」仍是 `warning` 橙——节点级覆盖优先于文档默认色调
 - 连线比改前略粗
 
 本页下载：
@@ -155,13 +155,13 @@ style: theme=default defaultTone=info overrides=defaultTone,background,node,line
 
 | 想改的 | 改哪里 |
 | --- | --- |
-| 一个节点的语气色 | `node.style.tone` |
+| 一个节点的色调 | `node.style.tone` |
 | 一个节点的字号 / 边框 / 进入连线 | `node.style` |
-| 整张图共用的底色、默认语气、共用几何 | `mind.style` |
+| 整张图共用的底色、默认色调、共用几何 | `mind.style` |
 
 ## 接下来可以看
 
-下一篇：[按品牌色改写语气调色板](./178-retheme-tone-palettes)
+下一篇：[按品牌色改写色调调色板](./178-retheme-tone-palettes)
 
 
 - [给指定节点上色，把重点标出来](./162-color-nodes-with-tones) — 节点级 tone

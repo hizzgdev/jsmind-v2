@@ -16,8 +16,6 @@ tags:
 
 下面用「产品文档导航」作例子：一份大纲 JSON 是源数据，脚本生成官方 `.json`，再导出 PNG 和离线 HTML，放进文档站。你的数据可以是别的主题；要学的是这条流水线，不是抄这份导航。
 
-本页**不写**关系边（edge）。
-
 <script setup>
 import outlineData from '../../assets/167-docs-outline.zh.json?url'
 import resultMap from '../../assets/167-docs-nav.zh.json?url'
@@ -107,7 +105,7 @@ CLI 适合「可重复、可进仓库」的生成；不适合把终端当成画�
 
 - `title` → 根节点文字（同时也是 `meta.name`）
 - `side` → 仅一级栏目使用（`left` / `right`）；更深节点不要写 side
-- `tone` → 栏目节点的色调；页面节点跟文档默认语气
+- `tone` → 栏目节点的色调；页面节点跟文档默认色调
 - 这份文件是**源数据**，不是 jsMind 的 `.json`；导图由脚本生成
 
 可下载：<a :href="outlineData" download="docs-outline.json">docs-outline.json</a>
@@ -150,7 +148,7 @@ for (const section of outline.sections) {
 }
 ```
 
-`--side` 只在父节点是根时合法；脚本里因此只给一级栏目传 side。`mind set-style --default-tone primary` 设的是文档默认语气：没有自己 `tone` 的页面节点会跟它走。
+`--side` 只在父节点是根时合法；脚本里因此只给一级栏目传 side。`mind set-style --default-tone primary` 设的是文档默认色调：没有自己 `tone` 的页面节点会跟它走。
 
 本地跑一遍：
 
@@ -177,9 +175,9 @@ export JSMIND_BIN="$(pwd)/node_modules/.bin/jsmind"
 
 | 规则 | CLI |
 | --- | --- |
-| 整张图默认语气 | `mind set-style --default-tone primary` |
+| 整张图默认色调 | `mind set-style --default-tone primary` |
 | 栏目按大纲里的 `tone` | `node set-style --tone …` |
-| 页面节点不单独设 tone | 继承文档默认语气 |
+| 页面节点不单独设 tone | 继承文档默认色调 |
 
 色调**不继承**：子节点不会自动拿到父节点的 `tone`。若某一页也要强调，在大纲里为该页加字段，并在脚本里同样调用 `node set-style`。更细的字号、边框、连线是节点级外观课题，不在本篇展开。
 

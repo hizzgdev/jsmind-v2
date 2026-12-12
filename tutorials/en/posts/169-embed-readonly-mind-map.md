@@ -10,13 +10,13 @@ tags:
 
 > Applies to jsMind 2.x (currently a preview; details may change between releases).
 
-You already have a finished map and want it on a docs site, a wiki page, or a product screen: readers can view, pan, zoom, and fold, but they must not change the content. This page builds that foundation. Toolbars, image export, and host-side editing all sit on top of it.
+You already have a finished map and want it on a docs site, a wiki page, or a product screen: readers can view, pan, zoom, and fold, but they must not change the content. This page covers only embedding a map and keeping it read-only.
 
 If you are still drawing maps with an agent or the CLI, start with [Build your first mind map with the jsMind Skill](./161-first-mind-map-with-skill) or [Generate a mind map from existing data with a script](./167-generate-mind-map-from-data). This page starts from an **existing official `.json`** and shows how to embed it.
 
 The walkthrough embeds “this quarter’s product roadmap” on a product docs page. Your map can be about something else. You are learning the embed steps, not copying this roadmap.
 
-This page does **not** cover relation edges, toolbars, export buttons, or edit forms.
+This page adds no toolbar, export button, or edit form.
 
 <script setup>
 import sampleMap from '../../assets/169-roadmap.en.json?url'
@@ -142,7 +142,7 @@ Open the URL the server prints; add `?lang=en` for the English map. The full `ma
 - `jsMind.create` / `open`
 - `jsMind.Serializer.create('json')` → `deserialize`
 - `attach()` (default `viewport` + `browse`, including touch)
-- `detach` (when tearing down)
+- `detach` (when the page is torn down)
 - `jm.commands.fitToView`
 - Default `viewportMode: 'viewport'` (with a brief contrast to `'native'`)
 

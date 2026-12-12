@@ -10,13 +10,13 @@ tags:
 
 > 适用版本：2.x（当前为 preview，内容可能随版本变化）
 
-要把一张已经画好的导图嵌进自己的文档站、Wiki 或产品页：读者能看、能平移缩放、能折叠，但不能改内容。这篇做的就是这个底——后面加工具条、导出、宿主编辑，都建立在它上面。
+要把一张已经画好的导图嵌进自己的文档站、Wiki 或产品页：读者能看、能平移缩放、能折叠，但不能改内容。这一页只做这一件事。
 
 如果你还在用 Agent 或 CLI 画图，可以先看[用 jsMind Skill 做你的第一张思维导图](./161-first-mind-map-with-skill)或[用脚本从已有数据生成思维导图](./167-generate-mind-map-from-data)。本篇从**已有的官方 `.json`** 出发，讲怎么嵌进网页。
 
 下面用「产品文档站嵌本季度路线图」作例子。图可以换成你们自己的；学的是嵌入步骤，不是抄这张路线图。
 
-本篇不写关系边，也不加工具条、导出按钮或编辑框。
+本篇不加工具条、导出按钮或编辑框。
 
 <script setup>
 import sampleMap from '../../assets/169-roadmap.zh.json?url'
@@ -43,7 +43,7 @@ import sampleMap from '../../assets/169-roadmap.zh.json?url'
 
 ## 要做成什么
 
-产品文档页中间有一张路线图：读者滚轮缩放、拖动画布、点 expander 折叠分区。页面上**没有**改文字或拖节点的入口——那是只读展示。
+产品文档页中间有一张路线图：读者滚轮缩放、拖动画布、点展开器（expander）折叠分区。页面上**没有**改文字或拖节点的入口——那是只读展示。
 
 ## 引入 jsMind（以 ESM 为主）
 
@@ -125,7 +125,7 @@ await jm.commands.fitToView();
 1. 不要调用改模型的 API（`addNode`、`removeNode`、改 `content` 等）
 2. `attach` 时不要加入 `editing` 组
 
-读者仍可用浏览手势看大图；折叠改的是文档里的 `folded` 字段，属于浏览，不是「编辑产品」。若宿主完全不想让折叠落进稍后的序列化结果，需要自己在保存策略里处理——本篇不做保存。
+读者仍可用浏览手势看大图；折叠改的是文档里的 `folded` 字段，属于浏览，不是「编辑产品」。若你自己的页面完全不想让折叠落进稍后的序列化结果，需要自己在保存策略里处理——本篇不做保存。
 
 ## 可运行的例子怎么打开
 
@@ -142,7 +142,7 @@ npx --yes serve tutorials/examples/169-readonly-embed
 - `jsMind.create` / `open`
 - `jsMind.Serializer.create('json')` 的 `deserialize`
 - `attach()`（默认 `viewport` + `browse`，含触摸）
-- `detach`（拆页时）
+- `detach`（销毁页面实例时）
 - `jm.commands.fitToView`
 - 默认 `viewportMode: 'viewport'`（对比提一句 `'native'`）
 

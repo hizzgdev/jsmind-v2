@@ -16,8 +16,6 @@ If you have not drawn a map from scratch yet, start with [Build your first mind 
 
 The walkthrough uses a “New product launch checklist” as the example. A planning meeting just finished, and a few places look wrong. Yours can be about something else. What you are learning is how to fix structure for real reasons, not how to copy this checklist.
 
-This page does **not** cover relationship edges.
-
 <script setup>
 import startMap from '../../assets/165-before.en.json?url'
 import resultMap from '../../assets/165-after.en.json?url'
