@@ -41,6 +41,29 @@ jsmind-v2/
 - **开发流程**（自动化协作怎么跑）在 `team/automations/`，两条并存：weka（webhook + kanban，当前主流程）入口 `team/automations/weka/README.md`；hubie（grokbot 侧协作）入口 `team/automations/hubie/README.md`。
 - 其余规则去哪找，见 `team/README.md`。
 
+## 会话标题标注
+
+本仓库的会话标题按 `<类别>: <主题> [#N, #M...]` 标注。类别用短缩写：`prod` / `docs` / `dev` / `gen`。由 agent 主动维护：一旦能判断类别就标上；发现类别变了、或会话文本里出现新的 issue/PR 编号，就直接改，不用问。
+
+按下面的顺序判定，取第一个命中的类别：
+
+1. **会话没有改动仓库里的任何文件** → `gen`
+   通用知识问答、概念解释、闲聊、项目管理讨论，都算这里。
+2. **改动会影响 npm 发布物**（`package.json` 的 `files` 字段列出的 dist 产物，即由 `src/**` 编译出的那些） → `prod`
+   包括改 `src/**`，以及改构建配置、依赖等会改变产物内容的情况。
+3. **改动是用户读的文档、教程或展示页面**（`README*`、`docs/**`、`tutorials/**`、`example/` 下的 playground 与 demo 页面） → `docs`
+4. **其余所有仓库文件变化** → `dev`
+   `team/**`、测试、CI、脚本、发版、约定、agent 指令等。
+
+边界：
+- 看产出，不看话题。解释 ESM 不动文件是 `gen`，把解释写进 `team/archive/` 是 `dev`。
+- 一个会话涉及多类改动时，按优先级取最高的那个（`prod` > `docs` > `dev`），与 `commit-types.md` 的处理方式一致；中途类别变了就改标题。
+- `docs` 与 commit type 的 `docs` 范围有意不同：提交类型里 `tutorials/**` 兜底算 `team`，会话标签里算 `docs`。
+
+编号：只取会话文本里出现的 `#数字`，issue 和 PR 都算（GitHub 共用编号空间），多个用 `, ` 分隔写在末尾。不做工具调用去查证或补全。
+
+示例：`docs: UI 超时问题 #124, #234` / `gen: 解释什么叫 esm`
+
 ## Branch & PR
 
 **所有改动走 PR，不直接推 master。**

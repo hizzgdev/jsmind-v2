@@ -21,11 +21,14 @@ _site
 # agent scratch space (experiments, screenshots, probes)
 /tmp/
 
+# WorkBuddy local session state (memory, conversation records) — not repo content
+/.workbuddy/
+
 # UI test failure screenshots: diagnostic material, uploaded to the run's
 # Actions artifacts by .github/workflows/ci.yml and never committed
 /test-results/
 
-# 含凭证的本机约定，切勿提交
+# Local conventions that may carry credentials — never commit
 /AGENTS.local.md
 
 # VitePress cache and default build output
@@ -34,13 +37,13 @@ docs/.vitepress/dist/
 tutorials/.vitepress/cache/
 tutorials/.vitepress/dist/
 
-# weka webhook 真实配置（含 secret），仓库里只保留 config.example.json
+# weka webhook live config (contains a secret); only config.example.json is tracked
 /team/automations/weka/config.json
 
-# weka 自动化的 worktree 工作区（Cody/Reed 的隔离目录，带独立 .git），勿提交
+# weka automation worktree workspaces (Cody/Reed's isolated dirs with their own .git) — never commit
 /.worktrees/
 
-# Python 字节码（webhook 脚本本地跑过就会有）
+# Python bytecode (generated when the webhook scripts run locally)
 __pycache__/
 *.pyc
 .hermes/
