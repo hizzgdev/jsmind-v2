@@ -11,11 +11,12 @@
  * assembly renders `site/index.html` into `_site/index.html`, and the checkout
  * keeps exactly one copy of the markup.
  *
- * The page in `example/` is a module script whose src is `../dist/jsmind.js`.
- * That relative path is what `npm run server` needs. The command copies the
- * page to the site root and the bundle beside it, and rewrites only the src.
- * `type` may sit on either side of `src`. The Pages workflow checks the
- * Release tag and runs the command; the command itself does not look at git.
+ * The page in `example/` loads two classic scripts whose srcs are
+ * `../dist/jsmind.umd.js` and `../dist/jsmind.interact.umd.js`, in that order.
+ * Those relative paths are what `npm run server` needs. The command copies the
+ * page to the site root and the two bundles beside it, and rewrites only the
+ * srcs. The Pages workflow checks the Release tag and runs the command; the
+ * command itself does not look at git.
  *
  * Docs and tutorials output are verified by running the VitePress build
  * against this repository into a temporary directory. The root-file fixture
@@ -50,7 +51,6 @@ import {
     injectGtmHead,
     landingPageHtml,
     LOCAL_ICON_HREF_PREFIX,
-    moduleScriptSrcs,
     PUBLIC_DIR,
     renderSitePage,
     rewritePlayground,
@@ -475,8 +475,8 @@ function fixturePlayground(): string {
         icons,
         '</head>',
         '<body>',
-        '<script src="../dist/jsmind.js" type="module"></script>',
-        '<script defer src="../dist/jsmind.interact.umd.js"></script>',
+        '<script src="../dist/jsmind.umd.js"></script>',
+        '<script src="../dist/jsmind.interact.umd.js"></script>',
         '</body>',
         '</html>',
         '',
@@ -513,7 +513,7 @@ function writeRootSiteFixture(dir: string, options: { skill?: boolean; page?: bo
     mkdirSync(join(dir, 'dist'), { recursive: true });
     mkdirSync(join(dir, PUBLIC_DIR), { recursive: true });
     mkdirSync(join(dir, SKILL_DIR, 'jsmind', 'references'), { recursive: true });
-    writeFileSync(join(dir, 'dist', 'jsmind.js'), 'export {}\n');
+    writeFileSync(join(dir, 'dist', 'jsmind.umd.js'), 'window.jsMind = {};\n');
     writeFileSync(join(dir, 'dist', 'jsmind.interact.umd.js'), '/* interact */\n');
     writeFileSync(join(dir, 'example', 'playground.html'), fixturePlayground());
     if (options.page !== false) {
@@ -1273,14 +1273,21 @@ describe('pages site assembly', () => {
         );
     });
 
-    it('keeps the source playground on the local bundle path', () => {
+    it('keeps the source playground on the local bundle paths', () => {
         const html = readFileSync(join(ROOT, 'example/playground.html'), 'utf8');
-        assert.deepStrictEqual(moduleScriptSrcs(html), ['../dist/jsmind.js']);
-        assert.ok(html.includes('../dist/jsmind.interact.umd.js'));
+        // The two classic tags, core first: interact extends the `jsMind` the
+        // core assigns, so a page that loaded them the other way round would
+        // throw on the first `jsMind.interact` call.
+        assert.ok(html.includes('src="../dist/jsmind.umd.js"'));
+        assert.ok(html.includes('src="../dist/jsmind.interact.umd.js"'));
+        assert.ok(
+            html.indexOf('src="../dist/jsmind.umd.js"') < html.indexOf('src="../dist/jsmind.interact.umd.js"'),
+            'the core script should load before the interact script'
+        );
 
         const published = rewritePlayground(html);
-        assert.deepStrictEqual(moduleScriptSrcs(published), ['jsmind.js']);
-        assert.ok(!published.includes('../dist/jsmind.js'));
+        assert.ok(published.includes('src="jsmind.umd.js"'));
+        assert.ok(!published.includes('../dist/jsmind.umd.js'));
         assert.ok(!published.includes('../dist/jsmind.interact.umd.js'));
         assert.ok(published.includes('src="jsmind.interact.umd.js"'));
     });
@@ -1399,7 +1406,7 @@ describe('pages site assembly', () => {
         assert.ok(!published.includes(LOCAL_ICON_HREF_PREFIX));
     });
 
-    it('accepts type after src, and rejects a classic script', () => {
+    it('rewrites the classic script pair and still rejects a page that would render nothing', () => {
         // The page must also link the icons: `rewritePlayground` refuses a
         // published playground whose tab icon the site has no address for, so
         // the fixture a minimal page is allowed to be still carries them.
@@ -1407,28 +1414,35 @@ describe('pages site assembly', () => {
             .join('');
         const publishedIcons = SITE_ICON_FILES.map((name) => `<link rel="icon" href="${name}">`)
             .join('');
-        const interact = '<script defer src="../dist/jsmind.interact.umd.js"></script>';
-        const publishedInteract = '<script defer src="jsmind.interact.umd.js"></script>';
-        const reversed = `${icons}<script src="../dist/jsmind.js" type="module"></script>${interact}`;
+        const core = '<script src="../dist/jsmind.umd.js"></script>';
+        const interact = '<script src="../dist/jsmind.interact.umd.js"></script>';
+        const publishedInteract = '<script src="jsmind.interact.umd.js"></script>';
+
+        // The shape the playground ships: two classic tags, core first. The
+        // rewrite replaces the src and leaves every other attribute alone, so
+        // a tag with an extra attribute still publishes as written.
         assert.strictEqual(
-            rewritePlayground(reversed),
-            `${publishedIcons}<script src="jsmind.js" type="module"></script>${publishedInteract}`
+            rewritePlayground(`${icons}${core}${interact}`),
+            `${publishedIcons}<script src="jsmind.umd.js"></script>${publishedInteract}`
+        );
+        assert.strictEqual(
+            rewritePlayground(`${icons}<script src="../dist/jsmind.umd.js" defer></script>${interact}`),
+            `${publishedIcons}<script src="jsmind.umd.js" defer></script>${publishedInteract}`
         );
 
+        // The ESM bundle is no longer an accepted src: a page that still
+        // points at `../dist/jsmind.js` would publish a script the site does
+        // not copy.
         assert.throws(
-            () => rewritePlayground(`${icons}<script src="../dist/jsmind.js"></script>${interact}`),
-            /does not load jsmind\.js as a module/
-        );
-        assert.throws(
-            () => rewritePlayground(`${icons}<script type="module" src="jsmind.js"></script>`),
+            () => rewritePlayground(`${icons}<script type="module" src="../dist/jsmind.js"></script>${interact}`),
             /has no script/
         );
         assert.throws(
-            () => rewritePlayground(`<script src="../dist/jsmind.js" type="module"></script>${interact}`),
+            () => rewritePlayground(`<script src="../dist/jsmind.umd.js"></script>${interact}`),
             /does not link favicon\.svg/
         );
         assert.throws(
-            () => rewritePlayground(`${icons}<script src="../dist/jsmind.js" type="module"></script>`),
+            () => rewritePlayground(`${icons}${core}`),
             /has no script/
         );
     });
@@ -1473,7 +1487,7 @@ describe('pages site assembly', () => {
             );
             assert.ok(!index.includes('{{'), 'no slot should reach the published page');
             assert.ok(index.includes('href="docs/"'), 'the published index should keep the page links');
-            assert.strictEqual(readFileSync(join(dir, '_site', 'jsmind.js'), 'utf8'), 'export {}\n');
+            assert.strictEqual(readFileSync(join(dir, '_site', 'jsmind.umd.js'), 'utf8'), 'window.jsMind = {};\n');
             assert.strictEqual(
                 readFileSync(join(dir, '_site', 'jsmind.interact.umd.js'), 'utf8'),
                 '/* interact */\n'
@@ -1493,8 +1507,8 @@ describe('pages site assembly', () => {
                 publishedIcons,
                 '</head>',
                 '<body>',
-                '<script src="jsmind.js" type="module"></script>',
-                '<script defer src="jsmind.interact.umd.js"></script>',
+                '<script src="jsmind.umd.js"></script>',
+                '<script src="jsmind.interact.umd.js"></script>',
                 '</body>',
                 '</html>',
                 '',

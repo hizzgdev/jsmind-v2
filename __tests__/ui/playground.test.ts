@@ -607,18 +607,19 @@ testWithShot('ui - the right column shows the CDN setup line above the read-only
     );
 
     // The escaped tags are shown as text: the page itself keeps loading the
-    // local bundle, and @2 (not @latest, still v1) is the range the docs
+    // local bundles, and @2 (not @latest, still v1) is the range the docs
     // advertise. Both lines are in the block because the initialization code
     // below calls `jsMind.interact.attach`, which the core bundle alone does
-    // not define; the interact line is deferred so it cannot run before the
-    // deferred core module and be overwritten by it.
+    // not define. They are classic scripts, core first: the interact wrapper
+    // extends the global the core assigns, and classic scripts run in
+    // document order.
     assert.strictEqual(
         view.setupText,
         [
-            '<script type="module" src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.js"></script>',
-            '<script defer src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.interact.umd.js"></script>',
+            '<script src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.umd.js"></script>',
+            '<script src="https://cdn.jsdelivr.net/npm/jsmind@2/dist/jsmind.interact.umd.js"></script>',
         ].join('\n'),
-        'the Setup block should show the core script tag and the interact one below it, as text'
+        'the Setup block should show the classic core script and the interact one below it, as text'
     );
 
     assert.ok(
@@ -665,6 +666,48 @@ testWithShot('ui - the right column shows the CDN setup line above the read-only
     assert.ok(view.initTokens > 0, 'the initialization code should be tokenized after it is inserted');
     assert.ok(view.setupColors.length > 1, `the Setup line should use more than one token colour, got ${view.setupColors.join(', ')}`);
     assert.ok(view.initColors.length > 1, `the initialization code should use more than one token colour, got ${view.initColors.join(', ')}`);
+});
+
+testWithShot('ui - the Setup header links the ESM tutorial beside its title', async () => {
+    const link = await browser.evaluate<{
+        found: boolean;
+        href: string | null;
+        target: string | null;
+        rel: string | null;
+        text: string;
+        title: string;
+        width: number;
+        height: number;
+    }>(`(() => {
+        const header = document.querySelector('.code-section-setup .panel-header');
+        const a = header ? header.querySelector('a.setup-doc-link') : null;
+        const box = a ? a.getBoundingClientRect() : null;
+        const title = header ? header.querySelector('span') : null;
+        return {
+            found: !!a,
+            href: a ? a.getAttribute('href') : null,
+            target: a ? a.getAttribute('target') : null,
+            rel: a ? a.getAttribute('rel') : null,
+            text: a ? a.textContent.replace(/\\s+/g, ' ').trim() : '',
+            title: title ? title.textContent.trim() : '',
+            width: box ? box.width : 0,
+            height: box ? box.height : 0,
+        };
+    })()`);
+
+    assert.ok(link.found, 'the Setup header should carry a link to the ESM tutorial');
+    // Root-relative, like the header's Docs link: the origin is whichever one
+    // serves the page, so a preview link stays on the preview site.
+    assert.strictEqual(link.href, '/tutorials/en/posts/169-embed-readonly-mind-map.html');
+    assert.strictEqual(link.target, '_blank');
+    assert.ok(link.rel?.split(/\s+/).includes('noopener'), 'the link should use rel=noopener');
+    assert.ok(link.rel?.split(/\s+/).includes('noreferrer'), 'the link should use rel=noreferrer');
+    assert.strictEqual(link.title, 'Setup (Read-only)', 'the title should stay the header text');
+    assert.match(link.text, /^ESM setup/, 'the link should say it leads to the ESM form');
+    assert.ok(
+        link.width > 0 && link.height > 0,
+        `the link should paint a non-zero box, got ${link.width}x${link.height}`
+    );
 });
 
 testWithShot('ui - the code editor paints a highlighted copy under a transparent textarea and keeps the two aligned', async (t: TestContext) => {

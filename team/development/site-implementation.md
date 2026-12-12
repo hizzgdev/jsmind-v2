@@ -47,11 +47,11 @@
 
 `example/playground.html` 同时是开发者本地跑的页面（`npm run server`）和线上 playground 的源文件。它在仓库里用仓库相对路径：
 
-- `<script type="module" src="../dist/jsmind.js">` —— 库本体，模块脚本，顺带装好 `window.jsMind`；
-- `<script defer src="../dist/jsmind.interact.umd.js">` —— 交互扩展，经典 UMD，`defer` 让它在模块之后执行，才能扩展 `jsMind.interact`；
+- `<script src="../dist/jsmind.umd.js">` —— 库本体，经典 UMD，wrapper 自己装好全局 `jsMind`；
+- `<script src="../dist/jsmind.interact.umd.js">` —— 交互扩展，经典 UMD，排在核心之后按文档顺序执行，才能 `extend` 出 `jsMind.interact`；
 - 图标 `../docs/public/favicon.svg|png`。
 
-`assembleRootSite()` 发布前调 `rewritePlayground()`，只把这些路径改写成站点根的同级名字（`jsmind.js`、`jsmind.interact.umd.js`、`favicon.*`），然后**逐项复核**：模块 bundle 必须还在、交互 UMD 必须还在、两个图标都必须被链接，改写后不能残留 `../dist/` 或 `../docs/public/`。少一项就抛错停构建，而不是发一个 404 出去。
+`assembleRootSite()` 发布前调 `rewritePlayground()`，只把这些路径改写成站点根的同级名字（`jsmind.umd.js`、`jsmind.interact.umd.js`、`favicon.*`），然后**逐项复核**：核心 UMD 必须还在、交互 UMD 必须还在、两个图标都必须被链接，改写后不能残留 `../dist/` 或 `../docs/public/`。少一项就抛错停构建，而不是发一个 404 出去。
 
 改写之后还有一步 `injectGtmHead()`：在发布副本的 `</head>` 前插入 `GTM_HEAD_HTML`。容器不能写进 `example/playground.html` 的槽位——这个文件同时是 `npm run server` 的本地页面，槽位在本地会留成字面量；preview 下 `GTM_HEAD_HTML` 是空字符串，所以预览产物里没有 `gtm.js`，和首页、两个 VitePress 站是同一个开关。production 页面没有 `</head>` 时抛错停构建，而不是发一个不进统计的页面。
 

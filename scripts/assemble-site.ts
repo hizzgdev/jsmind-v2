@@ -23,12 +23,13 @@
  * it into `_site/index.html`, so the markup is edited in one place and the
  * published root is never a second, hand-kept copy.
  *
- * `example/playground.html` keeps `../dist/jsmind.js`. That path is what
+ * `example/playground.html` keeps `../dist/jsmind.umd.js`. That path is what
  * `npm run server` needs, because the page lives in `example/`. On the site
- * both files are at the root, so the src becomes `jsmind.js`.
+ * both files are at the root, so the src becomes `jsmind.umd.js`.
  *
- * Attribute order is not part of the contract. `type="module"` may come
- * before or after `src`.
+ * The playground loads two classic scripts: the core UMD, then the interact
+ * UMD. Attribute order is not part of the contract; the order of the two
+ * `<script>` tags is, because interact extends the `jsMind` the core assigns.
  *
  * The docs site is bilingual (`/docs/en/`, `/docs/zh/`). `/docs/` is a
  * language redirect that reads `jsmind-docs-lang` from localStorage, and it
@@ -177,10 +178,10 @@ export function landingPageHtml(root: string = ROOT): string {
 }
 
 /** Script src while the page still lives under `example/`. */
-export const LOCAL_BUNDLE_SRC = '../dist/jsmind.js';
+export const LOCAL_BUNDLE_SRC = '../dist/jsmind.umd.js';
 
 /** Script src once the page and the bundle share the site root. */
-export const SITE_BUNDLE_SRC = 'jsmind.js';
+export const SITE_BUNDLE_SRC = 'jsmind.umd.js';
 
 /** Interact UMD src while the page still lives under `example/`. */
 export const LOCAL_INTERACT_SRC = '../dist/jsmind.interact.umd.js';
@@ -231,7 +232,7 @@ export const TUTORIALS_DIR = 'tutorials';
 const SITE_FILES = [
     'index.html',
     'playground.html',
-    'jsmind.js',
+    'jsmind.umd.js',
     'jsmind.interact.umd.js',
     ...SITE_ICON_FILES,
     SKILL_SITE_FILE,
@@ -285,26 +286,10 @@ export function tutorialsLanguageRedirectHtml(root: string = ROOT): string {
     return languageRedirectHtml('jsMind V2 Tutorials', '', root);
 }
 
-/** Src of every `<script type="module" src="...">`, whatever the attribute order. */
-export function moduleScriptSrcs(html: string): string[] {
-    const tags = html.match(/<script\b[^>]*>/gi) ?? [];
-    const srcs: string[] = [];
-    for (const tag of tags) {
-        const attrs = new Map<string, string>();
-        for (const match of tag.matchAll(/\b([A-Za-z_:][\w:.-]*)\s*=\s*"([^"]*)"/g)) {
-            attrs.set(match[1].toLowerCase(), match[2]);
-        }
-        const src = attrs.get('src');
-        if (attrs.get('type') === 'module' && src !== undefined) {
-            srcs.push(src);
-        }
-    }
-    return srcs;
-}
-
 /**
  * Rewrites the playground for the site root and rejects a page that would
- * render nothing: a missed path, or a bundle loaded as a classic script.
+ * render nothing: a missed path, or a script the published page no longer
+ * loads.
  *
  * The bundle and the icons move from repository-relative paths to the site
  * root, where the page sits beside them. Both rewritten things are checked
@@ -332,19 +317,19 @@ export function rewritePlayground(html: string): string {
         );
     }
     if (rewritten.includes(LOCAL_BUNDLE_SRC)) {
-        throw new Error('playground.html still points at ../dist/jsmind.js');
+        throw new Error(`playground.html still points at ${LOCAL_BUNDLE_SRC}`);
     }
     if (rewritten.includes(LOCAL_INTERACT_SRC)) {
-        throw new Error('playground.html still points at ../dist/jsmind.interact.umd.js');
+        throw new Error(`playground.html still points at ${LOCAL_INTERACT_SRC}`);
     }
     if (rewritten.includes(LOCAL_ICON_HREF_PREFIX)) {
         throw new Error(`playground.html still points at ${LOCAL_ICON_HREF_PREFIX}`);
     }
-    if (!moduleScriptSrcs(rewritten).includes(SITE_BUNDLE_SRC)) {
-        throw new Error('playground.html does not load jsmind.js as a module');
+    if (!rewritten.includes(`src="${SITE_BUNDLE_SRC}"`)) {
+        throw new Error(`playground.html does not load ${SITE_BUNDLE_SRC}`);
     }
     if (!rewritten.includes(`src="${SITE_INTERACT_SRC}"`)) {
-        throw new Error('playground.html does not load jsmind.interact.umd.js');
+        throw new Error(`playground.html does not load ${SITE_INTERACT_SRC}`);
     }
     for (const name of SITE_ICON_FILES) {
         if (!rewritten.includes(`href="${name}"`)) {
@@ -403,7 +388,7 @@ export function assembleRootSite(root: string, siteDir: string): void {
     mkdirSync(siteDir, { recursive: true });
 
     writeFileSync(join(siteDir, 'index.html'), landingPageHtml(root));
-    copyFileSync(join(root, 'dist', 'jsmind.js'), join(siteDir, 'jsmind.js'));
+    copyFileSync(join(root, 'dist', 'jsmind.umd.js'), join(siteDir, 'jsmind.umd.js'));
     copyFileSync(join(root, 'dist', 'jsmind.interact.umd.js'), join(siteDir, 'jsmind.interact.umd.js'));
 
     for (const name of SITE_ICON_FILES) {

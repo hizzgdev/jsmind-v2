@@ -158,7 +158,7 @@ the project's own docs:
 - `team/development/milestones.md` — what to do, by beneficiary (Agent → User → Enrichment)
 - `team/development/roadmap.md` — how to do it, by technical layer (S1–S14)
 - `docs/requirements/v2-cli.md` — CLI command spec
-- `scripts/assemble-site.ts` — builds `_site` for GitHub Pages from a checkpointed source tree: the site root gets a 252-byte redirect stub to `docs/` plus `playground.html` and `jsmind.js`, and `docs/` is the VitePress site. The root `index.html` is **not** checked in and **not** generated from the README; do not reintroduce a hand-written or README-rendered landing page (an earlier README-to-HTML renderer was deleted for that reason).
+- `scripts/assemble-site.ts` — builds `_site` for GitHub Pages from a checkpointed source tree: the site root gets a 252-byte redirect stub to `docs/` plus `playground.html`, `jsmind.umd.js` and `jsmind.interact.umd.js`, and `docs/` is the VitePress site. The root `index.html` is **not** checked in and **not** generated from the README; do not reintroduce a hand-written or README-rendered landing page (an earlier README-to-HTML renderer was deleted for that reason).
 - `skills/jsmind/{SKILL.md,INSTALL.md}` — the agent skill shipped to users. English is the
   only copy on purpose: there is no `SKILL.zh.md`, and `docs/*/guide/skill.md` says so out loud
   (the map's language follows the user's prompt, a translated copy would only drift). Do not
