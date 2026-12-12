@@ -122,7 +122,7 @@ npx jsmind@2 mind set-style site-overview.json --default-tone primary --output s
 文档默认色调换好后，还可以用 `context --highlight` 找到「维护要点」节点，给它一个 `warning` 色调，让总览里那一项更醒目：
 
 ```bash
-npx jsmind@2 context site-overview.json --highlight "统一默认语气" --json
+npx jsmind@2 context site-overview.json --highlight "统一默认色调" --json
 # 从 highlighted 里取出 id，再：
 
 npx jsmind@2 node set-style site-overview.json --node-id <id> --tone warning
@@ -136,7 +136,7 @@ npx jsmind@2 validate site-overview.json
 node maintain-maps.mjs site-overview.json
 
 # 合入后：真正写入并导出 PNG
-export HIGHLIGHT_TEXT="统一默认语气"
+export HIGHLIGHT_TEXT="统一默认色调"
 export CHROME_PATH=/usr/bin/google-chrome   # CI 里改成实际路径
 node maintain-maps.mjs --apply --export-dir exports site-overview.json
 ```

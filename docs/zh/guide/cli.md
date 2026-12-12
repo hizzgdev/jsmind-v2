@@ -207,7 +207,7 @@ jsmind mind <subcommand> <file> [options]
 | `remove-node` | `--node-id <id>` | 删除该节点、它的整棵子树，以及触及其中任一节点的所有边 | — |
 | `add-edge` | `--source-id <id> --target-id <id> [--type link] [--label <text>]` | 添加一条关系边 | — |
 | `remove-edge` | `--edge-id <id>` | 删除一条关系边 | — |
-| `set-style` | `--default-tone <tone>` | 文档级样式（`mind.style`）：没有自己 tone 的节点所用的语气 | `Since: 2.1.0` |
+| `set-style` | `--default-tone <tone>` | 文档级样式（`mind.style`）：没有自己 tone 的节点所用的色调 | `Since: 2.1.0` |
 
 所有会改写数据的子命令都会在完成后校验结果，失败则回滚。这些写入可以使用 `--dry-run`、`--output` 和 `--backup`。
 
@@ -299,7 +299,7 @@ jsmind mind set-style <file> [style fields]
 | --- | --- |
 | `--default-tone <tone>` | `default` \| `primary` \| `success` \| `warning` \| `danger` \| `info` \| `accent` |
 
-`defaultTone` 是没有自己 tone 的节点所用的语气。优先级为 `node.style.tone` > `mind.style.defaultTone` > `"default"`，连线颜色走同一个回落。这个字段存的是语气**名字**而不是调色板，所以 `tones` 覆盖仍然作用在它上面。
+`defaultTone` 是没有自己 tone 的节点所用的色调。优先级为 `node.style.tone` > `mind.style.defaultTone` > `"default"`，连线颜色走同一个回落。这个字段存的是色调**名字**而不是调色板，所以 `tones` 覆盖仍然作用在它上面。
 
 `--dry-run`、`--output`、`--backup` 与其他改写命令一致。
 
@@ -380,7 +380,7 @@ jsmind node set-style <file> --node-id <id> [style fields]
 
 至少要给一个字段、`--clear` 或 `--reset`；三者都不给是用例错误（退出码 2），报错会列出可用字段。`--clear` 认不出的名字同样是用例错误，报错会列出它认识的字段。
 
-颜色只检查是否为字符串，主题接受任意 CSS 颜色。语气、线型和字重会在这里校验，这样错误值会指向你输入的参数，而不是某个 JSON 路径。
+颜色只检查是否为字符串，主题接受任意 CSS 颜色。色调、线型和字重会在这里校验，这样错误值会指向你输入的参数，而不是某个 JSON 路径。
 
 ## 另见
 
