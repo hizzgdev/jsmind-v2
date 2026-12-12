@@ -826,6 +826,13 @@ testWithShot('ui - the code editor paints a highlighted copy under a transparent
 });
 
 testWithShot('ui - the template picker stays narrow when closed and scrolls a capped, grouped menu', async () => {
+    // Every case in this file drives the same page, and the one above loads a
+    // template into the editor, so the control can arrive carrying a template
+    // name. This case is about the control's initial state and the menu, so
+    // measure it on a page that has not been touched yet.
+    await browser.navigate(`${server.origin}/example/playground.html`);
+    await waitForPlayground();
+
     const picker = await browser.evaluate<TemplatePicker>(
         `(async () => {
             const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -838,9 +845,7 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
                 return { present: false };
             }
 
-            // Whatever an earlier case left behind, start closed.
-            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-            await sleep(50);
+            // A fresh page starts closed; that initial state is the baseline.
 
             const closed = {
                 controlWidth: button.getBoundingClientRect().width,
