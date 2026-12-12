@@ -129,7 +129,7 @@ hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResul
 
 `position` 由可见兄弟的盒子算出来：按盒子垂直中心从上到下排序，被拖节点插在第一个中心低于落点的兄弟之前，否则排在这些兄弟末尾。新父节点是根时只数会落到同一侧的可见子节点，并用落点相对根盒子水平中心的位置给出 `side`。
 
-被拒绝的落点也可能带 `dest`（`self` 和 `descendant` 就是），宿主自建的预览可以用它画出节点要去的地方。写入仍然只走 `mind.moveNode`，这次查询从不写。
+被拒绝的落点也可能带 `dest`。拖到被拖节点自己，或拖到它的后代上时，就是这样。`dest` 写的是它会挂到哪个节点下面、排在第几个。写入仍然只走 `mind.moveNode`，这次查询从不写。
 
 **返回值:** 是否允许落点；只要存在候选父节点，就一并给出目的地。
 

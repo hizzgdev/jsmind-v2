@@ -127,8 +127,9 @@ export class JmCommander {
      * dropped side are counted, and `side` is the one the drop point is on
      * relative to the root's box.
      *
-     * A refused placement can still carry `dest` - `self` and `descendant` do -
-     * so a host's own preview can show where the node would go. Applying the answer
+     * A refused placement can still carry `dest`. This happens when the drop is
+     * on the dragged node itself, or on one of its descendants. `dest` says which
+     * node it would be placed under, and at which position. Applying the answer
      * stays `mind.moveNode`'s job; this query never writes.
      *
      * @param movingNodeId - Id of the node being dragged.

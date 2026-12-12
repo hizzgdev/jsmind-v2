@@ -189,8 +189,9 @@ export type JmHitPlacementReason = 'missing-node' | 'root' | 'self' | 'descendan
  * The answer to {@link JmViewHandle.hitPlacement}.
  *
  * @remarks
- * A refused placement can still carry `dest` - `self` and `descendant` do - so a
- * host's own preview can show where the node would go.
+ * A refused placement can still carry `dest`. This happens when the drop is on
+ * the dragged node itself, or on one of its descendants. `dest` says which node
+ * it would be placed under, and at which position.
  *
  * @public
  */
