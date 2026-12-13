@@ -29,8 +29,8 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 
 ## 现状（master 上逐个核过）
 
-`JmMind` 的改模型方法齐全：`addChildNode:120`、`addNode:148`、`moveNode:210`、`removeNode:295`、`addEdge:90`、`removeEdge:277`。
-观察者能报的事件也齐全：`onNodeAdded` / `onNodeRemoved` / `onNodeUpdated` / `onNodeMoved` / `onEdgeAdded` / `onEdgeRemoved`（`src/model/event/data.ts:28-48`）。
+`JmMind` 的改模型方法齐全：`addChildNode`、`addNode`、`moveNode`、`removeNode`、`addEdge`、`removeEdge`。
+观察者能报的事件也齐全：`onNodeAdded` / `onNodeRemoved` / `onNodeUpdated` / `onNodeMoved` / `onEdgeAdded` / `onEdgeRemoved`（`src/model/event/data.ts` 中 `JmMindEvent` 的六个静态工厂方法）。
 
 **缺口全在 `src/application/mind-change-coordinator.ts`**：
 
@@ -40,8 +40,8 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 | `onNodeRemoved` | `this.view.releaseNode(event.node)` + 清 pending | **完整**，其余回调照它的形状写；只剩 `onEdgeAdded` / `onEdgeRemoved` 未做 |
 | `onNodeUpdated` | `style` 进 `_scheduleStyleRepaint`；`content` / `folded` / `side` 走 `calculate` + `settle`（`content` 会先重测） | **完整** |
 | `onNodeMoved` | `arranger.calculate` + `view.settle`（不 `measure`，不 `open`） | **完整** |
-| `onEdgeAdded` | 只有 `debug()`（`:188`） | 空 |
-| `onEdgeRemoved` | 只有 `debug()`（`:192`） | 空 |
+| `onEdgeAdded` | 只有 `debug()` | 空 |
+| `onEdgeRemoved` | 只有 `debug()` | 空 |
 | `onNodeAdded` | 测新节点 → `arranger.calculate` + `view.settle`；测量前后都检查 `activeMind`，图已不在就释放刚建的元素 | **完整**（守卫与测试见 #356） |
 
 于是八个界面交互现在都通了；剩下的缺口是连线增删——`onEdgeAdded` / `onEdgeRemoved` 仍只有 `debug()`。
