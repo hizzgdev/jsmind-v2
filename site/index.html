@@ -501,11 +501,10 @@ html.dark .btn-secondary:hover {
     height: 340px;
     border-radius: 10px;
     background: #ffffff;
-    /* The prompt and the toast float above the rendered map. */
+    /* The prompt floats above the rendered map. */
     isolation: isolate;
 }
-.map-prompt,
-.map-toast {
+.map-prompt {
     position: absolute;
     z-index: 1;
     margin: 0;
@@ -514,12 +513,11 @@ html.dark .btn-secondary:hover {
     font-size: 13px;
     line-height: 1.45;
     box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
-    /* Overlays mean something only once the map rendered; a failed bundle
-       load must not leave them floating over an empty box. */
+    /* The overlay means something only once the map rendered; a failed bundle
+       load must not leave it floating over an empty box. */
     display: none;
 }
-.hero-visual.rendered .map-prompt,
-.hero-visual.rendered .map-toast {
+.hero-visual.rendered .map-prompt {
     display: block;
 }
 .map-prompt {
@@ -538,14 +536,6 @@ html.dark .btn-secondary:hover {
     margin-right: 7px;
     border-radius: 50%;
     background: var(--jm-primary);
-}
-.map-toast {
-    right: 24px;
-    bottom: 24px;
-    border: 1px solid #cde6cd;
-    background: #f1f8f1;
-    color: #2f6b2f;
-    font-weight: 600;
 }
 /* Sections */
 .section {
@@ -1013,7 +1003,7 @@ h2 {
                     <h1>One mind-map kernel.<br>Built for <span class="h1-accent">people and agents</span>.</h1>
                     <p class="hero-sub">View, edit and export maps in the browser — and let an agent reliably create, read and modify the same structured maps through the CLI and Skill.</p>
                     <p class="hero-actions">
-                        <a class="btn" href="playground.html">Open Playground</a>
+                        <a class="btn" href="playground.html" target="_blank" rel="noopener noreferrer">Open Playground</a>
                         <a class="btn btn-secondary" href="docs/en/guide/skill">Build with an Agent</a>
                     </p>
                     <p class="hero-install"><code class="install-cmd">npm i jsmind@2</code></p>
@@ -1021,8 +1011,7 @@ h2 {
                 </div>
                 <div class="hero-visual">
                     <div class="hero-map" role="img" aria-label="A product-launch mind map, rendered live by jsMind V2"></div>
-                    <p class="map-prompt">Create a product-launch map and export it as a PNG</p>
-                    <p class="map-toast">✓ PNG exported</p>
+                    <p class="map-prompt">Create a product-launch map</p>
                 </div>
             </div>
         </section>
@@ -1122,7 +1111,7 @@ h2 {
                     <h1>一套思维导图内核，<br>同时服务<span class="h1-accent">人与 Agent</span>。</h1>
                     <p class="hero-sub">在浏览器里查看、编辑、导出脑图；让 Agent 通过 CLI 和 Skill 可靠地创建、读取、修改同一份结构化脑图。</p>
                     <p class="hero-actions">
-                        <a class="btn" href="playground.html">打开 Playground</a>
+                        <a class="btn" href="playground.html" target="_blank" rel="noopener noreferrer">打开 Playground</a>
                         <a class="btn btn-secondary" href="docs/zh/guide/skill">让 Agent 创建脑图</a>
                     </p>
                     <p class="hero-install"><code class="install-cmd">npm i jsmind@2</code></p>
@@ -1130,8 +1119,7 @@ h2 {
                 </div>
                 <div class="hero-visual">
                     <div class="hero-map" role="img" aria-label="一张由 jsMind V2 实时渲染的产品发布计划脑图"></div>
-                    <p class="map-prompt">做一张产品发布脑图，并导出成 PNG</p>
-                    <p class="map-toast">✓ 已导出 PNG</p>
+                    <p class="map-prompt">做一张产品发布脑图</p>
                 </div>
             </div>
         </section>
