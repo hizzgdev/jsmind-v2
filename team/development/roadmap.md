@@ -47,7 +47,7 @@
 | 视图 `view/` | ✅ Shadow DOM、主题变量、贝塞尔连线、节点级样式、PNG 导出 | **无交互事件**（平移 / 缩放 / 居中 / 适配已落地） |
 | 应用 `application/` | ✅ `JsMind` 门面 + `JmMindChangeCoordinator` + `JmCommander` | **只剩连线增删**：节点增删改移都已接上，`onEdgeAdded` / `onEdgeRemoved` 仍只有 `debug()`，见 [coordinator.md](coordinator.md) |
 | CLI | ✅ 14 个子命令，含 `export` | 无 |
-| 产物 / 编辑 / skill / MCP / v1 adapter | 产物（S8、S9 的 HTML）与 skill（S11）已落地；编辑 / MCP / v1 adapter 未开始 | S10 / S12 / S13 |
+| 产物 / 编辑 / skill / MCP / v1 adapter | 产物（S8、S9 的 HTML）与 skill（S11）已落地；编辑的结构部分已完成，文字编辑 / MCP / v1 adapter 未开始 | S10（文字编辑）/ S12 / S13 |
 
 **测试底子**：674 个单元用例 + 71 个 UI 用例。
 
@@ -83,7 +83,7 @@
   S9  导出 PNG / JSON / HTML                       ⚠️ PNG 与 HTML 完成，JSON 待做
       ↓
 第 4 层 ─ 交互
-  S10 编辑                                        ❌
+  S10 编辑                                        ⚠️ 结构与点选完成，文字编辑待做
   S14 查看器：平移 / 缩放 / 居中                    ✅
       ↓
 第 5 层 ─ Agent 接入
@@ -121,7 +121,7 @@
 
 > **已落地**：改样式会重绘并重新测量，同一帧内改多个节点只换来一次重绘和一次重排（`JmMindChangeCoordinator` 只认 `property === 'style'` 的事件，重绘在下一帧合并执行）。
 >
-> **还缺**：改内容 / `folded` / `side` 不会自己重绘，仍需重新 `open`；编辑期需要的这类重绘在 S10 的前置里。
+> **也接通了**：改内容 / `folded` / `side` 同样自己重绘（`onNodeUpdated` 的对应分支），不需要重新 `open`。变更传播这一层只剩连线增删（`onEdgeAdded` / `onEdgeRemoved`），见 [coordinator.md](coordinator.md)。
 
 #### S5 `feat(view): curved edges` ✅
 
@@ -154,9 +154,12 @@ CLI 骨架、`context`（唯一允许模糊匹配）、`validate`、`mind` 命�
 
 ### 第 4 层：交互
 
-#### S10 `feat(view): editing interactions` ❌
+#### S10 `feat(view): editing interactions` ⚠️
 
 点选 / 多选、双击改文字、拖拽移动、增删、折叠展开、撤销重做。**必须走同一套数据 API**。
+
+- **结构与点选已完成**：拖拽移动由 `editing` 组的 `moveNode` 提供（该组不在 `DEFAULT_GROUPS` 里，宿主需显式启用）；折叠展开走 `browse` 组的 `toggleFold`，`folded` / `side` 也可经 `node set-folded` / `node set-side` 写入；点选由 `click → select` 落地，画出 `.jsmind-node-selected`
+- 尚未开始：双击改文字、多选、增删节点的视图入口、撤销重做
 
 **前置**：变更传播这一层已经接通——`onNodeUpdated` 接 `style` / `content` / `folded` / `side`，`onNodeMoved` 已实现，编辑结果改完模型画面自己跟上；只剩连线增删（见 [coordinator.md](coordinator.md)）。S10 自己缺的是 `editing` 组里 `dblclick → edit` 的绑定和视图侧的编辑入口。
 
