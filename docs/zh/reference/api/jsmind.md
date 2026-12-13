@@ -18,6 +18,8 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 
 jsMind 思维导图操作的主类。
 
+拥有会话：它创建视图、在视图上打开和关闭导图，并通过 [JsMind.commands](/zh/reference/api/jsmind#JsMind.commands) 下达显示命令。把导图变成文档或图片由别处负责——由下面那个序列化器工厂和那些命令来做。
+
 ### mind {#JsMind.mind}
 
 ```ts

@@ -105,7 +105,9 @@ it - which is why a page either calls it after `open` or does not.
 - `JsMindError` When `mode` is given as neither of the two
 values, so a typo in a JavaScript caller fails loudly instead of quietly
 shrinking.
-- `JsMindError` When this view has not been given a map yet.
+- `JsMindError` When this view has not been given a map yet -
+there is no content to fit. Closing the map empties the view, so a fit
+after `close()` throws too.
 
 **Parameters**
 

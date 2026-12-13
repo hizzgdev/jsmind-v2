@@ -223,7 +223,9 @@ export class JmCommander {
      * @throws {@link JsMindError} When `mode` is given as neither of the two
      * values, so a typo in a JavaScript caller fails loudly instead of quietly
      * shrinking.
-     * @throws {@link JsMindError} When this view has not been given a map yet.
+     * @throws {@link JsMindError} When this view has not been given a map yet -
+     * there is no content to fit. Closing the map empties the view, so a fit
+     * after `close()` throws too.
      */
     fitToView(mode?: JmFitToViewMode): void {
         this.view.fitToView(mode);

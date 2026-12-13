@@ -93,7 +93,7 @@
     "throws": [
       "{@link JsMindError} 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`，在检查 `mode` 和导图之前就抛出。见 {@link JmCommander.zoomTo}。",
       "{@link JsMindError} 如果 `mode` 给的不是这两个值之一——这样 JavaScript 调用方打错字时会直接报错，而不是悄悄缩小。",
-      "{@link JsMindError} 如果视图还没有拿到导图。"
+      "{@link JsMindError} 如果视图还没有拿到导图——没有可适配的内容。关闭导图会清空视图，因此 `close()` 之后再适配同样会抛错。"
     ],
     "params": {
       "mode": "`'shrink'` 用于比盒子大的导图，`'expand'` 用于比盒子小的导图。省略则两个方向都纠正。"
@@ -962,7 +962,7 @@
     "summary": "兄弟节点之间的垂直间隙，按整棵子树块来量。"
   },
   "JsMind": {
-    "summary": "jsMind 思维导图操作的主类。"
+    "summary": "jsMind 思维导图操作的主类。\n\n拥有会话：它创建视图、在视图上打开和关闭导图，并通过 {@link JsMind.commands} 下达显示命令。把导图变成文档或图片由别处负责——由下面那个序列化器工厂和那些命令来做。"
   },
   "JsMind.Author": {
     "summary": "获取 jsMind 的作者。",

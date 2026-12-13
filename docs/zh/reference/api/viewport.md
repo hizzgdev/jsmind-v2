@@ -89,7 +89,7 @@ fitToView(mode?: JmFitToViewMode): void
 
 - `JsMindError` 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`，在检查 `mode` 和导图之前就抛出。见 [JmCommander.zoomTo](/zh/reference/api/viewport#JmCommander.zoomTo)。
 - `JsMindError` 如果 `mode` 给的不是这两个值之一——这样 JavaScript 调用方打错字时会直接报错，而不是悄悄缩小。
-- `JsMindError` 如果视图还没有拿到导图。
+- `JsMindError` 如果视图还没有拿到导图——没有可适配的内容。关闭导图会清空视图，因此 `close()` 之后再适配同样会抛错。
 
 **参数**
 
