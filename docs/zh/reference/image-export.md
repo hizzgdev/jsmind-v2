@@ -6,7 +6,7 @@
 
 | 入口 | 形态 |
 |---|---|
-| 浏览器 | `await jm.exportImage(options)` → `Blob` |
+| 浏览器 | `await jm.commands.exportImage(options)` → `Blob` |
 | 命令行 | `jsmind export image <file> <out.png>` |
 
 另见[图片导出](/zh/reference/api/export) API 参考和 [CLI](/zh/guide/cli) 页面。
@@ -34,7 +34,7 @@ max(容器尺寸, 脑图内容尺寸 + 视图 padding)
 const jm = await jsMind.create(container);
 await jm.open(mind);
 
-const { blob, width, height, cssWidth, cssHeight } = await jm.exportImage({
+const { blob, width, height, cssWidth, cssHeight } = await jm.commands.exportImage({
     scale: 2,             // 输出倍率，默认 2
     type: 'image/png',    // image/png | image/jpeg | image/webp
     quality: 0.9,         // 仅对 jpeg / webp 有效，png 会被忽略
@@ -135,7 +135,7 @@ small.png: 2095x1032 (145.0 KB)      # 视口装不下，图反而更大，没�
 | 文件 | 职责 |
 |---|---|
 | `src/view/export.ts` | 克隆、拼 SVG、解码、编码 |
-| `src/application/jsmind.ts` | `exportImage()` 公共入口 |
+| `src/application/commander.ts` | `exportImage()` 公共入口 |
 | `src/cli/browser.ts` | 无头浏览器 + DevTools 协议 |
 | `src/cli/commands/export.ts` | `jsmind export image` |
 

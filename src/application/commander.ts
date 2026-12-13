@@ -39,6 +39,10 @@ export class JmCommander {
     /**
      * Renders the displayed map to an image.
      *
+     * With no map open the view paints nothing, so the result is an empty
+     * picture rather than an error - there is no mind to insist on, only
+     * whatever the view is showing.
+     *
      * @param options - Scale, format and quality.
      * @returns The encoded image plus its dimensions.
      */
@@ -189,9 +193,8 @@ export class JmCommander {
      * `{ view: { viewportMode: 'native' } }`, before the id is looked at. See
      * {@link JmCommander.zoomTo}.
      * @throws {@link JsMindError} When this view has not been given a map yet,
-     * or the id is not one of that map's nodes. Closing the map does not empty
-     * the view: centring afterwards still acts on the last map shown, instead
-     * of throwing.
+     * or the id is not one of that map's nodes. Closing the map empties the
+     * view, so centring after `close()` throws instead.
      */
     centerOn(nodeId: string): void {
         this.view.centerOn(nodeId);
@@ -248,9 +251,8 @@ export class JmCommander {
      * or when the id is not one of that map's nodes. `null` never throws, so
      * clearing is safe in every state.
      *
-     * A closed map is not the same as no map: nothing tells the view a map was
-     * closed, it keeps the last one it was shown, and an id of that map still
-     * selects instead of throwing.
+     * Closing the map empties the view, so after `close()` an id of the map
+     * that was closed throws rather than selecting on the last map shown.
      */
     selectNode(nodeId: string | null): void {
         this.view.selectNode(nodeId);

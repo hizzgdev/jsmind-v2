@@ -18,6 +18,11 @@ This page is generated from the published typings `dist/jsmind.d.ts` with TypeDo
 
 Main class for jsMind mind map operations.
 
+Owns the session: it creates the view, opens and closes a map on it, and
+issues display commands through [JsMind.commands](/en/reference/api/jsmind#JsMind.commands). Turning the map
+into a document or into a picture is handled elsewhere - by the factory
+below and by those commands.
+
 ### mind {#JsMind.mind}
 
 ```ts
@@ -123,31 +128,6 @@ Closes the current mind map, if one is open.
 
 After `close`, [JsMind.mind](/en/reference/api/jsmind#JsMind.mind) is `null` until you [JsMind.open](/en/reference/api/jsmind#JsMind.open) another map.
 
-### exportImage {#JsMind.exportImage}
-
-```ts
-exportImage(options?: JmExportImageOptions): Promise<JmExportImageResult>
-```
-
-Renders the open mind map to an image.
-
-The size is the rendered content's own size: whitespace inside the
-container is part of the picture, and a map larger than its container is
-not cropped.
-
-**Returns:** The encoded image, as a Blob, plus its pixel dimensions.
-
-**Throws**
-
-- `JsMindError` If no mind map is open, or if the browser
-cannot encode the result.
-
-**Parameters**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| `options` (optional) | [JmExportImageOptions](/en/reference/api/export#JmExportImageOptions) | Scale, format, quality and background transparency. Defaults to PNG at 2x. |
-
 ### open {#JsMind.open}
 
 ```ts
@@ -178,20 +158,6 @@ corner the previous one was left at. An instance created with
 | Name | Type | Description |
 | --- | --- | --- |
 | `mind` | [JmMind](/en/reference/api/mind#JmMind) | The mind map instance to open. |
-
-### serialize {#JsMind.serialize}
-
-```ts
-serialize(): string
-```
-
-Serializes the current mind map to JSON.
-
-**Returns:** JSON string representation of the mind map.
-
-**Throws**
-
-- `Error` If no mind map is open or serialization fails.
 
 ### create {#JsMind.create}
 

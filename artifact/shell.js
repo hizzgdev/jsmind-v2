@@ -115,9 +115,9 @@
      * Saves the whole map as a PNG.
      *
      * @remarks
-     * `exportImage` draws the map's content at its own size, not the part of it
-     * the window happens to show, so what a reader saves is the whole map - and
-     * a fit or a zoom changes nothing about the file.
+     * `jm.commands.exportImage` draws the map's content at its own size, not
+     * the part of it the window happens to show, so what a reader saves is the
+     * whole map - and a fit or a zoom changes nothing about the file.
      *
      * The object URL is looked up when the button is pressed rather than
      * captured here, so a page that has replaced `URL.createObjectURL` (a test,
@@ -128,7 +128,7 @@
     async function savePng(jm) {
         let url = null;
         try {
-            const result = await jm.exportImage();
+            const result = await jm.commands.exportImage();
             url = URL.createObjectURL(result.blob);
             const link = document.createElement('a');
             link.href = url;

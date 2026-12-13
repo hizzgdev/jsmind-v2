@@ -1,19 +1,22 @@
 
 import { JmMind } from '../model/mind.ts';
-import { JsMindError } from '../common/error.ts';
 import { mergeJsMindOptions, type JsMindOptionsInput, type JsMindOptions } from '../common/option.ts';
 import { JmView } from '../view/index.ts';
 import { MindmapArranger } from '../arranger/mindmap.ts';
 import { JmMindChangeCoordinator } from './mind-change-coordinator.ts';
 import { JmNodeSide } from '../model/data/node.ts';
 import { JmNodeContent } from '../model/data/node-content.ts';
-import type { JmExportImageOptions, JmExportImageResult } from '../view/export.ts';
 
 import { JmCommander } from './commander.ts';
 import { JmMindSerializerFactory } from '../serialization/serializer-factory.ts';
 
 /**
  * Main class for jsMind mind map operations.
+ *
+ * Owns the session: it creates the view, opens and closes a map on it, and
+ * issues display commands through {@link JsMind.commands}. Turning the map
+ * into a document or into a picture is handled elsewhere - by the factory
+ * below and by those commands.
  *
  * @public
  */
@@ -177,41 +180,6 @@ class JsMind {
             this.coordinator.onMindMapClosed(this.mind!);
             this.mind = null;
         }
-    }
-
-    /**
-     * Serializes the current mind map to JSON.
-     *
-     * @returns JSON string representation of the mind map.
-     * @throws {@link Error} If no mind map is open or serialization fails.
-     */
-    serialize(): string {
-        if (!this.mind) {
-            throw new Error('No mind map is currently open');
-        }
-
-        const serializer = JmMindSerializerFactory.create('json');
-        const data = serializer.serialize(this.mind);
-        return JSON.stringify(data);
-    }
-
-    /**
-     * Renders the open mind map to an image.
-     *
-     * The size is the rendered content's own size: whitespace inside the
-     * container is part of the picture, and a map larger than its container is
-     * not cropped.
-     *
-     * @param options - Scale, format, quality and background transparency. Defaults to PNG at 2x.
-     * @returns The encoded image, as a Blob, plus its pixel dimensions.
-     * @throws {@link JsMindError} If no mind map is open, or if the browser
-     * cannot encode the result.
-     */
-    async exportImage(options?: JmExportImageOptions): Promise<JmExportImageResult> {
-        if (!this.mind) {
-            throw new JsMindError('No mind map is currently open');
-        }
-        return await this.commander.exportImage(options);
     }
 }
 

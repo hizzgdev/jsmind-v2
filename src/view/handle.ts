@@ -344,9 +344,9 @@ export interface JmViewHandle {
      * @throws {@link JsMindError} When this view has not been given a map yet,
      * or when the id is not one of that map's nodes. `null` never throws.
      *
-     * A closed map is not the same as no map: nothing tells the view a map was
-     * closed, it keeps the last one it was shown, and an id of that map still
-     * selects instead of throwing.
+     * Closing the map clears it here as well, so an id of a map that was
+     * closed is no longer one of this view's nodes: the call throws instead of
+     * selecting on the last map shown.
      */
     selectNode(nodeId: string | null): void;
 
@@ -498,9 +498,8 @@ export interface JmViewHandle {
      * @throws {@link JsMindError} When this view has not been given a map yet,
      * or when the id is not one of that map's nodes.
      *
-     * A closed map is not the same as no map: nothing tells the view a map was
-     * closed, it keeps the last one it was shown, and this centres a node of
-     * that map instead of throwing.
+     * Closing the map clears it here as well, so centring afterwards throws
+     * instead of acting on the last map shown.
      */
     centerOn(nodeId: string): void;
 
@@ -548,9 +547,8 @@ export interface JmViewHandle {
      * values, so a typo in a JavaScript caller fails loudly instead of quietly
      * shrinking.
      * @throws {@link JsMindError} When this view has not been given a map yet -
-     * there is no content to fit. A map that was closed counts as open here:
-     * the view keeps the last one it was shown, as it does for
-     * {@link JmViewHandle.centerOn}.
+     * there is no content to fit. Closing the map clears it here as well, so a
+     * fit after `close()` throws too.
      */
     fitToView(mode?: JmFitToViewMode): void;
 

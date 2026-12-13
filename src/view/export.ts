@@ -61,7 +61,7 @@ export interface JmExportImageOptions {
     transparent?: boolean;
 }
 
-/** The encoded image returned by {@link JsMind.exportImage}, plus its dimensions. */
+/** The encoded image returned by {@link JmCommander.exportImage}, plus its dimensions. */
 export interface JmExportImageResult {
     /** The encoded image itself. */
     blob: Blob;

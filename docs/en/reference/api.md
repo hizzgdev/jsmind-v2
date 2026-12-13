@@ -62,12 +62,12 @@ If you move a node under the root, you can use side to set the direction. `SideA
 
 ## Serialize and export
 
-`serialize` returns a JSON string for the map that is currently open. `exportImage` renders that map to an image (PNG at 2x by default) and returns a `Blob` plus pixel dimensions. The picture is the rendered content's own size: whitespace inside the container is included, and a map larger than its container is not cropped.
+Serializing is the serializer's job, not the instance's: `jsMind.Serializer.create('json').serialize(jm.mind)` takes the open map and returns the document object, which `JSON.stringify` turns into the file's text. `jm.commands.exportImage` renders the displayed map to an image (PNG at 2x by default) and returns a `Blob` plus pixel dimensions. The picture is the rendered content's own size: whitespace inside the container is included, and a map larger than its container is not cropped.
 
 ```js
-const json = jm.serialize();
+const json = JSON.stringify(jsMind.Serializer.create('json').serialize(jm.mind));
 
-const image = await jm.exportImage();
+const image = await jm.commands.exportImage();
 // image.blob, image.width, image.height
 ```
 
@@ -85,13 +85,13 @@ When you are finished with a view, call `jm.close()`.
 
 The following pages list the classes, interfaces, and methods from the published typings. Identifiers are in English; each typings comment is included in English here and in Chinese on the Chinese pages.
 
-- [JsMind](./api/jsmind) — the default export: `create`, `open`, `serialize`, `exportImage`, `commands`, and static helpers
+- [JsMind](./api/jsmind) — the default export: `create`, `open`, `close`, `mind`, `commands`, and static helpers
 - [JmMind](./api/mind) — the mind map model
 - [Nodes](./api/node) — nodes, content, and sides
 - [Edges](./api/edge) — additional relationships between nodes
 - [Options](./api/options) — configuration for `create`
 - [Serialization](./api/serialization) — `jsMind.Serializer`
-- [Image export](./api/export) — options and results for `exportImage`
+- [Image export](./api/export) — options and results for `jm.commands.exportImage`
 - [Viewport and display commands](./api/viewport) — `jm.commands` and the `JmViewHandle` it drives
 - [Interact](./interact) — optional `jsmind/interact` gestures: `attach` returns a handle with `detach()`
 - [Style and theme](./api/style) — visual overrides and theme types

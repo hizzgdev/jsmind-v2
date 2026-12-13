@@ -62,12 +62,12 @@ mind.addChildNode('细节', right.id);
 
 ## 序列化与导出
 
-`serialize` 返回当前已打开导图的 JSON 字符串。`exportImage` 将该导图渲染为图片（默认是 2 倍的 PNG），并返回 `Blob` 以及像素尺寸。画面尺寸是已渲染内容自身的尺寸：容器内的空白会计入图片，大于容器的导图也不会被裁切。
+序列化是序列化器的职责，不是实例上的方法：`jsMind.Serializer.create('json').serialize(jm.mind)` 接收已打开的导图并返回文档对象，再由 `JSON.stringify` 转成文件里的文本。`jm.commands.exportImage` 把当前显示的导图渲染为图片（默认是 2 倍的 PNG），并返回 `Blob` 以及像素尺寸。画面尺寸是已渲染内容自身的尺寸：容器内的空白会计入图片，大于容器的导图也不会被裁切。
 
 ```js
-const json = jm.serialize();
+const json = JSON.stringify(jsMind.Serializer.create('json').serialize(jm.mind));
 
-const image = await jm.exportImage();
+const image = await jm.commands.exportImage();
 // image.blob, image.width, image.height
 ```
 
@@ -85,13 +85,13 @@ const copy = serializer.deserialize(data);
 
 下列页面列出了已发布类型声明中的类、接口和方法。标识符保持英文；类型声明中的说明文字在本页对应的英文版和中文版中成对提供。
 
-- [JsMind](./api/jsmind) — 默认导出：`create`、`open`、`serialize`、`exportImage`、`commands` 以及静态辅助属性
+- [JsMind](./api/jsmind) — 默认导出：`create`、`open`、`close`、`mind`、`commands` 以及静态辅助属性
 - [JmMind](./api/mind) — 思维导图模型
 - [节点](./api/node) — 节点、内容和方向
 - [边](./api/edge) — 节点之间的额外关系
 - [选项](./api/options) — `create` 的配置
 - [序列化](./api/serialization) — `jsMind.Serializer`
-- [图片导出](./api/export) — `exportImage` 的选项和结果
+- [图片导出](./api/export) — `jm.commands.exportImage` 的选项和结果
 - [视口与显示命令](./api/viewport) — `jm.commands` 和它驱动的 `JmViewHandle`
 - [交互](./interact) — 可选的 `jsmind/interact` 手势：`attach` 返回带 `detach()` 的句柄
 - [样式与主题](./api/style) — 视觉覆盖和主题类型

@@ -178,7 +178,7 @@
                 }
 
                 try {
-                    const json = _jm.serialize();
+                    const json = JSON.stringify(jsMind.Serializer.create('json').serialize(_jm.mind));
                     const container = document.getElementById('jsmind_container');
                     container.innerHTML = '<pre>' + JSON.stringify(JSON.parse(json), null, 2) + '</pre>';
                 } catch (error) {

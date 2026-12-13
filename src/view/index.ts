@@ -271,6 +271,11 @@ export class JmView implements JmViewHandle {
      * kept its cached element and size would be measured to its old dimensions
      * and never appended, which reads as a map that renders nothing.
      *
+     * The map itself is forgotten too: commands that need one - `fitToView`,
+     * `centerOn`, `selectNode` - report "no map open" afterwards instead of
+     * acting on the map that was just closed. The model is left untouched, so
+     * the same map can be opened here again.
+     *
      * Walked over the model, so a node already removed from the map is not
      * reached: {@link releaseNode} is what takes those off the canvas, at the
      * moment the model reports them gone.
@@ -283,6 +288,7 @@ export class JmView implements JmViewHandle {
         // highlight from the one that closed.
         this._setSelection(null);
         Object.values(mind._nodes).forEach((node: JmNode)=>this._releaseNode(node));
+        this.mind = null;
     }
 
     /**
@@ -624,9 +630,9 @@ export class JmView implements JmViewHandle {
      * never an error: clearing is valid in every state, including with no map
      * open.
      *
-     * A closed map is not the same as no map: nothing tells the view a map was
-     * closed, it keeps the last one it was shown, and an id of that map still
-     * selects instead of throwing.
+     * Closing the map clears it here as well, so an id of a map that was
+     * closed is no longer one of this view's nodes: the call throws instead of
+     * selecting on the last map shown.
      */
     selectNode(nodeId: string | null): void {
         if (nodeId === null) {
@@ -992,8 +998,8 @@ export class JmView implements JmViewHandle {
      * it was.
      * @throws {@link JsMindError} When this view has not been given a map yet:
      * there is no content to fit, and the scale and origin a zero-sized box
-     * produces would shift the first map that is opened afterwards. A closed
-     * map is not the same thing - the view keeps the last map it was shown.
+     * produces would shift the first map that is opened afterwards. Closing
+     * the map clears it here as well, so a fit after `close()` throws too.
      */
     fitToView(mode?: JmFitToViewMode): void {
         this._requireViewport('fitToView');

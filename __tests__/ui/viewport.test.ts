@@ -896,7 +896,7 @@ testWithShot('ui viewport - capture does not depend on the zoom', async () => {
     const capture = async (): Promise<{ css: [number, number]; bytes: number }> =>
         await browser.evaluate(
             `(async () => {
-                const result = await window.__jm.exportImage({ scale: 1 });
+                const result = await window.__jm.commands.exportImage({ scale: 1 });
                 return { css: [result.cssWidth, result.cssHeight], bytes: result.blob.size };
             })()`,
             true
@@ -1283,7 +1283,7 @@ testWithShot('ui viewport - capture does not depend on the pan', async () => {
     const capture = async (): Promise<{ css: [number, number]; bytes: number }> =>
         await browser.evaluate(
             `(async () => {
-                const result = await window.__jm.exportImage({ scale: 1 });
+                const result = await window.__jm.commands.exportImage({ scale: 1 });
                 return { css: [result.cssWidth, result.cssHeight], bytes: result.blob.size };
             })()`,
             true

@@ -436,6 +436,21 @@ describe('JsMind', async () => {
         assert.strictEqual(paintedNodeCount(), 0, 'a closed map must leave no nodes on the canvas');
         assert.strictEqual(paintedLineCount(), 0, 'a closed map must leave no lines on the canvas');
 
+        // The view forgets the map here too, so a command that needs one reports
+        // that instead of acting on the map that was just closed.
+        assert.throws(
+            () => jm.commands.selectNode('shared_child'),
+            /No mind map is currently open/,
+            'selecting after close must be refused, not applied to the closed map'
+        );
+        assert.throws(
+            () => jm.commands.centerOn('shared_child'),
+            /No mind map is currently open/,
+            'centring after close must be refused, not applied to the closed map'
+        );
+        // Clearing a selection is valid in every state, closed included.
+        jm.commands.selectNode(null);
+
         // No observer is attached now, so this change stays in the model - the
         // state a caller is in when it reopens the map instead of waiting for a
         // repaint.
@@ -1270,12 +1285,16 @@ describe('JsMind', async () => {
         const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
         await jm.open(TEST_MIND);
 
-        const before = jm.serialize();
+        // Serialization is the serializer's job now, not the facade's: the
+        // document comes from the open map the caller holds.
+        const serialize = () => JSON.stringify(JsMind.Serializer.create('json').serialize(jm.mind!));
+
+        const before = serialize();
         jm.commands.selectNode(TEST_NODE_1.id);
-        assert.strictEqual(jm.serialize(), before, 'selecting must not change the serialized map');
+        assert.strictEqual(serialize(), before, 'selecting must not change the serialized map');
 
         jm.commands.selectNode(null);
-        assert.strictEqual(jm.serialize(), before, 'clearing must not change it either');
+        assert.strictEqual(serialize(), before, 'clearing must not change it either');
     });
 
     it('refuses a selection that names a node outside the open map', async () => {

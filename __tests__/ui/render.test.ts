@@ -554,7 +554,7 @@ interface ExportedImage {
     magic: string;
     /** RGBA of the four image corners, used to inspect the background. */
     corners: ExportedPixel[];
-    /** Messages passed to `console.warn` during `exportImage`. */
+    /** Messages passed to `console.warn` during `commands.exportImage`. */
     warnings: string[];
 }
 
@@ -562,7 +562,7 @@ interface ExportedImage {
  * Opens a map in a viewport of the given size and exports it.
  *
  * @param viewport - CSS size the map is laid out in.
- * @param options - Options passed through to `exportImage`.
+ * @param options - Options passed through to `commands.exportImage`.
  * @param children - How many children to give the root.
  * @returns What the page reported.
  */
@@ -597,7 +597,7 @@ async function exportMap(
             };
             let result;
             try {
-                result = await jm.exportImage(${JSON.stringify(options)});
+                result = await jm.commands.exportImage(${JSON.stringify(options)});
             } finally {
                 console.warn = originalWarn;
             }

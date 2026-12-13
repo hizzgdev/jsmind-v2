@@ -110,28 +110,6 @@ close(): void
 
 调用 `close` 之后，[JsMind.mind](/zh/reference/api/jsmind#JsMind.mind) 为 `null`，直到再次 [JsMind.open](/zh/reference/api/jsmind#JsMind.open) 打开另一张图。
 
-### exportImage {#JsMind.exportImage}
-
-```ts
-exportImage(options?: JmExportImageOptions): Promise<JmExportImageResult>
-```
-
-将已打开的思维导图渲染为图片。
-
-尺寸是已渲染内容自身的尺寸：容器内的空白会进入画面，大于容器的导图也不会被裁切。
-
-**返回值:** 已编码的图片（Blob）及其像素尺寸。
-
-**异常**
-
-- `JsMindError` 如果当前没有打开的思维导图，或浏览器无法编码结果。
-
-**参数**
-
-| 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `options` (可选) | [JmExportImageOptions](/zh/reference/api/export#JmExportImageOptions) | 缩放、格式、质量和背景透明度。默认是 2 倍的 PNG。 |
-
 ### open {#JsMind.open}
 
 ```ts
@@ -153,20 +131,6 @@ open(mind: JmMind): Promise<void>
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
 | `mind` | [JmMind](/zh/reference/api/mind#JmMind) | 要打开的思维导图实例。 |
-
-### serialize {#JsMind.serialize}
-
-```ts
-serialize(): string
-```
-
-将当前思维导图序列化为 JSON。
-
-**返回值:** 思维导图的 JSON 字符串表示。
-
-**异常**
-
-- `Error` 如果当前没有打开的思维导图，或序列化失败。
 
 ### create {#JsMind.create}
 

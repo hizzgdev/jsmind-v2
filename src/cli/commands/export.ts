@@ -268,7 +268,7 @@ export async function runExport(options: ExportOptions): Promise<number> {
                 }
                 await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-                const result = await jm.exportImage({
+                const result = await jm.commands.exportImage({
                     scale: ${JSON.stringify(options.scale)},
                     type: ${JSON.stringify(options.type)},
                     transparent: ${JSON.stringify(transparent)},
