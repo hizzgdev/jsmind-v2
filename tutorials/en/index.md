@@ -14,7 +14,7 @@ import { data as posts } from './posts.data.ts';
 <ul v-if="posts.length" class="tutorial-list">
   <li v-for="post in posts" :key="post.url">
     <a :href="withBase(post.url)">{{ post.title }}</a>
-    <time :datetime="post.date">{{ post.date }}</time>
+    <time :datetime="post.updated">{{ post.updated }}</time>
     <span v-if="post.tags.length" class="tutorial-tags">{{ post.tags.join(' · ') }}</span>
   </li>
 </ul>

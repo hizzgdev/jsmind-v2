@@ -2,6 +2,7 @@
 title: <文章标题>
 id: <编号>
 date: YYYY-MM-DD
+updated: YYYY-MM-DD
 tags:
   - <技巧 | 案例>
 ---
@@ -25,7 +26,7 @@ tags:
 编号至少三位，不足补前导零；中英文同一篇使用同一编号和同一 slug。
 图片和示例文件放在 tutorials/assets/，文件名以该篇编号开头，
 例如 <编号>-intro.en.png、<编号>-example.json；中英文引用各自对应的语言文件，单语言文件加 .en/.zh 后缀，无后缀代表中英通用。
-日期只写在 frontmatter 里，不进文件名。
+日期只写在 frontmatter 里，不进文件名。`date` 是发布日期，`updated` 是最后更新日期（可选，缺省等同 `date`）。
 正文不出现教程编号，也不写「本篇与其它篇的分工」；需要指路时用标题做链接文字。
 本文件是模板，不发布成栏目里的一页。
 -->

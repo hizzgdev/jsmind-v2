@@ -34,3 +34,13 @@
     color: var(--vp-c-text-2);
     font-size: 14px;
 }
+
+.jsmind-docs-last-updated {
+    margin: 0;
+    color: var(--vp-c-text-2);
+    font-size: 13px;
+    line-height: 24px;
+}
+.jsmind-docs-last-updated-label {
+    margin-right: 0.4rem;
+}
