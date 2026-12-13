@@ -2,6 +2,7 @@
 title: Edit a mind map from a host page
 id: 172
 date: "2026-12-08"
+updated: "2026-12-13"
 tags:
   - How-to
 ---

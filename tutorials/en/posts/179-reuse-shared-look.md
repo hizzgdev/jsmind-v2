@@ -2,6 +2,7 @@
 title: Reuse one custom look across maps in your app
 id: 179
 date: "2026-12-08"
+updated: "2026-12-13"
 tags:
   - How-to
 ---

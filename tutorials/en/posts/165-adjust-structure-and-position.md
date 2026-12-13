@@ -2,6 +2,7 @@
 title: Adjust the structure and position of a mind map
 id: 165
 date: "2026-12-08"
+updated: "2026-12-13"
 tags:
   - How-to
 ---

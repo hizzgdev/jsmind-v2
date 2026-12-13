@@ -2,6 +2,7 @@
 title: Add a toolbar to a mind map
 id: 170
 date: "2026-12-08"
+updated: "2026-12-13"
 tags:
   - How-to
 ---
