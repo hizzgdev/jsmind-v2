@@ -46,7 +46,7 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 
 于是八个界面交互现在都通了；剩下的缺口是连线增删——`onEdgeAdded` / `onEdgeRemoved` 仍只有 `debug()`。
 
-**已有可复用的机制**：`_scheduleStyleRepaint` 的注释写着「a style can change a node's box (font size, border width), so the nodes are re-measured and the map is re-arranged」——**「重测 + 重排」这套已经存在**，只是被 `style` 一个属性独占。改文字、折叠、换边本质同构，差别在于折叠还要收起子树。
+**已有可复用的机制**：`_scheduleStyleRepaint` 的注释写着「a style can change a node's box (font size, border width), so the nodes are re-measured and the map is re-arranged」——这套「重测 + 重排」最早只服务 `style`，把同一帧里的多次 `style` 变更合并成一次重测、一次重排。第 1–3 项已经把它推广到其余三类：`folded` / `side` 尺寸不变，各自 `calculate` + `settle`（折叠还要收起子树）；`content` 走单独的测量队列——先把新文字写到已绘制的元素上，未缩放重测，再 `calculate` + `settle`。三者都不走 `_scheduleStyleRepaint` 的合帧路径。
 
 ## 六个问题，一个一个做
 
