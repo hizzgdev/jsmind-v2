@@ -80,6 +80,7 @@ import {
 import {
     listTutorialPosts,
     parseTutorialFrontmatter,
+    publishedTutorialImage,
     recentTutorialPosts,
 } from '../../scripts/tutorial-posts.ts';
 
@@ -677,6 +678,33 @@ function textOf(html: string): string {
 }
 
 /**
+ * Reduces one homepage language block to the skeleton that must stay
+ * identical across languages: the sequence of start tags carrying only tag
+ * name, class, `data-en` and `data-href-en`. Copy differs per language and
+ * is dropped; structure may not, so a block that grows a card, a step or a
+ * link its sibling does not have fails here rather than silently rendering
+ * a thinner page for one language.
+ */
+function langBlockSkeleton(block: string): string[] {
+    const skeleton: string[] = [];
+    for (const match of block.matchAll(/<([a-z][a-z0-9]*)\b[^>]*?>/gi)) {
+        const tag = match[0];
+        if (tag.startsWith('</') || tag.endsWith('/>')) {
+            continue;
+        }
+        const attrs = tagAttrs(tag);
+        const keep = [
+            match[1].toLowerCase(),
+            attrs.get('class') ?? '',
+            attrs.get('data-en') ?? '',
+            attrs.get('data-href-en') ?? '',
+        ].join('|');
+        skeleton.push(keep);
+    }
+    return skeleton;
+}
+
+/**
  * Every anchor in a built page, in document order.
  *
  * Body links are read as anchors rather than as text: VitePress embeds the
@@ -893,7 +921,7 @@ describe('landing page', () => {
             'the production landing page should load the GTM container'
         );
         assert.ok(page.includes('window.dataLayer'), 'the production landing page should bootstrap dataLayer');
-        for (const href of ['docs/', 'tutorials/', 'playground.html']) {
+        for (const href of ['playground.html', 'docs/en/guide/skill', 'tutorials/en/']) {
             assert.ok(
                 page.includes(`href="${href}"`),
                 `the page should link ${href}`
@@ -906,17 +934,38 @@ describe('landing page', () => {
         );
 
         // A page someone lands on, not a stub: it needs a title, a heading and
-        // enough text to explain what the three entries lead to.
+        // the product statement a first-time visitor reads.
         assert.ok(page.length > 1024, 'the page should be a real page, not a stub');
         assert.match(page, /<title>jsMind V2/);
-        assert.match(page, /<h1>jsMind V2<\/h1>/);
+        assert.match(
+            page,
+            /<h1>One mind-map kernel\.<br>Built for <span class="h1-accent">people and agents<\/span>\.<\/h1>/,
+            'the English hero should carry the product statement'
+        );
 
-        // Installation stays a one-line entry; the steps belong to the quick
-        // start page and must not be copied onto the front page.
+        // Installation stays a one-line entry next to the V1/V2 boundary; the
+        // steps belong to the quick start page and must not be copied here.
         assert.ok(page.includes('npm i jsmind@2'));
         assert.ok(page.includes('docs/en/guide/getting-started'));
+        assert.ok(page.includes('docs/zh/guide/getting-started'));
         assert.ok(page.includes('2.x preview'));
+        assert.ok(
+            page.includes('not yet a drop-in replacement for V1'),
+            'the hero should say where V2 stands against V1'
+        );
         assert.ok(page.includes('https://github.com/hizzgdev/jsmind-v2'));
+
+        // The workflow section shows the CLI as it actually runs: the commands
+        // and the output lines come from real runs, not from a mockup.
+        assert.ok(page.includes('npx jsmind@2 create launch.json --title "Product launch"'));
+        assert.ok(page.includes('jsmind@2 mind add-child launch.json --parent-id root --text "Milestones"'));
+        assert.ok(page.includes('jsmind@2 validate launch.json'));
+        assert.ok(page.includes('launch.json: valid'), 'the validate step should show the real success output');
+        assert.ok(page.includes('jsmind@2 export image launch.json launch.png'));
+        assert.ok(
+            page.includes('The image is an output. The structured map stays editable.'),
+            'the workflow should state that the map stays editable'
+        );
 
         // The source keeps slots; the rendered page lists the newest posts
         // from tutorials/*/posts/, and must not keep the empty-state sentence
@@ -925,24 +974,28 @@ describe('landing page', () => {
         assert.ok(source.includes('{{RECENT_EMPTY}}'));
         assert.ok(!source.includes('161-first-mind-map-with-skill'));
 
-        assert.ok(page.includes('id="recent-tutorials"'));
+        // The list renders once, outside the two language blocks: the cards
+        // are shared, and the switcher rewrites their text, hrefs and image
+        // sources. A duplicated list would also duplicate the id.
+        assert.strictEqual(page.match(/id="recent-tutorials"/g)?.length, 1, 'the examples list should render exactly once');
         assert.match(
             page,
-            /<ul class="recent-list"[^>]*>[\s\S]*?<li/,
-            'the first tutorial should appear in the recent-tutorials list'
+            /<ul class="example-list"[^>]*>[\s\S]*?<li/,
+            'the first tutorial should appear in the examples list'
         );
         // ...and in the order the build computed, not merely present: the list
         // is rendered from `scripts/`, so the slugs have to come out in the
         // sequence `recentTutorialPosts()` returns. Comparing sequences is what
         // a reordered list cannot satisfy; "the post appears somewhere" could.
-        const recentItems = /<ul class="recent-list"[^>]*>([\s\S]*?)<\/ul>/.exec(page)?.[1] ?? '';
-        assert.notStrictEqual(recentItems, '', 'the page should carry a recent-tutorials list');
+        const recentItems = /<ul class="example-list"[^>]*>([\s\S]*?)<\/ul>/.exec(page)?.[1] ?? '';
+        assert.notStrictEqual(recentItems, '', 'the page should carry an examples list');
         // ...at the addresses the build computed, in both languages. The
         // language switcher rewrites `href` from `data-href-en` /
         // `data-href-zh` on every element carrying them, this list included,
         // so a wrong attribute is a 404 for a reader who switched language.
         // Each expectation walks the same fallback chain as
         // `renderRecentTutorialItems()`, not a tidied version of it.
+        const recentPosts = recentTutorialPosts(listTutorialPosts(ROOT));
         const recentAnchors = (recentItems.match(/<a\b[^>]*>/gi) ?? []).map(tagAttrs);
         assert.deepStrictEqual(
             recentAnchors.map((attrs) => ({
@@ -950,12 +1003,34 @@ describe('landing page', () => {
                 en: attrs.get('data-href-en'),
                 zh: attrs.get('data-href-zh'),
             })),
-            recentTutorialPosts(listTutorialPosts(ROOT)).map((post) => ({
+            recentPosts.map((post) => ({
                 href: post.hrefs.en ?? post.hrefs.zh ?? '#',
                 en: post.hrefs.en ?? post.hrefs.zh ?? '#',
                 zh: post.hrefs.zh ?? post.hrefs.en ?? '#',
             })),
-            'the recent-tutorials list should render the posts the build computed, at the addresses and language targets it computed'
+            'the examples list should render the posts the build computed, at the addresses and language targets it computed'
+        );
+        // The thumbnails follow the same fallback chain, at the stable
+        // published names the assembly copies them to: the tutorials build
+        // content-hashes the same PNGs, so the page cannot link those. A post
+        // without an image in either language renders as a text-only card, so
+        // the comparison covers exactly the cards that carry an image.
+        const recentImages = (recentItems.match(/<img\b[^>]*>/gi) ?? []).map(tagAttrs);
+        const postsWithImage = recentPosts.filter(
+            (post) => publishedTutorialImage(post, 'en') !== undefined || publishedTutorialImage(post, 'zh') !== undefined
+        );
+        assert.deepStrictEqual(
+            recentImages.map((attrs) => ({
+                src: attrs.get('src'),
+                en: attrs.get('data-src-en'),
+                zh: attrs.get('data-src-zh'),
+            })),
+            postsWithImage.map((post) => ({
+                src: publishedTutorialImage(post, 'en') ?? publishedTutorialImage(post, 'zh'),
+                en: publishedTutorialImage(post, 'en') ?? publishedTutorialImage(post, 'zh'),
+                zh: publishedTutorialImage(post, 'zh') ?? publishedTutorialImage(post, 'en'),
+            })),
+            'each example card should carry its thumbnails under the published names'
         );
         assert.ok(
             !page.includes('class="recent-empty"'),
@@ -963,11 +1038,40 @@ describe('landing page', () => {
         );
         assert.ok(!page.includes('The first tutorials are being written.'));
 
-        // Language switching shares the docs key and defaults to English.
+        // Language switching shares the docs key and defaults to English. The
+        // main content is two full blocks (rich text cannot live in an
+        // attribute); short strings and the build-rendered cards keep the
+        // `data-en` / `data-zh` attribute mechanism.
         assert.ok(page.includes(`var LANG_KEY = '${DOCS_LANG_STORAGE_KEY}';`));
-        assert.ok(page.includes('var lang = \'en\''));
         assert.ok(page.includes('localStorage.setItem(LANG_KEY, next)'));
         assert.ok(page.includes('data-zh='));
+        assert.ok(page.includes('lang-block-en'), 'the English content block should be there');
+        assert.ok(page.includes('lang-block-zh'), 'the Chinese content block should be there');
+        assert.ok(page.includes('一套思维导图内核'), 'the Chinese block should carry the translated hero');
+        // The two language blocks are edited by hand, side by side, forever.
+        // Their skeletons — tags, classes, data-en pairs, link targets —
+        // must match exactly, or one language quietly lost a card, a step or
+        // a link. Copy is allowed to differ; structure is not.
+        const zhBlockStart = page.indexOf('class="wrap lang-block lang-block-zh"');
+        const sharedWrapStart = page.indexOf('<div class="wrap">', zhBlockStart);
+        const enBlock = page.slice(
+            page.indexOf('class="wrap lang-block lang-block-en"'),
+            zhBlockStart
+        );
+        const zhBlock = page.slice(zhBlockStart, sharedWrapStart);
+        assert.deepStrictEqual(
+            langBlockSkeleton(zhBlock),
+            langBlockSkeleton(enBlock),
+            'the Chinese block should mirror the English block structurally'
+        );
+        // The block switch is a class the head script sets before first paint,
+        // like the appearance class: after the body paints, the reader would
+        // see the other language first.
+        assert.ok(
+            page.indexOf('classList.toggle(\'lang-zh\'') !== -1 &&
+                page.indexOf('classList.toggle(\'lang-zh\'') < page.indexOf('<body>'),
+            'language has to be decided in <head>'
+        );
 
         // Appearance is VitePress's own storage key and its `dark` class, not a
         // fourth state of this page: a reader who picked dark on either
@@ -1566,6 +1670,42 @@ describe('pages site assembly', () => {
         assert.ok(!workflow.includes('grep'));
         assert.ok(!workflow.includes('sed '));
         assert.ok(!workflow.includes('assemble-pages'));
+    });
+
+    it('copies the example thumbnails beside the page under their published names', () => {
+        // The tutorials build content-hashes these PNGs, so the front page
+        // links the stable names `assembleRootSite` copies them to. The copy
+        // is asserted byte for byte: a thumbnail that is not the tutorial's
+        // own image is a broken example, not a smaller one.
+        const dir = mkdtempSync(join(tmpdir(), 'jsmind-site-examples-'));
+        try {
+            writeRootSiteFixture(dir);
+            mkdirSync(join(dir, 'tutorials', 'en', 'posts'), { recursive: true });
+            mkdirSync(join(dir, 'tutorials', 'zh', 'posts'), { recursive: true });
+            mkdirSync(join(dir, 'tutorials', 'assets'), { recursive: true });
+            const post = (title: string) =>
+                `---\ntitle: ${title}\nid: 161\ndate: "2026-11-26"\ntags:\n  - How-to\n---\n\n# ${title}\n`;
+            writeFileSync(join(dir, 'tutorials', 'en', 'posts', '161-first-map.md'), post('First map'));
+            writeFileSync(join(dir, 'tutorials', 'zh', 'posts', '161-first-map.md'), post('第一张脑图'));
+            writeFileSync(join(dir, 'tutorials', 'assets', '161-result.en.png'), 'en png\n');
+            writeFileSync(join(dir, 'tutorials', 'assets', '161-result.zh.png'), 'zh png\n');
+
+            assembleRootSite(dir, join(dir, '_site'));
+
+            assert.strictEqual(
+                readFileSync(join(dir, '_site', 'examples', '161-first-map.en.png'), 'utf8'),
+                'en png\n',
+                'the English thumbnail should be copied under its published name'
+            );
+            assert.strictEqual(
+                readFileSync(join(dir, '_site', 'examples', '161-first-map.zh.png'), 'utf8'),
+                'zh png\n',
+                'the Chinese thumbnail should be copied under its published name'
+            );
+        }
+        finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 
     it('publishes the default profile on the production origin', () => {

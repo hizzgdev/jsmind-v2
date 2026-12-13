@@ -61,9 +61,11 @@ import { GTM_HEAD_HTML, SITE_PROFILE } from '../site.config.mjs';
 import { applyPreviewMarking } from './preview-site.ts';
 import {
     listTutorialPosts,
+    publishedTutorialImage,
     recentTutorialPosts,
     renderRecentTutorialItems,
     RECENT_TUTORIALS_EMPTY_HTML,
+    TUTORIAL_LOCALES,
 } from './tutorial-posts.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -399,6 +401,28 @@ export function assembleRootSite(root: string, siteDir: string): void {
     writeFileSync(join(siteDir, 'playground.html'), injectGtmHead(rewritePlayground(playground)));
 
     cpSync(join(root, SKILL_DIR), join(siteDir, SKILL_DIR), { recursive: true });
+
+    // The example cards' thumbnails. The tutorials build renames these PNGs
+    // with a content hash, so the front page cannot link the tutorials
+    // output; each one is copied beside the page under the stable name
+    // `publishedTutorialImage()` computed for the card markup. A missing
+    // source stops the build rather than shipping a broken image.
+    for (const post of recentTutorialPosts(listTutorialPosts(root))) {
+        for (const locale of TUTORIAL_LOCALES) {
+            const source = post.images[locale];
+            const published = publishedTutorialImage(post, locale);
+            if (source === undefined || published === undefined) {
+                continue;
+            }
+            const target = join(siteDir, published);
+            mkdirSync(dirname(target), { recursive: true });
+            copyFileSync(join(root, source), target);
+            const stat = statSync(target, { throwIfNoEntry: false });
+            if (!stat?.isFile() || stat.size === 0) {
+                throw new Error(`missing or empty site file: ${published}`);
+            }
+        }
+    }
 
     for (const name of SITE_FILES) {
         const path = join(siteDir, name);

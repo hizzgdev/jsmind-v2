@@ -39,6 +39,11 @@ export interface TutorialPost {
     titles: Partial<Record<TutorialLocale, string>>;
     /** Site-root-relative href in each locale that has a file. */
     hrefs: Partial<Record<TutorialLocale, string>>;
+    /**
+     * Repo-relative thumbnail source in each locale that ships one, for
+     * example `tutorials/assets/164-result.en.png`.
+     */
+    images: Partial<Record<TutorialLocale, string>>;
 }
 
 /**
@@ -110,6 +115,28 @@ export function parseTutorialFrontmatter(text: string, file: string): TutorialFr
 }
 
 /**
+ * Thumbnail candidates for one post and locale, most preferred first.
+ *
+ * A walkthrough ends on a `result` image; a before/after tutorial ends on the
+ * `after` one. The front page takes the first candidate that exists rather
+ * than failing a build over a post that ships no image at all.
+ */
+const THUMBNAIL_STEMS = ['result', 'after'] as const;
+
+/**
+ * The repo-relative thumbnail of one post in one locale, or `undefined`.
+ */
+function tutorialThumbnail(root: string, id: string, locale: TutorialLocale): string | undefined {
+    for (const stem of THUMBNAIL_STEMS) {
+        const candidate = `tutorials/assets/${id}-${stem}.${locale}.png`;
+        if (existsSync(join(root, candidate))) {
+            return candidate;
+        }
+    }
+    return undefined;
+}
+
+/**
  * Lists every tutorial post under `tutorials/<locale>/posts/`, paired by
  * filename, sorted by date (newest first) and then by slug.
  *
@@ -137,6 +164,7 @@ export function listTutorialPosts(root: string): TutorialPost[] {
                 date: matter.date,
                 titles: {},
                 hrefs: {},
+                images: {},
             };
             if (current.id !== matter.id) {
                 throw new Error(
@@ -150,6 +178,10 @@ export function listTutorialPosts(root: string): TutorialPost[] {
             }
             current.titles[locale] = matter.title;
             current.hrefs[locale] = `tutorials/${locale}/posts/${slug}.html`;
+            const image = tutorialThumbnail(root, current.id, locale);
+            if (image !== undefined) {
+                current.images[locale] = image;
+            }
             bySlug.set(slug, current);
         }
     }
@@ -171,11 +203,32 @@ export function recentTutorialPosts(posts: TutorialPost[]): TutorialPost[] {
 }
 
 /**
- * Markup for the front page's "Recent tutorials" list items.
+ * The site-root-relative address a post's thumbnail is published at.
  *
- * Each item carries `data-en` / `data-zh` and `data-href-en` / `data-href-zh`
- * so the existing language switcher can rewrite the title and the target.
- * If only one language has shipped, both hrefs point at that page.
+ * The tutorials build gives the same PNG a content-hashed name, so the front
+ * page cannot link the tutorials output; the assembly copies the source image
+ * to this stable name beside the page instead.
+ *
+ * @param post - The post whose image is published.
+ * @param locale - Which locale's image.
+ * @returns The published path, or `undefined` when the locale ships no image.
+ */
+export function publishedTutorialImage(post: TutorialPost, locale: TutorialLocale): string | undefined {
+    if (post.images[locale] === undefined) {
+        return undefined;
+    }
+    return `examples/${post.slug}.${locale}.png`;
+}
+
+/**
+ * Markup for the front page's example cards, one per recent post.
+ *
+ * Each card carries `data-en` / `data-zh` on the title, `data-href-en` /
+ * `data-href-zh` on the link and `data-src-en` / `data-src-zh` on the
+ * thumbnail, so the existing language switcher rewrites all three. If only
+ * one language has shipped, both hrefs (and both image sources) point at the
+ * side that exists, so the switcher never sends a reader to an empty page.
+ * A post with no image in either language renders as a text-only card.
  *
  * @param posts - Newest-first posts, already limited.
  * @returns Inner HTML of the `#recent-tutorials` list, or an empty string.
@@ -186,12 +239,23 @@ export function renderRecentTutorialItems(posts: TutorialPost[]): string {
         const zhTitle = post.titles.zh ?? post.titles.en ?? post.slug;
         const enHref = post.hrefs.en ?? post.hrefs.zh ?? '#';
         const zhHref = post.hrefs.zh ?? post.hrefs.en ?? '#';
-        return [
-            '            <li>',
-            `                <a href="${escapeHtml(enHref)}" data-href-en="${escapeHtml(enHref)}" data-href-zh="${escapeHtml(zhHref)}" data-en="${escapeHtml(enTitle)}" data-zh="${escapeHtml(zhTitle)}">${escapeHtml(enTitle)}</a>`,
-            `                <span class="recent-date">${escapeHtml(post.date)}</span>`,
-            '            </li>',
+        const enImage = publishedTutorialImage(post, 'en') ?? publishedTutorialImage(post, 'zh');
+        const zhImage = publishedTutorialImage(post, 'zh') ?? publishedTutorialImage(post, 'en');
+        const image = enImage === undefined || zhImage === undefined ? '' : [
+            `                <img class="example-image" src="${escapeHtml(enImage)}" data-src-en="${escapeHtml(enImage)}" data-src-zh="${escapeHtml(zhImage)}" alt="" loading="lazy">`,
+            '',
         ].join('\n');
+        return [
+            '            <li class="example-card">',
+            `                <a href="${escapeHtml(enHref)}" data-href-en="${escapeHtml(enHref)}" data-href-zh="${escapeHtml(zhHref)}">`,
+            image,
+            '                <span class="example-body">',
+            `                    <span class="example-title" data-en="${escapeHtml(enTitle)}" data-zh="${escapeHtml(zhTitle)}">${escapeHtml(enTitle)}</span>`,
+            `                    <span class="example-date">${escapeHtml(post.date)}</span>`,
+            '                </span>',
+            '                </a>',
+            '            </li>',
+        ].filter((line) => line !== '').join('\n');
     }).join('\n');
 }
 
