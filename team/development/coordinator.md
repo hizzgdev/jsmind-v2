@@ -37,7 +37,7 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 | 回调 | 现在的代码 | 状态 |
 |---|---|---|
 | `onMindMapClosed` | 完整 | 好 |
-| `onNodeRemoved` | `this.view.releaseNode(event.node)` + 清 pending | **完整**，其余回调照它的形状写；只剩 `onEdgeAdded` / `onEdgeRemoved` 未做 |
+| `onNodeRemoved` | 先从 `pendingStyleNodes` 里删掉被删的 id（删空了连 mind 的键一起删）→ `view.releaseNode(event.node)` → 确认 `activeMind` 仍是本图（不是就 return）→ `arranger.calculate` + `view.settle` | **完整**，其余回调照它的形状写；只剩 `onEdgeAdded` / `onEdgeRemoved` 未做 |
 | `onNodeUpdated` | `style` 进 `_scheduleStyleRepaint`；`content` / `folded` / `side` 走 `calculate` + `settle`（`content` 会先重测） | **完整** |
 | `onNodeMoved` | `arranger.calculate` + `view.settle`（不 `measure`，不 `open`） | **完整** |
 | `onEdgeAdded` | 只有 `debug()` | 空 |
