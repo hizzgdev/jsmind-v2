@@ -168,11 +168,12 @@ review is not finished when the diff reads correctly.
   `node.style = ...; await sleep(d); await jm.open(other)` for d in 0..60ms and count painted
   `[data-jm-node-id]` plus `unhandledRejection` - the window is one frame wide, so d=0 stays green and d=5
   fails.
-- **A cleanup that iterates the model's node list.** `clear(mind)` over `mind._nodes` cannot remove an
-  element whose node already left the model: `onNodeRemoved` is debug-only, so the element stays painted
-  through `close()` and through `open()` of the next map - the exact "old nodes remain" symptom the map
-  cleanup exists to fix. Probe add -> `removeNode` -> `close` -> `open(other)` and census
-  `[data-jm-node-id]`, not just node counts before and after a plain open.
+- **A cleanup that iterates the model's node list.** `clear(mind)` walks `mind._nodes`, so it cannot reach
+  a node that already left the model - those are released at event time by `onNodeRemoved` calling
+  `view.releaseNode`, which clears pending style nodes and then re-arranges. Do not assume a ghost node
+  survives `close()` and `open(other)`: that premise was true when `onNodeRemoved` was debug-only and is
+  no longer. Keep the probe add -> `removeNode` -> `close` -> `open(other)` and census `[data-jm-node-id]`
+  as a regression check, not as evidence of a hole that exists today.
 - **A generated-artifact command that fails after the PR.** Run the same command on the base commit first and record
   which keys it already reports missing; only keys the diff adds are this PR's responsibility. `npm run docs:api` may
   be green on the base, so check rather than assume — do not turn docs regeneration into a must-fix when the base is
