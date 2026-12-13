@@ -17,7 +17,7 @@ await jm.open(mind);
 // Default groups: viewport + browse (pan, zoom, fold; includes touch).
 // Do NOT add 'editing' here — this page is read-only.
 const ui = attach(jm);
-await jm.commands.fitToView();
+await jm.commander.fitToView();
 
 // If the host tears the page down later: ui.detach();
 void ui;

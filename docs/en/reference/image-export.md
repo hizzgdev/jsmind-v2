@@ -6,7 +6,7 @@ There are two entry points, and they share one implementation:
 
 | Entry | Form |
 |---|---|
-| Browser | `await jm.commands.exportImage(options)` → `Blob` |
+| Browser | `await jm.commander.exportImage(options)` → `Blob` |
 | Command line | `jsmind export image <file> <out.png>` |
 
 See also the [image export](/en/reference/api/export) API reference and the [CLI](/en/guide/cli) page.
@@ -34,7 +34,7 @@ The “do not crop when it overflows the container” rule is easy to get wrong.
 const jm = await jsMind.create(container);
 await jm.open(mind);
 
-const { blob, width, height, cssWidth, cssHeight } = await jm.commands.exportImage({
+const { blob, width, height, cssWidth, cssHeight } = await jm.commander.exportImage({
     scale: 2,             // output scale, default 2
     type: 'image/png',    // image/png | image/jpeg | image/webp
     quality: 0.9,         // only applies to jpeg / webp; ignored for png

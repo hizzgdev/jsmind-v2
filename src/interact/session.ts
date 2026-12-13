@@ -109,14 +109,14 @@ function release(session: Session): void {
  * The host element `attach` should listen on.
  *
  * @param jm - The instance passed to `attach`.
- * @returns The container from `jm.commands.getContainer()`.
+ * @returns The container from `jm.commander.getContainer()`.
  */
 function containerOf(jm: Interactable): HTMLElement {
-    const commands = jm.commands;
-    if (!commands || typeof commands.getContainer !== 'function') {
-        throw new Error('attach(jm) needs jm.commands.getContainer()');
+    const commander = jm.commander;
+    if (!commander || typeof commander.getContainer !== 'function') {
+        throw new Error('attach(jm) needs jm.commander.getContainer()');
     }
-    return commands.getContainer();
+    return commander.getContainer();
 }
 
 /**
@@ -346,14 +346,14 @@ function installListeners(sessionRef: Session): Array<() => void> {
         event: Event,
         hitOverride?: JmHitTargetResult
     ): InteractContext => {
-        const hit = hitOverride ?? hitTargetFromEvent(jm.commands, event);
+        const hit = hitOverride ?? hitTargetFromEvent(jm.commander, event);
         return {
             action,
             hit,
             target: hit.target,
             event,
             jm,
-            commands: jm.commands,
+            commands: jm.commander,
             container,
         };
     };
@@ -810,8 +810,8 @@ function installPointers(
         if (event.button !== 0) {
             return;
         }
-        const commands = jm.commands;
-        if (!commands) {
+        const commander = jm.commander;
+        if (!commander) {
             return;
         }
         if (pointers.has(event.pointerId)) {
@@ -824,7 +824,7 @@ function installPointers(
             return;
         }
 
-        const hit = hitTargetFromEvent(commands, event);
+        const hit = hitTargetFromEvent(commander, event);
         const tracked: TrackedPointer = {
             id: event.pointerId,
             pointerType: event.pointerType ?? '',
@@ -839,19 +839,19 @@ function installPointers(
             consumed: false,
         };
 
-        if (pointers.size === 1 && canPinchNow(commands)) {
+        if (pointers.size === 1 && canPinchNow(commander)) {
             const first = [...pointers.values()][0];
             pointers.set(event.pointerId, tracked);
-            beginPinch(commands, first, tracked, event);
+            beginPinch(commander, first, tracked, event);
             return;
         }
 
         // A node move is not a viewport command, so `'native'` and `!canPan`
         // do not rule it out; they only rule out the pan this pointer may
         // otherwise have been for.
-        const mayPan = tracked.plan === 'pan' && canPanNow(commands);
+        const mayPan = tracked.plan === 'pan' && canPanNow(commander);
         const mayMove = tracked.plan === 'move';
-        const mayPinch = canPinchNow(commands);
+        const mayPinch = canPinchNow(commander);
         const mayDoubleTap = bindings.some((binding) => binding.action === 'dblclick');
         if (!mayPan && !mayMove && !mayPinch && !mayDoubleTap) {
             return;
@@ -867,8 +867,8 @@ function installPointers(
         if (!pointer) {
             return;
         }
-        const commands = jm.commands;
-        if (!commands) {
+        const commander = jm.commander;
+        if (!commander) {
             return;
         }
         pointer.x = event.clientX;
@@ -877,22 +877,22 @@ function installPointers(
         if (pinching) {
             if (pinchIds && (event.pointerId === pinchIds[0] || event.pointerId === pinchIds[1])) {
                 event.preventDefault();
-                updatePinch(commands);
+                updatePinch(commander);
             }
             return;
         }
 
         if (pointer.plan === 'move') {
             if (startMoveIfNeeded(event, pointer)) {
-                updateMove(event, commands);
+                updateMove(event, commander);
             }
             return;
         }
 
-        if (!startPanIfNeeded(event, pointer, commands)) {
+        if (!startPanIfNeeded(event, pointer, commander)) {
             return;
         }
-        panWith(event, pointer, commands);
+        panWith(event, pointer, commander);
     };
 
     const onEnd = (event: PointerEvent, cancelled: boolean): void => {
@@ -959,7 +959,7 @@ function installPointers(
 /**
  * Binds the optional gesture module to a jsMind instance.
  *
- * Listeners go on `jm.commands.getContainer()`. The default groups are
+ * Listeners go on `jm.commander.getContainer()`. The default groups are
  * {@link DEFAULT_GROUPS}. Each call returns an independent
  * {@link InteractHandle}; two maps on the same page each keep their own
  * listeners. `handle.detach()` removes only that attachment.
@@ -990,7 +990,7 @@ export function attach(jm: Interactable, options?: InteractOptions): InteractHan
     };
     next.teardown = installListeners(next);
     sessions.set(container, next);
-    syncTouchAction(container, jm.commands, bindings);
+    syncTouchAction(container, jm.commander, bindings);
     return {
         detach(): void {
             if (sessions.get(container) !== next) {

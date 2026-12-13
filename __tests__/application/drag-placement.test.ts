@@ -1,5 +1,5 @@
 /**
- * @fileoverview `jm.commands.dragPlacement`: the parent a dragged node would
+ * @fileoverview `jm.commander.dragPlacement`: the parent a dragged node would
  * join is the candidate whose outgoing point is nearest to the ghost's
  * incoming point, chosen from the ghost and not from the pointer.
  */
@@ -67,7 +67,7 @@ async function openMap(): Promise<{ jm: JsMind; mind: JmMind }> {
 }
 
 function drag(jm: JsMind, movingNodeId: string, ghost: JmDragGhostBox): JmDragPlacementResult {
-    return (jm.commands as unknown as {
+    return (jm.commander as unknown as {
         dragPlacement(id: string, ghost: JmDragGhostBox): JmDragPlacementResult;
     }).dragPlacement(movingNodeId, ghost);
 }

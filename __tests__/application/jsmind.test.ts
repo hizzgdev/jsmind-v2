@@ -322,7 +322,7 @@ describe('JsMind', async () => {
         const jm = await JsMind.create(JSMIND_CONTAINER_ID, { view: { viewportMode: 'native' } });
         await jm.open(TEST_MIND);
         const inner = viewRoot().querySelector('.jsmind-inner') as HTMLElement;
-        assert.strictEqual(jm.commands.getViewport().mode, 'native');
+        assert.strictEqual(jm.commander.getViewport().mode, 'native');
         assert.strictEqual(inner.style.overflow, '', 'a native instance writes no overflow of its own');
         assert.strictEqual(inner.style.transform, '');
     });
@@ -439,17 +439,17 @@ describe('JsMind', async () => {
         // The view forgets the map here too, so a command that needs one reports
         // that instead of acting on the map that was just closed.
         assert.throws(
-            () => jm.commands.selectNode('shared_child'),
+            () => jm.commander.selectNode('shared_child'),
             /No mind map is currently open/,
             'selecting after close must be refused, not applied to the closed map'
         );
         assert.throws(
-            () => jm.commands.centerOn('shared_child'),
+            () => jm.commander.centerOn('shared_child'),
             /No mind map is currently open/,
             'centring after close must be refused, not applied to the closed map'
         );
         // Clearing a selection is valid in every state, closed included.
-        jm.commands.selectNode(null);
+        jm.commander.selectNode(null);
 
         // No observer is attached now, so this change stays in the model - the
         // state a caller is in when it reopens the map instead of waiting for a
@@ -563,7 +563,7 @@ describe('JsMind', async () => {
             mind.addNode(JmNodeContent.createText(id), { parentId: 'zoom_root' }, { nodeId: id });
         }
         await jm.open(mind);
-        jm.commands.zoomTo(2);
+        jm.commander.zoomTo(2);
         const inner = viewRoot().querySelector('.jsmind-inner') as HTMLElement;
         assert.notStrictEqual(inner.style.transform, 'none', 'the map should be zoomed before the restyle');
 
@@ -652,9 +652,9 @@ describe('JsMind', async () => {
 
             // Zoomed before the removal: refreshing the picture by reopening the
             // map would clear this, which is the behaviour being removed here.
-            jm.commands.zoomTo(2);
+            jm.commander.zoomTo(2);
             const inner = viewRoot().querySelector('.jsmind-inner') as HTMLElement;
-            assert.strictEqual(jm.commands.getViewport().scale, 2);
+            assert.strictEqual(jm.commander.getViewport().scale, 2);
             assert.notStrictEqual(inner.style.transform, 'none');
 
             mind.removeNode('relayout_b');
@@ -669,7 +669,7 @@ describe('JsMind', async () => {
                 'the siblings below the removed node should move up into its place');
             assert.strictEqual(parseFloat(nodesBox().style.height), 160,
                 'the canvas should shrink to the remaining nodes');
-            assert.strictEqual(jm.commands.getViewport().scale, 2, 'removing a node must not reset the zoom');
+            assert.strictEqual(jm.commander.getViewport().scale, 2, 'removing a node must not reset the zoom');
             assert.notStrictEqual(inner.style.transform, 'none', 'the zoom should still be applied');
 
             jm.close();
@@ -912,9 +912,9 @@ describe('JsMind', async () => {
         mind.addNode(JmNodeContent.createText('B'), { parentId: 'zoom_move_root' }, { nodeId: 'zoom_move_b' });
         await jm.open(mind);
 
-        jm.commands.zoomTo(2);
+        jm.commander.zoomTo(2);
         const inner = viewRoot().querySelector('.jsmind-inner') as HTMLElement;
-        assert.strictEqual(jm.commands.getViewport().scale, 2);
+        assert.strictEqual(jm.commander.getViewport().scale, 2);
         assert.notStrictEqual(inner.style.transform, 'none', 'the map should be zoomed before the move');
 
         const topA = nodePosition('zoom_move_a').top;
@@ -927,7 +927,7 @@ describe('JsMind', async () => {
             return Math.sign(a.top - b.top) === Math.sign(topB - topA) && a.top !== b.top;
         }, 'the reordered nodes to be painted');
 
-        assert.strictEqual(jm.commands.getViewport().scale, 2, 'moveNode must not reset the zoom');
+        assert.strictEqual(jm.commander.getViewport().scale, 2, 'moveNode must not reset the zoom');
         assert.notStrictEqual(inner.style.transform, 'none', 'the inner transform must not return to identity');
     });
 
@@ -1049,9 +1049,9 @@ describe('JsMind', async () => {
             mind.addNode(JmNodeContent.createText('A'), { parentId: 'zoom_content_root' }, { nodeId: 'zoom_content_a' });
             await jm.open(mind);
 
-            jm.commands.zoomTo(2);
+            jm.commander.zoomTo(2);
             const inner = viewRoot().querySelector('.jsmind-inner') as HTMLElement;
-            assert.strictEqual(jm.commands.getViewport().scale, 2);
+            assert.strictEqual(jm.commander.getViewport().scale, 2);
             assert.notStrictEqual(inner.style.transform, 'none', 'the map should be zoomed before the content update');
 
             width = 180;
@@ -1064,7 +1064,7 @@ describe('JsMind', async () => {
                 'the painted text to update after the content change'
             );
 
-            assert.strictEqual(jm.commands.getViewport().scale, 2, 'a content update must not reset the zoom');
+            assert.strictEqual(jm.commander.getViewport().scale, 2, 'a content update must not reset the zoom');
             assert.notStrictEqual(inner.style.transform, 'none', 'the inner transform must not return to identity');
         } finally {
             DomUtility.measureElement = originalMeasureElement;
@@ -1132,9 +1132,9 @@ describe('JsMind', async () => {
             await jm.open(mind);
             assert.strictEqual(paintedNodeCount(), 2);
 
-            jm.commands.zoomTo(2);
+            jm.commander.zoomTo(2);
             const inner = viewRoot().querySelector('.jsmind-inner') as HTMLElement;
-            assert.strictEqual(jm.commands.getViewport().scale, 2);
+            assert.strictEqual(jm.commander.getViewport().scale, 2);
             assert.notStrictEqual(inner.style.transform, 'none', 'the map should be zoomed before the addition');
 
             // `addChildNode` is the call a host makes, and the id it generates is
@@ -1148,7 +1148,7 @@ describe('JsMind', async () => {
             );
 
             assert.strictEqual(paintedNodeCount(), 3);
-            assert.strictEqual(jm.commands.getViewport().scale, 2, 'adding a node must not reset the zoom');
+            assert.strictEqual(jm.commander.getViewport().scale, 2, 'adding a node must not reset the zoom');
             assert.notStrictEqual(inner.style.transform, 'none', 'the inner transform must not return to identity');
         } finally {
             DomUtility.measureElement = originalMeasureElement;
@@ -1214,21 +1214,21 @@ describe('JsMind', async () => {
                 .map((element) => element.getAttribute('data-jm-node-id') ?? '');
 
         assert.deepStrictEqual(selectedIds(), [], 'nothing is selected before a click');
-        assert.strictEqual(jm.commands.getSelectedNodeId(), null);
+        assert.strictEqual(jm.commander.getSelectedNodeId(), null);
 
-        jm.commands.selectNode(TEST_NODE_1.id);
+        jm.commander.selectNode(TEST_NODE_1.id);
         assert.deepStrictEqual(selectedIds(), [TEST_NODE_1.id], 'the selected node wears the state');
-        assert.strictEqual(jm.commands.getSelectedNodeId(), TEST_NODE_1.id);
+        assert.strictEqual(jm.commander.getSelectedNodeId(), TEST_NODE_1.id);
 
         // Selecting a second node moves the state instead of adding to it: one
         // highlight is the whole promise of a single-selection model.
-        jm.commands.selectNode(TEST_NODE_2.id);
+        jm.commander.selectNode(TEST_NODE_2.id);
         assert.deepStrictEqual(selectedIds(), [TEST_NODE_2.id], 'the state moves to the second node');
-        assert.strictEqual(jm.commands.getSelectedNodeId(), TEST_NODE_2.id);
+        assert.strictEqual(jm.commander.getSelectedNodeId(), TEST_NODE_2.id);
 
-        jm.commands.selectNode(null);
+        jm.commander.selectNode(null);
         assert.deepStrictEqual(selectedIds(), [], 'clearing takes the state off');
-        assert.strictEqual(jm.commands.getSelectedNodeId(), null);
+        assert.strictEqual(jm.commander.getSelectedNodeId(), null);
     });
 
     it('keeps the selection on the same node across a relayout', async () => {
@@ -1249,7 +1249,7 @@ describe('JsMind', async () => {
                 viewRoot().querySelector('.jsmind-node-selected')
                     ?.getAttribute('data-jm-node-id') ?? null;
 
-            jm.commands.selectNode('sel_child');
+            jm.commander.selectNode('sel_child');
             assert.strictEqual(selectedId(), 'sel_child');
 
             // A content change: the map settles again, and the element is
@@ -1290,10 +1290,10 @@ describe('JsMind', async () => {
         const serialize = () => JSON.stringify(JsMind.Serializer.create('json').serialize(jm.mind!));
 
         const before = serialize();
-        jm.commands.selectNode(TEST_NODE_1.id);
+        jm.commander.selectNode(TEST_NODE_1.id);
         assert.strictEqual(serialize(), before, 'selecting must not change the serialized map');
 
-        jm.commands.selectNode(null);
+        jm.commander.selectNode(null);
         assert.strictEqual(serialize(), before, 'clearing must not change it either');
     });
 
@@ -1302,18 +1302,18 @@ describe('JsMind', async () => {
 
         // Clearing is valid in every state, including with no map open: that is
         // the call a click on an empty background makes.
-        jm.commands.selectNode(null);
-        assert.throws(() => jm.commands.selectNode(TEST_NODE_1.id), /No mind map is currently open/);
+        jm.commander.selectNode(null);
+        assert.throws(() => jm.commander.selectNode(TEST_NODE_1.id), /No mind map is currently open/);
 
         await jm.open(TEST_MIND);
         assert.throws(
-            () => jm.commands.selectNode('no_such_node'),
+            () => jm.commander.selectNode('no_such_node'),
             /is not in the open mind map/,
             'an id the map does not have is refused instead of silently selecting nothing'
         );
         // An id that only exists on the prototype must not resolve to a node.
-        assert.throws(() => jm.commands.selectNode('constructor'), /is not in the open mind map/);
-        assert.strictEqual(jm.commands.getSelectedNodeId(), null, 'a refused selection selects nothing');
+        assert.throws(() => jm.commander.selectNode('constructor'), /is not in the open mind map/);
+        assert.strictEqual(jm.commander.getSelectedNodeId(), null, 'a refused selection selects nothing');
     });
 
     it('writes only the state colours a tone states', async () => {

@@ -6,7 +6,7 @@
 
 | 入口 | 形态 |
 |---|---|
-| 浏览器 | `await jm.commands.exportImage(options)` → `Blob` |
+| 浏览器 | `await jm.commander.exportImage(options)` → `Blob` |
 | 命令行 | `jsmind export image <file> <out.png>` |
 
 另见[图片导出](/zh/reference/api/export) API 参考和 [CLI](/zh/guide/cli) 页面。
@@ -34,7 +34,7 @@ max(容器尺寸, 脑图内容尺寸 + 视图 padding)
 const jm = await jsMind.create(container);
 await jm.open(mind);
 
-const { blob, width, height, cssWidth, cssHeight } = await jm.commands.exportImage({
+const { blob, width, height, cssWidth, cssHeight } = await jm.commander.exportImage({
     scale: 2,             // 输出倍率，默认 2
     type: 'image/png',    // image/png | image/jpeg | image/webp
     quality: 0.9,         // 仅对 jpeg / webp 有效，png 会被忽略

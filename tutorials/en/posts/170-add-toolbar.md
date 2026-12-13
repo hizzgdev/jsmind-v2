@@ -10,7 +10,7 @@ tags:
 
 > Applies to jsMind 2.x (currently a preview; details may change between releases).
 
-A read-only embed already works, but some readers prefer buttons: zoom in, zoom out, fit to view, fold sections. This page drives the existing `jm.commands` from **host page buttons**. jsMind does **not** ship an official built-in toolbar; how the buttons look and where they live is your product’s choice.
+A read-only embed already works, but some readers prefer buttons: zoom in, zoom out, fit to view, fold sections. This page drives the existing `jm.commander` from **host page buttons**. jsMind does **not** ship an official built-in toolbar; how the buttons look and where they live is your product’s choice.
 
 This page does not add editing or a custom skin library.
 
@@ -48,17 +48,17 @@ const ZOOM_STEP = 1.2;
 const MIN_ZOOM = 0.1; // matches the library clamp
 const MAX_ZOOM = 4;
 
-const { scale } = jm.commands.getViewport();
-jm.commands.zoomTo(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale * ZOOM_STEP))); // in
-jm.commands.zoomTo(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale / ZOOM_STEP))); // out
-jm.commands.fitToView(); // fit both ways; or fitToView('shrink') to only shrink
+const { scale } = jm.commander.getViewport();
+jm.commander.zoomTo(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale * ZOOM_STEP))); // in
+jm.commander.zoomTo(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale / ZOOM_STEP))); // out
+jm.commander.fitToView(); // fit both ways; or fitToView('shrink') to only shrink
 ```
 
 Optional:
 
 ```js
-jm.commands.panBy(80, 0);          // pan in viewport pixels
-jm.commands.centerOn(mind.root.id); // center one node; zoom unchanged
+jm.commander.panBy(80, 0);          // pan in viewport pixels
+jm.commander.centerOn(mind.root.id); // center one node; zoom unchanged
 ```
 
 These commands throw under `viewportMode: 'native'`. Keep the default `'viewport'` from the read-only embed, and keep `attach()`.
@@ -75,7 +75,7 @@ for (const child of mind.root.children) {
 
 Assigning `folded` relayouts an already-open view; you do not call `open()` again. After that relayout the viewport stays where it was — it does not auto-recenter.
 
-## How the buttons call jm.commands
+## How the buttons call jm.commander
 
 The full sample is under `tutorials/examples/170-toolbar/`. The idea is event delegation:
 
@@ -84,15 +84,15 @@ document.querySelector('.toolbar').addEventListener('click', (event) => {
   const btn = event.target.closest('button[data-cmd]');
   if (!btn) return;
   switch (btn.dataset.cmd) {
-    case 'zoom-in': /* jm.commands.zoomTo(...) */ break;
-    case 'fit': jm.commands.fitToView(); break;
+    case 'zoom-in': /* jm.commander.zoomTo(...) */ break;
+    case 'fit': jm.commander.fitToView(); break;
     case 'fold-sections': /* set child.folded */ break;
     // ...
   }
 });
 ```
 
-The host holds `jm` (or a saved `jm.commands` reference). Buttons only issue commands — the same layer as keyboard shortcuts or menu items.
+The host holds `jm` (or a saved `jm.commander` reference). Buttons only issue commands — the same layer as keyboard shortcuts or menu items.
 
 ## Runnable sample
 
@@ -104,7 +104,7 @@ Open the printed URL; add `?lang=en` for the English map. Sample button labels a
 
 ## Capabilities used on this page
 
-- `jm.commands.zoomTo` / `fitToView` / `panBy` / `centerOn` / `getViewport`
+- `jm.commander.zoomTo` / `fitToView` / `panBy` / `centerOn` / `getViewport`
 - Zoom clamp 0.1–4
 - Toolbar-level fold via `node.folded`
 - The read-only embed’s `create` / `open` / `attach`

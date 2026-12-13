@@ -10,7 +10,7 @@ tags:
 
 > 适用版本：2.x（当前为 preview，内容可能随版本变化）
 
-文档页上的路线图已经能看了；有时还要把当前画面存成 PNG，丢进幻灯片或聊天。这一页在页面上加一个下载按钮，调用浏览器里的 `jm.commands.exportImage`。这和 CLI 的 `export image` 同类，但触发方是网页，不是终端。
+文档页上的路线图已经能看了；有时还要把当前画面存成 PNG，丢进幻灯片或聊天。这一页在页面上加一个下载按钮，调用浏览器里的 `jm.commander.exportImage`。这和 CLI 的 `export image` 同类，但触发方是网页，不是终端。
 
 不做 PDF，也不做服务端出图。
 
@@ -45,7 +45,7 @@ import sampleMap from '../../assets/171-roadmap.zh.json?url'
 const btn = document.getElementById('export-btn');
 
 btn.addEventListener('click', async () => {
-  const { blob, width, height } = await jm.commands.exportImage({
+  const { blob, width, height } = await jm.commander.exportImage({
     scale: 2,           // 默认也是 2；高分屏更清晰
     type: 'image/png',  // 也可 image/jpeg / image/webp
     // transparent: true, // 可选：透明底（PNG/WebP）；JPEG 会忽略
@@ -62,7 +62,7 @@ btn.addEventListener('click', async () => {
 });
 ```
 
-入口只有 `jm.commands`：握住这个对象调用即可，不必绕回实例。工具条、快捷键若已经握着 `jm.commands`，直接在命令对象上调用更顺手。
+入口只有 `jm.commander`：握住这个对象调用即可，不必绕回实例。工具条、快捷键若已经握着 `jm.commander`，直接在命令对象上调用更顺手。
 
 ## 尺寸、清晰度与限制
 
@@ -87,7 +87,7 @@ npx --yes serve tutorials/examples/171-export-image
 
 ## 本篇用到的能力
 
-- `jm.commands.exportImage`
+- `jm.commander.exportImage`
 - `JmExportImageOptions`：`scale` / `type` / `quality` / `transparent`
 
 ## 接下来可以看

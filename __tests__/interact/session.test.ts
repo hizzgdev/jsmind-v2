@@ -154,7 +154,7 @@ function stubJm(
         ...viewport,
     };
     const log: CommandLog = { zoomTo: [], panBy: [], fitToView: [], hitPlacement: [], dragPlacement: [], selectNode: [] };
-    const commands: InteractCommands = {
+    const commander: InteractCommands = {
         getContainer: () => container,
         getViewport: () => current,
         hitTarget: (input) => classifyStub(input, container),
@@ -191,7 +191,7 @@ function stubJm(
         },
     };
     return {
-        jm: { commands, mind },
+        jm: { commander, mind },
         log,
         setViewport: (next) => {
             current = { ...current, ...next };

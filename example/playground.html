@@ -1078,7 +1078,7 @@ if (mind) {
                     category: 'View',
                     code: `// pan
 if (jm) {
-    jm.commands.panBy(80, 40);
+    jm.commander.panBy(80, 40);
 }`
                 },
                 {
@@ -1087,7 +1087,7 @@ if (jm) {
                     category: 'View',
                     code: `// zoom
 if (jm) {
-    jm.commands.zoomTo(2);
+    jm.commander.zoomTo(2);
 }`
                 },
                 {
@@ -1096,7 +1096,7 @@ if (jm) {
                     category: 'View',
                     code: `// center
 if (jm && mind) {
-    jm.commands.centerOn(mind.root.id);
+    jm.commander.centerOn(mind.root.id);
 }`
                 }
             ];

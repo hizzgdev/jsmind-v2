@@ -115,7 +115,7 @@
      * Saves the whole map as a PNG.
      *
      * @remarks
-     * `jm.commands.exportImage` draws the map's content at its own size, not
+     * `jm.commander.exportImage` draws the map's content at its own size, not
      * the part of it the window happens to show, so what a reader saves is the
      * whole map - and a fit or a zoom changes nothing about the file.
      *
@@ -128,7 +128,7 @@
     async function savePng(jm) {
         let url = null;
         try {
-            const result = await jm.commands.exportImage();
+            const result = await jm.commander.exportImage();
             url = URL.createObjectURL(result.blob);
             const link = document.createElement('a');
             link.href = url;
@@ -240,7 +240,7 @@
         jsMind.interact.attach(jm, { groups: ['viewport', 'browse', 'editing'] });
         // Last, so the zoom buttons read the state decided above rather than
         // an empty one.
-        syncViewportUi(jm.commands);
+        syncViewportUi(jm.commander);
         installToolbar(container, jm);
         return jm;
     }

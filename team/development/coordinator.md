@@ -13,7 +13,7 @@
 | 通道 | 例子 | 进 json | 入口 |
 |---|---|---|---|
 | **模型** | 增删节点、改父子、`folded`、`content`、`side`、`style` | 会 | `jm.mind.*` 与字段赋值 |
-| **视图** | zoom、pan、center、fit、搜索高亮 | 不会 | `jm.commands.*` |
+| **视图** | zoom、pan、center、fit、搜索高亮 | 不会 | `jm.commander.*` |
 
 `folded` 和「搜索高亮」看上去像同一类，但它们分属两条通道——**关掉再打开，`folded` 还在，高亮不在了**。这条判据没有例外。
 
@@ -91,7 +91,7 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 
 ## 不在本文件范围内
 
-宿主从 DOM 反查节点现在用 `jm.commands.hitTarget`：传入元素或视口坐标 `{ x, y }`，不接受 `Event`。这是视图查询，经 commander 转发。手势层（`jsmind/interact` 的 `attach`）把浏览器事件翻译成上面两条通道的调用；视口组只走已有的 `jm.commands`，browse 组点击 expander 会切换 `node.folded`，已打开的视图走既有重排，不必再 `open()`。
+宿主从 DOM 反查节点现在用 `jm.commander.hitTarget`：传入元素或视口坐标 `{ x, y }`，不接受 `Event`。这是视图查询，经 commander 转发。手势层（`jsmind/interact` 的 `attach`）把浏览器事件翻译成上面两条通道的调用；视口组只走已有的 `jm.commander`，browse 组点击 expander 会切换 `node.folded`，已打开的视图走既有重排，不必再 `open()`。
 
 还没定、不要拿它当依据的是：
 
@@ -103,7 +103,7 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 
 往后加交互时问三个问题，位置就是确定的：
 
-1. **这份数据会写进 json 吗？** 会 → 模型通道，改 `jm.mind`；不会 → 视图通道，用 `jm.commands`。
+1. **这份数据会写进 json 吗？** 会 → 模型通道，改 `jm.mind`；不会 → 视图通道，用 `jm.commander`。
 2. **它改变内容尺寸吗？** 改 → relayout；只改描绘 → repaint；只改观察窗口 → transform。
 3. **它需要前置模式吗？** 只有视图通道里用 transform 的那几个需要 `viewportMode: 'viewport'`，native 模式下五个命令抛错（见 [viewport-mode.md](viewport-mode.md)）。
 

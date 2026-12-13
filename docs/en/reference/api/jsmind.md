@@ -19,7 +19,7 @@ This page is generated from the published typings `dist/jsmind.d.ts` with TypeDo
 Main class for jsMind mind map operations.
 
 Owns the session: it creates the view, opens and closes a map on it, and
-issues display commands through [JsMind.commands](/en/reference/api/jsmind#JsMind.commands). Turning the map
+issues display commands through [JsMind.commander](/en/reference/api/jsmind#JsMind.commander). Turning the map
 into a document or into a picture is handled elsewhere - by the factory
 below and by those commands.
 
@@ -83,10 +83,10 @@ Factory for serializers. `jsMind.Serializer.create('json')` is the only
 implemented format; `'freemind'` is a placeholder whose `serialize` and
 `deserialize` throw `JsMindError`. See the serialization reference.
 
-### commands {#JsMind.commands}
+### commander {#JsMind.commander}
 
 ```ts
-get commands(): JmCommander
+get commander(): JmCommander
 ```
 
 Commands that change what is displayed - export, zoom - without changing
@@ -149,7 +149,7 @@ created without options owns the box from here on - `overflow` is already
 the viewport's, and the map starts at the identity rather than at the
 corner the previous one was left at. An instance created with
 `{ view: { viewportMode: 'native' } }` keeps native scrolling, and its
-[JsMind.commands](/en/reference/api/jsmind#JsMind.commands) refuse to move the map.
+[JsMind.commander](/en/reference/api/jsmind#JsMind.commander) refuse to move the map.
 
 **Returns:** A promise that resolves when the mind map has been opened.
 

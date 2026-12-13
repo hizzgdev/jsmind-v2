@@ -104,7 +104,7 @@ await jm.open(mind);
 
 ```js
 const ui = attach(jm);
-await jm.commands.fitToView();
+await jm.commander.fitToView();
 ```
 
 `attach(jm)` 的默认 `groups` 是 `['viewport', 'browse']`：
@@ -143,7 +143,7 @@ npx --yes serve tutorials/examples/169-readonly-embed
 - `jsMind.Serializer.create('json')` 的 `deserialize`
 - `attach()`（默认 `viewport` + `browse`，含触摸）
 - `detach`（销毁页面实例时）
-- `jm.commands.fitToView`
+- `jm.commander.fitToView`
 - 默认 `viewportMode: 'viewport'`（对比提一句 `'native'`）
 
 ## 接下来可以看

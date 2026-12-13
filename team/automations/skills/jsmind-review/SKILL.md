@@ -174,7 +174,7 @@ review is not finished when the diff reads correctly.
   cleanup exists to fix. Probe add -> `removeNode` -> `close` -> `open(other)` and census
   `[data-jm-node-id]`, not just node counts before and after a plain open.
 - **A generated-artifact command that fails after the PR.** Run it on the base commit first: `npm run docs:api`
-  already throws `Missing Chinese translations: JsMind.commands` on master (from the zoom/commands work), so a new
+  already throws `Missing Chinese translations: JsMind.commander` on master (from the zoom/commands work), so a new
   English-only `@remarks` on a documented method adds a second missing key rather than introducing the breakage. Name
   which keys were already missing and which the diff adds, and do not turn docs regeneration into a must-fix for a
   bugfix PR while the base is red.
@@ -349,7 +349,7 @@ addition, so a body that counts it as new is off by one against its own parenthe
   measurement disagrees with a green UI suite, grep the page you actually loaded for the line in question.
 
 - **A `@throws` added to the view interface but not to the commander a caller holds.** `JmCommander` is what
-  `jm.commands` returns and the only reachable path; `JmViewHandle` is internal. A PR that makes a command throw and
+  `jm.commander` returns and the only reachable path; `JmViewHandle` is internal. A PR that makes a command throw and
   documents it only on `JmViewHandle` leaves the generated page's `JmCommander` section silent, or listing only the
   reasons it used to throw when the new guard fires before them - and `JmCommander.getViewport`'s `@returns` drifts
   the same way. The same method documented twice on one page is where they disagree: diff the `## JmCommander` half

@@ -45,8 +45,8 @@ The standup outline is on the left; a host panel on the right shows the selected
 The view renders inside a Shadow DOM. Click events are retargeted to the host container, so **do not** pass an `Event` into `hitTarget`, and do not trust `event.target` alone. Pass CSS viewport coordinates (the same as `clientX` / `clientY`):
 
 ```js
-jm.commands.getContainer().addEventListener('click', (event) => {
-  const hit = jm.commands.hitTarget({ x: event.clientX, y: event.clientY });
+jm.commander.getContainer().addEventListener('click', (event) => {
+  const hit = jm.commander.hitTarget({ x: event.clientX, y: event.clientY });
   if (hit.target === 'node' || hit.target === 'expander') {
     setSelected(hit.nodeId); // your host function
   } else {
@@ -109,7 +109,7 @@ Open the page: click a node → edit text in the panel → add / remove children
 
 ## Capabilities used on this page
 
-- `jm.commands.hitTarget` (coordinate form)
+- `jm.commander.hitTarget` (coordinate form)
 - `jsMind.NodeContent.createText`
 - `mind.addNode` / `removeNode` / `findNodeById`
 - Host-owned selection and inputs

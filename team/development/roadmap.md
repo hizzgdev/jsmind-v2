@@ -139,7 +139,7 @@ CLI 骨架、`context`（唯一允许模糊匹配）、`validate`、`mind` 命�
 
 #### S7b `feat(cli): export command` ✅
 
-`jsmind export image <file> <out.png>`。通过无头 Chromium + CDP 协议驱动渲染，走公开的 `jm.commands.exportImage()` API。支持 `--width` / `--height` / `--scale` / `--type`（png/jpeg/webp），CI 的 PR 预览图就是同一条路径产出。
+`jsmind export image <file> <out.png>`。通过无头 Chromium + CDP 协议驱动渲染，走公开的 `jm.commander.exportImage()` API。支持 `--width` / `--height` / `--scale` / `--type`（png/jpeg/webp），CI 的 PR 预览图就是同一条路径产出。
 
 #### S7c `feat(cli): node set-style` ✅
 
@@ -149,7 +149,7 @@ CLI 骨架、`context`（唯一允许模糊匹配）、`validate`、`mind` 命�
 
 #### S9 `feat(view): export to PNG, JSON and HTML` ⚠️
 
-- **PNG 与 HTML 已完成**：`jm.commands.exportImage()` + `jsmind export image`。SVG 序列化 → data URL → canvas → PNG；HTML 由 S8 的自包含产物提供
+- **PNG 与 HTML 已完成**：`jm.commander.exportImage()` + `jsmind export image`。SVG 序列化 → data URL → canvas → PNG；HTML 由 S8 的自包含产物提供
 - 尚未开始：导出面板 UI、JSON 入口
 
 ### 第 4 层：交互
@@ -220,7 +220,7 @@ PNG 导出必须经过 canvas 转码，canvas 有面积上限。Chromium 实测 
 | 展开/折叠（`expand_node` / `collapse_node` / `toggle_node`） | ❌ | 由 `folded` 字段 + `node set-folded` 覆盖 |
 | 批量折叠（`expand_all` / `collapse_all` / `expand_to_depth`） | ❌ | S10 做 |
 | 同级节点导航（`find_node_before` / `find_node_after`） | ❌ | 低优先级 |
-| `select_node` / `get_selected_node` / `select_clear` | ❌ | 由 `jm.commands.selectNode` / `getSelectedNodeId` 覆盖 |
+| `select_node` / `get_selected_node` / `select_clear` | ❌ | 由 `jm.commander.selectNode` / `getSelectedNodeId` 覆盖 |
 | `begin_edit` / `end_edit` | ❌ | S10 做 |
 | 快捷键系统 | ❌ | 低优先级，S10 之后 |
 | 插件系统 | ❌ | 低优先级 |

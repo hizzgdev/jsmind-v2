@@ -1,6 +1,6 @@
 /**
  * Extracts an element or viewport coordinates from a browser event so `attach`
- * can call `jm.commands.hitTarget`. This is not a second classifier: it does
+ * can call `jm.commander.hitTarget`. This is not a second classifier: it does
  * not walk the composed path to decide the target.
  *
  * @packageDocumentation

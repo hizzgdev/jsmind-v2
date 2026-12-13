@@ -135,7 +135,7 @@ function nodeText(nodeId: string): string {
  */
 function screenPosition(jm: JsMind, nodeId: string): { x: number; y: number } {
     const canvas = nodePosition(nodeId);
-    const viewport = jm.commands.getViewport();
+    const viewport = jm.commander.getViewport();
     return {
         x: (canvas.left - viewport.x) * viewport.scale,
         y: (canvas.top - viewport.y) * viewport.scale,
@@ -188,7 +188,7 @@ function assertStillOnScreen(before: { x: number; y: number }, after: { x: numbe
  * @param jm - The open instance.
  */
 function assertNotIdentity(jm: JsMind): void {
-    const viewport = jm.commands.getViewport();
+    const viewport = jm.commander.getViewport();
     assert.ok(
         viewport.x !== 0 || viewport.y !== 0,
         `a panned map should not be reset to the identity, got ${viewport.x}/${viewport.y}`
@@ -219,9 +219,9 @@ describe('settle keeps the viewport still', async () => {
             // Zoom in so the content overflows the box, then pan off the origin:
             // a map that fits cannot be panned, and the bug is only visible once
             // the viewport has somewhere to hold still.
-            jm.commands.zoomTo(4);
-            jm.commands.panBy(400, 0);
-            const scale = jm.commands.getViewport().scale;
+            jm.commander.zoomTo(4);
+            jm.commander.panBy(400, 0);
+            const scale = jm.commander.getViewport().scale;
             const rootBefore = screenPosition(jm, 'still_root');
 
             const node = mind.findNodeById('still_r');
@@ -234,7 +234,7 @@ describe('settle keeps the viewport still', async () => {
             );
 
             assertStillOnScreen(rootBefore, screenPosition(jm, 'still_root'), 'after folding');
-            assert.strictEqual(jm.commands.getViewport().scale, scale, 'folding must not change the zoom');
+            assert.strictEqual(jm.commander.getViewport().scale, scale, 'folding must not change the zoom');
             assertNotIdentity(jm);
 
             node.folded = false;
@@ -244,7 +244,7 @@ describe('settle keeps the viewport still', async () => {
             );
 
             assertStillOnScreen(rootBefore, screenPosition(jm, 'still_root'), 'after unfolding');
-            assert.strictEqual(jm.commands.getViewport().scale, scale, 'unfolding must not change the zoom');
+            assert.strictEqual(jm.commander.getViewport().scale, scale, 'unfolding must not change the zoom');
             assertNotIdentity(jm);
         } finally {
             DomUtility.measureElement = originalMeasureElement;
@@ -263,9 +263,9 @@ describe('settle keeps the viewport still', async () => {
             mind.addNode(JmNodeContent.createText('L'), { parentId: 'move_root', side: JmNodeSide.SideB }, { nodeId: 'move_l' });
             await jm.open(mind);
 
-            jm.commands.zoomTo(4);
-            jm.commands.panBy(-200, 0);
-            const scale = jm.commands.getViewport().scale;
+            jm.commander.zoomTo(4);
+            jm.commander.panBy(-200, 0);
+            const scale = jm.commander.getViewport().scale;
             const rootBefore = screenPosition(jm, 'move_root');
             const rBefore = screenPosition(jm, 'move_r');
             const lBefore = nodePosition('move_l');
@@ -283,7 +283,7 @@ describe('settle keeps the viewport still', async () => {
             assert.notStrictEqual(lAfter.left, lBefore.left, 'the moved node should appear at its new place');
             assertStillOnScreen(rootBefore, screenPosition(jm, 'move_root'), 'after moving a node');
             assertStillOnScreen(rBefore, screenPosition(jm, 'move_r'), 'for the new parent, which did not move');
-            assert.strictEqual(jm.commands.getViewport().scale, scale, 'moving a node must not change the zoom');
+            assert.strictEqual(jm.commander.getViewport().scale, scale, 'moving a node must not change the zoom');
             assertNotIdentity(jm);
         } finally {
             DomUtility.measureElement = originalMeasureElement;
@@ -303,9 +303,9 @@ describe('settle keeps the viewport still', async () => {
             mind.addNode(JmNodeContent.createText('L'), { parentId: 'width_root', side: JmNodeSide.SideB }, { nodeId: 'width_l' });
             await jm.open(mind);
 
-            jm.commands.zoomTo(4);
-            jm.commands.panBy(-200, 0);
-            const scale = jm.commands.getViewport().scale;
+            jm.commander.zoomTo(4);
+            jm.commander.panBy(-200, 0);
+            const scale = jm.commander.getViewport().scale;
             const rootBefore = screenPosition(jm, 'width_root');
             const a2Before = nodePosition('width_a2');
 
@@ -323,7 +323,7 @@ describe('settle keeps the viewport still', async () => {
             );
 
             assertStillOnScreen(rootBefore, screenPosition(jm, 'width_root'), 'after a node grew');
-            assert.strictEqual(jm.commands.getViewport().scale, scale, 'a content update must not change the zoom');
+            assert.strictEqual(jm.commander.getViewport().scale, scale, 'a content update must not change the zoom');
             assertNotIdentity(jm);
         } finally {
             DomUtility.measureElement = originalMeasureElement;
