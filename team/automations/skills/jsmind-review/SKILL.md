@@ -173,11 +173,11 @@ review is not finished when the diff reads correctly.
   through `close()` and through `open()` of the next map - the exact "old nodes remain" symptom the map
   cleanup exists to fix. Probe add -> `removeNode` -> `close` -> `open(other)` and census
   `[data-jm-node-id]`, not just node counts before and after a plain open.
-- **A generated-artifact command that fails after the PR.** Run it on the base commit first: `npm run docs:api`
-  already throws `Missing Chinese translations: JsMind.commander` on master (from the zoom/commands work), so a new
-  English-only `@remarks` on a documented method adds a second missing key rather than introducing the breakage. Name
-  which keys were already missing and which the diff adds, and do not turn docs regeneration into a must-fix for a
-  bugfix PR while the base is red.
+- **A generated-artifact command that fails after the PR.** Run the same command on the base commit first and record
+  which keys it already reports missing; only keys the diff adds are this PR's responsibility. `npm run docs:api` may
+  be green on the base, so check rather than assume — do not turn docs regeneration into a must-fix when the base is
+  clean, and do not write a currently-existing key into this rule as a standing example, since it may be translated
+  later and then read as a false claim about the base.
 - **A test count in the PR body.** Count the declarations in the diff rather than the suite
 totals: `git diff base...head -- __tests__ | grep -E '^[+-]\s*(test|it)\('` gives added-minus-removed, and
 the body's per-file breakdown must sum to it. A rewritten case shows up as one removal plus one
