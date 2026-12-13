@@ -2,6 +2,7 @@
 title: Export a mind map image from a web page
 id: 171
 date: "2026-12-08"
+updated: "2026-12-13"
 tags:
   - How-to
 ---

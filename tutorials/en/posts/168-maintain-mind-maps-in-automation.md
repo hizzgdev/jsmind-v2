@@ -2,6 +2,7 @@
 title: Maintain mind maps in automation
 id: 168
 date: "2026-12-08"
+updated: "2026-12-13"
 tags:
   - How-to
 ---

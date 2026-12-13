@@ -2,6 +2,7 @@
 title: Generate a mind map from existing data with a script
 id: 167
 date: "2026-12-08"
+updated: "2026-12-13"
 tags:
   - How-to
 ---

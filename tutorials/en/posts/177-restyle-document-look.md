@@ -2,6 +2,7 @@
 title: Restyle a whole mind map at the document level
 id: 177
 date: "2026-12-08"
+updated: "2026-12-12"
 tags:
   - How-to
 ---

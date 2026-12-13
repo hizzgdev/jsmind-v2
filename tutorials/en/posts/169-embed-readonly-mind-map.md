@@ -2,6 +2,7 @@
 title: Embed a read-only mind map in a web page
 id: 169
 date: "2026-12-08"
+updated: "2026-12-13"
 tags:
   - How-to
 ---
