@@ -85,7 +85,7 @@ When you are finished with a view, call `jm.close()`.
 
 The following pages list the classes, interfaces, and methods from the published typings. Identifiers are in English; each typings comment is included in English here and in Chinese on the Chinese pages.
 
-- [JsMind](./api/jsmind) — the default export: `create`, `open`, `close`, `mind`, `commands`, and static helpers
+- [JsMind](./api/jsmind) — the default export: `create`, `open`, `close`, `mind`, `commander`, and static helpers
 - [JmMind](./api/mind) — the mind map model
 - [Nodes](./api/node) — nodes, content, and sides
 - [Edges](./api/edge) — additional relationships between nodes

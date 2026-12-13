@@ -85,7 +85,7 @@ const copy = serializer.deserialize(data);
 
 下列页面列出了已发布类型声明中的类、接口和方法。标识符保持英文；类型声明中的说明文字在本页对应的英文版和中文版中成对提供。
 
-- [JsMind](./api/jsmind) — 默认导出：`create`、`open`、`close`、`mind`、`commands` 以及静态辅助属性
+- [JsMind](./api/jsmind) — 默认导出：`create`、`open`、`close`、`mind`、`commander` 以及静态辅助属性
 - [JmMind](./api/mind) — 思维导图模型
 - [节点](./api/node) — 节点、内容和方向
 - [边](./api/edge) — 节点之间的额外关系
