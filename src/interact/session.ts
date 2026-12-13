@@ -244,8 +244,8 @@ function runCommand(command: InteractCommand, context: InteractContext): void {
         selectFromHit(context);
         return;
     }
-    const { commands, container, event, jm } = context;
-    if (isNative(commands)) {
+    const { commander, container, event, jm } = context;
+    if (isNative(commander)) {
         return;
     }
     if (command === 'zoom') {
@@ -257,18 +257,18 @@ function runCommand(command: InteractCommand, context: InteractContext): void {
         const delta = wheel.deltaMode === 1
             ? wheel.deltaY * PIXELS_PER_WHEEL_LINE
             : wheel.deltaY;
-        const current = commands.getViewport().scale;
+        const current = commander.getViewport().scale;
         const box = container.getBoundingClientRect();
-        commands.zoomTo(current * Math.exp(-delta * ZOOM_PER_WHEEL_PIXEL), {
+        commander.zoomTo(current * Math.exp(-delta * ZOOM_PER_WHEEL_PIXEL), {
             x: wheel.clientX - box.left,
             y: wheel.clientY - box.top,
         });
-        syncTouchAction(container, commands, resolveSessionBindings(container, jm));
+        syncTouchAction(container, commander, resolveSessionBindings(container, jm));
         return;
     }
     if (command === 'fit') {
-        commands.fitToView('shrink');
-        syncTouchAction(container, commands, resolveSessionBindings(container, jm));
+        commander.fitToView('shrink');
+        syncTouchAction(container, commander, resolveSessionBindings(container, jm));
         return;
     }
     // `pan` is driven from the pointermove loop so it can repeat panBy.
@@ -325,8 +325,8 @@ function toggleFold(context: InteractContext): void {
  * @param context - The event context, including the hit from `hitTarget`.
  */
 function selectFromHit(context: InteractContext): void {
-    const { commands, hit } = context;
-    commands.selectNode(hit.target === 'node' ? hit.nodeId : null);
+    const { commander, hit } = context;
+    commander.selectNode(hit.target === 'node' ? hit.nodeId : null);
 }
 
 /**
@@ -353,7 +353,7 @@ function installListeners(sessionRef: Session): Array<() => void> {
             target: hit.target,
             event,
             jm,
-            commands: jm.commander,
+            commander: jm.commander,
             container,
         };
     };

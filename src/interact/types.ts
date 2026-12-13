@@ -209,6 +209,6 @@ export interface InteractContext {
     hit: JmHitTargetResult;
     event: Event;
     jm: Interactable;
-    commands: InteractCommands;
+    commander: InteractCommands;
     container: HTMLElement;
 }
