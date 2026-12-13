@@ -183,9 +183,9 @@ CI 只保证「流程能跑通、产物能生成」。
 锦上添花。各项独立，没有相互依赖。
 
 - [x] S10 编辑（结构）：拖拽改结构、`folded` / `side` 字段写入
-      拖拽已由 `editing` 组的 `moveNode` 落地（`bindings.ts`），折叠走 `toggleFold`；`folded` / `side` 经 `node set-folded` / `node set-side` 写入。`onNodeUpdated` 仍只接了 `style`，`folded` / `side` 的变更还不会自己重绘——这一件连同另外五个缺口的拆法见 [coordinator.md](coordinator.md)。
+      拖拽已由 `editing` 组的 `moveNode` 落地（`bindings.ts`），折叠走 `toggleFold`；`folded` / `side` 经 `node set-folded` / `node set-side` 写入，`onNodeUpdated` 已经能自己重绘这几类变更。变更传播这一层只剩连线增删（`onEdgeAdded` / `onEdgeRemoved` 仍只有 `debug()`），拆法与验收见 [coordinator.md](coordinator.md)。
 - [ ] S10 编辑（文字）：双击改文字
-      未实现。`editing` 组只有 `drag → moveNode`，没有 `dblclick → edit` 的绑定；`node set-text` 只在 CLI 有，缺交互入口。前置：`onNodeUpdated` 接了 `style` 之外还得接内容变更才能自绘。
+      未实现。`editing` 组只有 `drag → moveNode`，没有 `dblclick → edit` 的绑定；`node set-text` 只在 CLI 有，缺视图侧的编辑入口。前置为空：`onNodeUpdated` 的 `content` 分支已经先重测再重排，改完文字画面自己跟上。
 - [x] 选中节点的视觉效果：点击节点后应用 `.jsmind-node-selected`（或与之等价的选中样式）；切换到另一节点时只保留当前选中项；点击空白处取消选中。
 - [ ] S12 MCP server —— agent 接入的第二种方式
 - [ ] 自定义节点渲染 —— roadmap 第 9 节，定位为高级插件

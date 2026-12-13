@@ -42,12 +42,12 @@
 | 层 | 现状 | 缺口 |
 |---|---|---|
 | 布局 `arranger/` | ✅ 完整（644 行测试） | 无 |
-| 模型 `model/` | ✅ 完整，含 `style` / `shadow` / `folded` / `side` / `data`；observer 事件体系完整 | **`onNodeMoved` 仍是空实现；`onNodeUpdated` 只接 `style`**（内容 / `folded` / `side` 的变更不会自己重绘，仍需重新 `open`） |
+| 模型 `model/` | ✅ 完整，含 `style` / `shadow` / `folded` / `side` / `data`；observer 事件体系完整 | 无 |
 | 序列化 `serialization/` | ✅ `format` / `theme` / `style` 全字段；37 个错误码 | 无 |
 | 视图 `view/` | ✅ Shadow DOM、主题变量、贝塞尔连线、节点级样式、PNG 导出 | **无交互事件**（平移 / 缩放 / 居中 / 适配已落地） |
-| 应用 `application/` | ✅ `JsMind` 门面 + `JmMindChangeCoordinator` + `JmCommander` | 无 |
+| 应用 `application/` | ✅ `JsMind` 门面 + `JmMindChangeCoordinator` + `JmCommander` | **只剩连线增删**：节点增删改移都已接上，`onEdgeAdded` / `onEdgeRemoved` 仍只有 `debug()`，见 [coordinator.md](coordinator.md) |
 | CLI | ✅ 14 个子命令，含 `export` | 无 |
-| 产物 / 编辑 / skill / MCP / v1 adapter | 产物（S8、S9 的 HTML）与 skill（S11）已落地；编辑 / MCP / v1 adapter 未开始 | S10 / S12 / S13 |
+| 产物 / 编辑 / skill / MCP / v1 adapter | 产物（S8、S9 的 HTML）与 skill（S11）已落地；编辑的结构与点选已完成，未做双击改文字、多选、增删节点的视图入口、撤销重做；MCP / v1 adapter 未开始 | S10 / S12 / S13 |
 
 **测试底子**：674 个单元用例 + 71 个 UI 用例。
 
@@ -83,7 +83,7 @@
   S9  导出 PNG / JSON / HTML                       ⚠️ PNG 与 HTML 完成，JSON 待做
       ↓
 第 4 层 ─ 交互
-  S10 编辑                                        ❌
+  S10 编辑                                        ⚠️ 结构与点选完成，文字编辑、多选、增删入口、撤销重做未做
   S14 查看器：平移 / 缩放 / 居中                    ✅
       ↓
 第 5 层 ─ Agent 接入
@@ -119,9 +119,9 @@
 - 应用 `theme.tones[tone]` 和 `node.style` 覆盖 ✅
 - 三档覆盖链：`node.style` → `theme.tones[tone]` → 兜底 ✅
 
-> **已落地**：改样式会重绘并重新测量，同一帧内改多个节点只换来一次重绘和一次重排（`JmMindChangeCoordinator` 只认 `property === 'style'` 的事件，重绘在下一帧合并执行）。
+> **已落地**：改样式会重绘并重新测量。只有 `style` 变更走 `_scheduleStyleRepaint`，在下一帧合并成一次重绘和一次重排——同一帧内改多个节点也只换一次。
 >
-> **还缺**：改内容 / `folded` / `side` 不会自己重绘，仍需重新 `open`；编辑期需要的这类重绘在 S10 的前置里。
+> **也接通了**：改内容 / `folded` / `side` 同样自己重绘（`onNodeUpdated` 的对应分支：`content` 先重测再重排，`folded` / `side` 直接 `calculate` + `settle`），各走各的，不需要重新 `open`。变更传播这一层只剩连线增删（`onEdgeAdded` / `onEdgeRemoved`），见 [coordinator.md](coordinator.md)。
 
 #### S5 `feat(view): curved edges` ✅
 
@@ -154,11 +154,14 @@ CLI 骨架、`context`（唯一允许模糊匹配）、`validate`、`mind` 命�
 
 ### 第 4 层：交互
 
-#### S10 `feat(view): editing interactions` ❌
+#### S10 `feat(view): editing interactions` ⚠️
 
 点选 / 多选、双击改文字、拖拽移动、增删、折叠展开、撤销重做。**必须走同一套数据 API**。
 
-**前置**：`onNodeMoved` 仍是空实现；`onNodeUpdated` 只接了 `style`——双击改文字、折叠、换边这些编辑结果还不会自己重绘，仍要重新 `open`。
+- **结构与点选已完成**：拖拽移动由 `editing` 组的 `moveNode` 提供（该组不在 `DEFAULT_GROUPS` 里，宿主需显式启用）；折叠展开走 `browse` 组的 `toggleFold`，`folded` / `side` 也可经 `node set-folded` / `node set-side` 写入；点选由 `click → select` 落地，画出 `.jsmind-node-selected`
+- 尚未开始：双击改文字、多选、增删节点的视图入口、撤销重做
+
+**前置**：变更传播这一层已经接通——`onNodeUpdated` 接 `style` / `content` / `folded` / `side`，`onNodeMoved` 已实现，编辑结果改完模型画面自己跟上；只剩连线增删（见 [coordinator.md](coordinator.md)）。S10 自己缺的是 `editing` 组里 `dblclick → edit` 的绑定和视图侧的编辑入口。
 
 #### S14 `feat(view): pan, zoom and centring` ✅
 
@@ -228,7 +231,7 @@ PNG 导出必须经过 canvas 转码，canvas 有面积上限。Chromium 实测 
 
 ### 7.4 自定义节点渲染（低优先级）
 
-留了一个口子让使用者接管「往框里画什么」（特殊标记解析、图表、框架渲染）。接口设计已想清楚：`JmNodeRenderer` 返回 Promise + cleanup 函数。前置是 `onNodeUpdated` 接通，实际起点在 S10 之后。
+留了一个口子让使用者接管「往框里画什么」（特殊标记解析、图表、框架渲染）。接口设计已想清楚：`JmNodeRenderer` 返回 Promise + cleanup 函数。前置（`onNodeUpdated` 接通）已经完成，实际起点在 S10 之后。
 
 **动手之前先读 [`archive/design-decisions/custom-node-renderer.md`](../archive/design-decisions/custom-node-renderer.md)。**
 完整分析在那里，包括完整的 `JmNodeRenderContext` 接口定义和四个会踩的坑：
