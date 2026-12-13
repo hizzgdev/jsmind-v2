@@ -498,22 +498,29 @@ html.dark .btn-secondary:hover {
     box-shadow: 0 12px 32px rgb(0 0 0 / 6%);
 }
 .hero-map {
-    display: block;
-    width: 100%;
-    height: auto;
-}
-.hero-map text {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    height: 340px;
+    border-radius: 10px;
+    background: #ffffff;
+    /* The prompt and the toast float above the rendered map. */
+    isolation: isolate;
 }
 .map-prompt,
 .map-toast {
     position: absolute;
+    z-index: 1;
     margin: 0;
     padding: 8px 12px;
     border-radius: 10px;
     font-size: 13px;
     line-height: 1.45;
     box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+    /* Overlays mean something only once the map rendered; a failed bundle
+       load must not leave them floating over an empty box. */
+    display: none;
+}
+.hero-visual.rendered .map-prompt,
+.hero-visual.rendered .map-toast {
+    display: block;
 }
 .map-prompt {
     top: 24px;
@@ -1013,61 +1020,7 @@ h2 {
                     <p class="version-note">2.x preview — jsMind V2 is a TypeScript rewrite, not yet a drop-in replacement for V1. The API may still change between minor releases.</p>
                 </div>
                 <div class="hero-visual">
-                    <svg class="hero-map" viewBox="0 0 900 640" role="img" aria-label="A jsMind map of a product launch plan">
-                        <g fill="none" stroke-width="2">
-                            <path stroke="#689ece" d="M538,320 L580,320"></path>
-                            <path stroke="#74cae3" d="M538,306 C562,306 556,100 580,100"></path>
-                            <path stroke="#f2b968" d="M538,334 C562,334 556,516 580,516"></path>
-                            <path stroke="#79c279" d="M362,310 C340,310 342,180 320,180"></path>
-                            <path stroke="#689ece" d="M362,330 C340,330 342,460 320,460"></path>
-                            <path stroke="#74cae3" d="M712,96 C730,96 734,68 752,68"></path>
-                            <path stroke="#74cae3" d="M712,104 C730,104 734,124 752,124"></path>
-                            <path stroke="#aa73c2" d="M712,316 C730,316 734,288 752,288"></path>
-                            <path stroke="#aa73c2" d="M712,324 C730,324 734,344 752,344"></path>
-                            <path stroke="#f2b968" d="M712,512 C730,512 734,484 752,484"></path>
-                            <path stroke="#f2b968" d="M712,520 C730,520 734,540 752,540"></path>
-                            <path stroke="#79c279" d="M188,176 C170,176 166,148 148,148"></path>
-                            <path stroke="#79c279" d="M188,184 C170,184 166,204 148,204"></path>
-                            <path stroke="#689ece" d="M188,456 C170,456 166,428 148,428"></path>
-                            <path stroke="#689ece" d="M188,464 C170,464 166,484 148,484"></path>
-                        </g>
-                        <g>
-                            <rect x="362" y="296" width="176" height="48" rx="10" fill="#428bca"></rect>
-                            <text x="450" y="326" text-anchor="middle" font-size="17" font-weight="600" fill="#ffffff" data-en="Product launch" data-zh="产品发布">Product launch</text>
-                            <rect x="580" y="81" width="132" height="38" rx="9" fill="#5dc0de"></rect>
-                            <text x="646" y="105" text-anchor="middle" font-size="15" font-weight="600" fill="#ffffff" data-en="Research" data-zh="调研">Research</text>
-                            <rect x="580" y="301" width="132" height="38" rx="9" fill="#9b59b6"></rect>
-                            <text x="646" y="325" text-anchor="middle" font-size="15" font-weight="600" fill="#ffffff" data-en="Planning" data-zh="规划">Planning</text>
-                            <rect x="580" y="497" width="132" height="38" rx="9" fill="#f0ad4e"></rect>
-                            <text x="646" y="521" text-anchor="middle" font-size="15" font-weight="600" fill="#ffffff" data-en="Design" data-zh="设计">Design</text>
-                            <rect x="188" y="161" width="132" height="38" rx="9" fill="#5cb85c"></rect>
-                            <text x="254" y="185" text-anchor="middle" font-size="15" font-weight="600" fill="#ffffff" data-en="Development" data-zh="开发">Development</text>
-                            <rect x="188" y="441" width="132" height="38" rx="9" fill="#428bca"></rect>
-                            <text x="254" y="465" text-anchor="middle" font-size="15" font-weight="600" fill="#ffffff" data-en="Marketing" data-zh="营销">Marketing</text>
-                        </g>
-                        <g font-size="13.5" font-weight="500">
-                            <rect x="752" y="52" width="132" height="32" rx="8" fill="#5dc0de"></rect>
-                            <text x="818" y="72" text-anchor="middle" fill="#ffffff" data-en="User interviews" data-zh="用户访谈">User interviews</text>
-                            <rect x="752" y="108" width="132" height="32" rx="8" fill="#5dc0de"></rect>
-                            <text x="818" y="128" text-anchor="middle" fill="#ffffff" data-en="Competitors" data-zh="竞品分析">Competitors</text>
-                            <rect x="752" y="272" width="132" height="32" rx="8" fill="#9b59b6"></rect>
-                            <text x="818" y="292" text-anchor="middle" fill="#ffffff" data-en="Milestones" data-zh="里程碑">Milestones</text>
-                            <rect x="752" y="328" width="132" height="32" rx="8" fill="#9b59b6"></rect>
-                            <text x="818" y="348" text-anchor="middle" fill="#ffffff" data-en="Owners" data-zh="负责人">Owners</text>
-                            <rect x="752" y="468" width="132" height="32" rx="8" fill="#f0ad4e"></rect>
-                            <text x="818" y="488" text-anchor="middle" fill="#ffffff" data-en="Prototype" data-zh="原型">Prototype</text>
-                            <rect x="752" y="524" width="132" height="32" rx="8" fill="#f0ad4e"></rect>
-                            <text x="818" y="544" text-anchor="middle" fill="#ffffff" data-en="Visual language" data-zh="视觉语言">Visual language</text>
-                            <rect x="16" y="132" width="132" height="32" rx="8" fill="#5cb85c"></rect>
-                            <text x="82" y="152" text-anchor="middle" fill="#ffffff">API</text>
-                            <rect x="16" y="188" width="132" height="32" rx="8" fill="#5cb85c"></rect>
-                            <text x="82" y="208" text-anchor="middle" fill="#ffffff" data-en="Testing" data-zh="测试">Testing</text>
-                            <rect x="16" y="412" width="132" height="32" rx="8" fill="#428bca"></rect>
-                            <text x="82" y="432" text-anchor="middle" fill="#ffffff" data-en="Launch post" data-zh="发布文章">Launch post</text>
-                            <rect x="16" y="468" width="132" height="32" rx="8" fill="#428bca"></rect>
-                            <text x="82" y="488" text-anchor="middle" fill="#ffffff" data-en="Community" data-zh="社区">Community</text>
-                        </g>
-                    </svg>
+                    <div class="hero-map" role="img" aria-label="A product-launch mind map, rendered live by jsMind V2"></div>
                     <p class="map-prompt">Create a product-launch map and export it as a PNG</p>
                     <p class="map-toast">✓ PNG exported</p>
                 </div>
@@ -1176,61 +1129,7 @@ h2 {
                     <p class="version-note">2.x 预览版 —— jsMind V2 是基于 TypeScript 的重写，还不能直接替代 V1；次版本之间仍可能有不兼容改动。</p>
                 </div>
                 <div class="hero-visual">
-                    <svg class="hero-map" viewBox="0 0 900 640" role="img" aria-label="一张产品发布计划的 jsMind 脑图">
-                        <g fill="none" stroke-width="2">
-                            <path stroke="#689ece" d="M538,320 L580,320"></path>
-                            <path stroke="#74cae3" d="M538,306 C562,306 556,100 580,100"></path>
-                            <path stroke="#f2b968" d="M538,334 C562,334 556,516 580,516"></path>
-                            <path stroke="#79c279" d="M362,310 C340,310 342,180 320,180"></path>
-                            <path stroke="#689ece" d="M362,330 C340,330 342,460 320,460"></path>
-                            <path stroke="#74cae3" d="M712,96 C730,96 734,68 752,68"></path>
-                            <path stroke="#74cae3" d="M712,104 C730,104 734,124 752,124"></path>
-                            <path stroke="#aa73c2" d="M712,316 C730,316 734,288 752,288"></path>
-                            <path stroke="#aa73c2" d="M712,324 C730,324 734,344 752,344"></path>
-                            <path stroke="#f2b968" d="M712,512 C730,512 734,484 752,484"></path>
-                            <path stroke="#f2b968" d="M712,520 C730,520 734,540 752,540"></path>
-                            <path stroke="#79c279" d="M188,176 C170,176 166,148 148,148"></path>
-                            <path stroke="#79c279" d="M188,184 C170,184 166,204 148,204"></path>
-                            <path stroke="#689ece" d="M188,456 C170,456 166,428 148,428"></path>
-                            <path stroke="#689ece" d="M188,464 C170,464 166,484 148,484"></path>
-                        </g>
-                        <g>
-                            <rect x="362" y="296" width="176" height="48" rx="10" fill="#428bca"></rect>
-                            <text x="450" y="326" text-anchor="middle" font-size="17" font-weight="600" fill="#ffffff" data-en="Product launch" data-zh="产品发布">Product launch</text>
-                            <rect x="580" y="81" width="132" height="38" rx="9" fill="#5dc0de"></rect>
-                            <text x="646" y="105" text-anchor="middle" font-size="15" font-weight="600" fill="#ffffff" data-en="Research" data-zh="调研">Research</text>
-                            <rect x="580" y="301" width="132" height="38" rx="9" fill="#9b59b6"></rect>
-                            <text x="646" y="325" text-anchor="middle" font-size="15" font-weight="600" fill="#ffffff" data-en="Planning" data-zh="规划">Planning</text>
-                            <rect x="580" y="497" width="132" height="38" rx="9" fill="#f0ad4e"></rect>
-                            <text x="646" y="521" text-anchor="middle" font-size="15" font-weight="600" fill="#ffffff" data-en="Design" data-zh="设计">Design</text>
-                            <rect x="188" y="161" width="132" height="38" rx="9" fill="#5cb85c"></rect>
-                            <text x="254" y="185" text-anchor="middle" font-size="15" font-weight="600" fill="#ffffff" data-en="Development" data-zh="开发">Development</text>
-                            <rect x="188" y="441" width="132" height="38" rx="9" fill="#428bca"></rect>
-                            <text x="254" y="465" text-anchor="middle" font-size="15" font-weight="600" fill="#ffffff" data-en="Marketing" data-zh="营销">Marketing</text>
-                        </g>
-                        <g font-size="13.5" font-weight="500">
-                            <rect x="752" y="52" width="132" height="32" rx="8" fill="#5dc0de"></rect>
-                            <text x="818" y="72" text-anchor="middle" fill="#ffffff" data-en="User interviews" data-zh="用户访谈">User interviews</text>
-                            <rect x="752" y="108" width="132" height="32" rx="8" fill="#5dc0de"></rect>
-                            <text x="818" y="128" text-anchor="middle" fill="#ffffff" data-en="Competitors" data-zh="竞品分析">Competitors</text>
-                            <rect x="752" y="272" width="132" height="32" rx="8" fill="#9b59b6"></rect>
-                            <text x="818" y="292" text-anchor="middle" fill="#ffffff" data-en="Milestones" data-zh="里程碑">Milestones</text>
-                            <rect x="752" y="328" width="132" height="32" rx="8" fill="#9b59b6"></rect>
-                            <text x="818" y="348" text-anchor="middle" fill="#ffffff" data-en="Owners" data-zh="负责人">Owners</text>
-                            <rect x="752" y="468" width="132" height="32" rx="8" fill="#f0ad4e"></rect>
-                            <text x="818" y="488" text-anchor="middle" fill="#ffffff" data-en="Prototype" data-zh="原型">Prototype</text>
-                            <rect x="752" y="524" width="132" height="32" rx="8" fill="#f0ad4e"></rect>
-                            <text x="818" y="544" text-anchor="middle" fill="#ffffff" data-en="Visual language" data-zh="视觉语言">Visual language</text>
-                            <rect x="16" y="132" width="132" height="32" rx="8" fill="#5cb85c"></rect>
-                            <text x="82" y="152" text-anchor="middle" fill="#ffffff">API</text>
-                            <rect x="16" y="188" width="132" height="32" rx="8" fill="#5cb85c"></rect>
-                            <text x="82" y="208" text-anchor="middle" fill="#ffffff" data-en="Testing" data-zh="测试">Testing</text>
-                            <rect x="16" y="412" width="132" height="32" rx="8" fill="#428bca"></rect>
-                            <text x="82" y="432" text-anchor="middle" fill="#ffffff" data-en="Launch post" data-zh="发布文章">Launch post</text>
-                            <rect x="16" y="468" width="132" height="32" rx="8" fill="#428bca"></rect>
-                            <text x="82" y="488" text-anchor="middle" fill="#ffffff" data-en="Community" data-zh="社区">Community</text>
-                        </g>
-                    </svg>
+                    <div class="hero-map" role="img" aria-label="一张由 jsMind V2 实时渲染的产品发布计划脑图"></div>
                     <p class="map-prompt">做一张产品发布脑图，并导出成 PNG</p>
                     <p class="map-toast">✓ 已导出 PNG</p>
                 </div>
@@ -1465,6 +1364,11 @@ h2 {
             }
         }
 
+        // The hero map re-renders in the language the page just switched to.
+        if (typeof window.renderHeroMap === 'function') {
+            window.renderHeroMap(next);
+        }
+
         // The panel names the reader's language as a title and offers the other one.
         var other = next === 'en' ? 'zh' : 'en';
         langTitle.textContent = LANGUAGE_LABELS[next];
@@ -1526,6 +1430,86 @@ h2 {
     });
 
     applyLanguage(lang);
+})();
+</script>
+<script src="jsmind.umd.js"></script>
+<script src="jsmind.interact.umd.js"></script>
+<script>
+(function () {
+    // The hero map is drawn at runtime by the same bundles the playground
+    // publishes, not painted as a picture of a map: what the reader sees is
+    // what jsMind itself renders, in the page's current language. The
+    // viewport + browse interaction groups make it playable: fold a branch
+    // on its expander, drag the background to pan, wheel to zoom.
+    var HERO_MAPS = {
+        en: {
+            root: 'Product launch',
+            children: [
+                { topic: 'Research', tone: 'info', side: 'SideA', children: ['User interviews', 'Competitors'] },
+                { topic: 'Planning', tone: 'accent', side: 'SideA', children: ['Milestones', 'Owners'] },
+                { topic: 'Design', tone: 'warning', side: 'SideA', children: ['Prototype', 'Visual language'] },
+                { topic: 'Development', tone: 'success', side: 'SideB', children: ['API', 'Testing'] },
+                { topic: 'Marketing', tone: 'primary', side: 'SideB', children: ['Launch post', 'Community'] },
+            ],
+        },
+        zh: {
+            root: '产品发布',
+            children: [
+                { topic: '调研', tone: 'info', side: 'SideA', children: ['用户访谈', '竞品分析'] },
+                { topic: '规划', tone: 'accent', side: 'SideA', children: ['里程碑', '负责人'] },
+                { topic: '设计', tone: 'warning', side: 'SideA', children: ['原型', '视觉语言'] },
+                { topic: '开发', tone: 'success', side: 'SideB', children: ['API', '测试'] },
+                { topic: '营销', tone: 'primary', side: 'SideB', children: ['发布文章', '社区'] },
+            ],
+        },
+    };
+
+    var instances = {};
+
+    function buildMind(labels) {
+        var mind = new jsMind.Mind({ name: labels.root });
+        mind.style.defaultTone = 'primary';
+        labels.children.forEach(function (branch) {
+            var node = mind.addChildNode(branch.topic, mind.root.id);
+            node.side = jsMind.NodeSide[branch.side];
+            node.style.tone = branch.tone;
+            branch.children.forEach(function (leaf) {
+                var child = mind.addChildNode(leaf, node.id);
+                child.style.tone = branch.tone;
+            });
+        });
+        return mind;
+    }
+
+    window.renderHeroMap = function (lang) {
+        var host = document.querySelector('.lang-block-' + lang + ' .hero-map');
+        if (!host || typeof jsMind === 'undefined' || !jsMind.create) {
+            return;
+        }
+        var draw = function (jm) {
+            jm.open(buildMind(HERO_MAPS[lang])).then(function () {
+                jm.commander.fitToView();
+                host.closest('.hero-visual').classList.add('rendered');
+            }, function () {
+                // A failed render leaves the box empty and the overlays hidden.
+            });
+        };
+        if (instances[lang]) {
+            draw(instances[lang]);
+            return;
+        }
+        jsMind.create(host).then(function (jm) {
+            instances[lang] = jm;
+            if (jsMind.interact) {
+                jsMind.interact.attach(jm, { groups: ['viewport', 'browse'] });
+            }
+            draw(jm);
+        }, function () {
+            // The bundle failed to load; the page stays honest and empty.
+        });
+    };
+
+    window.renderHeroMap(document.documentElement.classList.contains('lang-zh') ? 'zh' : 'en');
 })();
 </script>
 </body>

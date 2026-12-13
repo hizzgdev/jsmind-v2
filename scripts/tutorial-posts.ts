@@ -3,10 +3,12 @@
  *
  * Each article lives twice, as the same `<id>-<slug>.md` file under
  * tutorials/en/posts and tutorials/zh/posts, with `title`, `id` and `date`
- * in the frontmatter.
+ * in the frontmatter, plus `updated` once a post has been revised.
  * The column index is built by VitePress; this module exists so the root
  * page, which is plain HTML, can show the two or three newest posts and
  * sort them the same way the column does: by `date`, newest first.
+ * The card date a reader sees is the per-locale `updated` when set, else
+ * the publication `date` — never the build time, which would drift.
  *
  * A missing language is not a broken link: both language hrefs point at the
  * side that exists, so the switcher never sends a reader to an empty page.
@@ -37,6 +39,12 @@ export interface TutorialPost {
     date: string;
     /** Title in each locale that has a file. */
     titles: Partial<Record<TutorialLocale, string>>;
+    /**
+     * Frontmatter `updated` (`YYYY-MM-DD`) in each locale that sets one.
+     * zh and en are dated independently — a revision can land on one side
+     * before the other — so this is per-locale, unlike `date`.
+     */
+    updated: Partial<Record<TutorialLocale, string>>;
     /** Site-root-relative href in each locale that has a file. */
     hrefs: Partial<Record<TutorialLocale, string>>;
     /**
@@ -53,15 +61,17 @@ export interface TutorialFrontmatter {
     title: string;
     id: string;
     date: string;
+    /** Last-revised date; absent on posts never revised after release. */
+    updated?: string;
     tags: string[];
 }
 
 /**
  * Parses the YAML-like frontmatter of a tutorial post.
  *
- * Only the fields this column uses are read: `title`, `id`, `date`, and a
- * simple `tags` list. The parser is intentionally small so the landing page
- * does not take on a YAML library for four keys.
+ * Only the fields this column uses are read: `title`, `id`, `date`, the
+ * optional `updated`, and a simple `tags` list. The parser is intentionally
+ * small so the landing page does not take on a YAML library for five keys.
  *
  * @param text - File contents.
  * @param file - Path, used in error messages.
@@ -110,8 +120,12 @@ export function parseTutorialFrontmatter(text: string, file: string): TutorialFr
     if (date === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         throw new Error(`tutorial post ${file} needs a YYYY-MM-DD date`);
     }
+    const updated = values.get('updated');
+    if (updated !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(updated)) {
+        throw new Error(`tutorial post ${file} needs a YYYY-MM-DD updated date`);
+    }
 
-    return { title, id, date, tags };
+    return { title, id, date, updated, tags };
 }
 
 /**
@@ -163,6 +177,7 @@ export function listTutorialPosts(root: string): TutorialPost[] {
                 slug,
                 date: matter.date,
                 titles: {},
+                updated: {},
                 hrefs: {},
                 images: {},
             };
@@ -177,6 +192,9 @@ export function listTutorialPosts(root: string): TutorialPost[] {
                 );
             }
             current.titles[locale] = matter.title;
+            if (matter.updated !== undefined) {
+                current.updated[locale] = matter.updated;
+            }
             current.hrefs[locale] = `tutorials/${locale}/posts/${slug}.html`;
             const image = tutorialThumbnail(root, current.id, locale);
             if (image !== undefined) {
@@ -221,14 +239,27 @@ export function publishedTutorialImage(post: TutorialPost, locale: TutorialLocal
 }
 
 /**
+ * The date an example card shows for one locale: the frontmatter `updated`
+ * when that locale has been revised, else the publication `date`.
+ *
+ * @param post - The post being displayed.
+ * @param locale - Which locale's date.
+ * @returns `YYYY-MM-DD`.
+ */
+export function displayDate(post: TutorialPost, locale: TutorialLocale): string {
+    return post.updated[locale] ?? post.date;
+}
+
+/**
  * Markup for the front page's example cards, one per recent post.
  *
- * Each card carries `data-en` / `data-zh` on the title, `data-href-en` /
- * `data-href-zh` on the link and `data-src-en` / `data-src-zh` on the
- * thumbnail, so the existing language switcher rewrites all three. If only
- * one language has shipped, both hrefs (and both image sources) point at the
- * side that exists, so the switcher never sends a reader to an empty page.
- * A post with no image in either language renders as a text-only card.
+ * Each card carries `data-en` / `data-zh` on the title and the date,
+ * `data-href-en` / `data-href-zh` on the link and `data-src-en` /
+ * `data-src-zh` on the thumbnail, so the existing language switcher
+ * rewrites all four. If only one language has shipped, both hrefs, both
+ * dates (and both image sources) fall back to the side that exists, so the
+ * switcher never sends a reader to an empty page. A post with no image in
+ * either language renders as a text-only card.
  *
  * @param posts - Newest-first posts, already limited.
  * @returns Inner HTML of the `#recent-tutorials` list, or an empty string.
@@ -239,6 +270,8 @@ export function renderRecentTutorialItems(posts: TutorialPost[]): string {
         const zhTitle = post.titles.zh ?? post.titles.en ?? post.slug;
         const enHref = post.hrefs.en ?? post.hrefs.zh ?? '#';
         const zhHref = post.hrefs.zh ?? post.hrefs.en ?? '#';
+        const enDate = displayDate(post, 'en');
+        const zhDate = displayDate(post, 'zh');
         const enImage = publishedTutorialImage(post, 'en') ?? publishedTutorialImage(post, 'zh');
         const zhImage = publishedTutorialImage(post, 'zh') ?? publishedTutorialImage(post, 'en');
         const image = enImage === undefined || zhImage === undefined ? '' : [
@@ -251,7 +284,7 @@ export function renderRecentTutorialItems(posts: TutorialPost[]): string {
             image,
             '                <span class="example-body">',
             `                    <span class="example-title" data-en="${escapeHtml(enTitle)}" data-zh="${escapeHtml(zhTitle)}">${escapeHtml(enTitle)}</span>`,
-            `                    <span class="example-date">${escapeHtml(post.date)}</span>`,
+            `                    <span class="example-date" data-en="${escapeHtml(enDate)}" data-zh="${escapeHtml(zhDate)}">${escapeHtml(enDate)}</span>`,
             '                </span>',
             '                </a>',
             '            </li>',

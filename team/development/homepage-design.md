@@ -44,9 +44,10 @@ Hero 之后按评审意见分工，每个区块只讲一件事：
 
 营销页上的一切可查证内容必须是**仓库里真实存在的**：
 
-- Hero 与流程区的 CLI 命令、输出（`created map (root node id root)`、`launch.json: valid`、`added node ...`）来自对真实 CLI 的实际运行记录，不是 mockup；
-- Examples 区的缩略图直接取教程的 `*-result.<locale>.png` 导出图，构建期复制（见 site-implementation.md）；
-- Hero 右侧的脑图是手写内联 SVG，节点标签用 `data-en`/`data-zh` 双语，配色即上表 tone 色。
+- **Hero 脑图由 jsmind-v2 本体在运行时绘制**：页面加载发布在站点的 `jsmind.umd.js`（与 Playground 同一份 bundle），`jsMind.create` + `Mind` API 构建「产品发布」示例图，`jm.commander.fitToView()` 适配画布。读者看到的就是 jsMind 的真实输出，不是一张画出来的「像脑图」的图——owner 明确要求，不用静态示意图冒充产品渲染。
+- Hero 节点标签按语言即时重建（切语言 = 重新 `open` 一张对应语言的图）；bundle 加载失败时画布留空、浮层不显示，**宁可空也不展示假图**。
+- 流程区的 CLI 命令、输出（`created map (root node id root)`、`launch.json: valid`、`added node ...`）来自对真实 CLI 的实际运行记录，不是 mockup；
+- Examples 区的缩略图直接取教程的 `*-result.<locale>.png` 导出图，构建期复制（见 site-implementation.md）；卡片日期取该语言 frontmatter 的 `updated`（修订日期），没有再退回 `date`（发布日期），**不取构建时间**。
 
 ## 4. 双语方案：两套完整区块
 
@@ -68,6 +69,7 @@ Hero 之后按评审意见分工，每个区块只讲一件事：
 改首页时按序自查：
 
 1. 命令/输出改了？先真跑一遍 CLI，抄真实输出；
+2. Hero 脑图改了？它是 bundle 运行时渲染的——确认发布根的 `jsmind.umd.js` 在，且中英文标签都重建；
 2. 动了 `.lang-block`？两个语言块同步改，`langBlockSkeleton` 会替你比对；
 3. 动了头部四个控件或页脚？那是与 VitePress 的对齐契约，先看 site-implementation.md 的测试钉住哪些元素；
 4. 新增示例？确认对应教程的 result 图两个语言都有，或接受 `publishedTutorialImage` 的回退链；

@@ -78,6 +78,7 @@ import {
     TUTORIALS_URL,
 } from '../../site.config.mjs';
 import {
+    displayDate,
     listTutorialPosts,
     parseTutorialFrontmatter,
     publishedTutorialImage,
@@ -943,6 +944,31 @@ describe('landing page', () => {
             'the English hero should carry the product statement'
         );
 
+        // The hero map is a live render by the published bundle, not a
+        // picture of a map: the page loads the same UMD the playground
+        // ships and hands it a container, and the decorative overlays only
+        // appear once the render succeeds.
+        assert.ok(
+            page.includes('<script src="jsmind.umd.js"></script>'),
+            'the hero should load the published jsMind bundle'
+        );
+        assert.ok(
+            page.includes('<script src="jsmind.interact.umd.js"></script>'),
+            'the hero should load the interaction bundle so the map is playable'
+        );
+        assert.ok(
+            page.includes('jsMind.interact.attach(jm, { groups: [\'viewport\', \'browse\'] })'),
+            'the hero map should fold, pan and zoom, not just sit there'
+        );
+        assert.ok(
+            page.includes('document.querySelector(\'.lang-block-\' + lang + \' .hero-map\')'),
+            'the hero map should be drawn into the visible language block'
+        );
+        assert.ok(
+            !page.includes('<svg class="hero-map"'),
+            'the hero must not fall back to a hand-drawn picture of a map'
+        );
+
         // Installation stays a one-line entry next to the V1/V2 boundary; the
         // steps belong to the quick start page and must not be copied here.
         assert.ok(page.includes('npm i jsmind@2'));
@@ -1031,6 +1057,21 @@ describe('landing page', () => {
                 zh: publishedTutorialImage(post, 'zh') ?? publishedTutorialImage(post, 'en'),
             })),
             'each example card should carry its thumbnails under the published names'
+        );
+        // The card date is a last-updated claim: the locale's `updated`
+        // frontmatter when that side has been revised, else the publication
+        // `date` — never the build time, which would drift between builds.
+        const recentDates = (recentItems.match(/<span class="example-date"[^>]*>/gi) ?? []).map(tagAttrs);
+        assert.deepStrictEqual(
+            recentDates.map((attrs) => ({
+                en: attrs.get('data-en'),
+                zh: attrs.get('data-zh'),
+            })),
+            recentPosts.map((post) => ({
+                en: displayDate(post, 'en'),
+                zh: displayDate(post, 'zh'),
+            })),
+            'each example card should show the locale updated date, falling back to the publication date'
         );
         assert.ok(
             !page.includes('class="recent-empty"'),

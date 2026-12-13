@@ -39,7 +39,16 @@
 - `{{DOCS_LANG_STORAGE_KEY}}` — 语言键，和两个 VitePress 站共用。
 - `{{GTM_HEAD}}` — 只在 production 填入首页槽位的 Google Tag Manager 脚本（playground 不走槽位，由构建期注入发布副本的 head，见下一节）；preview 构建填空字符串，避免预览流量进入正式统计。容器 ID 与 VitePress `head` 共用 `site.config.mjs`。
 - `{{RECENT_TUTORIALS}}` / `{{RECENT_EMPTY}}` — 首页「示例」区。`listTutorialPosts()` 读 `tutorials/{en,zh}/posts/` 的 frontmatter，`recentTutorialPosts()` 取最新的几条，`renderRecentTutorialItems()` 把每条渲染成一张带**真实导出脑图缩略图**的卡片（图来自该教程的 `*-result.<locale>.png`）；没有文章时填 `RECENT_TUTORIALS_EMPTY_HTML` 的占位句。列表只在首页出现少数几条，**完整列表归教程站**，两者不能各写一份。
-- 示例缩略图由 `assembleRootSite()` 从 `tutorials/assets/` 复制到发布根的 `examples/<slug>.<locale>.png`，用发布名而不是 VitePress 内容哈希名——首页是静态页，链接必须稳定可预判。卡片上的 `<img>` 和 `<a>` 一样带 `data-*-en` / `data-*-zh` 对，语言切换时整组替换。
+- 示例缩略图由 `assembleRootSite()` 从 `tutorials/assets/` 复制到发布根的 `examples/<slug>.<locale>.png`，用发布名而不是 VitePress 内容哈希名——首页是静态页，链接必须稳定可预判。卡片上的 `<img>` 和 `<a>` 一样带 `data-*-en` / `data-*-zh` 对，语言切换时整组替换；日期也带这对属性，取值是该语言 frontmatter 的 `updated`（修订日期），没有再退回 `date`（发布日期）。
+
+## Hero 脑图是运行时真渲染
+
+首页 Hero 右侧的脑图**不是静态图**，是发布在站点的 `jsmind.umd.js`（与 Playground 同一份 UMD bundle）在页面加载后绘制的：脚本用 `jsMind.create` 建实例、`new jsMind.Mind` + `addChildNode` 构建「产品发布」示例数据（分支节点显式指定 `side` 与 `tone`），`jm.open()` 后用 `jm.commander.fitToView()` 适配画布。几个由此而来的约束：
+
+- 页面依赖发布根的 `jsmind.umd.js` 与 `jsmind.interact.umd.js`——`assembleRootSite()` 本来就会把它们复制过去（Playground 需要），首页只是第二个使用者；bundle 缺席时画布留空，两张浮层（prompt / toast）不显示（`.hero-visual` 加 `rendered` class 才出现），**宁空不假**。
+- 交互挂 `['viewport', 'browse']` 两组（`jsMind.interact.attach`）：expander 点击收合子分支、背景拖拽平移、滚轮缩放、点击选中。**不挂 `editing`**——Hero 上拖节点会改数据，营销页不需要。
+- 切换语言时脚本对可见语言块的容器重新 `open` 一张对应语言的图，每个语言各持有一个实例；交互在每个实例创建时挂一次。
+- `pages-site.test.ts` 钉住了这三件事：页面必须 `<script src="jsmind.umd.js">`、必须查询语言块内的 `.hero-map` 容器、**不得**回退成 `<svg class="hero-map">` 的手画图。
 - 重定向页面用 `{{TITLE}}` / `{{ENTRY}}` / `{{TO}}`。
 
 槽位没填就构建失败，不会把 `{{...}}` 发到线上。想加一个构建期值：在 `landingPageHtml()` 里给 `renderSitePage()` 的 values 加一项，在页面里写同名槽位。
