@@ -169,8 +169,9 @@ review is not finished when the diff reads correctly.
   `[data-jm-node-id]` plus `unhandledRejection` - the window is one frame wide, so d=0 stays green and d=5
   fails.
 - **A cleanup that iterates the model's node list.** `clear(mind)` walks `mind._nodes`, so it cannot reach
-  a node that already left the model - those are released at event time by `onNodeRemoved` calling
-  `view.releaseNode`, which clears pending style nodes and then re-arranges. Do not assume a ghost node
+  a node that already left the model - those are handled at event time by `onNodeRemoved`: it drops the
+  removed ids out of `pendingStyleNodes`, calls `view.releaseNode` to take the painted elements off, then
+  re-arranges with `calculate` + `settle`. Do not assume a ghost node
   survives `close()` and `open(other)`: that premise was true when `onNodeRemoved` was debug-only and is
   no longer. Keep the probe add -> `removeNode` -> `close` -> `open(other)` and census `[data-jm-node-id]`
   as a regression check, not as evidence of a hole that exists today.

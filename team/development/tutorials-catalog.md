@@ -485,7 +485,7 @@ tutorials/
 
 ### 6.4 文章写法
 
-每篇包含：标题、编号、日期、标签（都写在 frontmatter，例如 `id`、`date: YYYY-MM-DD`、`tags: [技巧]`）；适用版本 `2.x` 并标明 preview；一两句说明这篇文章能做成什么；正文（目标、准备、步骤、结果）；图片、链接和可下载或可打开的示例文件。公开正文避免写死三位版本号，版本规则按 [versioning-conventions.md](../conventions/versioning-conventions.md)。新文章按 `tutorials/_template.md` 写。
+每篇包含：标题、编号、日期、标签（都写在 frontmatter，例如 `id`、`date: YYYY-MM-DD`、`tags: [技巧]`），以及最后更新日期（`updated: YYYY-MM-DD`，可选，缺省等同 `date`）；适用版本 `2.x` 并标明 preview；一两句说明这篇文章能做成什么；正文（目标、准备、步骤、结果）；图片、链接和可下载或可打开的示例文件。公开正文避免写死三位版本号，版本规则按 [versioning-conventions.md](../conventions/versioning-conventions.md)。新文章按 `tutorials/_template.md` 写。
 
 ### 6.5 语言节奏
 
@@ -508,6 +508,7 @@ tutorials/
 ### 6.8 维护
 
 - 教程依赖 Skill、CLI 和产品文档中的说明。这些一变，相关教程要一起检查；起步靠手动检查，现在不另做检测机制。
+- 改动文章正文内容时，把 `updated` 改成当天。它记的是最后一次**实质内容**修订的日期：机械性的批量提交（字段改名、去掉文章编号、相对链接改写、站点域名迁移）不算内容更新，不要因为这类改动动它；中文、英文各自按自己文件的修订历史取，不强求两篇同值。发布后没被实质修订过的文章不写 `updated`，栏目列表和正文页脚展示时回退到 `date`。
 - 预览版期间，每篇都保留「适用 2.x、内容可能变化」的提示。
 - 已发布的文章默认不撤下，以免站外链接失效。因版本更新而不再适用的，在 frontmatter 标记 deprecated（例如 `deprecated: true`，有替代文章时写 `replaced_by` 编号），保留原编号、原文件和原地址，并在文首说明原因。栏目列表中可以继续出现，但必须明确标出 deprecated。
 - 只有涉及敏感信息、法律原因等确实不能再公开时，才考虑撤下；即便如此，也应尽量在原地址保留说明页或跳转。对内若需留存原稿，再放入 `team/archive/`。
