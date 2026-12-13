@@ -34,6 +34,7 @@
 - [render-test-plan.md](development/render-test-plan.md) — 渲染回归测试清单
 - [tutorials-catalog.md](development/tutorials-catalog.md) — 教程栏目目录与各篇大纲，以及栏目规则与发布流程（原 tutorials-plan.md 已并入 catalog，该文件已删除）
 - [site-implementation.md](development/site-implementation.md) — 站点实现说明：首页为何手抄 VitePress 主题、构建期填什么、Playground 发布时改写什么、测试钉住哪些元素
+- [homepage-design.md](development/homepage-design.md) — 首页视觉与内容设计：视觉从真实脑图提取、六区块信息架构、双语两套区块方案、被否决的方向
 
 ### 操作手册 — operations/
 

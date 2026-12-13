@@ -16,7 +16,23 @@
     --gutter: #e2e2e7; /* --vp-c-gutter */
     --text-2: #67676c; /* --vp-c-text-2 */
     --card: #f6f6f7;
-    --accent: #3451b2;
+    --accent: #428bca; /* jsMind primary tone */
+    --accent-hover: #357ebd;
+    --accent-soft: #eef4fb;
+    /* The theme's tone palette (src/model/data/style.ts). */
+    --jm-primary: #428bca;
+    --jm-primary-line: #689ece;
+    --jm-info: #5dc0de;
+    --jm-info-line: #74cae3;
+    --jm-success: #5cb85c;
+    --jm-success-line: #79c279;
+    --jm-warning: #f0ad4e;
+    --jm-warning-line: #f2b968;
+    --jm-accent: #9b59b6;
+    --jm-accent-line: #aa73c2;
+    --jm-node-bg: #ffffff;
+    --jm-node-text: #333333;
+    --jm-node-border: #cccccc;
 }
 /*
  * Appearance is the `dark` class on <html>, the key and the class both VitePress
@@ -31,7 +47,9 @@ html.dark {
     --gutter: #000000; /* --vp-c-gutter (dark) */
     --text-2: #98989f; /* --vp-c-text-2 (dark) */
     --card: #202024;
-    --accent: #a8b8f0;
+    --accent: #8ab4e3;
+    --accent-hover: #a8c8ec;
+    --accent-soft: #232d3a;
 }
 * {
     box-sizing: border-box;
@@ -47,7 +65,7 @@ a {
     color: var(--accent);
 }
 .wrap {
-    max-width: 960px;
+    max-width: 1120px;
     margin: 0 auto;
     padding: 0 24px;
 }
@@ -354,102 +372,482 @@ html.dark .header-social {
 html.dark .header-social:hover {
     color: #dfdfd6; /* --vp-c-text-1 (dark) */
 }
+/*
+ * Page language: two full content blocks, one per language. The head script
+ * sets `lang-zh` before first paint, so a Chinese reader never sees the
+ * English block flash; with JavaScript disabled the English block stays.
+ */
+.lang-block {
+    display: none;
+}
+html:not(.lang-zh) .lang-block-en {
+    display: block;
+}
+html.lang-zh .lang-block-zh {
+    display: block;
+}
+/* Hero */
 .hero {
-    padding: 48px 0 8px;
+    padding: 72px 0 16px;
+}
+.hero-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 56px;
+    align-items: center;
+}
+.eyebrow {
+    margin: 0 0 16px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: var(--jm-primary);
+    vertical-align: 1px;
 }
 h1 {
-    margin: 0 0 12px;
-    font-size: 40px;
-    line-height: 1.2;
+    margin: 0 0 20px;
+    font-size: 52px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
 }
-.tagline {
-    margin: 0 0 16px;
-    max-width: 44em;
+h1 .h1-accent {
+    color: var(--jm-primary);
+}
+.hero-sub {
+    margin: 0 0 28px;
+    max-width: 30em;
     font-size: 18px;
+    line-height: 1.65;
     color: var(--muted);
 }
-.preview {
-    display: inline-block;
-    margin: 0;
-    padding: 2px 10px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    font-size: 13px;
-    color: var(--muted);
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0 0 24px;
 }
-.entries {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 16px;
-    margin: 32px 0 0;
-    padding: 0;
-    list-style: none;
-}
-.entry {
-    display: block;
-    height: 100%;
-    padding: 20px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--card);
-    color: inherit;
-    text-decoration: none;
-}
-.entry:hover {
-    border-color: var(--accent);
-}
-.entry-title {
-    display: block;
-    margin-bottom: 6px;
-    font-size: 18px;
+.btn {
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 20px;
+    border: 1px solid var(--jm-primary);
+    border-radius: 10px;
+    background: var(--jm-primary);
+    color: #ffffff;
+    font-size: 15px;
     font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+.btn:hover {
+    border-color: var(--accent-hover);
+    background: var(--accent-hover);
+    color: #ffffff;
+}
+.btn-secondary {
+    border-color: var(--line);
+    background: var(--bg);
+    color: var(--fg);
+}
+.btn-secondary:hover {
+    border-color: var(--jm-primary);
+    background: var(--bg);
+    color: var(--jm-primary);
+}
+html.dark .btn-secondary:hover {
     color: var(--accent);
 }
-.entry-text {
-    display: block;
+.hero-install {
+    margin: 0 0 10px;
+}
+.install-cmd {
+    display: inline-block;
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
     font-size: 14px;
+}
+.version-note {
+    margin: 0;
+    max-width: 34em;
+    font-size: 13px;
+    line-height: 1.6;
     color: var(--muted);
 }
-section {
-    padding: 32px 0 0;
+/* The hero map: jsMind's own white canvas, kept light in both appearances. */
+.hero-visual {
+    position: relative;
+    padding: 16px;
+    border: 1px solid #e2e2e6;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 6%);
+}
+.hero-map {
+    height: 340px;
+    border-radius: 10px;
+    background: #ffffff;
+    /* The prompt and the toast float above the rendered map. */
+    isolation: isolate;
+}
+.map-prompt,
+.map-toast {
+    position: absolute;
+    z-index: 1;
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+    /* Overlays mean something only once the map rendered; a failed bundle
+       load must not leave them floating over an empty box. */
+    display: none;
+}
+.hero-visual.rendered .map-prompt,
+.hero-visual.rendered .map-toast {
+    display: block;
+}
+.map-prompt {
+    top: 24px;
+    left: 24px;
+    max-width: 240px;
+    border: 1px solid #e2e2e6;
+    background: #ffffff;
+    color: #3c3c43;
+}
+.map-prompt::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 7px;
+    border-radius: 50%;
+    background: var(--jm-primary);
+}
+.map-toast {
+    right: 24px;
+    bottom: 24px;
+    border: 1px solid #cde6cd;
+    background: #f1f8f1;
+    color: #2f6b2f;
+    font-weight: 600;
+}
+/* Sections */
+.section {
+    padding: 72px 0 0;
 }
 h2 {
     margin: 0 0 12px;
-    font-size: 20px;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
 }
-.install code {
-    padding: 2px 8px;
+.section-sub {
+    margin: 0 0 36px;
+    max-width: 44em;
+    font-size: 16px;
+    color: var(--muted);
+}
+/* One kernel, two ways to work */
+.kernel-flow {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+}
+.kernel-side {
+    flex: 1;
+    min-width: 0;
+    padding: 24px;
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: 14px;
     background: var(--card);
-    font-size: 15px;
+    align-self: center;
 }
-.recent-list {
+.kernel-side h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+}
+.kernel-side p {
+    margin: 0 0 14px;
+    font-size: 14px;
+    color: var(--muted);
+}
+.kernel-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;
+}
+.kernel-chips li {
+    padding: 3px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg);
+    font-size: 13px;
+    font-weight: 500;
+}
+.kernel-link {
+    flex-shrink: 0;
+    align-self: center;
+    width: 48px;
+    height: 2px;
+    background: var(--jm-node-border);
+}
+.kernel-core {
+    flex-shrink: 0;
+    align-self: center;
+    max-width: 240px;
+    padding: 18px 22px;
+    border: 1px solid var(--jm-primary-line);
+    border-radius: 14px;
+    background: var(--accent-soft);
+    text-align: center;
+}
+.kernel-core strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 15px;
+}
+.kernel-core span {
+    font-size: 13px;
+    color: var(--muted);
+}
+.kernel-core code {
+    font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 12px;
+}
+/* The four-step agent workflow */
+.steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.step {
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+}
+.step-number {
+    display: inline-block;
+    margin-bottom: 10px;
+    font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--jm-primary);
+}
+.step h3 {
+    margin: 0 0 12px;
+    font-size: 16px;
+}
+.step-card {
+    flex: 1;
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.55;
+}
+.step-prompt {
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--fg);
+}
+.term {
+    border: 1px solid #2e2e32;
+    border-radius: 10px;
+    background: #1b1b1f;
+    color: #e5e5e6;
+    font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 12px;
+    /* Soft-wrap like a real terminal: a marketing page must not hide its
+       proof behind a horizontal scrollbar on a narrow card. */
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+.term .term-prompt {
+    color: #79c279; /* success line green */
+}
+.term .term-out {
+    color: #9aa0a6;
+}
+.step-outputs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex: 1;
+    align-content: flex-start;
+}
+.step-outputs span {
+    padding: 5px 12px;
+    border: 1px solid var(--jm-primary-line);
+    border-radius: 999px;
+    background: var(--accent-soft);
+    font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+}
+.workflow-note {
+    margin: 24px 0 0;
+    padding: 16px 20px;
+    border-left: 3px solid var(--jm-primary);
+    border-radius: 0 10px 10px 0;
+    background: var(--accent-soft);
+    font-size: 15px;
+    font-weight: 500;
+}
+/* Capabilities */
+.capabilities {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.capability {
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+}
+.capability h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+}
+.capability h3::before {
+    content: '';
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 9px;
+    border-radius: 50%;
+}
+.capability:nth-child(1) h3::before {
+    background: var(--jm-info);
+}
+.capability:nth-child(2) h3::before {
+    background: var(--jm-success);
+}
+.capability:nth-child(3) h3::before {
+    background: var(--jm-warning);
+}
+.capability p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+}
+.capability code {
+    font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 12px;
+}
+/* Examples */
+.example-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.example-card a {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+    overflow: hidden;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.2s;
+}
+.example-card a:hover {
+    border-color: var(--jm-primary);
+}
+.example-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 7;
+    object-fit: cover;
+    object-position: top;
+    background: #ffffff;
+    border-bottom: 1px solid var(--line);
+}
+.example-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 18px;
+}
+.example-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--fg);
+}
+.example-date {
+    font-size: 13px;
+    color: var(--muted);
 }
 .recent-empty {
     margin: 0;
     color: var(--muted);
 }
-.recent-list li {
-    margin: 0 0 8px;
+.examples-more {
+    margin: 20px 0 0;
+    font-size: 14px;
+    font-weight: 500;
 }
-.recent-list a {
-    font-weight: 600;
+.examples-more a {
     text-decoration: none;
 }
-.recent-list a:hover {
+.examples-more a:hover {
     text-decoration: underline;
 }
-.recent-date {
-    margin-left: 8px;
-    color: var(--muted);
-    font-size: 13px;
+/* Final call to action */
+.cta-band {
+    margin: 80px 0 0;
+    padding: 48px 32px;
+    border: 1px solid var(--jm-primary-line);
+    border-radius: 18px;
+    background: var(--accent-soft);
+    text-align: center;
+}
+.cta-band h2 {
+    margin-bottom: 24px;
+}
+.cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
 }
 .site-footer {
-    margin-top: 48px;
+    margin-top: 72px;
     padding: 24px;
     border-top: 1px solid var(--gutter);
     background: var(--bg);
@@ -462,11 +860,67 @@ h2 {
 .site-footer p {
     margin: 0;
 }
+@media (max-width: 1100px) {
+    .steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .capabilities,
+    .example-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 960px) {
+    .hero {
+        padding: 48px 0 8px;
+    }
+    .hero-inner {
+        grid-template-columns: 1fr;
+        gap: 40px;
+    }
+    h1 {
+        font-size: 38px;
+    }
+    .kernel-flow {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .kernel-link {
+        width: 2px;
+        height: 32px;
+        margin: 0 auto;
+    }
+    .kernel-core {
+        max-width: none;
+    }
+}
+@media (max-width: 640px) {
+    h1 {
+        font-size: 32px;
+    }
+    h2 {
+        font-size: 26px;
+    }
+    .section {
+        padding: 56px 0 0;
+    }
+    .steps,
+    .capabilities,
+    .example-list {
+        grid-template-columns: 1fr;
+    }
+    .map-prompt {
+        max-width: 180px;
+        font-size: 12px;
+    }
+}
 </style>
 <script>
 /*
- * Appearance before first paint: the `dark` class must be set in <head>, or a
- * dark-mode reader sees a white flash. 'auto' or nothing stored follows the desktop.
+ * Appearance and language before first paint: the `dark` class must be set in
+ * <head>, or a dark-mode reader sees a white flash; the `lang-zh` class the
+ * same way, or a Chinese reader sees the English block first. 'auto' or
+ * nothing stored follows the desktop for appearance; nothing stored is
+ * English for language.
  */
 (function () {
     function resolveAppearance(stored) {
@@ -490,6 +944,14 @@ h2 {
     var dark = resolveAppearance(stored);
     document.documentElement.classList.toggle('dark', dark);
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+
+    var storedLang = null;
+    try {
+        storedLang = localStorage.getItem('{{DOCS_LANG_STORAGE_KEY}}');
+    } catch (error) {
+        storedLang = null;
+    }
+    document.documentElement.classList.toggle('lang-zh', storedLang === 'zh');
 })();
 </script>
 </head>
@@ -543,51 +1005,243 @@ h2 {
     </div>
 </header>
 <main>
-    <div class="wrap">
+    <div class="wrap lang-block lang-block-en">
         <section class="hero">
-            <h1>jsMind V2</h1>
-            <p class="tagline" data-en="A mind-map kernel for people and agents: people can view, edit and export maps; agents can reliably create, read and modify them." data-zh="面向人与 agent 的思维导图内核：人能查看、编辑、导出导图，agent 能可靠地生成、读取、修改结构化的脑图数据。">A mind-map kernel for people and agents: people can view, edit and export maps; agents can reliably create, read and modify them.</p>
-            <p class="preview" data-en="2.x preview — the API may still change between minor releases." data-zh="2.x 预览版 —— 次版本之间仍可能有不兼容改动。">2.x preview — the API may still change between minor releases.</p>
+            <div class="hero-inner">
+                <div class="hero-copy">
+                    <p class="eyebrow">Open-source mind-map kernel · TypeScript</p>
+                    <h1>One mind-map kernel.<br>Built for <span class="h1-accent">people and agents</span>.</h1>
+                    <p class="hero-sub">View, edit and export maps in the browser — and let an agent reliably create, read and modify the same structured maps through the CLI and Skill.</p>
+                    <p class="hero-actions">
+                        <a class="btn" href="playground.html">Open Playground</a>
+                        <a class="btn btn-secondary" href="docs/en/guide/skill">Build with an Agent</a>
+                    </p>
+                    <p class="hero-install"><code class="install-cmd">npm i jsmind@2</code></p>
+                    <p class="version-note">2.x preview — jsMind V2 is a TypeScript rewrite, not yet a drop-in replacement for V1. The API may still change between minor releases.</p>
+                </div>
+                <div class="hero-visual">
+                    <div class="hero-map" role="img" aria-label="A product-launch mind map, rendered live by jsMind V2"></div>
+                    <p class="map-prompt">Create a product-launch map and export it as a PNG</p>
+                    <p class="map-toast">✓ PNG exported</p>
+                </div>
+            </div>
         </section>
 
-        <ul class="entries">
-            <li>
-                <a class="entry" href="docs/">
-                    <span class="entry-title" data-en="Documentation" data-zh="文档">Documentation</span>
-                    <span class="entry-text" data-en="Installation, the API reference and the design notes." data-zh="安装、API 参考与设计说明。">Installation, the API reference and the design notes.</span>
-                </a>
-            </li>
-            <li>
-                <a class="entry" href="tutorials/">
-                    <span class="entry-title" data-en="Tutorials" data-zh="教程">Tutorials</span>
-                    <span class="entry-text" data-en="One task, start to finish, with example files." data-zh="带示例文件，把一件事从头做一遍。">One task, start to finish, with example files.</span>
-                </a>
-            </li>
-            <li>
-                <a class="entry" href="playground.html">
-                    <span class="entry-title" data-en="Playground" data-zh="Playground">Playground</span>
-                    <span class="entry-text" data-en="Open a mind map in the browser and edit it." data-zh="在浏览器里打开一张脑图并直接编辑。">Open a mind map in the browser and edit it.</span>
-                </a>
-            </li>
-        </ul>
-
-        <section class="install">
-            <h2 data-en="Install" data-zh="安装">Install</h2>
-            <p><code>npm i jsmind@2</code></p>
-            <p>
-                <a href="docs/en/guide/getting-started" data-href-en="docs/en/guide/getting-started" data-href-zh="docs/zh/guide/getting-started" data-en="See Quick start for the full steps." data-zh="完整步骤见「快速上手」">See Quick start for the full steps.</a>
-            </p>
+        <section class="section">
+            <h2>One kernel. Two ways to work.</h2>
+            <p class="section-sub">A map is a structured document, not a picture. People and agents read and write the same model, so nothing is lost between the browser and the command line.</p>
+            <div class="kernel-flow">
+                <div class="kernel-side">
+                    <h3>For people</h3>
+                    <p>Open a map in the browser and work on it directly — the playground runs the same kernel the CLI writes with.</p>
+                    <ul class="kernel-chips">
+                        <li>View</li>
+                        <li>Edit</li>
+                        <li>Theme</li>
+                        <li>Export</li>
+                    </ul>
+                </div>
+                <div class="kernel-link"></div>
+                <div class="kernel-core">
+                    <strong>One structured map</strong>
+                    <span>nodes, structure and links as <code>JSON</code></span>
+                </div>
+                <div class="kernel-link"></div>
+                <div class="kernel-side">
+                    <h3>For agents</h3>
+                    <p>An agent drives the CLI or the jsMind Skill to work on the map as data, with every write validated.</p>
+                    <ul class="kernel-chips">
+                        <li>Create</li>
+                        <li>Read</li>
+                        <li>Modify</li>
+                        <li>Validate</li>
+                    </ul>
+                </div>
+            </div>
         </section>
 
-        <section class="recent">
-            <h2 data-en="Recent tutorials" data-zh="最近教程">Recent tutorials</h2>
-            <ul class="recent-list" id="recent-tutorials">{{RECENT_TUTORIALS}}</ul>
+        <section class="section">
+            <h2>From a prompt to a finished mind map.</h2>
+            <p class="section-sub">A real agent session, with the commands it actually runs.</p>
+            <ol class="steps">
+                <li class="step">
+                    <span class="step-number">01</span>
+                    <h3>Describe</h3>
+                    <p class="step-card step-prompt">Create a product-launch map, add milestones, and export it as a PNG.</p>
+                </li>
+                <li class="step">
+                    <span class="step-number">02</span>
+                    <h3>Create &amp; edit</h3>
+                    <p class="step-card term"><span class="term-prompt">$ </span>npx jsmind@2 create launch.json --title "Product launch"
+<span class="term-out">created launch.json (root node id root)</span>
+<span class="term-prompt">$ </span>npx jsmind@2 mind add-child launch.json --parent-id root --text "Milestones"
+<span class="term-out">added node (id jm-mxm6px9y) under root</span></p>
+                </li>
+                <li class="step">
+                    <span class="step-number">03</span>
+                    <h3>Validate</h3>
+                    <p class="step-card term"><span class="term-prompt">$ </span>npx jsmind@2 validate launch.json
+<span class="term-out">launch.json: valid</span></p>
+                </li>
+                <li class="step">
+                    <span class="step-number">04</span>
+                    <h3>Export</h3>
+                    <p class="step-card term"><span class="term-prompt">$ </span>npx jsmind@2 export image launch.json launch.png
+<span class="term-out">launch.png: 2400x1600 (90.3 KB)</span></p>
+                </li>
+            </ol>
+            <p class="workflow-note">The image is an output. The structured map stays editable.</p>
+        </section>
+
+        <section class="section">
+            <h2>Structured. Reliable. Portable.</h2>
+            <p class="section-sub">What a kernel buys you, whether the driver is a person or an agent.</p>
+            <ul class="capabilities">
+                <li class="capability">
+                    <h3>Structured data</h3>
+                    <p>Nodes, parent-child structure and cross-links are data you can compute on — not pixels in a picture.</p>
+                </li>
+                <li class="capability">
+                    <h3>Reliable operations</h3>
+                    <p>Every write is validated and a failed change rolls back. <code>--dry-run</code> previews a write, <code>--backup</code> keeps a copy.</p>
+                </li>
+                <li class="capability">
+                    <h3>Flexible output</h3>
+                    <p>One map, many deliverables: JSON for editing, PNG / JPEG / WebP for sharing, a single offline HTML file for anyone.</p>
+                </li>
+            </ul>
+        </section>
+
+    </div>
+
+    <div class="wrap lang-block lang-block-zh">
+        <section class="hero">
+            <div class="hero-inner">
+                <div class="hero-copy">
+                    <p class="eyebrow">开源思维导图内核 · TypeScript</p>
+                    <h1>一套思维导图内核，<br>同时服务<span class="h1-accent">人与 Agent</span>。</h1>
+                    <p class="hero-sub">在浏览器里查看、编辑、导出脑图；让 Agent 通过 CLI 和 Skill 可靠地创建、读取、修改同一份结构化脑图。</p>
+                    <p class="hero-actions">
+                        <a class="btn" href="playground.html">打开 Playground</a>
+                        <a class="btn btn-secondary" href="docs/zh/guide/skill">让 Agent 创建脑图</a>
+                    </p>
+                    <p class="hero-install"><code class="install-cmd">npm i jsmind@2</code></p>
+                    <p class="version-note">2.x 预览版 —— jsMind V2 是基于 TypeScript 的重写，还不能直接替代 V1；次版本之间仍可能有不兼容改动。</p>
+                </div>
+                <div class="hero-visual">
+                    <div class="hero-map" role="img" aria-label="一张由 jsMind V2 实时渲染的产品发布计划脑图"></div>
+                    <p class="map-prompt">做一张产品发布脑图，并导出成 PNG</p>
+                    <p class="map-toast">✓ 已导出 PNG</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2>同一套内核，两种用法。</h2>
+            <p class="section-sub">脑图是一份结构化文档，不是一张图片。人和 Agent 读写同一个模型，浏览器和命令行之间不会丢失任何东西。</p>
+            <div class="kernel-flow">
+                <div class="kernel-side">
+                    <h3>对人</h3>
+                    <p>在浏览器里打开脑图直接编辑——Playground 跑的就是 CLI 写入时用的那套内核。</p>
+                    <ul class="kernel-chips">
+                        <li>查看</li>
+                        <li>编辑</li>
+                        <li>主题</li>
+                        <li>导出</li>
+                    </ul>
+                </div>
+                <div class="kernel-link"></div>
+                <div class="kernel-core">
+                    <strong>一份结构化脑图</strong>
+                    <span>节点、结构与关系，都是 <code>JSON</code></span>
+                </div>
+                <div class="kernel-link"></div>
+                <div class="kernel-side">
+                    <h3>对 Agent</h3>
+                    <p>Agent 通过 CLI 或 jsMind Skill 把脑图当作数据来操作，每次写入都经过校验。</p>
+                    <ul class="kernel-chips">
+                        <li>创建</li>
+                        <li>读取</li>
+                        <li>修改</li>
+                        <li>校验</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2>从一句话到一张成品脑图。</h2>
+            <p class="section-sub">一次真实的 Agent 会话，命令就是它实际运行的那些。</p>
+            <ol class="steps">
+                <li class="step">
+                    <span class="step-number">01</span>
+                    <h3>描述想法</h3>
+                    <p class="step-card step-prompt">做一张产品发布脑图，加上里程碑，并导出成 PNG。</p>
+                </li>
+                <li class="step">
+                    <span class="step-number">02</span>
+                    <h3>创建与修改</h3>
+                    <p class="step-card term"><span class="term-prompt">$ </span>npx jsmind@2 create launch.json --title "Product launch"
+<span class="term-out">created launch.json (root node id root)</span>
+<span class="term-prompt">$ </span>npx jsmind@2 mind add-child launch.json --parent-id root --text "Milestones"
+<span class="term-out">added node (id jm-mxm6px9y) under root</span></p>
+                </li>
+                <li class="step">
+                    <span class="step-number">03</span>
+                    <h3>校验</h3>
+                    <p class="step-card term"><span class="term-prompt">$ </span>npx jsmind@2 validate launch.json
+<span class="term-out">launch.json: valid</span></p>
+                </li>
+                <li class="step">
+                    <span class="step-number">04</span>
+                    <h3>导出</h3>
+                    <p class="step-card term"><span class="term-prompt">$ </span>npx jsmind@2 export image launch.json launch.png
+<span class="term-out">launch.png: 2400x1600 (90.3 KB)</span></p>
+                </li>
+            </ol>
+            <p class="workflow-note">图片只是输出，脑图数据仍可继续编辑。</p>
+        </section>
+
+        <section class="section">
+            <h2>结构化、可靠、可携带。</h2>
+            <p class="section-sub">无论操作者是人还是 Agent，内核带来的东西是一样的。</p>
+            <ul class="capabilities">
+                <li class="capability">
+                    <h3>结构化数据</h3>
+                    <p>节点、父子结构和交叉关系都是可计算的数据——不是图片里的像素。</p>
+                </li>
+                <li class="capability">
+                    <h3>可靠的操作</h3>
+                    <p>每次写入都经过校验，失败会回滚；<code>--dry-run</code> 先预览写入，<code>--backup</code> 保留副本。</p>
+                </li>
+                <li class="capability">
+                    <h3>灵活的输出</h3>
+                    <p>一张脑图，多种交付：JSON 用于继续编辑，PNG / JPEG / WebP 用于分享，单文件离线 HTML 发给任何人。</p>
+                </li>
+            </ul>
+        </section>
+    </div>
+
+    <div class="wrap">
+        <section class="section">
+            <h2 data-en="Examples" data-zh="示例">Examples</h2>
+            <p class="section-sub" data-en="Real maps from the tutorials, exported as images." data-zh="来自教程的真实脑图，直接导出为图片。">Real maps from the tutorials, exported as images.</p>
+            <ul class="example-list" id="recent-tutorials">{{RECENT_TUTORIALS}}</ul>
             {{RECENT_EMPTY}}
+            <p class="examples-more"><a href="tutorials/en/" data-href-en="tutorials/en/" data-href-zh="tutorials/zh/" data-en="All tutorials →" data-zh="全部教程 →">All tutorials →</a></p>
+        </section>
+
+        <section class="cta-band">
+            <h2 data-en="Ready to give your ideas a structure?" data-zh="准备好给你的想法一个结构了吗？">Ready to give your ideas a structure?</h2>
+            <p class="cta-actions">
+                <a class="btn" href="docs/en/guide/getting-started" data-href-en="docs/en/guide/getting-started" data-href-zh="docs/zh/guide/getting-started" data-en="Get started" data-zh="快速上手">Get started</a>
+                <a class="btn btn-secondary" href="https://github.com/hizzgdev/jsmind-v2" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+            </p>
         </section>
     </div>
 </main>
 <footer class="site-footer">
-    <p data-en="jsMind is BSD-3-Clause licensed." data-zh="jsMind 采用 BSD-3-Clause 许可。">jsMind is BSD-3-Clause licensed.</p>
+    <p data-en="jsMind V2 is open source under the BSD-3-Clause license." data-zh="jsMind V2 以 BSD-3-Clause 协议开源。">jsMind V2 is open source under the BSD-3-Clause license.</p>
 </footer>
 <script>
 (function () {
@@ -605,7 +1259,7 @@ h2 {
             switchToLight: 'Switch to light theme',
         },
         zh: {
-            title: 'jsMind V2 —— 面向人与 agent 的思维导图内核',
+            title: 'jsMind V2 —— 面向人与 Agent 的思维导图内核',
             langMenu: '切换语言',
             switchToDark: '切换到深色模式',
             switchToLight: '切换到浅色模式',
@@ -615,16 +1269,8 @@ h2 {
     // The names the docs and tutorials menus print, so the panel reads the same on all three faces.
     var LANGUAGE_LABELS = { en: 'English', zh: '简体中文' };
 
-    var lang = 'en';
-    try {
-        if (localStorage.getItem(LANG_KEY) === 'zh') {
-            lang = 'zh';
-        }
-    } catch (error) {
-        lang = 'en';
-    }
-
-    // The head script has already decided; read the class back instead of repeating it.
+    // The head script has already decided both; read the classes back instead of repeating them.
+    var lang = root.classList.contains('lang-zh') ? 'zh' : 'en';
     var dark = root.classList.contains('dark');
 
     var langWrap = document.querySelector('.header-lang');
@@ -689,6 +1335,7 @@ h2 {
     function applyLanguage(next) {
         lang = next;
         root.lang = next === 'zh' ? 'zh-CN' : 'en';
+        root.classList.toggle('lang-zh', next === 'zh');
         document.title = TEXTS[next].title;
         langButton.setAttribute('aria-label', TEXTS[next].langMenu);
 
@@ -706,6 +1353,20 @@ h2 {
             if (href !== null) {
                 links[j].setAttribute('href', href);
             }
+        }
+
+        // The example thumbnails: each locale's card shows its own map.
+        var images = document.querySelectorAll('[data-src-en], [data-src-zh]');
+        for (var k = 0; k < images.length; k += 1) {
+            var src = images[k].getAttribute('data-src-' + next);
+            if (src !== null) {
+                images[k].setAttribute('src', src);
+            }
+        }
+
+        // The hero map re-renders in the language the page just switched to.
+        if (typeof window.renderHeroMap === 'function') {
+            window.renderHeroMap(next);
         }
 
         // The panel names the reader's language as a title and offers the other one.
@@ -769,6 +1430,86 @@ h2 {
     });
 
     applyLanguage(lang);
+})();
+</script>
+<script src="jsmind.umd.js"></script>
+<script src="jsmind.interact.umd.js"></script>
+<script>
+(function () {
+    // The hero map is drawn at runtime by the same bundles the playground
+    // publishes, not painted as a picture of a map: what the reader sees is
+    // what jsMind itself renders, in the page's current language. The
+    // viewport + browse interaction groups make it playable: fold a branch
+    // on its expander, drag the background to pan, wheel to zoom.
+    var HERO_MAPS = {
+        en: {
+            root: 'Product launch',
+            children: [
+                { topic: 'Research', tone: 'info', side: 'SideA', children: ['User interviews', 'Competitors'] },
+                { topic: 'Planning', tone: 'accent', side: 'SideA', children: ['Milestones', 'Owners'] },
+                { topic: 'Design', tone: 'warning', side: 'SideA', children: ['Prototype', 'Visual language'] },
+                { topic: 'Development', tone: 'success', side: 'SideB', children: ['API', 'Testing'] },
+                { topic: 'Marketing', tone: 'primary', side: 'SideB', children: ['Launch post', 'Community'] },
+            ],
+        },
+        zh: {
+            root: '产品发布',
+            children: [
+                { topic: '调研', tone: 'info', side: 'SideA', children: ['用户访谈', '竞品分析'] },
+                { topic: '规划', tone: 'accent', side: 'SideA', children: ['里程碑', '负责人'] },
+                { topic: '设计', tone: 'warning', side: 'SideA', children: ['原型', '视觉语言'] },
+                { topic: '开发', tone: 'success', side: 'SideB', children: ['API', '测试'] },
+                { topic: '营销', tone: 'primary', side: 'SideB', children: ['发布文章', '社区'] },
+            ],
+        },
+    };
+
+    var instances = {};
+
+    function buildMind(labels) {
+        var mind = new jsMind.Mind({ name: labels.root });
+        mind.style.defaultTone = 'primary';
+        labels.children.forEach(function (branch) {
+            var node = mind.addChildNode(branch.topic, mind.root.id);
+            node.side = jsMind.NodeSide[branch.side];
+            node.style.tone = branch.tone;
+            branch.children.forEach(function (leaf) {
+                var child = mind.addChildNode(leaf, node.id);
+                child.style.tone = branch.tone;
+            });
+        });
+        return mind;
+    }
+
+    window.renderHeroMap = function (lang) {
+        var host = document.querySelector('.lang-block-' + lang + ' .hero-map');
+        if (!host || typeof jsMind === 'undefined' || !jsMind.create) {
+            return;
+        }
+        var draw = function (jm) {
+            jm.open(buildMind(HERO_MAPS[lang])).then(function () {
+                jm.commander.fitToView();
+                host.closest('.hero-visual').classList.add('rendered');
+            }, function () {
+                // A failed render leaves the box empty and the overlays hidden.
+            });
+        };
+        if (instances[lang]) {
+            draw(instances[lang]);
+            return;
+        }
+        jsMind.create(host).then(function (jm) {
+            instances[lang] = jm;
+            if (jsMind.interact) {
+                jsMind.interact.attach(jm, { groups: ['viewport', 'browse'] });
+            }
+            draw(jm);
+        }, function () {
+            // The bundle failed to load; the page stays honest and empty.
+        });
+    };
+
+    window.renderHeroMap(document.documentElement.classList.contains('lang-zh') ? 'zh' : 'en');
 })();
 </script>
 </body>

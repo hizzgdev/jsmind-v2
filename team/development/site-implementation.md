@@ -29,7 +29,7 @@
 - **图标是主题的原 path data，不是重画的。** 语言菜单的两个字形 16px / 14px，开关里太阳与月亮是 18px 圆内 12px、靠 opacity 交叉淡化（不是 display 切换）。重画一个看起来像的图标会被测试当成不一致（比较的是完整 `d` 属性）。
 - **语言菜单的展开条件有两半。** CSS 在 `:hover` **或** `[aria-expanded="true"]` 时显示，缺一不可：脚本点开时指针还停在上面，只有 `aria-expanded` 会在点击到达前把面板关掉；触屏第一次点同时触发 `mouseenter` 和 `click`，也会互相抵消。面板用 opacity + visibility 关闭（不是 `display`），所以有淡出过程。
 - **明暗是 `dark` class，不是媒体查询。** 键是 `vitepress-theme-appearance`（值为 `dark` / `light` / `auto`），和两个 VitePress 站点共用一个键，所以读者在一处选了深色，三张脸都是深色。class 必须在 `<head>` 里定，body 画完再定就是一次白闪。`auto`（或没存值）跟系统，系统切换时 body 里的 `matchMedia` 监听会重新解析；`storage` 事件让另一个标签页的切换回流到本页。
-- **语言键是 `jsmind-docs-lang`**，`/docs/`、`/tutorials/` 的语言重定向和首页共用一个键，默认英文。页面上两种语言的文案都在 `<html>` 里以 `data-en` / `data-zh` 成对存在，链接目标用 `data-href-en` / `data-href-zh`；脚本只改文本、那一对 href、`document.title` 和 `documentElement.lang`。
+- **语言键是 `jsmind-docs-lang`**，`/docs/`、`/tutorials/` 的语言重定向和首页共用一个键，默认英文。页面上的语言有两套承载方式，**头部与示例区**的短文案仍用 `data-en` / `data-zh` 成对属性（链接目标用 `data-href-en` / `data-href-zh`），脚本只改文本、那一对 href、`document.title` 和 `documentElement.lang`；**首页主体**（Hero 到 CTA 的长文案）用两套完整 `.lang-block` 区块（`lang-block-en` / `lang-block-zh`），`applyLanguage()` 切换区块的 `hidden`。原因与约束见 [homepage-design.md](homepage-design.md)。
 - **页脚是教程站结尾的那条 AI 说明栏**（`.jsmind-docs-ai-notice` 的同一形状：24px padding、13px/500、`--vp-gutter` 分隔线、`--vp-c-text-2` 文字色），不是首页自己的一套颜色。
 
 ## 构建期填进去的东西
@@ -38,7 +38,17 @@
 
 - `{{DOCS_LANG_STORAGE_KEY}}` — 语言键，和两个 VitePress 站共用。
 - `{{GTM_HEAD}}` — 只在 production 填入首页槽位的 Google Tag Manager 脚本（playground 不走槽位，由构建期注入发布副本的 head，见下一节）；preview 构建填空字符串，避免预览流量进入正式统计。容器 ID 与 VitePress `head` 共用 `site.config.mjs`。
-- `{{RECENT_TUTORIALS}}` / `{{RECENT_EMPTY}}` — 首页「最近教程」列表。`listTutorialPosts()` 读 `tutorials/{en,zh}/posts/` 的 frontmatter，`recentTutorialPosts()` 取最新的几条，`renderRecentTutorialItems()` 渲染成 `<li>`；没有文章时填 `RECENT_TUTORIALS_EMPTY_HTML` 的占位句。列表只在首页出现少数几条，**完整列表归教程站**，两者不能各写一份。
+- `{{RECENT_TUTORIALS}}` / `{{RECENT_EMPTY}}` — 首页「示例」区。`listTutorialPosts()` 读 `tutorials/{en,zh}/posts/` 的 frontmatter，`recentTutorialPosts()` 取最新的几条，`renderRecentTutorialItems()` 把每条渲染成一张带**真实导出脑图缩略图**的卡片（图来自该教程的 `*-result.<locale>.png`）；没有文章时填 `RECENT_TUTORIALS_EMPTY_HTML` 的占位句。列表只在首页出现少数几条，**完整列表归教程站**，两者不能各写一份。
+- 示例缩略图由 `assembleRootSite()` 从 `tutorials/assets/` 复制到发布根的 `examples/<slug>.<locale>.png`，用发布名而不是 VitePress 内容哈希名——首页是静态页，链接必须稳定可预判。卡片上的 `<img>` 和 `<a>` 一样带 `data-*-en` / `data-*-zh` 对，语言切换时整组替换；日期也带这对属性，取值是该语言 frontmatter 的 `updated`（修订日期），没有再退回 `date`（发布日期）。
+
+## Hero 脑图是运行时真渲染
+
+首页 Hero 右侧的脑图**不是静态图**，是发布在站点的 `jsmind.umd.js`（与 Playground 同一份 UMD bundle）在页面加载后绘制的：脚本用 `jsMind.create` 建实例、`new jsMind.Mind` + `addChildNode` 构建「产品发布」示例数据（分支节点显式指定 `side` 与 `tone`），`jm.open()` 后用 `jm.commander.fitToView()` 适配画布。几个由此而来的约束：
+
+- 页面依赖发布根的 `jsmind.umd.js` 与 `jsmind.interact.umd.js`——`assembleRootSite()` 本来就会把它们复制过去（Playground 需要），首页只是第二个使用者；bundle 缺席时画布留空，两张浮层（prompt / toast）不显示（`.hero-visual` 加 `rendered` class 才出现），**宁空不假**。
+- 交互挂 `['viewport', 'browse']` 两组（`jsMind.interact.attach`）：expander 点击收合子分支、背景拖拽平移、滚轮缩放、点击选中。**不挂 `editing`**——Hero 上拖节点会改数据，营销页不需要。
+- 切换语言时脚本对可见语言块的容器重新 `open` 一张对应语言的图，每个语言各持有一个实例；交互在每个实例创建时挂一次。
+- `pages-site.test.ts` 钉住了这三件事：页面必须 `<script src="jsmind.umd.js">`、必须查询语言块内的 `.hero-map` 容器、**不得**回退成 `<svg class="hero-map">` 的手画图。
 - 重定向页面用 `{{TITLE}}` / `{{ENTRY}}` / `{{TO}}`。
 
 槽位没填就构建失败，不会把 `{{...}}` 发到线上。想加一个构建期值：在 `landingPageHtml()` 里给 `renderSitePage()` 的 values 加一项，在页面里写同名槽位。
@@ -62,7 +72,7 @@
 `__tests__/build/pages-site.test.ts` 让三张脸互相对齐，改这两个模板时先知道它在看什么：
 
 - 顶栏按 `html.indexOf('<header')` 到 `</header>` 切片，`assertSharedHeader()` 比较：标题文字（`jsMind V2` / `jsMind V2 Docs` / `jsMind V2 Tutorials`）、标题链接指向本站入口、`<img>` 的 `src` 能解析到构建产出的文件、菜单项文字与地址与顺序、跨站条目的 `target="_blank"` 与 `rel` 里的 `noopener` / `noreferrer`、以及右侧四个部件按 `site-nav` → `header-lang` → `appearance-switch` → `header-social` 出现。
-- 首页状态另有断言：`<title>`、`<h1>`、`{{` 不能残留、`id="recent-tutorials"`、`<ul class="recent-list">` 里的条目与 `recentTutorialPosts()` 逐项一致（地址与 `data-href-en` / `data-href-zh`）、`LANG_KEY` 与 `APPEARANCE_KEY`、明暗判定出现在 `<body>` 之前、语言按钮是 `aria-haspopup` 的 `<button>` 而开关是 `role="switch"`。
+- 首页状态另有断言：`<title>`、`{{` 不能残留、`id="recent-tutorials"`、示例卡片的 `<a>` / `<img>` 与 `recentTutorialPosts()`、`publishedTutorialImage()` 逐项一致（地址与 `data-href-en` / `data-href-zh`、图与 `data-src-en` / `data-src-zh`）、Agent 演示区的命令与输出是 CLI 真实行为（`launch.json: valid` 等）、两套 `.lang-block` 区块结构性一致（`assertLangBlocksMirror`）、`LANG_KEY` 与 `APPEARANCE_KEY`、明暗判定出现在 `<body>` 之前、语言按钮是 `aria-haspopup` 的 `<button>` 而开关是 `role="switch"`。
 - GTM 两向都钉住：源码里必须留 `{{GTM_HEAD}}` 槽位（断言只看槽位在不在，不禁止模板里另写脚本），production 的首页产物与 playground 产物（构建期注入）都必须带 `googletagmanager.com/gtm.js?id=GTM-PGBMJB3W` 并 bootstrap `window.dataLayer`，而 `example/playground.html` 源文件本身不带容器。预览一侧 `site.config.mjs` 在 import 时就钉死 profile，所以这条靠一个 `JSMIND_SITE_ENV=preview` 的子进程比对：`GTM_HEAD` 是空数组（`length === 0`，它喂给两个 VitePress 站的 `head`）、`GTM_HEAD_HTML` 是空字符串（它才填进槽位、也才注入 playground），首页与 playground 产物里都没有 `gtm.js`——预览流量才进不了正式统计。
 - 图标字形与主题 `icons.css` 的 path data 逐字比较（`theme-default/styles/icons.css` 按字面路径读，所以工作树里没有 `node_modules` 时这组会 ENOENT；先 `ln -s ../../node_modules node_modules` 再跑，`git add` 前删掉链接）。
 - 首页与 playground 的产物不许出现写给维护者看的串（测试文件名、`node_modules/`、`rewritePlayground`、assembly 的说明）。这条就是本文档存在的原因：注释要搬到这里，不能写回模板。
