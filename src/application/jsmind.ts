@@ -86,21 +86,16 @@ class JsMind {
      */
     private readonly view: JmView;
 
-    /** Issues display-affecting commands. */
-    private readonly _commander: JmCommander;
-
     /**
-     * Commands that change what is displayed - export, zoom - without changing
-     * the map.
+     * Issues display-affecting commands - export, zoom - without changing the
+     * map.
      *
      * @remarks
-     * Reachable from outside so that the caller can hold on to it: a shell, a
-     * toolbar button or a keyboard shortcut keeps this reference and calls it,
-     * instead of going through the instance every time.
+     * Held on to from outside: a shell, a toolbar button or a keyboard shortcut
+     * keeps this reference and calls it, instead of going through the instance
+     * every time.
      */
-    get commander(): JmCommander {
-        return this._commander;
-    }
+    readonly commander: JmCommander;
 
     /**
      * Creates a new jsMind instance.
@@ -116,7 +111,7 @@ class JsMind {
         this.options = options;
         this.view = view;
         this.coordinator = mindChangeCoordinator;
-        this._commander = commander;
+        this.commander = commander;
     }
 
     /**

@@ -23,6 +23,21 @@ issues display commands through [JsMind.commander](/en/reference/api/jsmind#JsMi
 into a document or into a picture is handled elsewhere - by the factory
 below and by those commands.
 
+### commander {#JsMind.commander}
+
+```ts
+readonly commander: JmCommander
+```
+
+Issues display-affecting commands - export, zoom - without changing the
+map.
+
+**Remarks**
+
+Held on to from outside: a shell, a toolbar button or a keyboard shortcut
+keeps this reference and calls it, instead of going through the instance
+every time.
+
 ### mind {#JsMind.mind}
 
 ```ts
@@ -82,21 +97,6 @@ static Serializer: typeof JmMindSerializerFactory
 Factory for serializers. `jsMind.Serializer.create('json')` is the only
 implemented format; `'freemind'` is a placeholder whose `serialize` and
 `deserialize` throw `JsMindError`. See the serialization reference.
-
-### commander {#JsMind.commander}
-
-```ts
-get commander(): JmCommander
-```
-
-Commands that change what is displayed - export, zoom - without changing
-the map.
-
-**Remarks**
-
-Reachable from outside so that the caller can hold on to it: a shell, a
-toolbar button or a keyboard shortcut keeps this reference and calls it,
-instead of going through the instance every time.
 
 ### Author {#JsMind.Author}
 

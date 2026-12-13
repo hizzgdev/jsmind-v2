@@ -20,6 +20,18 @@ jsMind 思维导图操作的主类。
 
 拥有会话：它创建视图、在视图上打开和关闭导图，并通过 [JsMind.commander](/zh/reference/api/jsmind#JsMind.commander) 下达显示命令。把导图变成文档或图片由别处负责——由下面那个序列化器工厂和那些命令来做。
 
+### commander {#JsMind.commander}
+
+```ts
+readonly commander: JmCommander
+```
+
+改变显示（如导出、缩放）但不改变导图的命令。
+
+**说明**
+
+对外暴露，让调用方可以把引用存下来：外壳、工具栏按钮或键盘快捷键保存这个引用并直接调用，而不必每次都经过实例。
+
 ### mind {#JsMind.mind}
 
 ```ts
@@ -67,18 +79,6 @@ static Serializer: typeof JmMindSerializerFactory
 ```
 
 序列化器工厂。只有 `jsMind.Serializer.create('json')` 已实现；`'freemind'` 是占位，`serialize` / `deserialize` 抛 `JsMindError`。
-
-### commander {#JsMind.commander}
-
-```ts
-get commander(): JmCommander
-```
-
-改变显示（如导出、缩放）但不改变导图的命令。
-
-**说明**
-
-对外暴露，让调用方可以把引用存下来：外壳、工具栏按钮或键盘快捷键保存这个引用并直接调用，而不必每次都经过实例。
 
 ### Author {#JsMind.Author}
 
