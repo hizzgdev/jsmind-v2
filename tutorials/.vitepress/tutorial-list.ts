@@ -11,7 +11,10 @@ import type { ContentData } from 'vitepress';
 /** One row on a tutorials index page. */
 export interface TutorialListItem {
     title: string;
+    /** Publish date (`YYYY-MM-DD`), the sort key. */
     date: string;
+    /** The date shown to readers: `updated` when present, else `date`. */
+    updated: string;
     tags: string[];
     url: string;
 }
@@ -20,6 +23,10 @@ export interface TutorialListItem {
  * Drops posts that are missing a title or a date, then sorts by date,
  * newest first, and by path when two dates match — the same tie-break
  * `scripts/tutorial-posts.ts` uses, so the column and the front page agree.
+ *
+ * The displayed date is `updated` when the post has one, falling back to
+ * `date`. Sorting stays on `date` so the column reads as a publish-order
+ * list; `updated` only changes what a reader sees next to a title.
  *
  * @param raw - Records from `createContentLoader`.
  * @returns The list the index page renders.
@@ -32,10 +39,11 @@ export function toTutorialList(raw: ContentData[]): TutorialListItem[] {
         if (title === null || date === null) {
             continue;
         }
+        const updated = asDate(post.frontmatter.updated) ?? date;
         const tags = Array.isArray(post.frontmatter.tags)
             ? post.frontmatter.tags.map((tag) => String(tag))
             : [];
-        items.push({ title, date, tags, url: post.url });
+        items.push({ title, date, updated, tags, url: post.url });
     }
     return items.sort((a, b) => {
         const dates = b.date.localeCompare(a.date);

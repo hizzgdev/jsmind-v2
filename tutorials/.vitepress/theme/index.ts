@@ -21,6 +21,15 @@ export const AI_ASSISTANCE_NOTICE = {
 
 export const AI_ASSISTANCE_NOTICE_CLASS = 'jsmind-docs-ai-notice';
 
+/** Class of the "last updated" line shown at the foot of a tutorial page. */
+export const LAST_UPDATED_CLASS = 'jsmind-docs-last-updated';
+
+/** Locale text for the "last updated" line. */
+export const LAST_UPDATED_LABEL = {
+    en: 'Last updated',
+    zh: '最后更新',
+};
+
 /**
  * The notice for a page's locale. `localeIndex` is `'root'` on the site root,
  * which has no language of its own, so every locale other than `zh` reads as
@@ -28,6 +37,24 @@ export const AI_ASSISTANCE_NOTICE_CLASS = 'jsmind-docs-ai-notice';
  */
 function noticeForLocale(localeIndex: string): string {
     return AI_ASSISTANCE_NOTICE[localeIndex as keyof typeof AI_ASSISTANCE_NOTICE] ?? AI_ASSISTANCE_NOTICE.en;
+}
+
+/** The "last updated" label for a page's locale. */
+function updatedLabelForLocale(localeIndex: string): string {
+    return LAST_UPDATED_LABEL[localeIndex as keyof typeof LAST_UPDATED_LABEL] ?? LAST_UPDATED_LABEL.en;
+}
+
+/**
+ * The date a tutorial was last changed: frontmatter `updated` when present,
+ * otherwise `date`. Both are `YYYY-MM-DD` strings; anything malformed falls
+ * back to nothing, so a page with neither shows no line.
+ */
+function updatedDate(frontmatter: Record<string, unknown>): string | null {
+    const value = frontmatter.updated ?? frontmatter.date;
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return value;
+    }
+    return null;
 }
 
 /**
@@ -41,12 +68,27 @@ function noticeForLocale(localeIndex: string): string {
 const theme: Theme = {
     extends: DefaultTheme,
     Layout: () => {
-        const { localeIndex } = useData();
+        const { localeIndex, frontmatter } = useData();
         return h(DefaultTheme.Layout, null, {
             // `localeIndex` has to be read inside the render function: a
             // sentence computed out here would be frozen at the first render
             // and would not follow a language switch.
             'layout-bottom': () => h('p', { class: AI_ASSISTANCE_NOTICE_CLASS }, noticeForLocale(localeIndex.value)),
+            // The "last updated" line sits at the foot of the article, just
+            // above the prev/next navigation, the same place VitePress puts
+            // its own `lastUpdated`. It reads `frontmatter.updated`, falling
+            // back to `date`. The index pages have neither field, so nothing
+            // is rendered there.
+            'doc-footer-before': () => {
+                const date = updatedDate(frontmatter.value as Record<string, unknown>);
+                if (date === null) {
+                    return null;
+                }
+                return h('p', { class: LAST_UPDATED_CLASS }, [
+                    h('span', { class: `${LAST_UPDATED_CLASS}-label` }, updatedLabelForLocale(localeIndex.value)),
+                    h('time', { datetime: date }, date),
+                ]);
+            },
         });
     },
     setup() {

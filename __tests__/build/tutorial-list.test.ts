@@ -34,4 +34,35 @@ describe('toTutorialList', () => {
             'a same-date tie should come out in the order scripts/tutorial-posts.ts produces'
         );
     });
+
+    it('shows `updated` when present and falls back to `date`', () => {
+        const raw = [
+            {
+                url: '/en/posts/161-first-mind-map-with-skill.html',
+                frontmatter: { title: 'First', date: '2026-11-26', updated: '2026-12-01' },
+            },
+            {
+                url: '/en/posts/162-color-nodes-with-tones.html',
+                frontmatter: { title: 'Second', date: '2026-11-27' },
+            },
+        ];
+        const items = toTutorialList(raw as unknown as ContentData[]);
+        // Sort stays on `date`, so the newer `date` comes first.
+        assert.deepStrictEqual(
+            items.map((item) => item.url),
+            ['/en/posts/162-color-nodes-with-tones.html', '/en/posts/161-first-mind-map-with-skill.html'],
+            'sort should still use `date`, not `updated`'
+        );
+        const byUrl = new Map(items.map((item) => [item.url, item]));
+        assert.strictEqual(
+            byUrl.get('/en/posts/161-first-mind-map-with-skill.html')?.updated,
+            '2026-12-01',
+            '`updated` should override `date` when present'
+        );
+        assert.strictEqual(
+            byUrl.get('/en/posts/162-color-nodes-with-tones.html')?.updated,
+            '2026-11-27',
+            '`updated` should fall back to `date` when absent'
+        );
+    });
 });
