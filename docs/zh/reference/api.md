@@ -32,7 +32,7 @@ await jm.open(mind);
 
 `create` 接受一个容器元素或元素 id，以及可选的第二个参数作为选项。省略的字段使用库的默认值。默认根节点 id `root` 来自构造 `new jsMind.Mind()` 时的 `MindOptions`，而不是来自 `create`。
 
-这一行让实例处在默认的视口模式：盒子归库管，库本身仍然不听输入事件。比盒子大的图在接上驱动 `jm.commands` 的手势之前，既不能滚动也不能拖动。要保留原生滚动就传 `{ view: { viewportMode: 'native' } }`；也可以 `import { attach } from 'jsmind/interact'`——产物页和 playground 做的就是这件事。
+这一行让实例处在默认的视口模式：盒子归库管，库本身仍然不听输入事件。比盒子大的图在接上驱动 `jm.commander` 的手势之前，既不能滚动也不能拖动。要保留原生滚动就传 `{ view: { viewportMode: 'native' } }`；也可以 `import { attach } from 'jsmind/interact'`——产物页和 playground 做的就是这件事。
 
 用传统 script 标签时，应加载 UMD 构建（`dist/jsmind.umd.js`），它会在页面上赋值 `jsMind`。ESM 包（`dist/jsmind.js`）用于 `import` 和 `<script type="module">`。`require('jsmind')` 从 CommonJS 入口（`dist/jsmind.cjs`）直接得到这个类。
 
@@ -62,12 +62,12 @@ mind.addChildNode('细节', right.id);
 
 ## 序列化与导出
 
-序列化是序列化器的职责，不是实例上的方法：`jsMind.Serializer.create('json').serialize(jm.mind)` 接收已打开的导图并返回文档对象，再由 `JSON.stringify` 转成文件里的文本。`jm.commands.exportImage` 把当前显示的导图渲染为图片（默认是 2 倍的 PNG），并返回 `Blob` 以及像素尺寸。画面尺寸是已渲染内容自身的尺寸：容器内的空白会计入图片，大于容器的导图也不会被裁切。
+序列化是序列化器的职责，不是实例上的方法：`jsMind.Serializer.create('json').serialize(jm.mind)` 接收已打开的导图并返回文档对象，再由 `JSON.stringify` 转成文件里的文本。`jm.commander.exportImage` 把当前显示的导图渲染为图片（默认是 2 倍的 PNG），并返回 `Blob` 以及像素尺寸。画面尺寸是已渲染内容自身的尺寸：容器内的空白会计入图片，大于容器的导图也不会被裁切。
 
 ```js
 const json = JSON.stringify(jsMind.Serializer.create('json').serialize(jm.mind));
 
-const image = await jm.commands.exportImage();
+const image = await jm.commander.exportImage();
 // image.blob, image.width, image.height
 ```
 
@@ -91,8 +91,8 @@ const copy = serializer.deserialize(data);
 - [边](./api/edge) — 节点之间的额外关系
 - [选项](./api/options) — `create` 的配置
 - [序列化](./api/serialization) — `jsMind.Serializer`
-- [图片导出](./api/export) — `jm.commands.exportImage` 的选项和结果
-- [视口与显示命令](./api/viewport) — `jm.commands` 和它驱动的 `JmViewHandle`
+- [图片导出](./api/export) — `jm.commander.exportImage` 的选项和结果
+- [视口与显示命令](./api/viewport) — `jm.commander` 和它驱动的 `JmViewHandle`
 - [交互](./interact) — 可选的 `jsmind/interact` 手势：`attach` 返回带 `detach()` 的句柄
 - [样式与主题](./api/style) — 视觉覆盖和主题类型
 

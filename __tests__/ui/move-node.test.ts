@@ -656,7 +656,7 @@ async function dragGhostTo(
  * @returns The hit.
  */
 async function hitAt(point: Point): Promise<{ target: string; nodeId?: string }> {
-    return await browser.evaluate(`window.__jm.commands.hitTarget({ x: ${point.x}, y: ${point.y} })`);
+    return await browser.evaluate(`window.__jm.commander.hitTarget({ x: ${point.x}, y: ${point.y} })`);
 }
 
 /**
@@ -994,7 +994,7 @@ testWithShot('ui - moveNode: at a zoom that is not 1 the stand-in keeps the real
     // control is painted smaller than its 13 layout pixels here.
     await browser.evaluate(
         `(async () => {
-            window.__jm.commands.zoomTo(0.8);
+            window.__jm.commander.zoomTo(0.8);
             return true;
         })()`,
         true

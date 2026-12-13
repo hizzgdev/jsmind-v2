@@ -18,7 +18,19 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 
 jsMind 思维导图操作的主类。
 
-拥有会话：它创建视图、在视图上打开和关闭导图，并通过 [JsMind.commands](/zh/reference/api/jsmind#JsMind.commands) 下达显示命令。把导图变成文档或图片由别处负责——由下面那个序列化器工厂和那些命令来做。
+拥有会话：它创建视图、在视图上打开和关闭导图，并通过 [JsMind.commander](/zh/reference/api/jsmind#JsMind.commander) 下达显示命令。把导图变成文档或图片由别处负责——由下面那个序列化器工厂和那些命令来做。
+
+### commander {#JsMind.commander}
+
+```ts
+readonly commander: JmCommander
+```
+
+改变显示（如导出、缩放）但不改变导图的命令。
+
+**说明**
+
+对外暴露，让调用方可以把引用存下来：外壳、工具栏按钮或键盘快捷键保存这个引用并直接调用，而不必每次都经过实例。
 
 ### mind {#JsMind.mind}
 
@@ -68,18 +80,6 @@ static Serializer: typeof JmMindSerializerFactory
 
 序列化器工厂。只有 `jsMind.Serializer.create('json')` 已实现；`'freemind'` 是占位，`serialize` / `deserialize` 抛 `JsMindError`。
 
-### commands {#JsMind.commands}
-
-```ts
-get commands(): JmCommander
-```
-
-改变显示（如导出、缩放）但不改变导图的命令。
-
-**说明**
-
-对外暴露，让调用方可以把引用存下来：外壳、工具栏按钮或键盘快捷键保存这个引用并直接调用，而不必每次都经过实例。
-
 ### Author {#JsMind.Author}
 
 ```ts
@@ -124,7 +124,7 @@ open(mind: JmMind): Promise<void>
 
 打开会替换当前显示的内容：已经打开的导图会先被关闭，它渲染出来的节点与 observer 一并丢弃。没有这一步，在同一视图里打开第二张图会和第一张叠在一起，重复打开同一张图也会继续沿用之前的样式渲染。
 
-打开也会应用这个实例的视口模式：不带选项创建的实例从此掌管这个盒子——`overflow` 已经是视口的，导图从恒等原点开始，而不是停上一张图被留下的角落。用 `{ view: { viewportMode: 'native' } }` 创建的实例继续用原生滚动，它的 [JsMind.commands](/zh/reference/api/jsmind#JsMind.commands) 会拒绝移动导图。
+打开也会应用这个实例的视口模式：不带选项创建的实例从此掌管这个盒子——`overflow` 已经是视口的，导图从恒等原点开始，而不是停上一张图被留下的角落。用 `{ view: { viewportMode: 'native' } }` 创建的实例继续用原生滚动，它的 [JsMind.commander](/zh/reference/api/jsmind#JsMind.commander) 会拒绝移动导图。
 
 **返回值:** 当思维导图打开完成后，该 Promise 完成（无返回值）。
 

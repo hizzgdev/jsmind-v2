@@ -104,7 +104,7 @@ The default `viewportMode` is `'viewport'`: the library owns pan/zoom with a tra
 
 ```js
 const ui = attach(jm);
-await jm.commands.fitToView();
+await jm.commander.fitToView();
 ```
 
 `attach(jm)` defaults `groups` to `['viewport', 'browse']`:
@@ -143,7 +143,7 @@ Open the URL the server prints; add `?lang=en` for the English map. The full `ma
 - `jsMind.Serializer.create('json')` → `deserialize`
 - `attach()` (default `viewport` + `browse`, including touch)
 - `detach` (when the page is torn down)
-- `jm.commands.fitToView`
+- `jm.commander.fitToView`
 - Default `viewportMode: 'viewport'` (with a brief contrast to `'native'`)
 
 ## What to read next

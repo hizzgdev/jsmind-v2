@@ -597,7 +597,7 @@ async function exportMap(
             };
             let result;
             try {
-                result = await jm.commands.exportImage(${JSON.stringify(options)});
+                result = await jm.commander.exportImage(${JSON.stringify(options)});
             } finally {
                 console.warn = originalWarn;
             }
@@ -801,7 +801,7 @@ async function selectionPaint(style?: unknown, tone?: string): Promise<{
                 bravo.style = Object.assign({}, bravo.style, { tone });
             }
             await jm.open(mind);
-            jm.commands.selectNode(bravo.id);
+            jm.commander.selectNode(bravo.id);
 
             const nodes = [...container.shadowRoot.querySelectorAll('.jsmind-node')].map(el => {
                 const computed = getComputedStyle(el);
@@ -813,7 +813,7 @@ async function selectionPaint(style?: unknown, tone?: string): Promise<{
                     shadow: computed.boxShadow,
                 };
             });
-            return { nodes, selectedId: jm.commands.getSelectedNodeId() };
+            return { nodes, selectedId: jm.commander.getSelectedNodeId() };
         })()
         `,
         true

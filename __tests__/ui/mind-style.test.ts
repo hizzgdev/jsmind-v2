@@ -140,7 +140,7 @@ testWithShot('ui mind style - two writes in one turn at a zoom keep the layout a
 
             const plain = await setup('plain');
             const zoomed = await setup('zoomed');
-            zoomed.commands.zoomTo(2);
+            zoomed.commander.zoomTo(2);
             await frames();
             const zoomedBefore = read('zoomed');
 

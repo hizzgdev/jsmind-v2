@@ -14,7 +14,7 @@ const mind = serializer.deserialize(data);
 const jm = await jsMind.create('map');
 await jm.open(mind);
 attach(jm);
-await jm.commands.fitToView();
+await jm.commander.fitToView();
 
 const btn = document.getElementById('export-btn');
 const status = document.getElementById('status');
@@ -23,8 +23,8 @@ btn.addEventListener('click', async () => {
   btn.disabled = true;
   status.textContent = '导出中…';
   try {
-    // The commander is the only entry: hold jm.commands and call it.
-    const { blob, width, height } = await jm.commands.exportImage({
+    // The commander is the only entry: hold jm.commander and call it.
+    const { blob, width, height } = await jm.commander.exportImage({
       scale: 2,
       type: 'image/png',
     });

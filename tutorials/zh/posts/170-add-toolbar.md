@@ -10,7 +10,7 @@ tags:
 
 > 适用版本：2.x（当前为 preview，内容可能随版本变化）
 
-只读图已经能嵌进页面了，但有的读者更习惯点按钮：放大、缩小、适应窗口、折叠分区。这一页用**你自己页面上的按钮**去调用已有的 `jm.commands`。jsMind **没有**自带的一套官方工具条；按钮长什么样、放哪里，由你的产品决定。
+只读图已经能嵌进页面了，但有的读者更习惯点按钮：放大、缩小、适应窗口、折叠分区。这一页用**你自己页面上的按钮**去调用已有的 `jm.commander`。jsMind **没有**自带的一套官方工具条；按钮长什么样、放哪里，由你的产品决定。
 
 本篇不做编辑，也不做自定义皮肤。
 
@@ -48,17 +48,17 @@ const ZOOM_STEP = 1.2;
 const MIN_ZOOM = 0.1; // 与库的缩放夹紧范围一致
 const MAX_ZOOM = 4;
 
-const { scale } = jm.commands.getViewport();
-jm.commands.zoomTo(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale * ZOOM_STEP))); // 放大
-jm.commands.zoomTo(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale / ZOOM_STEP))); // 缩小
-jm.commands.fitToView(); // 整图放进容器；也可 fitToView('shrink') 只缩小
+const { scale } = jm.commander.getViewport();
+jm.commander.zoomTo(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale * ZOOM_STEP))); // 放大
+jm.commander.zoomTo(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale / ZOOM_STEP))); // 缩小
+jm.commander.fitToView(); // 整图放进容器；也可 fitToView('shrink') 只缩小
 ```
 
 可选：
 
 ```js
-jm.commands.panBy(80, 0);          // 视口像素平移
-jm.commands.centerOn(mind.root.id); // 某个节点居中，不改缩放
+jm.commander.panBy(80, 0);          // 视口像素平移
+jm.commander.centerOn(mind.root.id); // 某个节点居中，不改缩放
 ```
 
 这些命令在 `viewportMode: 'native'` 下会抛错。只读嵌入请继续用默认 `'viewport'`，并保持 `attach()`。
@@ -75,7 +75,7 @@ for (const child of mind.root.children) {
 
 赋值 `folded` 会驱动已打开视图重排；不必再 `open()` 一遍。重排后视口保持当前位置，不会自动回到画布中心。
 
-## 这些按钮如何调用 jm.commands
+## 这些按钮如何调用 jm.commander
 
 完整例子在 `tutorials/examples/170-toolbar/`。核心是事件委托：
 
@@ -84,15 +84,15 @@ document.querySelector('.toolbar').addEventListener('click', (event) => {
   const btn = event.target.closest('button[data-cmd]');
   if (!btn) return;
   switch (btn.dataset.cmd) {
-    case 'zoom-in': /* jm.commands.zoomTo(...) */ break;
-    case 'fit': jm.commands.fitToView(); break;
+    case 'zoom-in': /* jm.commander.zoomTo(...) */ break;
+    case 'fit': jm.commander.fitToView(); break;
     case 'fold-sections': /* 设置 child.folded */ break;
     // ...
   }
 });
 ```
 
-你的页面持有 `jm`（或单独保存 `jm.commands` 引用），按钮只负责发命令——和键盘快捷键、菜单项是同一层。
+你的页面持有 `jm`（或单独保存 `jm.commander` 引用），按钮只负责发命令——和键盘快捷键、菜单项是同一层。
 
 ## 可运行的例子
 
@@ -104,7 +104,7 @@ npx --yes serve tutorials/examples/170-toolbar
 
 ## 本篇用到的能力
 
-- `jm.commands.zoomTo` / `fitToView` / `panBy` / `centerOn` / `getViewport`
+- `jm.commander.zoomTo` / `fitToView` / `panBy` / `centerOn` / `getViewport`
 - 缩放范围 0.1–4
 - 通过设置 `node.folded` 做工具条级折叠
 - 只读嵌入用的 `create` / `open` / `attach`

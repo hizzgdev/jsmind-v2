@@ -32,7 +32,7 @@ await jm.open(mind);
 
 `create` accepts a container element or the id of one, and an optional second argument of options. Omitted fields use the library defaults. The default root node id `root` comes from `MindOptions` when you construct `new jsMind.Mind()`, not from `create`.
 
-That call leaves the instance in the default viewport mode: the library owns the box and still does not listen to input events. A map larger than the box can be neither scrolled nor dragged until something drives `jm.commands`. Pass `{ view: { viewportMode: 'native' } }` to keep native scrolling, or `import { attach } from 'jsmind/interact'` — the exported page and the playground do the latter.
+That call leaves the instance in the default viewport mode: the library owns the box and still does not listen to input events. A map larger than the box can be neither scrolled nor dragged until something drives `jm.commander`. Pass `{ view: { viewportMode: 'native' } }` to keep native scrolling, or `import { attach } from 'jsmind/interact'` — the exported page and the playground do the latter.
 
 A classic script tag should load the UMD build (`dist/jsmind.umd.js`), which assigns `jsMind` on the page. The ESM bundle (`dist/jsmind.js`) is for `import` and `<script type="module">`. `require('jsmind')` receives the class itself from the CommonJS entry (`dist/jsmind.cjs`).
 
@@ -62,12 +62,12 @@ If you move a node under the root, you can use side to set the direction. `SideA
 
 ## Serialize and export
 
-Serializing is the serializer's job, not the instance's: `jsMind.Serializer.create('json').serialize(jm.mind)` takes the open map and returns the document object, which `JSON.stringify` turns into the file's text. `jm.commands.exportImage` renders the displayed map to an image (PNG at 2x by default) and returns a `Blob` plus pixel dimensions. The picture is the rendered content's own size: whitespace inside the container is included, and a map larger than its container is not cropped.
+Serializing is the serializer's job, not the instance's: `jsMind.Serializer.create('json').serialize(jm.mind)` takes the open map and returns the document object, which `JSON.stringify` turns into the file's text. `jm.commander.exportImage` renders the displayed map to an image (PNG at 2x by default) and returns a `Blob` plus pixel dimensions. The picture is the rendered content's own size: whitespace inside the container is included, and a map larger than its container is not cropped.
 
 ```js
 const json = JSON.stringify(jsMind.Serializer.create('json').serialize(jm.mind));
 
-const image = await jm.commands.exportImage();
+const image = await jm.commander.exportImage();
 // image.blob, image.width, image.height
 ```
 
@@ -91,8 +91,8 @@ The following pages list the classes, interfaces, and methods from the published
 - [Edges](./api/edge) — additional relationships between nodes
 - [Options](./api/options) — configuration for `create`
 - [Serialization](./api/serialization) — `jsMind.Serializer`
-- [Image export](./api/export) — options and results for `jm.commands.exportImage`
-- [Viewport and display commands](./api/viewport) — `jm.commands` and the `JmViewHandle` it drives
+- [Image export](./api/export) — options and results for `jm.commander.exportImage`
+- [Viewport and display commands](./api/viewport) — `jm.commander` and the `JmViewHandle` it drives
 - [Interact](./interact) — optional `jsmind/interact` gestures: `attach` returns a handle with `detach()`
 - [Style and theme](./api/style) — visual overrides and theme types
 

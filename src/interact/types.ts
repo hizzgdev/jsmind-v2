@@ -45,12 +45,12 @@ export type InteractTarget = 'node' | 'expander' | 'background';
 /**
  * Built-in commands this module can run.
  *
- * `zoom`, `pan`, `fit` and `select` go through `jm.commands`. `toggleFold` and
+ * `zoom`, `pan`, `fit` and `select` go through `jm.commander`. `toggleFold` and
  * `moveNode` are interact-module commands: `toggleFold` writes `node.folded`,
  * `moveNode` calls `jm.mind.moveNode`, and neither adds a method to
- * `jm.commands`.
+ * `jm.commander`.
  *
- * `select` names the one call, `jm.commands.selectNode`, for both directions
+ * `select` names the one call, `jm.commander.selectNode`, for both directions
  * of the gesture: a click that hit a node passes its id, and a click that hit
  * the background passes `null`, which clears the selection.
  *
@@ -113,7 +113,7 @@ export interface InteractMind {
  * @public
  */
 export interface Interactable {
-    readonly commands: InteractCommands;
+    readonly commander: InteractCommands;
     readonly mind: InteractMind | null;
 }
 
@@ -137,7 +137,7 @@ export interface InteractCommands {
      * Selects a node, or clears the selection with `null`.
      *
      * @remarks
-     * Same call `jm.commands.selectNode` publishes. Declared here so the
+     * Same call `jm.commander.selectNode` publishes. Declared here so the
      * module's `select` command has one method to reach for in both
      * directions, and so a host stubbing the surface knows what a click does.
      */
@@ -209,6 +209,6 @@ export interface InteractContext {
     hit: JmHitTargetResult;
     event: Event;
     jm: Interactable;
-    commands: InteractCommands;
+    commander: InteractCommands;
     container: HTMLElement;
 }

@@ -1,5 +1,5 @@
 /**
- * @fileoverview `jm.commands.hitTarget` on a really opened map, and expander
+ * @fileoverview `jm.commander.hitTarget` on a really opened map, and expander
  * clicks from the default `attach(jm)` browse binding.
  */
 
@@ -149,11 +149,11 @@ describe('commands.hitTarget on an opened map', () => {
         assert.strictEqual(leafExpander.style.visibility, 'hidden', 'a leaf expander should stay hidden');
 
         assert.deepStrictEqual(
-            jm.commands.hitTarget(parentExpander),
+            jm.commander.hitTarget(parentExpander),
             { target: 'expander', nodeId: 'hit_parent' }
         );
         assert.deepStrictEqual(
-            jm.commands.hitTarget(parentNode),
+            jm.commander.hitTarget(parentNode),
             { target: 'node', nodeId: 'hit_parent' }
         );
 
@@ -175,25 +175,25 @@ describe('commands.hitTarget on an opened map', () => {
         };
 
         assert.deepStrictEqual(
-            jm.commands.hitTarget({ x: 50, y: 60 }),
+            jm.commander.hitTarget({ x: 50, y: 60 }),
             { target: 'expander', nodeId: 'hit_parent' }
         );
         assert.deepStrictEqual(
-            jm.commands.hitTarget({ x: 80, y: 90 }),
+            jm.commander.hitTarget({ x: 80, y: 90 }),
             { target: 'node', nodeId: 'hit_parent' }
         );
         assert.deepStrictEqual(
-            jm.commands.hitTarget({ x: 0, y: 0 }),
+            jm.commander.hitTarget({ x: 0, y: 0 }),
             { target: 'background' },
             'hidden-expander coordinates must not count as expander'
         );
         assert.deepStrictEqual(
-            jm.commands.hitTarget({ x: 500, y: 10 }),
+            jm.commander.hitTarget({ x: 500, y: 10 }),
             { target: 'background' },
             'a point outside the host is background'
         );
         assert.deepStrictEqual(
-            jm.commands.hitTarget({ x: 20, y: 20 }),
+            jm.commander.hitTarget({ x: 20, y: 20 }),
             { target: 'background' },
             'nothing at the point is background'
         );

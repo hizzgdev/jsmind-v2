@@ -16,7 +16,7 @@ await jm.open(mind);
 
 // viewport + browse + editing: pan/zoom/fold, plus drag-to-move on nodes.
 attach(jm, { groups: ['viewport', 'browse', 'editing'] });
-await jm.commands.fitToView();
+await jm.commander.fitToView();
 
 let selectedId = null;
 
@@ -57,8 +57,8 @@ function setSelected(nodeId) {
 
 // Clicks are retargeted at the shadow host, so pass CSS viewport coordinates
 // (same as MouseEvent.clientX / clientY). Do not pass the Event object.
-jm.commands.getContainer().addEventListener('click', (event) => {
-  const hit = jm.commands.hitTarget({ x: event.clientX, y: event.clientY });
+jm.commander.getContainer().addEventListener('click', (event) => {
+  const hit = jm.commander.hitTarget({ x: event.clientX, y: event.clientY });
   if (hit.target === 'node' || hit.target === 'expander') {
     setSelected(hit.nodeId);
   } else {

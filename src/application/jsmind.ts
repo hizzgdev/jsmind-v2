@@ -14,7 +14,7 @@ import { JmMindSerializerFactory } from '../serialization/serializer-factory.ts'
  * Main class for jsMind mind map operations.
  *
  * Owns the session: it creates the view, opens and closes a map on it, and
- * issues display commands through {@link JsMind.commands}. Turning the map
+ * issues display commands through {@link JsMind.commander}. Turning the map
  * into a document or into a picture is handled elsewhere - by the factory
  * below and by those commands.
  *
@@ -82,25 +82,20 @@ class JsMind {
      * @remarks
      * Held for the one thing that is not a command: applying the instance's
      * viewport mode to the box when a map is opened. The commands reach the
-     * view through {@link JsMind.commands}, which is what a caller holds.
+     * view through {@link JsMind.commander}, which is what a caller holds.
      */
     private readonly view: JmView;
 
-    /** Issues display-affecting commands. */
-    private readonly commander: JmCommander;
-
     /**
-     * Commands that change what is displayed - export, zoom - without changing
-     * the map.
+     * Issues display-affecting commands - export, zoom - without changing the
+     * map.
      *
      * @remarks
-     * Reachable from outside so that the caller can hold on to it: a shell, a
-     * toolbar button or a keyboard shortcut keeps this reference and calls it,
-     * instead of going through the instance every time.
+     * Held on to from outside: a shell, a toolbar button or a keyboard shortcut
+     * keeps this reference and calls it, instead of going through the instance
+     * every time.
      */
-    get commands(): JmCommander {
-        return this.commander;
-    }
+    readonly commander: JmCommander;
 
     /**
      * Creates a new jsMind instance.
@@ -156,7 +151,7 @@ class JsMind {
      * the viewport's, and the map starts at the identity rather than at the
      * corner the previous one was left at. An instance created with
      * `{ view: { viewportMode: 'native' } }` keeps native scrolling, and its
-     * {@link JsMind.commands} refuse to move the map.
+     * {@link JsMind.commander} refuse to move the map.
      *
      * @param mind - The mind map instance to open.
      * @returns A promise that resolves when the mind map has been opened.

@@ -1,5 +1,5 @@
 /**
- * @fileoverview `jm.commands.hitPlacement` on a really opened map: the
+ * @fileoverview `jm.commander.hitPlacement` on a really opened map: the
  * candidate parent, the refusal reasons, the root's side, and the sibling
  * order a lift actually produces.
  */
@@ -193,13 +193,13 @@ describe('commands.hitPlacement on an opened map', () => {
     it('names the hit node as the parent, for an element or a point', async () => {
         const { jm } = await openMap();
 
-        const onA = jm.commands.hitPlacement('c', nodeOf('a'));
+        const onA = jm.commander.hitPlacement('c', nodeOf('a'));
         assert.deepStrictEqual(onA, {
             allowed: true,
             dest: { parentId: 'a', position: 1 },
         });
 
-        const onB = jm.commands.hitPlacement('c', nodeOf('b'));
+        const onB = jm.commander.hitPlacement('c', nodeOf('b'));
         assert.deepStrictEqual(onB, {
             allowed: true,
             dest: { parentId: 'b', position: 0 },
@@ -207,7 +207,7 @@ describe('commands.hitPlacement on an opened map', () => {
 
         // A drop on the expander is a drop on its node: "become a child of
         // this one".
-        const onExpander = jm.commands.hitPlacement('c', expanderOf('a'));
+        const onExpander = jm.commander.hitPlacement('c', expanderOf('a'));
         assert.deepStrictEqual(onExpander, {
             allowed: true,
             dest: { parentId: 'a', position: 0 },
@@ -219,7 +219,7 @@ describe('commands.hitPlacement on an opened map', () => {
 
         // Right of the root's centre (200), above `c`'s centre (340): the node
         // goes in where `c` is, on the right.
-        const right = jm.commands.hitPlacement('b', { x: 220, y: 230 });
+        const right = jm.commander.hitPlacement('b', { x: 220, y: 230 });
         assert.deepStrictEqual(right, {
             allowed: true,
             dest: { parentId: 'r', position: 1, side: JmNodeSide.SideA },
@@ -227,7 +227,7 @@ describe('commands.hitPlacement on an opened map', () => {
 
         // Left of the centre: `l` is the only left child, so the position is
         // its index in the interleaved list.
-        const left = jm.commands.hitPlacement('b', { x: 160, y: 230 });
+        const left = jm.commander.hitPlacement('b', { x: 160, y: 230 });
         assert.deepStrictEqual(left, {
             allowed: true,
             dest: { parentId: 'r', position: 2, side: JmNodeSide.SideB },
@@ -235,7 +235,7 @@ describe('commands.hitPlacement on an opened map', () => {
 
         // Below every right-side sibling: after the last of them, not at the
         // end of the whole list.
-        const below = jm.commands.hitPlacement('c', { x: 220, y: 399 });
+        const below = jm.commander.hitPlacement('c', { x: 220, y: 399 });
         assert.deepStrictEqual(below, {
             allowed: true,
             dest: { parentId: 'r', position: 2, side: JmNodeSide.SideA },
@@ -245,29 +245,29 @@ describe('commands.hitPlacement on an opened map', () => {
     it('refuses the root, itself, its descendants, and the background', async () => {
         const { jm } = await openMap();
 
-        const onRoot = jm.commands.hitPlacement('r', nodeOf('a'));
+        const onRoot = jm.commander.hitPlacement('r', nodeOf('a'));
         assert.deepStrictEqual(onRoot, { allowed: false, reason: 'root' });
 
-        const onSelf = jm.commands.hitPlacement('a', nodeOf('a'));
+        const onSelf = jm.commander.hitPlacement('a', nodeOf('a'));
         assert.strictEqual(onSelf.allowed, false);
         assert.strictEqual(onSelf.allowed === false && onSelf.reason, 'self');
         assert.strictEqual(onSelf.dest?.parentId, 'a', 'a refusal still names the parent to draw');
 
-        const onChild = jm.commands.hitPlacement('a', nodeOf('d'));
+        const onChild = jm.commander.hitPlacement('a', nodeOf('d'));
         assert.strictEqual(onChild.allowed === false && onChild.reason, 'descendant');
         assert.strictEqual(onChild.dest?.parentId, 'd');
 
         assert.deepStrictEqual(
-            jm.commands.hitPlacement('a', { x: 390, y: 390 }),
+            jm.commander.hitPlacement('a', { x: 390, y: 390 }),
             { allowed: false, reason: 'empty' }
         );
         assert.deepStrictEqual(
-            jm.commands.hitPlacement('a', { x: 900, y: 900 }),
+            jm.commander.hitPlacement('a', { x: 900, y: 900 }),
             { allowed: false, reason: 'empty' },
             'a point outside the host is empty'
         );
         assert.deepStrictEqual(
-            jm.commands.hitPlacement('missing', nodeOf('a')),
+            jm.commander.hitPlacement('missing', nodeOf('a')),
             { allowed: false, reason: 'missing-node' }
         );
         assert.strictEqual(openCalls, 0);
@@ -275,7 +275,7 @@ describe('commands.hitPlacement on an opened map', () => {
 
     it('produces the promised sibling order when the destination is applied', async () => {
         const { jm, mind } = await openMap();
-        const placement = jm.commands.hitPlacement('c', { x: 220, y: 230 });
+        const placement = jm.commander.hitPlacement('c', { x: 220, y: 230 });
         assert.ok(placement.allowed);
         const dest: JmHitPlacementDest = placement.dest;
 
@@ -292,7 +292,7 @@ describe('commands.hitPlacement on an opened map', () => {
 
     it('appends a node dropped below every sibling of a non-root parent', async () => {
         const { jm, mind } = await openMap();
-        const placement: JmHitPlacementResult = jm.commands.hitPlacement('c', nodeOf('a'));
+        const placement: JmHitPlacementResult = jm.commander.hitPlacement('c', nodeOf('a'));
         assert.ok(placement.allowed);
 
         jm.mind?.moveNode('c', placement.dest);
@@ -310,7 +310,7 @@ describe('commands.hitPlacement on an opened map', () => {
         const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
 
         assert.deepStrictEqual(
-            jm.commands.hitPlacement('a', { x: 10, y: 10 }),
+            jm.commander.hitPlacement('a', { x: 10, y: 10 }),
             { allowed: false, reason: 'missing-node' }
         );
     });

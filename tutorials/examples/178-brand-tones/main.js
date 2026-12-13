@@ -21,4 +21,4 @@ mind.style = {
 const jm = await jsMind.create('map');
 await jm.open(mind);
 attach(jm);
-jm.commands.fitToView();
+jm.commander.fitToView();

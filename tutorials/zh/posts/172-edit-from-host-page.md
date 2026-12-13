@@ -45,8 +45,8 @@ import sampleMap from '../../assets/172-agenda.zh.json?url'
 视图画在 Shadow DOM 里，点击事件会被重定向到容器，所以**不要**把 `Event` 传给 `hitTarget`，也不要只信 `event.target`。传 CSS 视口坐标（与 `clientX` / `clientY` 相同）：
 
 ```js
-jm.commands.getContainer().addEventListener('click', (event) => {
-  const hit = jm.commands.hitTarget({ x: event.clientX, y: event.clientY });
+jm.commander.getContainer().addEventListener('click', (event) => {
+  const hit = jm.commander.hitTarget({ x: event.clientX, y: event.clientY });
   if (hit.target === 'node' || hit.target === 'expander') {
     setSelected(hit.nodeId); // 你自己的函数
   } else {
@@ -109,7 +109,7 @@ npx --yes serve tutorials/examples/172-host-edit
 
 ## 本篇用到的能力
 
-- `jm.commands.hitTarget`（坐标形式）
+- `jm.commander.hitTarget`（坐标形式）
 - `jsMind.NodeContent.createText`
 - `mind.addNode` / `removeNode` / `findNodeById`
 - 你自己的选中状态与输入框

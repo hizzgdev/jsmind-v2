@@ -1166,7 +1166,7 @@ testWithShot('ui - each View template demonstrates only its own viewport command
     );
 
     assert.ok(
-        view.pan.includes('jm.commands.panBy(80, 40)'),
+        view.pan.includes('jm.commander.panBy(80, 40)'),
         `the Pan template should call panBy, got ${JSON.stringify(view.pan)}`
     );
     assert.doesNotMatch(
@@ -1176,7 +1176,7 @@ testWithShot('ui - each View template demonstrates only its own viewport command
     );
 
     assert.ok(
-        view.zoom.includes('jm.commands.zoomTo(2)'),
+        view.zoom.includes('jm.commander.zoomTo(2)'),
         `the Zoom template should call zoomTo, got ${JSON.stringify(view.zoom)}`
     );
     assert.doesNotMatch(
@@ -1186,7 +1186,7 @@ testWithShot('ui - each View template demonstrates only its own viewport command
     );
 
     assert.ok(
-        view.center.includes('jm.commands.centerOn(mind.root.id)'),
+        view.center.includes('jm.commander.centerOn(mind.root.id)'),
         `the Center template should call centerOn on the root, got ${JSON.stringify(view.center)}`
     );
     assert.doesNotMatch(
@@ -1284,7 +1284,7 @@ testWithShot('ui - playground reset then a node click does not warn Node not fou
 
 testWithShot('ui - playground opens in viewport mode and the init code does not ask for native', async () => {
     const state = await browser.evaluate<{ mode: string; initText: string }>(`({
-        mode: window.jm.commands.getViewport().mode,
+        mode: window.jm.commander.getViewport().mode,
         initText: document.querySelector('#init-code-editor code').textContent,
     })`);
     assert.strictEqual(state.mode, 'viewport', 'the playground should use the library default viewport mode');
@@ -1298,14 +1298,14 @@ testWithShot('ui - playground wheel zoom changes the viewport scale', async () =
     const before = await browser.evaluate<{ scale: number; x: number; y: number }>(`(() => {
         const box = document.getElementById('jsmind_container').getBoundingClientRect();
         return {
-            scale: window.jm.commands.getViewport().scale,
+            scale: window.jm.commander.getViewport().scale,
             x: box.left + box.width / 2,
             y: box.top + box.height / 2,
         };
     })()`);
     await browser.wheelAt(before.x, before.y, -160);
     await browser.settle();
-    const after = await browser.evaluate<{ scale: number }>('window.jm.commands.getViewport()');
+    const after = await browser.evaluate<{ scale: number }>('window.jm.commander.getViewport()');
     assert.notStrictEqual(
         after.scale,
         before.scale,
@@ -1315,7 +1315,7 @@ testWithShot('ui - playground wheel zoom changes the viewport scale', async () =
 
 testWithShot('ui - playground drag pans the map once it can pan', async () => {
     const box = await browser.evaluate<{ x: number; y: number; canPan: boolean }>(`(() => {
-        const commands = window.jm.commands;
+        const commands = window.jm.commander;
         if (!commands.getViewport().canPan) {
             commands.zoomTo(2);
         }
@@ -1330,11 +1330,11 @@ testWithShot('ui - playground drag pans the map once it can pan', async () => {
 
     const travel = { dx: 80, dy: 40 };
     const before = await browser.evaluate<{ x: number; y: number; scale: number }>(
-        'window.jm.commands.getViewport()'
+        'window.jm.commander.getViewport()'
     );
     await browser.dragBy({ x: box.x, y: box.y }, travel.dx, travel.dy);
     let after = await browser.evaluate<{ x: number; y: number; scale: number }>(
-        'window.jm.commands.getViewport()'
+        'window.jm.commander.getViewport()'
     );
     let sign = 1;
     if (after.x === before.x && after.y === before.y) {
@@ -1342,7 +1342,7 @@ testWithShot('ui - playground drag pans the map once it can pan', async () => {
         sign = -1;
         await browser.dragBy({ x: box.x, y: box.y }, -travel.dx, -travel.dy);
         after = await browser.evaluate<{ x: number; y: number; scale: number }>(
-            'window.jm.commands.getViewport()'
+            'window.jm.commander.getViewport()'
         );
     }
     const movedX = after.x !== before.x;
@@ -1368,22 +1368,22 @@ testWithShot('ui - playground drag pans the map once it can pan', async () => {
 });
 
 testWithShot('ui - playground double-click fits the map the way fitToView shrink does', async () => {
-    await browser.evaluate('window.jm.commands.zoomTo(2)');
+    await browser.evaluate('window.jm.commander.zoomTo(2)');
     await browser.settle();
     const zoomed = await browser.evaluate<{ scale: number; canPan: boolean }>(
-        'window.jm.commands.getViewport()'
+        'window.jm.commander.getViewport()'
     );
     assert.ok(zoomed.scale > 1 || zoomed.canPan, 'the map should be zoomed in before the double-click');
 
     const point = await browser.backgroundPoint('jsmind_container');
     await browser.doubleClickAt(point.x, point.y);
     const afterClick = await browser.evaluate<{ x: number; y: number; scale: number }>(
-        '({ x: window.jm.commands.getViewport().x, y: window.jm.commands.getViewport().y, scale: window.jm.commands.getViewport().scale })'
+        '({ x: window.jm.commander.getViewport().x, y: window.jm.commander.getViewport().y, scale: window.jm.commander.getViewport().scale })'
     );
-    await browser.evaluate('window.jm.commands.fitToView(\'shrink\')');
+    await browser.evaluate('window.jm.commander.fitToView(\'shrink\')');
     await browser.settle();
     const fitted = await browser.evaluate<{ x: number; y: number; scale: number }>(
-        '({ x: window.jm.commands.getViewport().x, y: window.jm.commands.getViewport().y, scale: window.jm.commands.getViewport().scale })'
+        '({ x: window.jm.commander.getViewport().x, y: window.jm.commander.getViewport().y, scale: window.jm.commander.getViewport().scale })'
     );
     assert.strictEqual(
         afterClick.scale,
@@ -1489,20 +1489,20 @@ testWithShot('ui - unchecking gestures stops zoom and pan without reloading', as
 
     // Zoom in first. At scale 1 a pan is clamped away, so "the origin did not
     // move" would be true whether or not the gesture was unbound.
-    await browser.evaluate('window.jm.commands.zoomTo(2.5)');
+    await browser.evaluate('window.jm.commander.zoomTo(2.5)');
     await browser.settle();
-    const zoomed = await browser.evaluate<{ scale: number }>('window.jm.commands.getViewport()');
+    const zoomed = await browser.evaluate<{ scale: number }>('window.jm.commander.getViewport()');
     assert.ok(zoomed.scale > 2, `the map should be zoomed in before the check, got ${zoomed.scale}`);
 
     await browser.evaluate('document.getElementById(\'option-gestures\').click()');
     await browser.settle();
     const beforeOff = await browser.evaluate<{ x: number; y: number; scale: number }>(
-        'window.jm.commands.getViewport()'
+        'window.jm.commander.getViewport()'
     );
 
     await browser.wheelAt(centre.x, centre.y, -160);
     await browser.settle();
-    const afterWheelOff = await browser.evaluate<{ scale: number }>('window.jm.commands.getViewport()');
+    const afterWheelOff = await browser.evaluate<{ scale: number }>('window.jm.commander.getViewport()');
     assert.strictEqual(
         afterWheelOff.scale,
         beforeOff.scale,
@@ -1511,7 +1511,7 @@ testWithShot('ui - unchecking gestures stops zoom and pan without reloading', as
 
     const blankOff = await browser.backgroundPoint('jsmind_container');
     await browser.dragBy(blankOff, 90, 50);
-    const afterDragOff = await browser.evaluate<{ x: number; y: number }>('window.jm.commands.getViewport()');
+    const afterDragOff = await browser.evaluate<{ x: number; y: number }>('window.jm.commander.getViewport()');
     assert.deepStrictEqual(
         [afterDragOff.x, afterDragOff.y],
         [beforeOff.x, beforeOff.y],
@@ -1522,12 +1522,12 @@ testWithShot('ui - unchecking gestures stops zoom and pan without reloading', as
     await browser.evaluate('document.getElementById(\'option-gestures\').click()');
     await browser.settle();
     const beforeOn = await browser.evaluate<{ x: number; y: number; scale: number }>(
-        'window.jm.commands.getViewport()'
+        'window.jm.commander.getViewport()'
     );
 
     await browser.wheelAt(centre.x, centre.y, 160);
     await browser.settle();
-    const afterWheelOn = await browser.evaluate<{ scale: number }>('window.jm.commands.getViewport()');
+    const afterWheelOn = await browser.evaluate<{ scale: number }>('window.jm.commander.getViewport()');
     assert.notStrictEqual(
         afterWheelOn.scale,
         beforeOn.scale,
@@ -1536,12 +1536,12 @@ testWithShot('ui - unchecking gestures stops zoom and pan without reloading', as
 
     // Pan from a known pannable scale, so the check cannot pass by being
     // against an edge.
-    await browser.evaluate('window.jm.commands.zoomTo(2.5)');
+    await browser.evaluate('window.jm.commander.zoomTo(2.5)');
     await browser.settle();
-    const beforePan = await browser.evaluate<{ x: number; y: number }>('window.jm.commands.getViewport()');
+    const beforePan = await browser.evaluate<{ x: number; y: number }>('window.jm.commander.getViewport()');
     const blankOn = await browser.backgroundPoint('jsmind_container');
     await browser.dragBy(blankOn, 90, 50);
-    const afterPan = await browser.evaluate<{ x: number; y: number }>('window.jm.commands.getViewport()');
+    const afterPan = await browser.evaluate<{ x: number; y: number }>('window.jm.commander.getViewport()');
     assert.ok(
         afterPan.x !== beforePan.x || afterPan.y !== beforePan.y,
         `dragging the background should pan again once gestures are back; it stayed at ${beforePan.x}/${beforePan.y}`
@@ -1569,7 +1569,7 @@ testWithShot('ui - checking drag moves a node instead of panning', async () => {
                 rootId: window.mind.root.id,
                 from: from ? centre(from) : null,
                 to: to ? centre(to) : null,
-                scale: window.jm.commands.getViewport().scale,
+                scale: window.jm.commander.getViewport().scale,
             };
         })()`);
         assert.ok(setup && setup.nodeId && setup.siblingId, `both nodes should be rendered: ${fromLabel} and ${toLabel}`);
@@ -1578,7 +1578,7 @@ testWithShot('ui - checking drag moves a node instead of panning', async () => {
             const node = window.mind.findNodeById(${JSON.stringify(setup.nodeId)});
             return {
                 parentId: node && node.parent ? node.parent.id : null,
-                scale: window.jm.commands.getViewport().scale,
+                scale: window.jm.commander.getViewport().scale,
             };
         })()`);
         return {

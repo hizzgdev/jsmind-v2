@@ -73,7 +73,7 @@
      * Says which end of the zoom range the buttons have reached.
      *
      * @remarks
-     * The scale is read back from `commands.getViewport()` - the number the
+     * The scale is read back from `commander.getViewport()` - the number the
      * library clamped the last command to - rather than counted here, because
      * the wheel and the double-click move the same factor and a counter would
      * be wrong the moment either of them ran.
@@ -83,10 +83,10 @@
      * browser refuses the press instead of a handler quietly doing nothing.
      * Only one side is ever off, and only at the very end of the range.
      *
-     * @param commands - The library's command surface.
+     * @param commander - The library's command surface.
      */
-    function syncZoomButtons(commands) {
-        const scale = commands.getViewport().scale;
+    function syncZoomButtons(commander) {
+        const scale = commander.getViewport().scale;
         const zoomIn = document.getElementById(ZOOM_IN_ID);
         const zoomOut = document.getElementById(ZOOM_OUT_ID);
         if (zoomIn !== null) {
@@ -105,17 +105,17 @@
      * clamped to. The host's `touch-action` is left alone: `attach()` owns
      * that for the whole attachment, and it must not flip with `canPan`.
      *
-     * @param commands - The library's command surface.
+     * @param commander - The library's command surface.
      */
-    function syncViewportUi(commands) {
-        syncZoomButtons(commands);
+    function syncViewportUi(commander) {
+        syncZoomButtons(commander);
     }
 
     /**
      * Saves the whole map as a PNG.
      *
      * @remarks
-     * `jm.commands.exportImage` draws the map's content at its own size, not
+     * `jm.commander.exportImage` draws the map's content at its own size, not
      * the part of it the window happens to show, so what a reader saves is the
      * whole map - and a fit or a zoom changes nothing about the file.
      *
@@ -128,7 +128,7 @@
     async function savePng(jm) {
         let url = null;
         try {
-            const result = await jm.commands.exportImage();
+            const result = await jm.commander.exportImage();
             url = URL.createObjectURL(result.blob);
             const link = document.createElement('a');
             link.href = url;
@@ -164,24 +164,24 @@
      * @param jm - The jsMind instance showing the map.
      */
     function installToolbar(container, jm) {
-        const { commands } = jm;
+        const { commander } = jm;
         const buttons = [
             [
                 FIT_ID,
                 () => {
-                    commands.fitToView('shrink');
+                    commander.fitToView('shrink');
                 },
             ],
             [
                 ZOOM_IN_ID,
                 () => {
-                    commands.zoomTo(commands.getViewport().scale * ZOOM_STEP);
+                    commander.zoomTo(commander.getViewport().scale * ZOOM_STEP);
                 },
             ],
             [
                 ZOOM_OUT_ID,
                 () => {
-                    commands.zoomTo(commands.getViewport().scale / ZOOM_STEP);
+                    commander.zoomTo(commander.getViewport().scale / ZOOM_STEP);
                 },
             ],
         ];
@@ -193,7 +193,7 @@
             }
             element.addEventListener('click', () => {
                 command();
-                syncViewportUi(commands);
+                syncViewportUi(commander);
             });
         }
 
@@ -240,7 +240,7 @@
         jsMind.interact.attach(jm, { groups: ['viewport', 'browse', 'editing'] });
         // Last, so the zoom buttons read the state decided above rather than
         // an empty one.
-        syncViewportUi(jm.commands);
+        syncViewportUi(jm.commander);
         installToolbar(container, jm);
         return jm;
     }

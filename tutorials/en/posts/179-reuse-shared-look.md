@@ -129,7 +129,7 @@ async function openStyled(containerId, mapUrl) {
   const jm = await jsMind.create(containerId);
   await jm.open(mind);
   attach(jm); // read-only browse: pan, zoom, fold
-  jm.commands.fitToView();
+  jm.commander.fitToView();
   return jm;
 }
 

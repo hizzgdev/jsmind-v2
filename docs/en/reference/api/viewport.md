@@ -8,7 +8,7 @@ outline: deep
 The jsMind V2 programming API is currently a preview. The API will change in later updates. Please check this documentation anytime for the interface that is current.
 :::
 
-The display commands reachable as `jm.commands`, and the view handle they drive. They read, render or change how the map is shown, and never change the map itself. The zoom factor they accept is clamped to the range 0.1–4.
+The display commands reachable as `jm.commander`, and the view handle they drive. They read, render or change how the map is shown, and never change the map itself. The zoom factor they accept is clamped to the range 0.1–4.
 
 This page is generated from the published typings `dist/jsmind.d.ts` with TypeDoc.
 

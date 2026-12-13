@@ -129,7 +129,7 @@ async function openStyled(containerId, mapUrl) {
   const jm = await jsMind.create(containerId);
   await jm.open(mind);
   attach(jm); // 只读浏览：平移、缩放、折叠
-  jm.commands.fitToView();
+  jm.commander.fitToView();
   return jm;
 }
 

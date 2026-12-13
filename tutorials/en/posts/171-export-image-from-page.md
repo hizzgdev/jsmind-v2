@@ -10,7 +10,7 @@ tags:
 
 > Applies to jsMind 2.x (currently a preview; details may change between releases).
 
-The roadmap on the docs page is already viewable; sometimes you also need a PNG for a slide or a chat. This page adds a download button on the page and calls `jm.commands.exportImage` in the browser. It is the same family of feature as the CLI’s `export image`, but the trigger is the web page, not the terminal.
+The roadmap on the docs page is already viewable; sometimes you also need a PNG for a slide or a chat. This page adds a download button on the page and calls `jm.commander.exportImage` in the browser. It is the same family of feature as the CLI’s `export image`, but the trigger is the web page, not the terminal.
 
 No PDF, no server-side rendering.
 
@@ -45,7 +45,7 @@ A reader wants the current map in a weekly update or a deck and does not want to
 const btn = document.getElementById('export-btn');
 
 btn.addEventListener('click', async () => {
-  const { blob, width, height } = await jm.commands.exportImage({
+  const { blob, width, height } = await jm.commander.exportImage({
     scale: 2,           // also the default; sharper on high-dpi screens
     type: 'image/png',  // or image/jpeg / image/webp
     // transparent: true, // opt-in clear background (PNG/WebP); ignored for JPEG
@@ -62,7 +62,7 @@ btn.addEventListener('click', async () => {
 });
 ```
 
-`jm.commands` is the only entry: hold that object and call it, rather than going through the instance. A toolbar or a keyboard shortcut that already holds `jm.commands` can call the method directly.
+`jm.commander` is the only entry: hold that object and call it, rather than going through the instance. A toolbar or a keyboard shortcut that already holds `jm.commander` can call the method directly.
 
 ## Size, sharpness, and limits
 
@@ -87,7 +87,7 @@ Open the page and click “下载 PNG”. Add `?lang=en` for the English map.
 
 ## Capabilities used on this page
 
-- `jm.commands.exportImage`
+- `jm.commander.exportImage`
 - `JmExportImageOptions`: `scale` / `type` / `quality` / `transparent`
 
 ## What to read next

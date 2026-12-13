@@ -279,7 +279,7 @@ async function snapshot(): Promise<Snapshot> {
             };
         });
         return {
-            viewport: jm.commands.getViewport(),
+            viewport: jm.commander.getViewport(),
             nodes,
             inner: { transform: inner.style.transform, overflow: getComputedStyle(inner).overflow },
         };
@@ -388,7 +388,7 @@ async function installDragCaller(): Promise<void> {
             }
             lastX = event.clientX;
             lastY = event.clientY;
-            window.__jm.commands.panBy(dx, dy);
+            window.__jm.commander.panBy(dx, dy);
         });
         const end = event => {
             if (event.pointerId === captured) {
@@ -426,14 +426,14 @@ async function panLimits(): Promise<{
 }> {
     const near = await browser.evaluate<{ x: number; y: number }>(
         `(() => {
-            window.__jm.commands.panTo(-1e9, -1e9);
-            return window.__jm.commands.getViewport();
+            window.__jm.commander.panTo(-1e9, -1e9);
+            return window.__jm.commander.getViewport();
         })()`
     );
     const far = await browser.evaluate<{ x: number; y: number }>(
         `(() => {
-            window.__jm.commands.panTo(1e9, 1e9);
-            return window.__jm.commands.getViewport();
+            window.__jm.commander.panTo(1e9, 1e9);
+            return window.__jm.commander.getViewport();
         })()`
     );
     await browser.settle();
@@ -599,11 +599,11 @@ async function refusedCommand(body: string): Promise<Refusal> {
  * which command that was.
  */
 const VIEWPORT_COMMANDS = [
-    { action: 'zoomTo', call: 'jm.commands.zoomTo(1.5)' },
-    { action: 'panTo', call: 'jm.commands.panTo(100, 80)' },
-    { action: 'panBy', call: 'jm.commands.panBy(60, 40)' },
-    { action: 'centerOn', call: 'jm.commands.centerOn(\'root\')' },
-    { action: 'fitToView', call: 'jm.commands.fitToView("shrink")' },
+    { action: 'zoomTo', call: 'jm.commander.zoomTo(1.5)' },
+    { action: 'panTo', call: 'jm.commander.panTo(100, 80)' },
+    { action: 'panBy', call: 'jm.commander.panBy(60, 40)' },
+    { action: 'centerOn', call: 'jm.commander.centerOn(\'root\')' },
+    { action: 'fitToView', call: 'jm.commander.fitToView("shrink")' },
 ];
 
 for (const { action, call } of VIEWPORT_COMMANDS) {
@@ -652,7 +652,7 @@ testWithShot('ui viewport - a viewport instance takes the box over when the map 
     assert.deepStrictEqual(offset, [0, 0], 'a taken-over box does not scroll');
 
     // And a command still writes on top of the identity.
-    await command('jm.commands.zoomTo(2)');
+    await command('jm.commander.zoomTo(2)');
     assert.match((await snapshot()).inner.transform, /scale\(2\)/, 'a zoom is written as a transform');
 });
 
@@ -662,8 +662,8 @@ testWithShot('ui viewport - opening a second map keeps the mode and starts the m
     // second one from somewhere the reader never chose - the defect that made
     // the old latch leak across maps.
     await open(fixture(10, 6), SMALL);
-    await command('jm.commands.zoomTo(2, { x: 40, y: 40 })');
-    await command('jm.commands.panTo(120, 90)');
+    await command('jm.commander.zoomTo(2, { x: 40, y: 40 })');
+    await command('jm.commander.panTo(120, 90)');
     const first = await snapshot();
     assert.deepStrictEqual(origin(first), { x: 120, y: 90, scale: 2 }, 'the first map is left somewhere else');
 
@@ -709,7 +709,7 @@ testWithShot('ui viewport - getViewport describes the painted map', async () => 
 
     // A zoom anchored at the top-left corner leaves the origin at zero, so the
     // reduced formula still has to hold at a scale other than 1.
-    await command('jm.commands.zoomTo(1.6, { x: 0, y: 0 })');
+    await command('jm.commander.zoomTo(1.6, { x: 0, y: 0 })');
     const reduced = await snapshot();
     assert.strictEqual(reduced.viewport.scale, 1.6);
     assert.strictEqual(reduced.viewport.x, 0, 'an anchor at the origin leaves the origin alone');
@@ -726,7 +726,7 @@ testWithShot('ui viewport - getViewport describes the painted map', async () => 
     assertPaintMatchesViewport(reduced);
 
     // And the general formula, whose origin is not zero.
-    await command('jm.commands.zoomTo(2.2, { x: 300, y: 200 })');
+    await command('jm.commander.zoomTo(2.2, { x: 300, y: 200 })');
     const general = await snapshot();
     assert.strictEqual(general.viewport.scale, 2.2);
     assert.notStrictEqual(general.viewport.x, 0, 'a zoom about a mid-window point moves the origin');
@@ -743,7 +743,7 @@ testWithShot('ui viewport - a zoom holds the map point under its anchor still', 
         y: before_.viewport.y + anchor.y / before_.viewport.scale,
     };
 
-    await command(`jm.commands.zoomTo(2.4, { x: ${anchor.x}, y: ${anchor.y} })`);
+    await command(`jm.commander.zoomTo(2.4, { x: ${anchor.x}, y: ${anchor.y} })`);
     const after_ = await snapshot();
 
     assert.strictEqual(after_.viewport.scale, 2.4, 'the requested factor is what is applied');
@@ -789,7 +789,7 @@ testWithShot('ui viewport - a zoom without an anchor keeps the middle of the vie
         y: before_.viewport.y + centre.y,
     };
 
-    await command('jm.commands.zoomTo(1.8)');
+    await command('jm.commander.zoomTo(1.8)');
     const after_ = await snapshot();
 
     assert.strictEqual(after_.viewport.scale, 1.8);
@@ -807,10 +807,10 @@ testWithShot('ui viewport - a zoom without an anchor keeps the middle of the vie
 testWithShot('ui viewport - the zoom factor stops at the range limits', async () => {
     await open(fixture());
 
-    await command('jm.commands.zoomTo(99)');
+    await command('jm.commander.zoomTo(99)');
     assert.strictEqual((await snapshot()).viewport.scale, 4, 'a wild zoom-in stops at the maximum');
 
-    await command('jm.commands.zoomTo(0.0001)');
+    await command('jm.commander.zoomTo(0.0001)');
     assert.strictEqual((await snapshot()).viewport.scale, 0.1, 'a wild zoom-out stops at the minimum');
 
     // The clamp is a state, not just a return value: the painted map is at the
@@ -839,7 +839,7 @@ testWithShot('ui viewport - a zoomed-out map is painted whole', async () => {
         `(async () => {
             const jm = window.__jm;
             const host = document.getElementById('container');
-            jm.commands.zoomTo(0.2);
+            jm.commander.zoomTo(0.2);
 
             const box = host.getBoundingClientRect();
             const nodes = [...host.shadowRoot.querySelectorAll('.jsmind-node')];
@@ -871,7 +871,7 @@ testWithShot('ui viewport - a zoomed-out map is painted whole', async () => {
                     });
                 }
             }
-            return { viewport: jm.commands.getViewport(), inside };
+            return { viewport: jm.commander.getViewport(), inside };
         })()`,
         true
     );
@@ -896,7 +896,7 @@ testWithShot('ui viewport - capture does not depend on the zoom', async () => {
     const capture = async (): Promise<{ css: [number, number]; bytes: number }> =>
         await browser.evaluate(
             `(async () => {
-                const result = await window.__jm.commands.exportImage({ scale: 1 });
+                const result = await window.__jm.commander.exportImage({ scale: 1 });
                 return { css: [result.cssWidth, result.cssHeight], bytes: result.blob.size };
             })()`,
             true
@@ -904,7 +904,7 @@ testWithShot('ui viewport - capture does not depend on the zoom', async () => {
 
     const atOne = await capture();
 
-    await command('jm.commands.zoomTo(1.75)');
+    await command('jm.commander.zoomTo(1.75)');
     assert.strictEqual((await snapshot()).viewport.scale, 1.75, 'the view really is zoomed before the second capture');
 
     const zoomed = await capture();
@@ -947,7 +947,7 @@ testWithShot('ui viewport - a node added while zoomed is laid out at its layout 
 
             const plain = await setup('plain');
             const zoomed = await setup('zoomed');
-            zoomed.commands.zoomTo(2);
+            zoomed.commander.zoomTo(2);
 
             plain.mind.addChildNode('Extra', plain.mind.root.id);
             zoomed.mind.addChildNode('Extra', zoomed.mind.root.id);
@@ -995,7 +995,7 @@ testWithShot('ui viewport - a pan writes the origin it was given, and the map fo
     const target = { x: limits.near.x + 50, y: limits.near.y + 150 };
     assert.ok(limits.span.x > 50 && limits.span.y > 150, `the content must overflow the box: ${limits.span.x}/${limits.span.y}`);
 
-    await command(`jm.commands.panTo(${target.x}, ${target.y})`);
+    await command(`jm.commander.panTo(${target.x}, ${target.y})`);
     const panned = await snapshot();
 
     // `panTo` names a map point to show at the corner, in the same space
@@ -1011,8 +1011,8 @@ testWithShot('ui viewport - a pan writes the origin it was given, and the map fo
 
     // At a zoom the translate carries the scale with it, which is what keeps
     // the origin in map pixels rather than screen pixels.
-    await command('jm.commands.zoomTo(2, { x: 100, y: 100 })');
-    await command(`jm.commands.panTo(${target.x}, ${target.y})`);
+    await command('jm.commander.zoomTo(2, { x: 100, y: 100 })');
+    await command(`jm.commander.panTo(${target.x}, ${target.y})`);
     const zoomed = await snapshot();
 
     assert.deepStrictEqual(origin(zoomed), { x: target.x, y: target.y, scale: 2 });
@@ -1036,7 +1036,7 @@ testWithShot('ui viewport - a drag moves the view by exactly the pointer travel'
             limits.span.x > travel.x + 10 && limits.span.y > travel.y + 10,
             `the content must overflow the box by more than the drag: ${limits.span.x}/${limits.span.y} against ${travel.x}/${travel.y}`
         );
-        await command(`jm.commands.panTo(${limits.far.x}, ${limits.far.y})`);
+        await command(`jm.commander.panTo(${limits.far.x}, ${limits.far.y})`);
         const before_ = await snapshot();
         assert.deepStrictEqual(origin(before_), { x: limits.far.x, y: limits.far.y, scale });
 
@@ -1068,14 +1068,14 @@ testWithShot('ui viewport - a drag moves the view by exactly the pointer travel'
     // At 2x it is divided by the zoom on the way in and multiplied back on the
     // way out, so the map still moves by exactly the travel on screen - which
     // is why this is checked at a scale other than 1.
-    await command('jm.commands.zoomTo(2, { x: 125, y: 90 })');
+    await command('jm.commander.zoomTo(2, { x: 125, y: 90 })');
     await checkDrag(2);
 });
 
 testWithShot('ui viewport - a zoomed map can be dragged into every corner and stops at the content', async () => {
     await open(fixture(10, 6), SMALL);
     await installDragCaller();
-    await command('jm.commands.zoomTo(2, { x: 210, y: 150 })');
+    await command('jm.commander.zoomTo(2, { x: 210, y: 150 })');
 
     // Each drag is smaller than the overflow, so a corner takes several of them
     // and the gesture stays inside the box - which is what a hand does. The
@@ -1161,7 +1161,7 @@ testWithShot('ui viewport - a map that already fits the box cannot be dragged', 
     // side, so 200/160 is the floor and this is that with a little room.
     assert.ok(limits.span.x > 210 && limits.span.y > 170, `the content must overflow the box: ${limits.span.x}/${limits.span.y}`);
     const start = middleOf(limits);
-    await command(`jm.commands.panTo(${start.x}, ${start.y})`);
+    await command(`jm.commander.panTo(${start.x}, ${start.y})`);
 
     // Both gestures here stay inside the box on purpose: this test is about the
     // range being empty or not, and a drag that leaves the box would also be
@@ -1173,7 +1173,7 @@ testWithShot('ui viewport - a map that already fits the box cannot be dragged', 
     // Now zoomed out until the content is smaller than the box on both axes.
     // The range is empty there, so a drag has to leave the origin alone instead
     // of pushing the map out of an otherwise complete view.
-    await command('jm.commands.zoomTo(0.1)');
+    await command('jm.commander.zoomTo(0.1)');
     const before_ = await snapshot();
     assert.strictEqual(before_.viewport.scale, 0.1);
     const extent = paintedExtent(before_);
@@ -1198,8 +1198,8 @@ testWithShot('ui viewport - centerOn of a map that fits the box moves nothing', 
     // into a corner - and leave it there, since the empty band means a pan
     // cannot bring it back.
     const middle = middleOf(await panLimits());
-    await command(`jm.commands.panTo(${middle.x}, ${middle.y})`);
-    await command('jm.commands.zoomTo(0.1)');
+    await command(`jm.commander.panTo(${middle.x}, ${middle.y})`);
+    await command('jm.commander.zoomTo(0.1)');
     const before_ = await snapshot();
     assert.strictEqual(before_.viewport.scale, 0.1);
     const extent = paintedExtent(before_);
@@ -1223,7 +1223,7 @@ testWithShot('ui viewport - centerOn of a map that fits the box moves nothing', 
         `the node should not already be in the middle: ${beforeCentre.x.toFixed(2)}/${beforeCentre.y.toFixed(2)} against ${beforeMiddle.x}/${beforeMiddle.y}`
     );
 
-    await command(`jm.commands.centerOn('${leaf}')`);
+    await command(`jm.commander.centerOn('${leaf}')`);
     const after_ = await snapshot();
 
     assert.deepStrictEqual(origin(after_), origin(before_), 'a map that fits has no middle to move to');
@@ -1241,11 +1241,11 @@ testWithShot('ui viewport - zoom and pan alternate without overwriting each othe
 
     // The pan is the origin the next zoom has to start from: a zoom that reset
     // it, or a pan that recomputed it from zero, would move the anchored point.
-    await command(`jm.commands.panTo(${middle.x}, ${middle.y})`);
+    await command(`jm.commander.panTo(${middle.x}, ${middle.y})`);
     const panned = await snapshot();
     assertPaintMatchesViewport(panned);
 
-    await command('jm.commands.zoomTo(2.4, { x: 125, y: 90 })');
+    await command('jm.commander.zoomTo(2.4, { x: 125, y: 90 })');
     const zoomed = await snapshot();
     const focus = {
         x: panned.viewport.x + 125 / panned.viewport.scale,
@@ -1261,7 +1261,7 @@ testWithShot('ui viewport - zoom and pan alternate without overwriting each othe
     );
     assertPaintMatchesViewport(zoomed);
 
-    await command('jm.commands.panBy(120, 80)');
+    await command('jm.commander.panBy(120, 80)');
     const afterPan = await snapshot();
     assert.ok(
         Math.abs(afterPan.viewport.x - (zoomed.viewport.x - 120 / zoomed.viewport.scale)) < 1e-6,
@@ -1273,7 +1273,7 @@ testWithShot('ui viewport - zoom and pan alternate without overwriting each othe
     );
     assertPaintMatchesViewport(afterPan);
 
-    await command('jm.commands.zoomTo(1)');
+    await command('jm.commander.zoomTo(1)');
     assertPaintMatchesViewport(await snapshot());
 });
 
@@ -1283,7 +1283,7 @@ testWithShot('ui viewport - capture does not depend on the pan', async () => {
     const capture = async (): Promise<{ css: [number, number]; bytes: number }> =>
         await browser.evaluate(
             `(async () => {
-                const result = await window.__jm.commands.exportImage({ scale: 1 });
+                const result = await window.__jm.commander.exportImage({ scale: 1 });
                 return { css: [result.cssWidth, result.cssHeight], bytes: result.blob.size };
             })()`,
             true
@@ -1296,7 +1296,7 @@ testWithShot('ui viewport - capture does not depend on the pan', async () => {
     const limits = await panLimits();
     const target = { x: limits.near.x + 20, y: limits.near.y + 20 };
     assert.ok(target.x !== 0 && target.y !== 0, 'the panned position has to differ from the rest one');
-    await command(`jm.commands.panTo(${target.x}, ${target.y})`);
+    await command(`jm.commander.panTo(${target.x}, ${target.y})`);
     assert.strictEqual((await snapshot()).inner.overflow, 'visible', 'the view really is panned before the second capture');
     const panned = await capture();
 
@@ -1311,7 +1311,7 @@ testWithShot('ui viewport - capture does not depend on the pan', async () => {
 const ROOT_TEXT = '缩放测试';
 
 /** Centring the root, as the page would be asked. */
-const CENTRE_ROOT = 'jm.commands.centerOn(\'root\')';
+const CENTRE_ROOT = 'jm.commander.centerOn(\'root\')';
 
 /**
  * The rendered node whose text is `text`.
@@ -1424,7 +1424,7 @@ testWithShot('ui viewport - centerOn puts a node in the middle of the box, at 1x
     // 2x, from a view the zoom has already pushed the node away from the middle
     // of: the arithmetic that carries the scale is only exercised here, since a
     // centring that ignored it would still look right at 1x.
-    await command('jm.commands.zoomTo(2, { x: 60, y: 60 })');
+    await command('jm.commander.zoomTo(2, { x: 60, y: 60 })');
     const zoomed = await snapshot();
     assert.strictEqual(zoomed.viewport.scale, 2, 'the view really is at 2x');
     const beforeCentre = centreOf(zoomed, ROOT_TEXT);
@@ -1453,7 +1453,7 @@ testWithShot('ui viewport - centerOn answers the same wherever the view was left
     // The reference: the same page, the same zoom, the same command, run from
     // the view that zoom left behind.
     await open(document_, TIGHT);
-    await command('jm.commands.zoomTo(1.4)');
+    await command('jm.commander.zoomTo(1.4)');
     await command(CENTRE_ROOT);
     const straight = await snapshot();
 
@@ -1461,9 +1461,9 @@ testWithShot('ui viewport - centerOn answers the same wherever the view was left
     // centring that folded in where the view already was would answer
     // differently here, and every call would drift a little further.
     await open(document_, TIGHT);
-    await command('jm.commands.zoomTo(1.4)');
+    await command('jm.commander.zoomTo(1.4)');
     const limits = await panLimits();
-    await command(`jm.commands.panTo(${limits.far.x}, ${limits.far.y})`);
+    await command(`jm.commander.panTo(${limits.far.x}, ${limits.far.y})`);
     const moved = await snapshot();
     assert.notDeepStrictEqual(origin(moved), origin(straight), 'the view has to start somewhere else');
 
@@ -1486,7 +1486,7 @@ testWithShot('ui viewport - centerOn of a node at the edge stops at the content'
     // origin left of the content, and that is exactly the case the pan's clamp
     // refuses.
     const leftmost = initial.nodes.reduce((best, node) => (node.left < best.left ? node : best));
-    await command(`jm.commands.centerOn('${identifierFor(leftmost.text)}')`);
+    await command(`jm.commander.centerOn('${identifierFor(leftmost.text)}')`);
     const after_ = await snapshot();
 
     const node = findNode(after_, leftmost.text);
@@ -1530,7 +1530,7 @@ testWithShot('ui viewport - centerOn refuses an id that is not a node of the map
         })();
         const outcomes = ['constructor', '__proto__', 'toString', 'no-such-node'].map(id => {
             try {
-                jm.commands.centerOn(id);
+                jm.commander.centerOn(id);
                 return { id, threw: false, isMindError: false, isTypeError: false, isError: false, message: '' };
             } catch (error) {
                 return {
@@ -1573,7 +1573,7 @@ testWithShot('ui viewport - fitToView shows the whole map, centred, in one comma
     assert.strictEqual(atRest.inner.overflow, 'visible', 'the box is the viewport\'s from the open');
     assert.strictEqual(atRest.viewport.canPan, true, 'at 1x the map overflows the box');
 
-    await command('jm.commands.fitToView("shrink")');
+    await command('jm.commander.fitToView("shrink")');
     const fitted = await snapshot();
 
     assert.ok(fitted.viewport.scale < 1, `a map larger than the box has to be shrunk, got ${fitted.viewport.scale}`);
@@ -1625,7 +1625,7 @@ testWithShot('ui viewport - fitToView shows the whole map, centred, in one comma
     // `'expand'` is for a map smaller than the box, so a map that overflows is
     // left at its natural size rather than shrunk. A reader who asked to fill
     // the canvas did not ask to lose the part of the map that does not fit.
-    await command('jm.commands.fitToView("expand")');
+    await command('jm.commander.fitToView("expand")');
     const expanded = await snapshot();
     assert.strictEqual(expanded.viewport.scale, 1, 'expanding must not shrink a map that overflows');
     assertPaintMatchesViewport(expanded);
@@ -1643,11 +1643,11 @@ testWithShot('ui viewport - a fit with no mode corrects both mismatches, one map
     // itself measured: a comparison against a hand-computed factor would agree
     // with a wrong measure.
     await open(fixture(10, 6), SMALL);
-    await command('jm.commands.fitToView("shrink")');
+    await command('jm.commander.fitToView("shrink")');
     const shrunk = await snapshot();
     assert.ok(shrunk.viewport.scale < 1, `this map is larger than the box, got ${shrunk.viewport.scale}`);
 
-    await command('jm.commands.fitToView()');
+    await command('jm.commander.fitToView()');
     const withoutMode = await snapshot();
     assert.deepStrictEqual(withoutMode.viewport, shrunk.viewport, 'on a map too large, no mode answers what shrink answers');
     assertPaintMatchesViewport(withoutMode);
@@ -1661,11 +1661,11 @@ testWithShot('ui viewport - a fit with no mode corrects both mismatches, one map
     // mode-less fit has to magnify, which is the half a `min(1, fitting)` would
     // lose - a viewer with one button would then do nothing on a small map.
     await open(fixture(), HOST);
-    await command('jm.commands.fitToView("expand")');
+    await command('jm.commander.fitToView("expand")');
     const expanded = await snapshot();
     assert.ok(expanded.viewport.scale > 1, `this map is smaller than the box, got ${expanded.viewport.scale}`);
 
-    await command('jm.commands.fitToView()');
+    await command('jm.commander.fitToView()');
     const filled = await snapshot();
     assert.deepStrictEqual(filled.viewport, expanded.viewport, 'on a map that fits, no mode answers what expand answers');
     assertPaintMatchesViewport(filled);
@@ -1687,7 +1687,7 @@ testWithShot('ui viewport - expanding is what fits a map smaller than the box, a
         `the fixture should leave margin on both axes: ${(resting.right - resting.left).toFixed(1)}x${(resting.bottom - resting.top).toFixed(1)} in ${HOST.width}x${HOST.height}`
     );
 
-    await command('jm.commands.fitToView("shrink")');
+    await command('jm.commander.fitToView("shrink")');
     const shrunk = await snapshot();
     assert.strictEqual(shrunk.viewport.scale, 1, 'shrinking a map that already fits leaves it at its natural size');
     assertPaintMatchesViewport(shrunk);
@@ -1698,7 +1698,7 @@ testWithShot('ui viewport - expanding is what fits a map smaller than the box, a
         `and centres it: ${((afterShrink.left + afterShrink.right) / 2).toFixed(1)}/${((afterShrink.top + afterShrink.bottom) / 2).toFixed(1)}`
     );
 
-    await command('jm.commands.fitToView("expand")');
+    await command('jm.commander.fitToView("expand")');
     const expanded = await snapshot();
     assert.ok(expanded.viewport.scale > 1, `expanding should magnify the map, got ${expanded.viewport.scale}`);
     assertPaintMatchesViewport(expanded);
@@ -1735,7 +1735,7 @@ testWithShot('ui viewport - expanding is what fits a map smaller than the box, a
 
     // Twice is the same as once, in both modes: the mode is part of the answer,
     // so a second call must not creep.
-    await command('jm.commands.fitToView("expand")');
+    await command('jm.commander.fitToView("expand")');
     assert.deepStrictEqual((await snapshot()).viewport, expanded.viewport, 'expanding twice gives the same viewport');
 });
 
@@ -1749,8 +1749,8 @@ testWithShot('ui viewport - a zoom leaves a map that fits centred, never in a co
     await open(fixture(), TIGHT);
 
     const limits = await panLimits();
-    await command(`jm.commands.panTo(${limits.far.x}, ${limits.far.y})`);
-    await command('jm.commands.zoomTo(0.1)');
+    await command(`jm.commander.panTo(${limits.far.x}, ${limits.far.y})`);
+    await command('jm.commander.zoomTo(0.1)');
     const fitted = await snapshot();
     assert.strictEqual(fitted.viewport.scale, 0.1);
     assert.strictEqual(fitted.viewport.canPan, false, 'at 0.1x the whole map fits, so nothing can move');
@@ -1771,13 +1771,13 @@ testWithShot('ui viewport - a zoom leaves a map that fits centred, never in a co
 
     // The pan contract is untouched: a map that fits still cannot be dragged or
     // centred (#245), and it no longer needs to be.
-    await command('jm.commands.panBy(-400, -300)');
+    await command('jm.commander.panBy(-400, -300)');
     await command(CENTRE_ROOT);
     assert.deepStrictEqual(origin(await snapshot()), origin(fitted), 'a drag and a centring are still no-ops here');
 
     // The fit is still the way to the whole map - the one command that writes
     // an origin outside the band on purpose, from any state.
-    await command('jm.commands.fitToView("shrink")');
+    await command('jm.commander.fitToView("shrink")');
     const whole = await snapshot();
     const wholeExtent = paintedExtent(whole);
     assert.ok(
@@ -1806,7 +1806,7 @@ testWithShot('ui viewport - fitToView is the way back from a corner the clamp ca
     await open(fixture(), SMALL);
 
     const limits = await panLimits();
-    await command(`jm.commands.panTo(${limits.far.x}, ${limits.far.y})`);
+    await command(`jm.commander.panTo(${limits.far.x}, ${limits.far.y})`);
     assert.strictEqual((await snapshot()).viewport.canPan, true, 'the map overflows the small box, so it can be panned');
 
     // The box grows around the map: it now fits, the band is empty, and the
@@ -1815,7 +1815,7 @@ testWithShot('ui viewport - fitToView is the way back from a corner the clamp ca
     const corner = await snapshot();
     assert.strictEqual(corner.viewport.canPan, false, 'now the whole map fits, so nothing can move');
 
-    await command('jm.commands.panBy(-400, -300)');
+    await command('jm.commander.panBy(-400, -300)');
     await command(CENTRE_ROOT);
     assert.deepStrictEqual(origin(await snapshot()), origin(corner), 'neither a drag nor a centring leaves the corner');
 
@@ -1827,7 +1827,7 @@ testWithShot('ui viewport - fitToView is the way back from a corner the clamp ca
         `the map should start off-centre: ${beforeCentre.x.toFixed(1)}/${beforeCentre.y.toFixed(1)} against ${middle.x}/${middle.y}`
     );
 
-    await command('jm.commands.fitToView("expand")');
+    await command('jm.commander.fitToView("expand")');
     const fitted = await snapshot();
     const extent = paintedExtent(fitted);
     assert.ok(
@@ -1847,12 +1847,12 @@ testWithShot('ui viewport - fitting twice gives the same viewport, and canPan fo
 
     // From somewhere other than the opening view, so the first fit has work to
     // do and a fit that only ran once would not be caught by the second.
-    await command('jm.commands.zoomTo(1.7)');
-    await command('jm.commands.fitToView("shrink")');
+    await command('jm.commander.zoomTo(1.7)');
+    await command('jm.commander.fitToView("shrink")');
     const first = await snapshot();
     assert.strictEqual(first.viewport.canPan, false, 'nothing overflows at the fitted zoom');
 
-    await command('jm.commands.fitToView("shrink")');
+    await command('jm.commander.fitToView("shrink")');
     const second = await snapshot();
 
     // Field for field, including the size the answer was computed against: a
@@ -1864,19 +1864,19 @@ testWithShot('ui viewport - fitting twice gives the same viewport, and canPan fo
     // overflows, so a drag has to pan. A `scale > 1` test calls this "no room",
     // and after this item the page has no scrollbar to hand the gesture to.
     const between = (first.viewport.scale + 1) / 2;
-    await command(`jm.commands.zoomTo(${between}, { x: 0, y: 0 })`);
+    await command(`jm.commander.zoomTo(${between}, { x: 0, y: 0 })`);
     const zoomed = await snapshot();
     assert.ok(zoomed.viewport.scale < 1, `the factor should still be below 1, got ${zoomed.viewport.scale}`);
     assert.strictEqual(zoomed.viewport.canPan, true, 'the content overflows at this factor');
 
     const before_ = origin(zoomed);
-    await command('jm.commands.panBy(-60, -40)');
+    await command('jm.commander.panBy(-60, -40)');
     const panned = await snapshot();
     assert.notDeepStrictEqual(origin(panned), before_, 'and the drag really moves the map');
 
     // Below the fitted factor the whole map is inside again and there is
     // nothing left to pan.
-    await command(`jm.commands.zoomTo(${first.viewport.scale * 0.8})`);
+    await command(`jm.commander.zoomTo(${first.viewport.scale * 0.8})`);
     const out = await snapshot();
     assert.strictEqual(out.viewport.canPan, false, 'the whole map is inside again');
     assertPaintMatchesViewport(out);
@@ -1919,7 +1919,7 @@ testWithShot('ui viewport - fitToView refuses before a map has been shown', asyn
         })();
         const inner = host.shadowRoot.querySelector('.jsmind-inner');
         try {
-            jm.commands.fitToView('shrink');
+            jm.commander.fitToView('shrink');
             return { threw: false, isMindError: false, isTypeError: false, message: '', transform: inner.style.transform, overflow: getComputedStyle(inner).overflow };
         } catch (error) {
             return {
@@ -1971,7 +1971,7 @@ testWithShot('ui viewport - fitToView refuses a mode it does not know, and leave
             }
         })();
         try {
-            jm.commands.fitToView('grow');
+            jm.commander.fitToView('grow');
             return { threw: false, isMindError: false, message: '', transform: inner.style.transform, overflow: getComputedStyle(inner).overflow };
         } catch (error) {
             return {

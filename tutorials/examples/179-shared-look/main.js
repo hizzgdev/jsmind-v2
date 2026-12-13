@@ -17,7 +17,7 @@ async function openStyled(containerId, mapUrl) {
   const jm = await jsMind.create(containerId);
   await jm.open(mind);
   attach(jm);
-  jm.commands.fitToView();
+  jm.commander.fitToView();
   return jm;
 }
 
