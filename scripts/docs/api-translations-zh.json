@@ -22,6 +22,7 @@
   },
   "JmCommander.exportImage": {
     "summary": "将当前显示的导图渲染为图片。",
+    "remarks": "没有打开导图时视图什么都不画，因此结果是一张空图，而不是错误——这里要的不是「有导图」，而是视图当前显示的内容。",
     "returns": "已编码的图片及其尺寸。",
     "params": {
       "options": "缩放、格式和质量。"
@@ -80,7 +81,7 @@
     "summary": "移动导图，使某个节点的中心落在视口正中，缩放保持不变。",
     "throws": [
       "{@link JsMindError} 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`，在检查 ID 之前就抛出。见 {@link JmCommander.zoomTo}。",
-      "{@link JsMindError} 如果视图还没有拿到导图，或者该 ID 不属于这张导图的任何节点。关闭导图不会清空视图：之后再居中，仍然作用在最后显示的那张导图上，不会抛错。"
+      "{@link JsMindError} 如果视图还没有拿到导图，或者该 ID 不属于这张导图的任何节点。关闭导图会清空视图，因此 `close()` 之后再居中会抛错。"
     ],
     "params": {
       "nodeId": "已打开导图中的节点 ID。"
@@ -92,7 +93,7 @@
     "throws": [
       "{@link JsMindError} 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`，在检查 `mode` 和导图之前就抛出。见 {@link JmCommander.zoomTo}。",
       "{@link JsMindError} 如果 `mode` 给的不是这两个值之一——这样 JavaScript 调用方打错字时会直接报错，而不是悄悄缩小。",
-      "{@link JsMindError} 如果视图还没有拿到导图。"
+      "{@link JsMindError} 如果视图还没有拿到导图——没有可适配的内容。关闭导图会清空视图，因此 `close()` 之后再适配同样会抛错。"
     ],
     "params": {
       "mode": "`'shrink'` 用于比盒子大的导图，`'expand'` 用于比盒子小的导图。省略则两个方向都纠正。"
@@ -102,7 +103,7 @@
     "summary": "选中一个节点，或清除选中。",
     "remarks": "选中只改变显示，不改变存储。节点会穿上高亮样式；`serialize()` 在选中前后的输出完全相同，模型里也没有任何字段记录它——重新打开同一个文件不会带出选中状态。同一时间只有一个节点：选中第二个节点是把状态移过去，而不是叠加；传 `null` 清除，也就是 [jsmind/interact](/zh/reference/interact) 里点击空白背景时发生的事。这个状态能挺过重排：每次导图 settle 后都会重新应用，包括节点曾被折叠的祖先藏起来又显示出来的情况。",
     "throws": [
-      "{@link JsMindError} 如果视图还没有拿到导图，或者该 ID 不属于那张导图的任何节点。`null` 永不抛错，所以在任何状态下清除都是安全的。关闭导图不会清空视图：之后再选中，仍然作用在最后显示的那张导图上，不会抛错。"
+      "{@link JsMindError} 如果视图还没有拿到导图，或者该 ID 不属于那张导图的任何节点。`null` 永不抛错，所以在任何状态下清除都是安全的。关闭导图会清空视图，因此 `close()` 之后，被关闭那张图上的 ID 会抛错，而不是仍作用在最后显示的那张导图上。"
     ],
     "params": {
       "nodeId": "已打开导图中的节点 ID，传 `null` 清除选中。"
@@ -168,7 +169,7 @@
     "summary": "为 true 时导出透明背景，而不是填充主题画布色。这是 opt-in 选项，默认导出行为不变。JPEG 没有 Alpha 通道，因此 `type` 为 `image/jpeg` 时会忽略该选项并给出警告。`Since: 2.1.0`"
   },
   "JmExportImageResult": {
-    "summary": "{@link JsMind.exportImage} 返回的已编码图片及其尺寸。"
+    "summary": "{@link JmCommander.exportImage} 返回的已编码图片及其尺寸。"
   },
   "JmExportImageResult.blob": {
     "summary": "编码后的图片本身。"
@@ -833,7 +834,7 @@
   "JmViewHandle.selectNode": {
     "summary": "选中一个节点，或清除选中。",
     "remarks": "选中是显示状态，不是文档状态：它把一个节点的样式改成选中样式，模型一动不动，所以 `serialize()` 不会写出它，存档的内容也不会因此改变。同一时间只有一个节点——选中第二个就先把状态从第一个上摘掉。这个 class 在每次 settle 后都会重新应用，所以节点被折叠的祖先藏起来又显示出来时，回来的仍是选中的样子，而不是随着元素重建丢掉状态。",
-    "throws": "{@link JsMindError} 如果视图还没有拿到导图，或者该 ID 不属于那张导图的任何节点。传 `null` 永不抛错。关闭导图不会清空视图：之后再选中，仍然作用在最后显示的那张导图上，不会抛错。",
+    "throws": "{@link JsMindError} 如果视图还没有拿到导图，或者该 ID 不属于那张导图的任何节点。传 `null` 永不抛错。关闭导图也会在这里清空它，因此被关闭那张图上的 ID 不再属于这个视图的节点：调用会抛错。",
     "params": {
       "nodeId": "已打开导图中的节点 ID，传 `null` 清除。"
     }
@@ -886,7 +887,7 @@
     "remarks": "缩放保持不变。这是一次移动，调用方让某个节点在读者选定的倍数下居中，事后应该还停在这个倍数上——名字里带「缩放以适配」的是另一条命令。\n\n原点就是 {@link JmViewHandle.panTo} 会为那个位置写入的原点，因此夹取方式相同：靠近内容边缘的节点会尽量靠近中间，能靠多近由那段区间决定；整张导图放得下时，这次调用不动，因为没有地方可去。\n\n祖先节点被折叠的节点，仍然持有它未被绘制时所在的位置，居中居的是那个位置。展开祖先是改动思维导图本身，显示命令不做这件事。",
     "throws": [
       "{@link JsMindError} 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`，在检查 ID 之前就抛出。见 {@link JmViewHandle.zoomTo}。",
-      "{@link JsMindError} 如果视图还没有拿到导图，或者该 ID 不属于这张导图的任何节点。\n\n关闭导图不等于没有导图：没有任何东西告诉视图导图被关闭了，它会保留最后一次显示的那张图，此时居中作用在那张图上，不会抛错。"
+      "{@link JsMindError} 如果视图还没有拿到导图，或者该 ID 不属于这张导图的任何节点。\n\n关闭导图也会在这里清空它，因此之后再居中会抛错，而不是仍作用在最后显示的那张导图。"
     ],
     "params": {
       "nodeId": "已打开导图中的节点 ID。"
@@ -898,7 +899,7 @@
     "throws": [
       "{@link JsMindError} 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`，在检查 `mode` 和导图之前就抛出。见 {@link JmViewHandle.zoomTo}。",
       "{@link JsMindError} 如果 `mode` 给的不是这两个值之一——这样 JavaScript 调用方打错字时会直接报错，而不是悄悄缩小。",
-      "{@link JsMindError} 如果视图还没有拿到导图——没有可适配的内容。已关闭的导图在这里算作已打开：视图会保留最后一次显示的那张，与 {@link JmViewHandle.centerOn} 相同。"
+      "{@link JsMindError} 如果视图还没有拿到导图——没有可适配的内容。关闭导图也会在这里清空它，因此 `close()` 之后再适配同样会抛错。"
     ],
     "params": {
       "mode": "要纠正哪一种不匹配。省略则两种都纠正。"
@@ -961,7 +962,7 @@
     "summary": "兄弟节点之间的垂直间隙，按整棵子树块来量。"
   },
   "JsMind": {
-    "summary": "jsMind 思维导图操作的主类。"
+    "summary": "jsMind 思维导图操作的主类。\n\n拥有会话：它创建视图、在视图上打开和关闭导图，并通过 {@link JsMind.commands} 下达显示命令。把导图变成文档或图片由别处负责——由下面那个序列化器工厂和那些命令来做。"
   },
   "JsMind.Author": {
     "summary": "获取 jsMind 的作者。",
@@ -999,14 +1000,6 @@
       "options": "该实例的配置。每个分组、分组里的每个字段都可以省略，省略的使用库的默认值——默认包含用 transform 视口接管容器的内部盒子。没有自己手势、又可能遇到大图的宿主，改传 `{ view: { viewportMode: 'native' } }` 保留原生滚动。"
     }
   },
-  "JsMind.exportImage": {
-    "summary": "将已打开的思维导图渲染为图片。\n\n尺寸是已渲染内容自身的尺寸：容器内的空白会进入画面，大于容器的导图也不会被裁切。",
-    "returns": "已编码的图片（Blob）及其像素尺寸。",
-    "throws": "{@link JsMindError} 如果当前没有打开的思维导图，或浏览器无法编码结果。",
-    "params": {
-      "options": "缩放、格式、质量和背景透明度。默认是 2 倍的 PNG。"
-    }
-  },
   "JsMind.mind": {
     "summary": "当前已打开的思维导图；如果没有打开则为 null。"
   },
@@ -1020,11 +1013,6 @@
   },
   "JsMind.options": {
     "summary": "该 jsMind 实例的选项。"
-  },
-  "JsMind.serialize": {
-    "summary": "将当前思维导图序列化为 JSON。",
-    "returns": "思维导图的 JSON 字符串表示。",
-    "throws": "{@link Error} 如果当前没有打开的思维导图，或序列化失败。"
   },
   "JsMindOptions": {
     "summary": "JsMind 的选项。"

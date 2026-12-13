@@ -8,7 +8,7 @@ outline: deep
 The jsMind V2 programming API is currently a preview. The API will change in later updates. Please check this documentation anytime for the interface that is current.
 :::
 
-Types used by `JsMind.exportImage`.
+Types used by `JmCommander.exportImage`.
 
 This page is generated from the published typings `dist/jsmind.d.ts` with TypeDoc.
 
@@ -31,7 +31,7 @@ Options for exporting the rendered mind map to an image.
 
 *Interface*
 
-The encoded image returned by [JsMind.exportImage](/en/reference/api/jsmind#JsMind.exportImage), plus its dimensions.
+The encoded image returned by [JmCommander.exportImage](/en/reference/api/viewport#JmCommander.exportImage), plus its dimensions.
 
 **Properties**
 

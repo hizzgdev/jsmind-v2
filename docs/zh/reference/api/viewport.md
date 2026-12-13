@@ -43,7 +43,7 @@ centerOn(nodeId: string): void
 **异常**
 
 - `JsMindError` 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`，在检查 ID 之前就抛出。见 [JmCommander.zoomTo](/zh/reference/api/viewport#JmCommander.zoomTo)。
-- `JsMindError` 如果视图还没有拿到导图，或者该 ID 不属于这张导图的任何节点。关闭导图不会清空视图：之后再居中，仍然作用在最后显示的那张导图上，不会抛错。
+- `JsMindError` 如果视图还没有拿到导图，或者该 ID 不属于这张导图的任何节点。关闭导图会清空视图，因此 `close()` 之后再居中会抛错。
 
 **参数**
 
@@ -58,6 +58,10 @@ exportImage(options?: JmExportImageOptions): Promise<JmExportImageResult>
 ```
 
 将当前显示的导图渲染为图片。
+
+**说明**
+
+没有打开导图时视图什么都不画，因此结果是一张空图，而不是错误——这里要的不是「有导图」，而是视图当前显示的内容。
 
 **返回值:** 已编码的图片及其尺寸。
 
@@ -85,7 +89,7 @@ fitToView(mode?: JmFitToViewMode): void
 
 - `JsMindError` 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`，在检查 `mode` 和导图之前就抛出。见 [JmCommander.zoomTo](/zh/reference/api/viewport#JmCommander.zoomTo)。
 - `JsMindError` 如果 `mode` 给的不是这两个值之一——这样 JavaScript 调用方打错字时会直接报错，而不是悄悄缩小。
-- `JsMindError` 如果视图还没有拿到导图。
+- `JsMindError` 如果视图还没有拿到导图——没有可适配的内容。关闭导图会清空视图，因此 `close()` 之后再适配同样会抛错。
 
 **参数**
 
@@ -226,7 +230,7 @@ selectNode(nodeId: string | null): void
 
 **异常**
 
-- `JsMindError` 如果视图还没有拿到导图，或者该 ID 不属于那张导图的任何节点。`null` 永不抛错，所以在任何状态下清除都是安全的。关闭导图不会清空视图：之后再选中，仍然作用在最后显示的那张导图上，不会抛错。
+- `JsMindError` 如果视图还没有拿到导图，或者该 ID 不属于那张导图的任何节点。`null` 永不抛错，所以在任何状态下清除都是安全的。关闭导图会清空视图，因此 `close()` 之后，被关闭那张图上的 ID 会抛错，而不是仍作用在最后显示的那张导图上。
 
 **参数**
 
@@ -296,7 +300,7 @@ centerOn(nodeId: string): void
 - `JsMindError` 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`，在检查 ID 之前就抛出。见 [JmViewHandle.zoomTo](/zh/reference/api/viewport#JmViewHandle.zoomTo)。
 - `JsMindError` 如果视图还没有拿到导图，或者该 ID 不属于这张导图的任何节点。
 
-关闭导图不等于没有导图：没有任何东西告诉视图导图被关闭了，它会保留最后一次显示的那张图，此时居中作用在那张图上，不会抛错。
+关闭导图也会在这里清空它，因此之后再居中会抛错，而不是仍作用在最后显示的那张导图。
 
 **参数**
 
@@ -331,7 +335,7 @@ fitToView(mode?: JmFitToViewMode): void
 
 - `JsMindError` 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`，在检查 `mode` 和导图之前就抛出。见 [JmViewHandle.zoomTo](/zh/reference/api/viewport#JmViewHandle.zoomTo)。
 - `JsMindError` 如果 `mode` 给的不是这两个值之一——这样 JavaScript 调用方打错字时会直接报错，而不是悄悄缩小。
-- `JsMindError` 如果视图还没有拿到导图——没有可适配的内容。已关闭的导图在这里算作已打开：视图会保留最后一次显示的那张，与 [JmViewHandle.centerOn](/zh/reference/api/viewport#JmViewHandle.centerOn) 相同。
+- `JsMindError` 如果视图还没有拿到导图——没有可适配的内容。关闭导图也会在这里清空它，因此 `close()` 之后再适配同样会抛错。
 
 **参数**
 
@@ -482,7 +486,7 @@ selectNode(nodeId: string | null): void
 
 **异常**
 
-- `JsMindError` 如果视图还没有拿到导图，或者该 ID 不属于那张导图的任何节点。传 `null` 永不抛错。关闭导图不会清空视图：之后再选中，仍然作用在最后显示的那张导图上，不会抛错。
+- `JsMindError` 如果视图还没有拿到导图，或者该 ID 不属于那张导图的任何节点。传 `null` 永不抛错。关闭导图也会在这里清空它，因此被关闭那张图上的 ID 不再属于这个视图的节点：调用会抛错。
 
 **参数**
 

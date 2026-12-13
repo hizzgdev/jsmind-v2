@@ -47,9 +47,8 @@ viewport, leaving the zoom alone.
 `{ view: { viewportMode: 'native' } }`, before the id is looked at. See
 [JmCommander.zoomTo](/en/reference/api/viewport#JmCommander.zoomTo).
 - `JsMindError` When this view has not been given a map yet,
-or the id is not one of that map's nodes. Closing the map does not empty
-the view: centring afterwards still acts on the last map shown, instead
-of throwing.
+or the id is not one of that map's nodes. Closing the map empties the
+view, so centring after `close()` throws instead.
 
 **Parameters**
 
@@ -64,6 +63,10 @@ exportImage(options?: JmExportImageOptions): Promise<JmExportImageResult>
 ```
 
 Renders the displayed map to an image.
+
+With no map open the view paints nothing, so the result is an empty
+picture rather than an error - there is no mind to insist on, only
+whatever the view is showing.
 
 **Returns:** The encoded image plus its dimensions.
 
@@ -102,7 +105,9 @@ it - which is why a page either calls it after `open` or does not.
 - `JsMindError` When `mode` is given as neither of the two
 values, so a typo in a JavaScript caller fails loudly instead of quietly
 shrinking.
-- `JsMindError` When this view has not been given a map yet.
+- `JsMindError` When this view has not been given a map yet -
+there is no content to fit. Closing the map empties the view, so a fit
+after `close()` throws too.
 
 **Parameters**
 
@@ -283,9 +288,8 @@ again.
 or when the id is not one of that map's nodes. `null` never throws, so
 clearing is safe in every state.
 
-A closed map is not the same as no map: nothing tells the view a map was
-closed, it keeps the last one it was shown, and an id of that map still
-selects instead of throwing.
+Closing the map empties the view, so after `close()` an id of the map
+that was closed throws rather than selecting on the last map shown.
 
 **Parameters**
 
@@ -369,9 +373,8 @@ a change to the mind, which a display command does not make.
 - `JsMindError` When this view has not been given a map yet,
 or when the id is not one of that map's nodes.
 
-A closed map is not the same as no map: nothing tells the view a map was
-closed, it keeps the last one it was shown, and this centres a node of
-that map instead of throwing.
+Closing the map clears it here as well, so centring afterwards throws
+instead of acting on the last map shown.
 
 **Parameters**
 
@@ -430,9 +433,8 @@ clamp to move it would leave the map wherever the last gesture left it.
 values, so a typo in a JavaScript caller fails loudly instead of quietly
 shrinking.
 - `JsMindError` When this view has not been given a map yet -
-there is no content to fit. A map that was closed counts as open here:
-the view keeps the last one it was shown, as it does for
-[JmViewHandle.centerOn](/en/reference/api/viewport#JmViewHandle.centerOn).
+there is no content to fit. Closing the map clears it here as well, so a
+fit after `close()` throws too.
 
 **Parameters**
 
@@ -631,9 +633,9 @@ the state with an element that was re-created.
 - `JsMindError` When this view has not been given a map yet,
 or when the id is not one of that map's nodes. `null` never throws.
 
-A closed map is not the same as no map: nothing tells the view a map was
-closed, it keeps the last one it was shown, and an id of that map still
-selects instead of throwing.
+Closing the map clears it here as well, so an id of a map that was
+closed is no longer one of this view's nodes: the call throws instead of
+selecting on the last map shown.
 
 **Parameters**
 

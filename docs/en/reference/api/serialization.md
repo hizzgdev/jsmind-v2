@@ -8,7 +8,7 @@ outline: deep
 The jsMind V2 programming API is currently a preview. The API will change in later updates. Please check this documentation anytime for the interface that is current.
 :::
 
-Read and write a mind map through `jsMind.Serializer.create(format)`. `JsMind.serialize()` is a JSON convenience on an open map.
+Read and write a mind map through `jsMind.Serializer.create(format)`.
 
 This page is generated from the published typings `dist/jsmind.d.ts` with TypeDoc.
 

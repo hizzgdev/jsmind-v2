@@ -8,7 +8,7 @@ outline: deep
 jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时查阅本文档，以了解当前的接口。
 :::
 
-通过 `jsMind.Serializer.create(format)` 读写导图。`JsMind.serialize()` 是对已打开导图的 JSON 便捷方法。
+通过 `jsMind.Serializer.create(format)` 读写导图。
 
 本页由 TypeDoc 根据已发布的类型声明 `dist/jsmind.d.ts` 生成。
 

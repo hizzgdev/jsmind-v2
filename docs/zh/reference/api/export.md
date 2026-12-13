@@ -8,7 +8,7 @@ outline: deep
 jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时查阅本文档，以了解当前的接口。
 :::
 
-`JsMind.exportImage` 使用的类型。
+`JmCommander.exportImage` 使用的类型。
 
 本页由 TypeDoc 根据已发布的类型声明 `dist/jsmind.d.ts` 生成。
 
@@ -31,7 +31,7 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 
 *接口*
 
-[JsMind.exportImage](/zh/reference/api/jsmind#JsMind.exportImage) 返回的已编码图片及其尺寸。
+[JmCommander.exportImage](/zh/reference/api/viewport#JmCommander.exportImage) 返回的已编码图片及其尺寸。
 
 **属性**
 

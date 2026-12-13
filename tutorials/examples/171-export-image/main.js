@@ -23,7 +23,7 @@ btn.addEventListener('click', async () => {
   btn.disabled = true;
   status.textContent = '导出中…';
   try {
-    // Same capability as jm.exportImage(...). Catalog / toolbar hosts often hold jm.commands.
+    // The commander is the only entry: hold jm.commands and call it.
     const { blob, width, height } = await jm.commands.exportImage({
       scale: 2,
       type: 'image/png',

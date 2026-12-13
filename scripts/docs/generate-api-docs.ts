@@ -134,8 +134,8 @@ const PAGE_INTROS = {
         node: 'Nodes, their content, and the side values used when placing a child to the left or right of the root.',
         edge: 'Additional relationships between nodes. Parent-child structure is not represented as an edge.',
         options: 'Configuration passed to `jsMind.create`. Omitted fields use the library defaults.',
-        serialization: 'Read and write a mind map through `jsMind.Serializer.create(format)`. `JsMind.serialize()` is a JSON convenience on an open map.',
-        export: 'Types used by `JsMind.exportImage`.',
+        serialization: 'Read and write a mind map through `jsMind.Serializer.create(format)`.',
+        export: 'Types used by `JmCommander.exportImage`.',
         viewport:
             'The display commands reachable as `jm.commands`, and the view handle they drive. They read, render or change how the map is shown, and never change the map itself. The zoom factor they accept is clamped to the range 0.1–4.',
         style: 'Visual overrides on a map, a node, or an edge. Unset fields fall back to the theme.',
@@ -146,8 +146,8 @@ const PAGE_INTROS = {
         node: '节点、节点内容，以及把子节点放在根节点左侧或右侧时使用的方向值。',
         edge: '节点之间的额外关系。父子结构不用边表示。',
         options: '传给 `jsMind.create` 的配置。省略的字段使用库的默认值。',
-        serialization: '通过 `jsMind.Serializer.create(format)` 读写导图。`JsMind.serialize()` 是对已打开导图的 JSON 便捷方法。',
-        export: '`JsMind.exportImage` 使用的类型。',
+        serialization: '通过 `jsMind.Serializer.create(format)` 读写导图。',
+        export: '`JmCommander.exportImage` 使用的类型。',
         viewport:
             '`jm.commands` 暴露的显示命令，以及这些命令背后的视图接口。它们读取、渲染或改变导图的显示方式，但不改变导图本身。它们接受的缩放系数会被夹到 0.1–4 这个范围。',
         style: '导图、节点或边上的视觉覆盖。未设置的字段回退到主题。',

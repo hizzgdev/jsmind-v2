@@ -10,7 +10,7 @@ tags:
 
 > Applies to jsMind 2.x (currently a preview; details may change between releases).
 
-The roadmap on the docs page is already viewable; sometimes you also need a PNG for a slide or a chat. This page adds a download button on the page and calls `jm.commands.exportImage` in the browser (the same capability as `jm.exportImage` on the instance). It is the same family of feature as the CLI’s `export image`, but the trigger is the web page, not the terminal.
+The roadmap on the docs page is already viewable; sometimes you also need a PNG for a slide or a chat. This page adds a download button on the page and calls `jm.commands.exportImage` in the browser. It is the same family of feature as the CLI’s `export image`, but the trigger is the web page, not the terminal.
 
 No PDF, no server-side rendering.
 
@@ -62,7 +62,7 @@ btn.addEventListener('click', async () => {
 });
 ```
 
-`await jm.exportImage({...})` returns the same result. If a toolbar already holds `jm.commands`, calling the method on that object is the natural fit.
+`jm.commands` is the only entry: hold that object and call it, rather than going through the instance. A toolbar or a keyboard shortcut that already holds `jm.commands` can call the method directly.
 
 ## Size, sharpness, and limits
 
@@ -87,7 +87,7 @@ Open the page and click “下载 PNG”. Add `?lang=en` for the English map.
 
 ## Capabilities used on this page
 
-- `jm.commands.exportImage` (same as `jm.exportImage`)
+- `jm.commands.exportImage`
 - `JmExportImageOptions`: `scale` / `type` / `quality` / `transparent`
 
 ## What to read next
