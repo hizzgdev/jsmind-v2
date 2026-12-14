@@ -946,8 +946,8 @@ describe('landing page', () => {
 
         // The hero map is a live render by the published bundle, not a
         // picture of a map: the page loads the same UMD the playground
-        // ships and hands it a container, and the decorative overlays only
-        // appear once the render succeeds.
+        // ships and hands it a container, and the decorative overlay only
+        // appears once the render succeeds.
         assert.ok(
             page.includes('<script src="jsmind.umd.js"></script>'),
             'the hero should load the published jsMind bundle'
