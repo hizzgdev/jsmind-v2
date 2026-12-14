@@ -1010,8 +1010,8 @@ h2 {
                     <p class="version-note">2.x preview — jsMind V2 is a TypeScript rewrite, not yet a drop-in replacement for V1. The API may still change between minor releases.</p>
                 </div>
                 <div class="hero-visual">
-                    <div class="hero-map" role="img" aria-label="A product-launch mind map, rendered live by jsMind V2"></div>
-                    <p class="map-prompt">Create a product-launch map</p>
+                    <div class="hero-map" role="img" aria-label="An overview of jsMind V2, rendered live by jsMind V2"></div>
+                    <p class="map-prompt">Map out jsMind V2</p>
                 </div>
             </div>
         </section>
@@ -1118,8 +1118,8 @@ h2 {
                     <p class="version-note">2.x 预览版 —— jsMind V2 是基于 TypeScript 的重写，还不能直接替代 V1；次版本之间仍可能有不兼容改动。</p>
                 </div>
                 <div class="hero-visual">
-                    <div class="hero-map" role="img" aria-label="一张由 jsMind V2 实时渲染的产品发布计划脑图"></div>
-                    <p class="map-prompt">做一张产品发布脑图</p>
+                    <div class="hero-map" role="img" aria-label="一张由 jsMind V2 实时渲染的项目概览脑图"></div>
+                    <p class="map-prompt">画一张 jsMind V2 概览图</p>
                 </div>
             </div>
         </section>
@@ -1431,23 +1431,21 @@ h2 {
     // on its expander, drag the background to pan, wheel to zoom.
     var HERO_MAPS = {
         en: {
-            root: 'Product launch',
+            root: 'jsMind V2',
             children: [
-                { topic: 'Research', tone: 'info', side: 'SideA', children: ['User interviews', 'Competitors'] },
-                { topic: 'Planning', tone: 'accent', side: 'SideA', children: ['Milestones', 'Owners'] },
-                { topic: 'Design', tone: 'warning', side: 'SideA', children: ['Prototype', 'Visual language'] },
-                { topic: 'Development', tone: 'success', side: 'SideB', children: ['API', 'Testing'] },
-                { topic: 'Marketing', tone: 'primary', side: 'SideB', children: ['Launch post', 'Community'] },
+                { topic: 'For everyone', tone: 'info', side: 'SideB', children: ['Agents: CLI & Skill', 'Developers: API', 'Readers: HTML file'] },
+                { topic: 'One data model', tone: 'accent', side: 'SideB', children: ['Map, Node, Theme', 'Shared by people & agents'] },
+                { topic: 'Built on experience', tone: 'warning', side: 'SideA', children: ['Minimal core, focused', 'A decade of project history', 'Pure front-end, opens in any browser'] },
+                { topic: 'Open source', tone: 'success', side: 'SideA', children: ['BSD license, commercial-friendly', 'Bilingual docs & design notes', 'Clean structure, easy to extend'] },
             ],
         },
         zh: {
-            root: '产品发布',
+            root: 'jsMind V2',
             children: [
-                { topic: '调研', tone: 'info', side: 'SideA', children: ['用户访谈', '竞品分析'] },
-                { topic: '规划', tone: 'accent', side: 'SideA', children: ['里程碑', '负责人'] },
-                { topic: '设计', tone: 'warning', side: 'SideA', children: ['原型', '视觉语言'] },
-                { topic: '开发', tone: 'success', side: 'SideB', children: ['API', '测试'] },
-                { topic: '营销', tone: 'primary', side: 'SideB', children: ['发布文章', '社区'] },
+                { topic: '支持多类用户', tone: 'info', side: 'SideB', children: ['Agent 用 CLI 与 Skill', '开发者用 API', '读者用 HTML 文件'] },
+                { topic: '数据模型统一', tone: 'accent', side: 'SideB', children: ['Map、Node、Theme 结构完整', '人与 Agent 共用一份数据'] },
+                { topic: '技术积累', tone: 'warning', side: 'SideA', children: ['核心极简，专注脑图', '十年项目沉淀', '纯前端渲染，浏览器即开'] },
+                { topic: '完全开源', tone: 'success', side: 'SideA', children: ['BSD 协议，可商用', '中英双语文档与设计说明', '结构清晰，易扩展'] },
             ],
         },
     };
