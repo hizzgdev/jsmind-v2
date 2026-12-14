@@ -43,9 +43,9 @@
 
 ## Hero 脑图是运行时真渲染
 
-首页 Hero 右侧的脑图**不是静态图**，是发布在站点的 `jsmind.umd.js`（与 Playground 同一份 UMD bundle）在页面加载后绘制的：脚本用 `jsMind.create` 建实例、`new jsMind.Mind` + `addChildNode` 构建「产品发布」示例数据（分支节点显式指定 `side` 与 `tone`），`jm.open()` 后用 `jm.commander.fitToView()` 适配画布。几个由此而来的约束：
+首页 Hero 右侧的脑图**不是静态图**，是发布在站点的 `jsmind.umd.js`（与 Playground 同一份 UMD bundle）在页面加载后绘制的：脚本用 `jsMind.create` 建实例、`new jsMind.Mind` + `addChildNode` 构建 jsMind V2 项目概览图（分支节点显式指定 `side` 与 `tone`）——四条分支分别讲支持多类用户（Agent 用 CLI / Skill、开发者用 API、读者用 HTML 文件）、数据模型统一、技术积累、完全开源，叶子数按各分支实际内容自然分布（3/2/3/3）；措辞以 [homepage-design.md](homepage-design.md) §3 为准。`jm.open()` 后用 `jm.commander.fitToView()` 适配画布。几个由此而来的约束：
 
-- 页面依赖发布根的 `jsmind.umd.js` 与 `jsmind.interact.umd.js`——`assembleRootSite()` 本来就会把它们复制过去（Playground 需要），首页只是第二个使用者；bundle 缺席时画布留空，两张浮层（prompt / toast）不显示（`.hero-visual` 加 `rendered` class 才出现），**宁空不假**。
+- 页面依赖发布根的 `jsmind.umd.js` 与 `jsmind.interact.umd.js`——`assembleRootSite()` 本来就会把它们复制过去（Playground 需要），首页只是第二个使用者；bundle 缺席时画布留空，prompt 浮层不显示（`.hero-visual` 加 `rendered` class 才出现），**宁空不假**。
 - 交互挂 `['viewport', 'browse']` 两组（`jsMind.interact.attach`）：expander 点击收合子分支、背景拖拽平移、滚轮缩放、点击选中。**不挂 `editing`**——Hero 上拖节点会改数据，营销页不需要。
 - 切换语言时脚本对可见语言块的容器重新 `open` 一张对应语言的图，每个语言各持有一个实例；交互在每个实例创建时挂一次。
 - `pages-site.test.ts` 钉住了这三件事：页面必须 `<script src="jsmind.umd.js">`、必须查询语言块内的 `.hero-map` 容器、**不得**回退成 `<svg class="hero-map">` 的手画图。
