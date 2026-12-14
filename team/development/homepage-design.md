@@ -44,7 +44,8 @@ Hero 之后按评审意见分工，每个区块只讲一件事：
 
 营销页上的一切可查证内容必须是**仓库里真实存在的**：
 
-- **Hero 脑图由 jsmind-v2 本体在运行时绘制**：页面加载发布在站点的 `jsmind.umd.js`（与 Playground 同一份 bundle），`jsMind.create` + `Mind` API 构建「产品发布」示例图，`jm.commander.fitToView()` 适配画布。读者看到的就是 jsMind 的真实输出，不是一张画出来的「像脑图」的图——owner 明确要求，不用静态示意图冒充产品渲染。
+- **Hero 脑图由 jsmind-v2 本体在运行时绘制**：页面加载发布在站点的 `jsmind.umd.js`（与 Playground 同一份 bundle），`jsMind.create` + `Mind` API 构建一张**能力地图**——六条分支各对应一条真实能力，左三条讲使用路径（浏览器 / CLI / Skill），右三条讲内核与产物（统一数据模型 / 可靠写入 / 多格式输出），左右各三条、每支两叶，完全对称；`jm.commander.fitToView()` 适配画布。读者看到的就是 jsMind 的真实输出，不是一张画出来的「像脑图」的图——owner 明确要求，不用静态示意图冒充产品渲染。
+- **分支内容必须经得起事实核查**：只写仓库里真实存在的能力。文案以 `team/development/milestones.md` 的 M1/M2 验收和 `v2-requirements.md` 的定位与产物分工为准——例如 Skill 写「一句需求 / 自检成图」而非「一句话出图」（后者与「agent 出图看过并调整」的硬要求矛盾），产物写「HTML/PNG 分享、JSON 导回 AI」的分工而非功能清单。
 - Hero 节点标签按语言即时重建（切语言 = 重新 `open` 一张对应语言的图）；bundle 加载失败时画布留空、浮层不显示，**宁可空也不展示假图**。
 - 流程区的 CLI 命令、输出（`created map (root node id root)`、`launch.json: valid`、`added node ...`）来自对真实 CLI 的实际运行记录，不是 mockup；
 - Examples 区的缩略图直接取教程的 `*-result.<locale>.png` 导出图，构建期复制（见 site-implementation.md）；卡片日期取该语言 frontmatter 的 `updated`（修订日期），没有再退回 `date`（发布日期），**不取构建时间**。
