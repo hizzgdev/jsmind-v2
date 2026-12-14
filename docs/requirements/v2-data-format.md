@@ -378,7 +378,7 @@ interface JmStyle {
 }
 ```
 
-**`state` 是 tone 的延伸，不是第四组独立颜色。** 节点外观是 `tone（含义色）× node.shadow（立体感）× state（交互态）` 三层正交叠加：交互态的颜色归 tone，阴影仍归 `node.shadow`。`state.hover` / `state.selected` 各自声明该状态下要换的 `fillColor` / `textColor`，二者都可省；省掉的字段不是「回到 tone 的原值」——渲染层不补全、也不做加深变浅一类的数值变换，而是由 CSS `var()` 的第二参数兜底到节点此刻实际显示的 fill/text（那可能已经是节点级 `style.background` 覆盖后的颜色）。要精确控制就显式写出来，没有第三条路。
+**`state` 是 tone 的延伸，不是第四组独立颜色。（`Since: 2.4.0`）** 节点外观是 `tone（含义色）× node.shadow（立体感）× state（交互态）` 三层正交叠加：交互态的颜色归 tone，阴影仍归 `node.shadow`。`state.hover` / `state.selected` 各自声明该状态下要换的 `fillColor` / `textColor`，二者都可省；省掉的字段不是「回到 tone 的原值」——渲染层不补全、也不做加深变浅一类的数值变换，而是由 CSS `var()` 的第二参数兜底到节点此刻实际显示的 fill/text（那可能已经是节点级 `style.background` 覆盖后的颜色）。要精确控制就显式写出来，没有第三条路。
 
 **`state` 可以落盘。** 它是 `tones` 覆盖的一部分，所以 `"tones": { "primary": { "state": { "selected": { "fillColor": "#357ebd" } } } }` 是合法的文件内容；省略整个 `state` 表示该 tone 在悬停与选中时维持原样。
 
