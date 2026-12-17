@@ -1,4 +1,4 @@
-# API
+# API Overview
 
 ::: warning Preview version
 The jsMind V2 programming API is currently a preview. The API will change in later updates. Please check this documentation anytime for the interface that is current.
