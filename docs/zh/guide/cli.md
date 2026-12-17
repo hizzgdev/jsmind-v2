@@ -8,7 +8,7 @@ CLI 是 jsMind V2 导图数据的命令行工具。你可以创建导图、查�
 
 ## 安装
 
-请先用 `npm i jsmind@2` 安装 2.x 版本，然后运行 `npx jsmind`。如果使用本仓库的克隆，请先构建，再运行 `npx jsmind` 或 `node dist/cli.js`。这两种方式任选其一，不是先后步骤。安装说明见 [快速上手](/zh/guide/getting-started)。
+请先用 `npm i jsmind@2` 安装 2.x 版本，然后运行 `npx jsmind`。如果使用本仓库的克隆，请先构建，再运行 `npx jsmind` 或 `node dist/cli.js`。两种方式任选其一。安装说明见 [快速上手](/zh/guide/getting-started)。
 
 需要临时查看参数时，可以运行 `jsmind --help`。要确认预览版当前有哪些命令，请以本文档为准。
 

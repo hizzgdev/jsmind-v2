@@ -8,7 +8,7 @@ The directory ships with this site as well, so it can be read without cloning an
 
 ## Install
 
-Pick one of the following. They are alternatives, not sequential steps.
+Pick one of the following.
 
 ### Automatic install
 
