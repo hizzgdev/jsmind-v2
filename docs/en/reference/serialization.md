@@ -1,4 +1,4 @@
-# Serialization
+# Serialization usage
 
 The jsMind v2 serialization layer turns an in-memory `JmMind` object into a file format, and reads it back. The core files are:
 

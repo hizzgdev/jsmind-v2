@@ -1,4 +1,4 @@
-# Image export
+# Image export usage
 
 Save a rendered mind map as a PNG (JPEG and WebP are also supported).
 

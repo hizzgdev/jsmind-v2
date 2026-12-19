@@ -25,7 +25,7 @@ The current 2.x preview already includes:
 - A skill that helps an agent draw or edit a map with that CLI
 - A Playground where you can try the library in the browser
 
-The [API](/en/reference/api) is documented as a preview. The on-disk data format will be documented in a later page; serialization and validation are described in [Serialization](/en/reference/serialization).
+The [API](/en/reference/api) is documented as a preview. The on-disk data format will be documented in a later page; serialization and validation are described in [Serialization usage](/en/reference/serialization).
 
 ## Next steps
 

@@ -32,7 +32,7 @@ await jm.open(mind);
 
 `create` accepts a container element or the id of one, and an optional second argument of options. Omitted fields use the library defaults. The default root node id `root` comes from `MindOptions` when you construct `new jsMind.Mind()`, not from `create`.
 
-That call leaves the instance in the default viewport mode: the library owns the box and still does not listen to input events. A map larger than the box can be neither scrolled nor dragged until something drives `jm.commander`. Pass `{ view: { viewportMode: 'native' } }` to keep native scrolling, or `import { attach } from 'jsmind/interact'` — the exported page and the playground do the latter.
+That call leaves the instance in the default viewport mode: the library owns the box and still does not listen to input events. A map larger than the box can be neither scrolled nor dragged until something drives `jm.commander`. Pass `{ view: { viewportMode: 'native' } }` to keep native scrolling, or `import { attach } from 'jsmind/interact'` to attach gestures — see [Interact](./interact); the exported page and the playground do the latter.
 
 A classic script tag should load the UMD build (`dist/jsmind.umd.js`), which assigns `jsMind` on the page. The ESM bundle (`dist/jsmind.js`) is for `import` and `<script type="module">`. `require('jsmind')` receives the class itself from the CommonJS entry (`dist/jsmind.cjs`).
 
@@ -71,7 +71,7 @@ const image = await jm.commander.exportImage();
 // image.blob, image.width, image.height
 ```
 
-To read or write a map that is not currently open on a view, use `jsMind.Serializer.create('json')` or `jsMind.Serializer.create('freemind')`. Both serializers provide `serialize`, `deserialize`, `validate`, and `getFormatName`, but `'freemind'` is a placeholder today: `serialize` / `deserialize` throw `JsMindError` and `validate()` always returns `false`. Only `'json'` works; see section 3 of [Serialization](./serialization).
+To read or write a map that is not currently open on a view, use `jsMind.Serializer.create('json')` or `jsMind.Serializer.create('freemind')`. Both serializers provide `serialize`, `deserialize`, `validate`, and `getFormatName`, but `'freemind'` is a placeholder today: `serialize` / `deserialize` throw `JsMindError` and `validate()` always returns `false`. Only `'json'` works; see section 3 of [Serialization usage](./serialization).
 
 ```js
 const serializer = jsMind.Serializer.create('json');
@@ -93,7 +93,6 @@ The following pages list the classes, interfaces, and methods from the published
 - [Serialization](./api/serialization) — `jsMind.Serializer`
 - [Image export](./api/export) — options and results for `jm.commander.exportImage`
 - [Viewport and display commands](./api/viewport) — the display commands on `jm.commander`
-- [Interact](./interact) — optional `jsmind/interact` gestures: `attach` returns a handle with `detach()`
 - [Style and theme](./api/style) — visual overrides and theme types
 
-These pages cover the capabilities the 2.x API ships today: creating and opening a view, editing the model, serializing, exporting images, driving the viewport, optional gestures, and styling. The on-disk JSON document is specified in the repository as [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md).
+These pages cover the capabilities the 2.x API ships today: creating and opening a view, editing the model, serializing, exporting images, driving the viewport, [optional gestures](./interact), and styling. The on-disk JSON document is specified in the repository as [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md).

@@ -25,7 +25,7 @@ jsMind V2 是 jsMind 的下一代。它仍然是大家熟悉的思维导图，�
 - 一份帮助 agent 用该 CLI 画图或改图的 skill
 - 一个可以在浏览器里试用库的 Playground
 
-[API](/zh/reference/api) 已按预览版写好。磁盘上的数据格式会在后续页面中说明；序列化与校验见[序列化](/zh/reference/serialization)。
+[API](/zh/reference/api) 已按预览版写好。磁盘上的数据格式会在后续页面中说明；序列化与校验见[序列化用法](/zh/reference/serialization)。
 
 ## 接下来
 

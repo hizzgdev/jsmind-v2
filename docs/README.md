@@ -39,11 +39,14 @@ docs/
 
 ## 参考
 
+参考分两组，名字相近但职责不同：`API` 组由已发布的类型声明 `dist/jsmind.d.ts` 自动生成，只列类、接口、方法的签名，页头标注 `Do not edit by hand`；`功能说明` 组是手写的任务指南，把 API、命令行和行为语义串起来讲一件事怎么用。因此「序列化」「图片导出」各出现两次——类型参考页叫「序列化」「图片导出」，用法页叫「序列化用法」「导出图片用法」：前者看类型长什么样，后者看怎么把事做成，不是重复。
+
 - [API 快速上手（英文）](https://developers.jsmind.online/docs/en/reference/api) · [中文](https://developers.jsmind.online/docs/zh/reference/api) — 公开 API 预览
 - [节点内容（英文）](https://developers.jsmind.online/docs/en/reference/node-content) · [中文](https://developers.jsmind.online/docs/zh/reference/node-content) — 节点内容类型与创建
 - [节点移动（英文）](https://developers.jsmind.online/docs/en/reference/node-move) · [中文](https://developers.jsmind.online/docs/zh/reference/node-move) — 节点移动 API
-- [图片导出（英文）](https://developers.jsmind.online/docs/en/reference/image-export) · [中文](https://developers.jsmind.online/docs/zh/reference/image-export) — 导出图片（API + 命令行）
-- [序列化（英文）](https://developers.jsmind.online/docs/en/reference/serialization) · [中文](https://developers.jsmind.online/docs/zh/reference/serialization) — 序列化接口、JSON / FreeMind、校验层
+- [交互（英文）](https://developers.jsmind.online/docs/en/reference/interact) · [中文](https://developers.jsmind.online/docs/zh/reference/interact) — 可选模块 `jsmind/interact` 的鼠标与触摸手势
+- [导出图片用法（英文）](https://developers.jsmind.online/docs/en/reference/image-export) · [中文](https://developers.jsmind.online/docs/zh/reference/image-export) — 导出图片（API + 命令行）
+- [序列化用法（英文）](https://developers.jsmind.online/docs/en/reference/serialization) · [中文](https://developers.jsmind.online/docs/zh/reference/serialization) — 序列化接口、JSON / FreeMind、校验层
 
 ## 设计说明
 
