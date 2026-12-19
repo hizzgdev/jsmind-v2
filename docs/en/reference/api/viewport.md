@@ -18,20 +18,6 @@ This page is generated from the published typings `dist/jsmind.d.ts` with TypeDo
 
 Issues commands that change what is displayed, never what is stored.
 
-### Constructor {#JmCommander.constructor}
-
-```ts
-constructor(view: JmViewHandle)
-```
-
-Creates a commander.
-
-**Parameters**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| `view` | `JmViewHandle` | The view's capabilities. |
-
 ### centerOn {#JmCommander.centerOn}
 
 ```ts

@@ -18,20 +18,6 @@ jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时�
 
 发出只改变显示、不改变已存数据的命令。
 
-### 构造函数 {#JmCommander.constructor}
-
-```ts
-constructor(view: JmViewHandle)
-```
-
-创建一个命令对象。
-
-**参数**
-
-| 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `view` | `JmViewHandle` | 视图提供的能力。 |
-
 ### centerOn {#JmCommander.centerOn}
 
 ```ts

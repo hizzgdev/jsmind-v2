@@ -30,6 +30,7 @@ export class JmCommander {
     /**
      * Creates a commander.
      *
+     * @internal Callers receive `jm.commander` from the facade; they do not construct one.
      * @param view - The view's capabilities.
      */
     constructor(view: JmViewHandle) {
