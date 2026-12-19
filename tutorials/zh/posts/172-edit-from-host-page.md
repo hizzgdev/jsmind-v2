@@ -23,7 +23,7 @@ import sampleMap from '../../assets/172-agenda.zh.json?url'
 
 ## 你将做成什么
 
-1. 用 `hitTarget` 知道点到了哪个节点（选中状态由你的页面自己保存）
+1. 用 `hitTarget` 知道点到了哪个节点（选中集合由库保存，用 `selectNodes` / `getSelectedNodeIds` 读写）
 2. 用输入框改文字（`NodeContent.createText`）
 3. 用按钮添加 / 删除子节点
 4. （可选）打开 `editing` 组，在图上拖拽调整结构

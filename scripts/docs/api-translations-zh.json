@@ -808,9 +808,6 @@
   "JmToneStateLayer.textColor": {
     "summary": "该状态下的文本色。可选——省略则保持节点当前的文本色。"
   },
-  "JmViewHandle": {
-    "summary": "应用层可以向视图请求的全部操作。"
-  },
   "JmViewport": {
     "summary": "视图当前看向哪里、把导图放多大，以及盒子能看见多少。"
   },

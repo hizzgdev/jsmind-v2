@@ -23,7 +23,7 @@ import sampleMap from '../../assets/172-agenda.en.json?url'
 
 ## What you will make
 
-1. Learn which node was clicked with `hitTarget` (selection is host state)
+1. Learn which node was clicked with `hitTarget` (the selection set is kept by the library; read and write it with `selectNodes` / `getSelectedNodeIds`)
 2. Edit text from an input (`NodeContent.createText`)
 3. Add or remove child nodes with buttons
 4. Optionally enable the `editing` group for drag-to-move
