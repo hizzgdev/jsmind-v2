@@ -72,7 +72,7 @@ Turning `editing` on is explicit, because the default `groups` still does not in
 attach(jm, { groups: ['viewport', 'browse', 'editing'] });
 ```
 
-With both `viewport` and `editing` enabled, a drag on a non-root node moves it instead of panning, a drag on the background or the root still pans, and a double-click on the background still fits. Double-click to edit a node's text is not part of this release.
+With both `viewport` and `editing` enabled, a drag on a non-root node moves it instead of panning, a drag on the background or the root still pans, and a double-click on the background still fits. In-map double-click text editing is out of scope: the editing UI belongs to the host.
 
 ## Related pages
 
