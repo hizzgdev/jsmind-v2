@@ -1342,6 +1342,187 @@ describe('JsMind', async () => {
         }
     });
 
+    it('does not paint a refresh that was queued while open and starts after the close', async () => {
+        for (const change of ['content', 'style'] as const) {
+            const originalMeasureElement = DomUtility.measureElement;
+            const { reasons, restore: stopTracking } = trackUnhandledRejections();
+            let hold = false;
+            let measured = false;
+            let release: () => void = () => {};
+            try {
+                const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+                const mind = buildMap('Queued ' + change);
+                mind.addNode(JmNodeContent.createText('Other'), { parentId: 'shared_root' }, { nodeId: 'shared_other' });
+                await jm.open(mind);
+                assert.strictEqual(paintedNodeCount(), 3);
+
+                // The blocker: a content change whose measurement stops, so every
+                // measurement queued after it waits.
+                DomUtility.measureElement = async (element: HTMLElement): Promise<DOMRect> => {
+                    if (hold && element.getAttribute('data-jm-node-id') === 'shared_other') {
+                        measured = true;
+                        await new Promise<void>((resolve) => {
+                            release = resolve;
+                        });
+                    }
+                    return stubRect(60, 20);
+                };
+                hold = true;
+                const other = mind.findNodeById('shared_other');
+                assert.ok(other, 'the other node should be findable by id');
+                other.content = JmNodeContent.createText('Other, edited');
+                await waitFor(() => measured, 'the blocking measurement to start');
+
+                const child = mind.findNodeById('shared_child');
+                assert.ok(child, 'the child should be findable by id');
+                if (change === 'content') {
+                    child.content = JmNodeContent.createText('Child, edited');
+                } else {
+                    child.style = { tone: JmTone.Danger };
+                }
+                // Delivery is a timer, and a style repaint waits one more frame
+                // before it queues its measurement. Both happen while the map is
+                // still open.
+                await new Promise((resolve) => setTimeout(resolve, 40));
+
+                jm.close();
+                assert.strictEqual(paintedNodeCount(), 0, 'the close must empty the canvas');
+                hold = false;
+                release();
+
+                await new Promise((resolve) => setTimeout(resolve, 60));
+
+                assert.strictEqual(paintedNodeCount(), 0, 'a queued ' + change + ' refresh must not paint the closed map back');
+                assert.strictEqual(viewRoot().querySelectorAll('.jsmind-node-expander').length, 0,
+                    'a queued ' + change + ' refresh must not put an expander back');
+                assert.strictEqual(paintedLineCount(), 0, 'a queued ' + change + ' refresh must not draw lines back');
+                assert.deepStrictEqual(reasons, [], 'a refresh whose map is gone must not reject');
+            } finally {
+                DomUtility.measureElement = originalMeasureElement;
+                stopTracking();
+            }
+        }
+    });
+
+    it('does not paint a queued refresh of a closed map beside the next map', async () => {
+        for (const change of ['content', 'style'] as const) {
+            const originalMeasureElement = DomUtility.measureElement;
+            const { reasons, restore: stopTracking } = trackUnhandledRejections();
+            let hold = false;
+            let measured = false;
+            let release: () => void = () => {};
+            try {
+                const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+                const mind = buildMap('Queued ' + change + ', next map');
+                mind.addNode(JmNodeContent.createText('Other'), { parentId: 'shared_root' }, { nodeId: 'shared_other' });
+                await jm.open(mind);
+
+                DomUtility.measureElement = async (element: HTMLElement): Promise<DOMRect> => {
+                    if (hold && element.getAttribute('data-jm-node-id') === 'shared_other') {
+                        measured = true;
+                        await new Promise<void>((resolve) => {
+                            release = resolve;
+                        });
+                    }
+                    return stubRect(60, 20);
+                };
+                hold = true;
+                const other = mind.findNodeById('shared_other');
+                assert.ok(other, 'the other node should be findable by id');
+                other.content = JmNodeContent.createText('Other, edited');
+                await waitFor(() => measured, 'the blocking measurement to start');
+
+                const child = mind.findNodeById('shared_child');
+                assert.ok(child, 'the child should be findable by id');
+                if (change === 'content') {
+                    child.content = JmNodeContent.createText('Child, edited');
+                } else {
+                    child.style = { tone: JmTone.Danger };
+                }
+                await new Promise((resolve) => setTimeout(resolve, 40));
+
+                jm.close();
+                const next = new JmMind({ name: 'Next' }, { rootNodeId: 'next_root' });
+                next.addNode(JmNodeContent.createText('Next'), { parentId: 'next_root' }, { nodeId: 'next_child' });
+                const opening = jm.open(next);
+                hold = false;
+                release();
+                await opening;
+                await new Promise((resolve) => setTimeout(resolve, 60));
+
+                assert.strictEqual(paintedNodeCount(), 2, 'a queued ' + change + ' refresh must not paint the old map beside the next one');
+                assert.strictEqual(viewRoot().querySelectorAll('[data-jm-node-id="shared_child"]').length, 0,
+                    'the old node must not appear with the next map');
+                assert.strictEqual(viewRoot().querySelectorAll('[data-jm-node-id="shared_other"]').length, 0);
+                assert.strictEqual(paintedLineCount(), 1);
+                assert.deepStrictEqual(reasons, [], 'a refresh whose map is gone must not reject');
+                jm.close();
+            } finally {
+                DomUtility.measureElement = originalMeasureElement;
+                stopTracking();
+            }
+        }
+    });
+
+    it('does not duplicate a node when a queued refresh of a closed map meets the same map reopened', async () => {
+        for (const change of ['content', 'style'] as const) {
+            const originalMeasureElement = DomUtility.measureElement;
+            const { reasons, restore: stopTracking } = trackUnhandledRejections();
+            let hold = false;
+            let measured = false;
+            let release: () => void = () => {};
+            try {
+                const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+                const mind = buildMap('Queued ' + change + ', reopened');
+                mind.addNode(JmNodeContent.createText('Other'), { parentId: 'shared_root' }, { nodeId: 'shared_other' });
+                await jm.open(mind);
+
+                DomUtility.measureElement = async (element: HTMLElement): Promise<DOMRect> => {
+                    if (hold && element.getAttribute('data-jm-node-id') === 'shared_other') {
+                        measured = true;
+                        await new Promise<void>((resolve) => {
+                            release = resolve;
+                        });
+                    }
+                    return stubRect(60, 20);
+                };
+                hold = true;
+                const other = mind.findNodeById('shared_other');
+                assert.ok(other, 'the other node should be findable by id');
+                other.content = JmNodeContent.createText('Other, edited');
+                await waitFor(() => measured, 'the blocking measurement to start');
+
+                const child = mind.findNodeById('shared_child');
+                assert.ok(child, 'the child should be findable by id');
+                if (change === 'content') {
+                    child.content = JmNodeContent.createText('Child, edited');
+                } else {
+                    child.style = { tone: JmTone.Danger };
+                }
+                await new Promise((resolve) => setTimeout(resolve, 40));
+
+                jm.close();
+                const opening = jm.open(mind);
+                hold = false;
+                release();
+                await opening;
+                await new Promise((resolve) => setTimeout(resolve, 60));
+
+                assert.strictEqual(paintedNodeCount(), 3, 'a queued ' + change + ' refresh must not paint a node twice');
+                for (const id of ['shared_root', 'shared_child', 'shared_other']) {
+                    assert.strictEqual(viewRoot().querySelectorAll('.jsmind-node[data-jm-node-id="' + id + '"]').length, 1,
+                        id + ' should be painted once');
+                }
+                assert.strictEqual(paintedLineCount(), 2);
+                assert.deepStrictEqual(reasons, [], 'a queued refresh must not reject when the same map is reopened');
+                jm.close();
+            } finally {
+                DomUtility.measureElement = originalMeasureElement;
+                stopTracking();
+            }
+        }
+    });
+
     it('does not paint a node added to a map that is closed while it is measured', async () => {
         const originalMeasureElement = DomUtility.measureElement;
         DomUtility.measureElement = async (): Promise<DOMRect> => stubRect(60, 20);
