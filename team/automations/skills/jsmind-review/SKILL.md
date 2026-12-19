@@ -354,9 +354,9 @@ addition, so a body that counts it as new is off by one against its own parenthe
   `jm.commander` returns and the only reachable path; `JmViewHandle` is internal. A PR that makes a command throw and
   documents it only on `JmViewHandle` leaves the generated page's `JmCommander` section silent, or listing only the
   reasons it used to throw when the new guard fires before them - and `JmCommander.getViewport`'s `@returns` drifts
-  the same way. The same method documented twice on one page is where they disagree: diff the `## JmCommander` half
-  of `docs/*/reference/api/viewport.md` against the `## JmViewHandle` half, and require the commander JSDoc plus the
-  `JmCommander.*` keys in `scripts/docs/api-translations-zh.json` and a `docs:api` rerun.
+  the same way. The same method documented twice on one page is where they disagree: check the `JmCommander` JSDoc
+  against the `JmCommander.*` keys in `scripts/docs/api-translations-zh.json`, and require a `docs:api` rerun so the
+  generated `## JmCommander` section of `docs/*/reference/api/viewport.md` matches.
 
 - **A rework round that rebases onto a newer master and silently reverts a sibling fix.** A branch cut before a fix merged, rebased afterwards, resolves the conflict in the fix's file by keeping its own older copy - so the PR is green, its own tests were rewritten to match, and the diff quietly deletes merged work. The tell is a `src/` file in the PR's file list that the issue did not ask to touch: `git diff origin/master -- <that file>` should be empty and is not, and the deleted test declarations (`git diff origin/master -- __tests__ | grep -E '^-\s*(test|it)\('`) name the fix. Reproduce the fixed bug's original sequence against the head's own source (import the head module in a probe) instead of arguing from the diff, and require master's file plus its tests and their JSDoc back.
 - **A spec that moved after the head was pushed.** Compare the issue's `updatedAt` against the head commit's

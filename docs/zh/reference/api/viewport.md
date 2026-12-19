@@ -287,7 +287,7 @@ zoomTo(scale: number, anchor?: JmViewportAnchor): void
 
 模式是构造选项，之后永不改变。接管会把手上的滚动偏移折进视口原点并替换 `overflow`，所以退回去会移动画面、也会丢掉手势的位置；而在读者手下往前切，是同一个跳动换了个方向。
 
-在 `'native'` 模式下库完全不移动导图：`JmViewHandle` 上的五条命令会抛错，而不是悄悄什么都不做；`getViewport()` 报恒等值。
+在 `'native'` 模式下库完全不移动导图：五条视口命令会抛错，而不是悄悄什么都不做；`getViewport()` 报恒等值。
 
 ## JmViewportAnchor {#JmViewportAnchor}
 
