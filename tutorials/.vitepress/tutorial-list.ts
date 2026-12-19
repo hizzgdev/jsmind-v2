@@ -10,6 +10,8 @@ import type { ContentData } from 'vitepress';
 
 /** One row on a tutorials index page. */
 export interface TutorialListItem {
+    /** Frontmatter `id`, the prefix of the post's asset names. */
+    id: string;
     title: string;
     /** Publish date (`YYYY-MM-DD`), the sort key. */
     date: string;
@@ -43,7 +45,7 @@ export function toTutorialList(raw: ContentData[]): TutorialListItem[] {
         const tags = Array.isArray(post.frontmatter.tags)
             ? post.frontmatter.tags.map((tag) => String(tag))
             : [];
-        items.push({ title, date, updated, tags, url: post.url });
+        items.push({ id: asId(post.frontmatter.id, post.url), title, date, updated, tags, url: post.url });
     }
     return items.sort((a, b) => {
         const dates = b.date.localeCompare(a.date);
@@ -53,6 +55,20 @@ export function toTutorialList(raw: ContentData[]): TutorialListItem[] {
 
 function asString(value: unknown): string | null {
     return typeof value === 'string' && value !== '' ? value : null;
+}
+
+/**
+ * The prefix a post's assets are named after: frontmatter `id`, or the digits
+ * its file name starts with when a post was written without one.
+ */
+function asId(value: unknown, url: string): string {
+    const declared = asString(value);
+    if (declared !== null) {
+        return declared;
+    }
+    const name = url.slice(url.lastIndexOf('/') + 1);
+    const digits = /^(\d+)-/.exec(name);
+    return digits === null ? '' : digits[1];
 }
 
 function asDate(value: unknown): string | null {

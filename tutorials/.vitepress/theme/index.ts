@@ -2,6 +2,7 @@ import DefaultTheme from 'vitepress/theme';
 import { inBrowser, useData } from 'vitepress';
 import type { Theme } from 'vitepress';
 import { h, watchEffect } from 'vue';
+import { tagTone } from '../tutorial-entry';
 import './custom.css';
 
 /** Persists the last chosen locale so `/tutorials/` can restore it. */
@@ -23,6 +24,12 @@ export const AI_ASSISTANCE_NOTICE_CLASS = 'jsmind-docs-ai-notice';
 
 /** Class of the "last updated" line shown at the foot of a tutorial page. */
 export const LAST_UPDATED_CLASS = 'jsmind-docs-last-updated';
+
+/** Class of the tag row shown above a tutorial's title. */
+export const TUTORIAL_TAGS_CLASS = 'tutorial-tags';
+
+/** Class of one tag inside that row. */
+export const TUTORIAL_TAG_CLASS = 'tutorial-tag';
 
 /** Locale text for the "last updated" line. */
 export const LAST_UPDATED_LABEL = {
@@ -57,6 +64,11 @@ function updatedDate(frontmatter: Record<string, unknown>): string | null {
     return null;
 }
 
+/** The tags a tutorial declares, as strings; none when it declares no list. */
+function postTags(frontmatter: Record<string, unknown>): string[] {
+    return Array.isArray(frontmatter.tags) ? frontmatter.tags.map((tag) => String(tag)) : [];
+}
+
 /**
  * The tutorials share the docs site's language key and notice, so a reader who
  * switched language in one site is greeted in the same language by the other.
@@ -74,6 +86,20 @@ const theme: Theme = {
             // sentence computed out here would be frozen at the first render
             // and would not follow a language switch.
             'layout-bottom': () => h('p', { class: AI_ASSISTANCE_NOTICE_CLASS }, noticeForLocale(localeIndex.value)),
+            // The tag chips above the title, the same stamped chips the index
+            // rows carry. It reads frontmatter `tags`, so a post that declares
+            // none renders nothing rather than an empty row.
+            'doc-before': () => {
+                const tags = postTags(frontmatter.value as Record<string, unknown>);
+                if (tags.length === 0) {
+                    return null;
+                }
+                return h('p', { class: TUTORIAL_TAGS_CLASS }, tags.map((tag) => h(
+                    'span',
+                    { class: `${TUTORIAL_TAG_CLASS} ${tagTone(tag)}` },
+                    tag
+                )));
+            },
             // The "last updated" line sits at the foot of the article, just
             // above the prev/next navigation, the same place VitePress puts
             // its own `lastUpdated`. It reads `frontmatter.updated`, falling
