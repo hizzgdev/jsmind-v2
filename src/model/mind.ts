@@ -396,6 +396,137 @@ export class JmMind {
     }
 
     /**
+     * Expands every node in this mind map, including the root.
+     *
+     * @remarks
+     * Sets `folded = false` on each node that is still folded. Nodes already
+     * expanded are left alone. Each node whose `folded` changes reports its
+     * own change. An open view relayouts and redraws at most once, on the next frame,
+     * after this call; the viewport and the selected set are unchanged.
+     */
+    expandAll(): void {
+        this._applyFoldedBatch(() => false);
+    }
+
+    /**
+     * Collapses the map so only the root and its direct children stay visible.
+     *
+     * @remarks
+     * The root is expanded. Every other node is folded, including leaves. Each
+     * node whose `folded` changes reports its own change. An open view
+     * relayouts and redraws at most once, on the next frame, after this call;
+     * the viewport and the selected set are unchanged.
+     */
+    collapseAll(): void {
+        this._applyFoldedBatch((node) => node !== this._root);
+    }
+
+    /**
+     * Expands nodes shallower than `depth` and folds the nodes at `depth`.
+     *
+     * @remarks
+     * The root's direct children are level 1. The root is always expanded.
+     * Nodes whose level is less than `depth` are expanded. Nodes whose level
+     * equals `depth` are folded. The walk stops at `depth`, so deeper nodes
+     * are not visited and keep whatever `folded` they already had. Each node
+     * whose `folded` changes reports its own change. An open view relayouts
+     * and redraws at most once, on the next frame, after this call; the
+     * viewport and the selected set are unchanged.
+     *
+     * @param depth - Target level; must be an integer >= 1.
+     * @throws {@link JsMindError} If `depth` is not an integer >= 1. No node
+     * is changed in that case.
+     */
+    expandToDepth(depth: number): void {
+        if (!Number.isInteger(depth) || depth < 1) {
+            throw new JsMindError(`depth must be an integer >= 1, got ${String(depth)}`);
+        }
+
+        const changes: Array<{ node: JmNode; folded: boolean }> = [];
+        const visit = (node: JmNode, level: number): void => {
+            const target = level >= depth;
+            if (node.folded !== target) {
+                changes.push({ node, folded: target });
+            }
+            if (level < depth) {
+                for (const child of node.children) {
+                    visit(child, level + 1);
+                }
+            }
+        };
+
+        visit(this._root, 0);
+        this._writeFoldedChanges(changes);
+    }
+
+    /**
+     * Expands a node and every ancestor on the way up to the root.
+     *
+     * @remarks
+     * The node's descendants and other branches are left alone. Each node
+     * whose `folded` changes reports its own change. An open view relayouts
+     * and redraws at most once, on the next frame, after this call; the
+     * viewport and the selected set are unchanged.
+     *
+     * Existence is checked with the map's own keys, the same way
+     * `centerOn` does: a prototype name such as `constructor` is not a node.
+     *
+     * @param nodeId - Id of a node in this mind map.
+     * @throws {@link JsMindError} If `nodeId` is not in this mind map. No
+     * node is changed in that case.
+     */
+    expandToNode(nodeId: string): void {
+        if (!Object.prototype.hasOwnProperty.call(this._nodes, nodeId)) {
+            throw new JsMindError(`node[id=${nodeId}] does not exist`);
+        }
+
+        const changes: Array<{ node: JmNode; folded: boolean }> = [];
+        let current: JmNode | null = this._nodes[nodeId];
+        while (current) {
+            if (current.folded !== false) {
+                changes.push({ node: current, folded: false });
+            }
+            current = current.parent;
+        }
+        this._writeFoldedChanges(changes);
+    }
+
+    /**
+     * Collects every node whose `folded` differs from a target and writes it.
+     *
+     * @param targetFolded - Returns the folded value this node should have.
+     * @private
+     */
+    private _applyFoldedBatch(targetFolded: (node: JmNode) => boolean): void {
+        const changes: Array<{ node: JmNode; folded: boolean }> = [];
+        for (const node of Object.values(this._nodes)) {
+            const next = targetFolded(node);
+            if (node.folded !== next) {
+                changes.push({ node, folded: next });
+            }
+        }
+        this._writeFoldedChanges(changes);
+    }
+
+    /**
+     * Writes each collected `folded` change through the node's managed form.
+     *
+     * @remarks
+     * The write goes through the wrapper `nodeManager.manage` hands to
+     * callers, so each node reports its own `folded` change, the same way a
+     * caller's `node.folded = ...` does. Writing the raw node stored in
+     * `_nodes` would change the value without reporting anything.
+     *
+     * @param changes - Nodes that need `folded` changed, with the new value.
+     * @private
+     */
+    private _writeFoldedChanges(changes: Array<{ node: JmNode; folded: boolean }>): void {
+        for (const change of changes) {
+            this.lite(change.node).folded = change.folded;
+        }
+    }
+
+    /**
      * Adds a node to a new parent at a specific position.
      *
      * @private

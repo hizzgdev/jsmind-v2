@@ -208,6 +208,10 @@ Structure, edges, and the document's style. Locators are ids only. Use ids from 
 | `add-edge` | `--source-id <id> --target-id <id> [--type link] [--label <text>]` | Add a relation | — |
 | `remove-edge` | `--edge-id <id>` | Remove a relation | — |
 | `set-style` | `--default-tone <tone>` | The document's style (`mind.style`): the tone untoned nodes wear | `Since: 2.1.0` |
+| `expand-all` | — | Expand every node | — |
+| `collapse-all` | — | Collapse so only the root and its first-level children stay visible | — |
+| `expand-to-depth` | `--depth <n>` | Expand to a depth (root children are level 1) | — |
+| `expand-to-node` | `--node-id <id>` | Expand a node and every ancestor up to the root | — |
 
 Every mutating subcommand validates the result and rolls back on failure. `--dry-run`, `--output`, and `--backup` are available on these writes.
 
@@ -302,6 +306,39 @@ The document's style (`mind.style`): one declaration every node without an overr
 `defaultTone` is the tone an untoned node wears. Precedence is `node.style.tone` over `mind.style.defaultTone` over `"default"`, and lines follow the same fallback. The field stores a tone **name**, not a palette, so a `tones` override keeps applying to it.
 
 `--dry-run`, `--output`, and `--backup` work as on every other mutating command.
+
+
+### `mind expand-all`
+
+```
+jsmind mind expand-all <file>
+```
+
+Expand every node, including the root. Writes `folded: false` on each node that is still folded. `--dry-run`, `--output`, and `--backup` work as on every other mutating command.
+
+### `mind collapse-all`
+
+```
+jsmind mind collapse-all <file>
+```
+
+Collapse the map so only the root and its direct children stay visible. The root is expanded; every other node is folded, including leaves. `--dry-run`, `--output`, and `--backup` work as on every other mutating command.
+
+### `mind expand-to-depth`
+
+```
+jsmind mind expand-to-depth <file> --depth <n>
+```
+
+Expand to a depth. The root's direct children are level 1. Nodes shallower than `--depth` are expanded; nodes at `--depth` are folded; deeper nodes keep their previous `folded` value. `--depth` is required and must be an integer >= 1 — anything else is a usage error and the file is unchanged.
+
+### `mind expand-to-node`
+
+```
+jsmind mind expand-to-node <file> --node-id <id>
+```
+
+Expand the named node and every ancestor up to the root. Descendants and other branches are left alone. `--node-id` is required; an id that is not in the file is an invalid-data error (`1`) and the file is unchanged.
 
 ## `node`
 

@@ -32,6 +32,15 @@ export class JmMindChangeCoordinator extends JmMindObserver {
     private repaintScheduled = false;
 
     /**
+     * The map whose `folded` changes are waiting for the next frame, or null
+     * while none is waiting.
+     */
+    private pendingFoldMind: JmMind | null = null;
+
+    /** Whether a fold relayout has already been scheduled for the next frame. */
+    private foldRelayoutScheduled = false;
+
+    /**
      * The measurement pass in flight, and the ones queued behind it.
      *
      * @remarks
@@ -71,6 +80,50 @@ export class JmMindChangeCoordinator extends JmMindObserver {
             ()=>undefined
         );
         return pass;
+    }
+
+    /**
+     * Queues a refresh that repaints nodes, and skips it if its rendering is gone.
+     *
+     * @remarks
+     * The queued work can start long after the change was accepted, because it
+     * waits for every measurement queued before it. By then the map may have
+     * been closed, and `clear` has forgotten the nodes' elements. A refresh
+     * that finds no element creates one, so starting it after the close would
+     * paint the closed map back - or, if the same map was opened again, paint
+     * the node a second time.
+     *
+     * The rendering count the refresh itself reads is taken when it starts, so
+     * it cannot see a close that happened while the refresh was still queued.
+     * The count is therefore taken by the caller when the change is accepted,
+     * and compared here, when the work starts.
+     *
+     * @param mind - The map the change came from.
+     * @param rendering - The rendering count when the change was accepted.
+     * @param work - The refresh to run.
+     *
+     * @private
+     */
+    private _queueRefresh(mind: JmMind, rendering: number, work: () => Promise<void>): Promise<void> {
+        return this._queueMeasurement(()=>{
+            if (!this._isStillRendered(mind, rendering)) {
+                return Promise.resolve();
+            }
+            return work();
+        });
+    }
+
+    /**
+     * Whether `mind` is still on screen in the rendering `rendering` names.
+     *
+     * @param mind - The map to ask about.
+     * @param rendering - The rendering count read when the change was accepted.
+     * @returns True while that rendering of that map is the one on screen.
+     *
+     * @private
+     */
+    private _isStillRendered(mind: JmMind, rendering: number): boolean {
+        return this.activeMind === mind && this.view.renderingCount === rendering;
     }
 
     /**
@@ -130,8 +183,13 @@ export class JmMindChangeCoordinator extends JmMindObserver {
             return;
         }
         this.view.applyTheme(mind);
-        await this._queueMeasurement(()=>this.view.refreshNodesStyle(Object.values(mind._nodes)));
-        if (this.activeMind !== mind) {
+        // Taken when the change is accepted, not when the refresh starts: the
+        // refresh may be queued behind another measurement and only start after
+        // the map was closed, and a count read then would already be the one
+        // after the close. See {@link _queueRefresh}.
+        const rendering = this.view.renderingCount;
+        await this._queueRefresh(mind, rendering, ()=>this.view.refreshNodesStyle(Object.values(mind._nodes)));
+        if (!this._isStillRendered(mind, rendering)) {
             return;
         }
         this.arranger.calculate(mind);
@@ -154,7 +212,21 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         // theme's padding, font size and line height. Applying it later would
         // lay the map out to the previous theme's geometry.
         this.view.applyTheme(mind);
-        await this._queueMeasurement(()=>this.view.measureNodeSizes(mind));
+        const rendering = this.view.renderingCount;
+        await this._queueMeasurement(()=>{
+            // Closed, or replaced, while this measurement waited its turn: the
+            // map is not the one on screen any more, so do not start painting it.
+            if (this.activeMind !== mind || this.view.renderingCount !== rendering) {
+                return Promise.resolve();
+            }
+            return this.view.measureNodeSizes(mind);
+        });
+        // Measuring waited a frame, and a frame is long enough for the map to be
+        // closed or replaced. The rendering count also catches the same map
+        // being opened again, which the active map alone cannot tell apart.
+        if (this.activeMind !== mind || this.view.renderingCount !== rendering) {
+            return;
+        }
         this.arranger.calculate(mind);
         await this.view.settle(mind);
         if (this.arranger instanceof MindmapArranger) {
@@ -170,6 +242,7 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         // view.
         this.activeMind = null;
         this.pendingStyleNodes.clear();
+        this.pendingFoldMind = null;
         mind.observerManager.removeObserver(this);
         this.view.clear(mind);
     }
@@ -182,11 +255,10 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         await this._queueMeasurement(()=>this.view.measureNodeSize(event.node));
         // Measuring waited a frame, and a frame is long enough for the map to be
         // closed or replaced. The measurement has by now created this node's
-        // element, which `clear` could not reach - it walked a model the element
-        // did not exist under yet - so the element is sitting on a canvas that
-        // no longer shows this map. Release it here, where the event still names
-        // the node: settling instead would place it, or throw in `placeNode` on
-        // the elements `clear` already released.
+        // element after the close emptied the nodes layer, so the element is
+        // sitting on a canvas that no longer shows this map. Release it here,
+        // where the event still names the node: settling instead would place it,
+        // or throw in `placeNode` on the elements `clear` already released.
         if (this.activeMind !== mind) {
             this.view.releaseNode(event.node);
             return;
@@ -200,11 +272,14 @@ export class JmMindChangeCoordinator extends JmMindObserver {
 
     async onNodeRemoved(mind: JmMind, event: JmMindEventDataOnNodeRemoved): Promise<void> {
         debug('onNodeRemoved', mind.meta.name, event);
-        // The model has already dropped the node and its subtree, so `clear` -
-        // which walks the model - can never reach what was painted for them.
-        // Releasing them here, while the event still names them, is what keeps a
-        // deleted node off the canvas: otherwise deleting a node and then
-        // reopening the map leaves a ghost sitting beside the new rendering.
+        // A map that is closed or replaced has already had its layers emptied,
+        // so there is nothing left to release, and nothing to lay out.
+        if (this.activeMind !== mind) {
+            return;
+        }
+        // The model has already dropped the node and its subtree, so what was
+        // painted for them is released here, while the event still names them.
+        // Otherwise deleting a node leaves it on the canvas of the open map.
         const pending = this.pendingStyleNodes.get(mind);
         if (pending) {
             const removedIds = new Set(event.removedNodeIds);
@@ -218,7 +293,11 @@ export class JmMindChangeCoordinator extends JmMindObserver {
             }
         }
         this.view.releaseNode(event.node);
-        if (this.activeMind !== mind) {
+        if (!this.view.isSettled(mind)) {
+            // The map was closed and opened again before this removal arrived,
+            // and the new open is still measuring. Settling now would place
+            // nodes that have no elements yet; the open settles the map, with
+            // this removal already in the model, once it has measured them.
             return;
         }
         // The nodes that stayed close over the hole the removed subtree left,
@@ -234,6 +313,12 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         // node event a caller makes in a loop (recolouring a whole map), and that
         // dump prints the entire node graph per call - enough to bury the console
         // it is meant to help.
+        // Checked before the style is recorded: a style change that arrives
+        // after its map was closed or replaced must not be remembered as a
+        // pending repaint.
+        if (this.activeMind !== mind) {
+            return;
+        }
         if (event.property === 'style') {
             let pending = this.pendingStyleNodes.get(mind);
             if (!pending) {
@@ -244,7 +329,13 @@ export class JmMindChangeCoordinator extends JmMindObserver {
             this._scheduleStyleRepaint();
             return;
         }
-        if (this.activeMind !== mind) {
+        if (event.property === 'folded') {
+            // Deferred like a style change: a batch fold writes one node after
+            // another, and laying the map out per write would recalculate and
+            // settle the whole map once per node. The changes are coalesced
+            // into one pass on the next frame instead.
+            this.pendingFoldMind = mind;
+            this._scheduleFoldRelayout();
             return;
         }
         if (event.property === 'content') {
@@ -252,11 +343,48 @@ export class JmMindChangeCoordinator extends JmMindObserver {
             // returns the cached box when the element already exists. The new
             // width is only visible after the text is written and the node is
             // measured again, unscaled, before the layout runs.
-            await this._queueMeasurement(()=>this.view.refreshNodeContent(event.node));
-            if (this.activeMind !== mind) {
+            const rendering = this.view.renderingCount;
+            await this._queueRefresh(mind, rendering, ()=>this.view.refreshNodeContent(event.node));
+            if (!this._isStillRendered(mind, rendering)) {
                 return;
             }
         } else if (event.property !== 'folded' && event.property !== 'side') {
+            return;
+        }
+        this.arranger.calculate(mind);
+        await this.view.settle(mind);
+    }
+
+    /**
+     * Lays the map out once, on the next frame, for the `folded` changes
+     * collected since the last frame.
+     *
+     * @private
+     */
+    private _scheduleFoldRelayout(): void {
+        if (this.foldRelayoutScheduled) {
+            return;
+        }
+        this.foldRelayoutScheduled = true;
+        requestAnimationFrame(() => {
+            void this._relayoutFoldedMind();
+        });
+    }
+
+    /**
+     * Runs the one layout pass and page update for the pending `folded` changes.
+     *
+     * @remarks
+     * A frame is long enough for the map to be closed or replaced, so the pass
+     * only runs while the map the changes came from is still the one on screen.
+     *
+     * @private
+     */
+    private async _relayoutFoldedMind(): Promise<void> {
+        this.foldRelayoutScheduled = false;
+        const mind = this.pendingFoldMind;
+        this.pendingFoldMind = null;
+        if (!mind || this.activeMind !== mind) {
             return;
         }
         this.arranger.calculate(mind);
@@ -307,12 +435,16 @@ export class JmMindChangeCoordinator extends JmMindObserver {
             return;
         }
         const nodes = [...pending];
-        await this._queueMeasurement(()=>this.view.refreshNodesStyle(nodes));
+        // Taken now, while the map is still the one on screen: the repaint may
+        // wait behind another measurement and start only after a close.
+        const rendering = this.view.renderingCount;
+        await this._queueRefresh(mind, rendering, ()=>this.view.refreshNodesStyle(nodes));
         // Measuring waited a frame, and a frame is long enough for the map to be
         // closed or replaced. The repaint drops what it cannot paint any more,
         // so laying the map out and settling it here would place the nodes of a
-        // map that is gone - under, or over, whatever the view shows now.
-        if (this.activeMind !== mind) {
+        // map that is gone - under, or over, whatever the view shows now. The
+        // rendering count also tells apart the same map opened again.
+        if (!this._isStillRendered(mind, rendering)) {
             return;
         }
         this.arranger.calculate(mind);

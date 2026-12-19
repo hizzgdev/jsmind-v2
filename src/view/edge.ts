@@ -165,6 +165,15 @@ export class JmEdgeView {
         return element;
     }
 
-    private _clearEdges(): void {
+    /**
+     * Empties the edges layer.
+     *
+     * @remarks
+     * Every line is a child of this layer, including the lines of nodes the
+     * model has already dropped, so emptying it removes them all. The layer
+     * itself stays, so the next open can draw into it.
+     */
+    clear(): void {
+        this.container.replaceChildren();
     }
 }

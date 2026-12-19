@@ -153,6 +153,76 @@ addNode(content: JmNodeContent, destOptions: NodeDestinationOptions, nodeOptions
 | `destOptions` | [NodeDestinationOptions](/zh/reference/api/node#NodeDestinationOptions) | 目标位置选项（必填）。 |
 | `nodeOptions` (可选) | [NodeCreationOptions](/zh/reference/api/node#NodeCreationOptions) | 可选的节点创建选项。 |
 
+### collapseAll {#JmMind.collapseAll}
+
+```ts
+collapseAll(): void
+```
+
+折叠导图，使图上只剩根节点和它的直接子节点。
+
+**说明**
+
+根节点展开。其他每个节点都折叠，包括叶子。每个 `folded` 真正改变的节点都会发出它自己的变更事件。打开的视图把这些变更合并起来，在下一帧最多重排、重绘一次；视口和选中集合不变。
+
+### expandAll {#JmMind.expandAll}
+
+```ts
+expandAll(): void
+```
+
+展开这张导图里的每个节点，包括根节点。
+
+**说明**
+
+把仍折叠的节点设为 `folded = false`。已经展开的节点不动。每个 `folded` 真正改变的节点都会发出它自己的变更事件。打开的视图把这些变更合并起来，在下一帧最多重排、重绘一次；视口和选中集合不变。
+
+### expandToDepth {#JmMind.expandToDepth}
+
+```ts
+expandToDepth(depth: number): void
+```
+
+展开浅于 `depth` 的节点，并折叠正好在 `depth` 层的节点。
+
+**说明**
+
+根的直接子节点是第 1 层。根节点始终展开。层数小于 `depth` 的节点展开。层数等于 `depth` 的节点折叠。遍历到 `depth` 层为止，更深的节点不会被访问，保持原来的 `folded`。每个 `folded` 真正改变的节点都会发出它自己的变更事件。打开的视图把这些变更合并起来，在下一帧最多重排、重绘一次；视口和选中集合不变。
+
+**异常**
+
+- `JsMindError` 如果 `depth` 不是大于等于 1 的整数。此时不改任何节点。
+
+**参数**
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `depth` | number | 目标层级；必须是大于等于 1 的整数。 |
+
+### expandToNode {#JmMind.expandToNode}
+
+```ts
+expandToNode(nodeId: string): void
+```
+
+展开某个节点以及一路上直到根的全部祖先。
+
+**说明**
+
+这个节点的子孙和其他分支不动。每个 `folded` 真正改变的节点都会发出它自己的变更事件。打开的视图把这些变更合并起来，在下一帧最多重排、重绘一次；视口和选中集合不变。
+
+是否存在用导图自身的键判断，和 `centerOn` 一样：`constructor` 这类原型上的名字不算节点。
+
+**异常**
+
+- `JsMindError` 如果 `nodeId` 不在这张导图中。此时不改任何节点。
+
+**参数**
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `nodeId` | string | 这张导图中的节点 id。 |
+
 ### findNodeById {#JmMind.findNodeById}
 
 ```ts
