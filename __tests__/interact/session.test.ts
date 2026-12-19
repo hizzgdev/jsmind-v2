@@ -47,8 +47,8 @@ interface CommandLog {
     fitToView: Array<string | undefined>;
     hitPlacement: PlacementCall[];
     dragPlacement: DragPlacementCall[];
-    /** Node ids the `select` command was called with, `null` for a clear. */
-    selectNode: Array<string | null>;
+    /** Node id lists the `select` command was called with, `[]` for a clear. */
+    selectNodes: Array<readonly string[] | null>;
 }
 
 interface MoveCall {
@@ -153,7 +153,7 @@ function stubJm(
         y: 0,
         ...viewport,
     };
-    const log: CommandLog = { zoomTo: [], panBy: [], fitToView: [], hitPlacement: [], dragPlacement: [], selectNode: [] };
+    const log: CommandLog = { zoomTo: [], panBy: [], fitToView: [], hitPlacement: [], dragPlacement: [], selectNodes: [] };
     const commander: InteractCommands = {
         getContainer: () => container,
         getViewport: () => current,
@@ -186,9 +186,10 @@ function stubJm(
         fitToView: (mode) => {
             log.fitToView.push(mode);
         },
-        selectNode: (nodeId) => {
-            log.selectNode.push(nodeId);
+        selectNodes: (nodeIds) => {
+            log.selectNodes.push(nodeIds);
         },
+        getSelectedNodeIds: () => [],
     };
     return {
         jm: { commander, mind },
@@ -639,12 +640,12 @@ describe('interact session', () => {
         bind(jm);
 
         dispatch(nodeEl, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
-        assert.deepStrictEqual(log.selectNode, ['n1'], 'a click on a node selects it');
+        assert.deepStrictEqual(log.selectNodes, [['n1']], 'a click on a node selects it');
 
         dispatch(container, new MouseEvent('click', { bubbles: true, cancelable: true }));
         assert.deepStrictEqual(
-            log.selectNode,
-            ['n1', null],
+            log.selectNodes,
+            [['n1'], []],
             'a click on the empty background clears the selection'
         );
     });
@@ -661,7 +662,7 @@ describe('interact session', () => {
         dispatch(expander, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
 
         assert.strictEqual(node.folded, true, 'the expander click is the fold gesture');
-        assert.deepStrictEqual(log.selectNode, [], 'folding must not select');
+        assert.deepStrictEqual(log.selectNodes, [], 'folding must not select');
     });
 
     it('selects in native mode, where the viewport commands are refused', () => {
@@ -676,10 +677,59 @@ describe('interact session', () => {
 
         dispatch(nodeEl, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
 
-        assert.deepStrictEqual(log.selectNode, ['n1']);
+        assert.deepStrictEqual(log.selectNodes, [['n1']]);
         assert.deepStrictEqual(log.zoomTo, []);
         assert.deepStrictEqual(log.panBy, []);
         assert.deepStrictEqual(log.fitToView, []);
+    });
+
+    it('still selects only the clicked node when Ctrl or Meta is held and no modifier binding exists', () => {
+        const nodeEl = document.createElement('div');
+        nodeEl.className = 'jsmind-node';
+        nodeEl.setAttribute('data-jm-node-id', 'n1');
+        container.append(nodeEl);
+        const { jm, log } = stubJm(container, {}, stubMind({ nodes: { n1: stubNode('n1') } }));
+        bind(jm);
+
+        dispatch(nodeEl, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, ctrlKey: true }));
+        dispatch(nodeEl, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, metaKey: true }));
+
+        assert.deepStrictEqual(log.selectNodes, [['n1'], ['n1']],
+            'a modifier click with no binding for it runs the plain node click');
+    });
+
+    it('runs a host binding with modifiers on a click with exactly those modifiers', () => {
+        const nodeEl = document.createElement('div');
+        nodeEl.className = 'jsmind-node';
+        nodeEl.setAttribute('data-jm-node-id', 'n1');
+        container.append(nodeEl);
+        const { jm, log } = stubJm(container, {}, stubMind({ nodes: { n1: stubNode('n1') } }));
+        const runs: string[] = [];
+        bind(jm, {
+            bindings: [{
+                action: 'click',
+                target: 'node',
+                modifiers: ['ctrl'],
+                run: (context) => {
+                    runs.push(context.hit.target === 'node' ? context.hit.nodeId : 'none');
+                },
+            }],
+        });
+
+        dispatch(nodeEl, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, ctrlKey: true }));
+        assert.deepStrictEqual(runs, ['n1'], 'Ctrl+click runs the modifier binding');
+        assert.deepStrictEqual(log.selectNodes, [], 'Ctrl+click does not run the plain select');
+
+        dispatch(nodeEl, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        assert.deepStrictEqual(runs, ['n1'], 'a plain click does not run the modifier binding');
+        assert.deepStrictEqual(log.selectNodes, [['n1']], 'a plain click is still the single select');
+
+        // Ctrl+Shift is not exactly Ctrl, so it falls back to the plain binding.
+        dispatch(nodeEl, new MouseEvent('click', {
+            bubbles: true, cancelable: true, composed: true, ctrlKey: true, shiftKey: true,
+        }));
+        assert.deepStrictEqual(runs, ['n1']);
+        assert.deepStrictEqual(log.selectNodes, [['n1'], ['n1']]);
     });
 
     it('pans a touch pointer only after it moves 10px', () => {

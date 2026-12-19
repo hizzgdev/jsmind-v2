@@ -439,7 +439,7 @@ describe('JsMind', async () => {
         // The view forgets the map here too, so a command that needs one reports
         // that instead of acting on the map that was just closed.
         assert.throws(
-            () => jm.commander.selectNode('shared_child'),
+            () => jm.commander.selectNodes(['shared_child']),
             /No mind map is currently open/,
             'selecting after close must be refused, not applied to the closed map'
         );
@@ -449,7 +449,7 @@ describe('JsMind', async () => {
             'centring after close must be refused, not applied to the closed map'
         );
         // Clearing a selection is valid in every state, closed included.
-        jm.commander.selectNode(null);
+        jm.commander.selectNodes(null);
 
         // No observer is attached now, so this change stays in the model - the
         // state a caller is in when it reopens the map instead of waiting for a
@@ -1204,7 +1204,7 @@ describe('JsMind', async () => {
         }
     });
 
-    it('selects one node at a time and paints only that node', async () => {
+    it('selects one node with a one-id array and moves the selection to the next', async () => {
         const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
         await jm.open(TEST_MIND);
 
@@ -1214,21 +1214,21 @@ describe('JsMind', async () => {
                 .map((element) => element.getAttribute('data-jm-node-id') ?? '');
 
         assert.deepStrictEqual(selectedIds(), [], 'nothing is selected before a click');
-        assert.strictEqual(jm.commander.getSelectedNodeId(), null);
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), []);
 
-        jm.commander.selectNode(TEST_NODE_1.id);
+        jm.commander.selectNodes([TEST_NODE_1.id]);
         assert.deepStrictEqual(selectedIds(), [TEST_NODE_1.id], 'the selected node wears the state');
-        assert.strictEqual(jm.commander.getSelectedNodeId(), TEST_NODE_1.id);
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), [TEST_NODE_1.id]);
 
-        // Selecting a second node moves the state instead of adding to it: one
-        // highlight is the whole promise of a single-selection model.
-        jm.commander.selectNode(TEST_NODE_2.id);
+        // A one-id array replaces the whole selection, so selecting a second
+        // node this way moves the state instead of adding to it.
+        jm.commander.selectNodes([TEST_NODE_2.id]);
         assert.deepStrictEqual(selectedIds(), [TEST_NODE_2.id], 'the state moves to the second node');
-        assert.strictEqual(jm.commander.getSelectedNodeId(), TEST_NODE_2.id);
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), [TEST_NODE_2.id]);
 
-        jm.commander.selectNode(null);
+        jm.commander.selectNodes(null);
         assert.deepStrictEqual(selectedIds(), [], 'clearing takes the state off');
-        assert.strictEqual(jm.commander.getSelectedNodeId(), null);
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), []);
     });
 
     it('keeps the selection on the same node across a relayout', async () => {
@@ -1249,7 +1249,7 @@ describe('JsMind', async () => {
                 viewRoot().querySelector('.jsmind-node-selected')
                     ?.getAttribute('data-jm-node-id') ?? null;
 
-            jm.commander.selectNode('sel_child');
+            jm.commander.selectNodes(['sel_child']);
             assert.strictEqual(selectedId(), 'sel_child');
 
             // A content change: the map settles again, and the element is
@@ -1290,10 +1290,10 @@ describe('JsMind', async () => {
         const serialize = () => JSON.stringify(JsMind.Serializer.create('json').serialize(jm.mind!));
 
         const before = serialize();
-        jm.commander.selectNode(TEST_NODE_1.id);
+        jm.commander.selectNodes([TEST_NODE_1.id]);
         assert.strictEqual(serialize(), before, 'selecting must not change the serialized map');
 
-        jm.commander.selectNode(null);
+        jm.commander.selectNodes(null);
         assert.strictEqual(serialize(), before, 'clearing must not change it either');
     });
 
@@ -1302,18 +1302,129 @@ describe('JsMind', async () => {
 
         // Clearing is valid in every state, including with no map open: that is
         // the call a click on an empty background makes.
-        jm.commander.selectNode(null);
-        assert.throws(() => jm.commander.selectNode(TEST_NODE_1.id), /No mind map is currently open/);
+        jm.commander.selectNodes(null);
+        assert.throws(() => jm.commander.selectNodes([TEST_NODE_1.id]), /No mind map is currently open/);
 
         await jm.open(TEST_MIND);
         assert.throws(
-            () => jm.commander.selectNode('no_such_node'),
+            () => jm.commander.selectNodes(['no_such_node']),
             /is not in the open mind map/,
             'an id the map does not have is refused instead of silently selecting nothing'
         );
         // An id that only exists on the prototype must not resolve to a node.
-        assert.throws(() => jm.commander.selectNode('constructor'), /is not in the open mind map/);
-        assert.strictEqual(jm.commander.getSelectedNodeId(), null, 'a refused selection selects nothing');
+        assert.throws(() => jm.commander.selectNodes(['constructor']), /is not in the open mind map/);
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), [], 'a refused selection selects nothing');
+    });
+
+    it('selects several nodes at once and replaces the whole selection', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        await jm.open(TEST_MIND);
+
+        const selectedIds = (): string[] =>
+            [...viewRoot().querySelectorAll('.jsmind-node-selected')]
+                .map((element) => element.getAttribute('data-jm-node-id') ?? '')
+                .sort();
+
+        jm.commander.selectNodes([TEST_NODE_1.id, TEST_NODE_2.id]);
+        assert.deepStrictEqual(selectedIds(), [TEST_NODE_1.id, TEST_NODE_2.id].sort(), 'both nodes wear the state');
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), [TEST_NODE_1.id, TEST_NODE_2.id]);
+
+        // The returned array is a copy.
+        const read = jm.commander.getSelectedNodeIds();
+        read.push('tampered');
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), [TEST_NODE_1.id, TEST_NODE_2.id]);
+
+        // A repeated id is kept once, at its first position.
+        jm.commander.selectNodes([TEST_NODE_2.id, TEST_NODE_1.id, TEST_NODE_2.id]);
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), [TEST_NODE_2.id, TEST_NODE_1.id]);
+
+        jm.commander.selectNodes([TEST_NODE_1.id]);
+        assert.deepStrictEqual(selectedIds(), [TEST_NODE_1.id], 'the one-id array leaves only that node');
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), [TEST_NODE_1.id]);
+
+        jm.commander.selectNodes([]);
+        assert.deepStrictEqual(selectedIds(), [], 'an empty array clears');
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), []);
+
+        jm.commander.selectNodes([TEST_NODE_1.id, TEST_NODE_2.id]);
+        jm.commander.selectNodes(null);
+        assert.deepStrictEqual(selectedIds(), [], 'null clears');
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), []);
+    });
+
+    it('clears with an empty array or null when no map is open, and refuses a non-empty one', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        assert.doesNotThrow(() => jm.commander.selectNodes([]));
+        assert.doesNotThrow(() => jm.commander.selectNodes(null));
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), []);
+
+        await jm.open(TEST_MIND);
+        jm.commander.selectNodes([TEST_NODE_1.id]);
+        jm.close();
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), [], 'closing the map clears the selection');
+        assert.doesNotThrow(() => jm.commander.selectNodes([]));
+        assert.doesNotThrow(() => jm.commander.selectNodes(null));
+        assert.throws(() => jm.commander.selectNodes([TEST_NODE_1.id]), /No mind map is currently open/);
+    });
+
+    it('keeps the previous selection when one id is not in the open map', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        await jm.open(TEST_MIND);
+
+        jm.commander.selectNodes([TEST_NODE_1.id, TEST_NODE_2.id]);
+        assert.throws(
+            () => jm.commander.selectNodes([TEST_NODE_11.id, 'no_such_node']),
+            /is not in the open mind map/
+        );
+        assert.deepStrictEqual(
+            jm.commander.getSelectedNodeIds(),
+            [TEST_NODE_1.id, TEST_NODE_2.id],
+            'a refused call leaves the selection as it was'
+        );
+        assert.strictEqual(viewRoot().querySelectorAll('.jsmind-node-selected').length, 2);
+    });
+
+    it('drops a deleted node and its descendants from the selection and keeps the others', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        const mind = new JmMind({ name: 'Delete selection' }, { rootNodeId: 'del_root' });
+        mind.addNode(JmNodeContent.createText('A'), { parentId: 'del_root' }, { nodeId: 'del_a' });
+        mind.addNode(JmNodeContent.createText('A1'), { parentId: 'del_a' }, { nodeId: 'del_a1' });
+        mind.addNode(JmNodeContent.createText('B'), { parentId: 'del_root' }, { nodeId: 'del_b' });
+        await jm.open(mind);
+
+        jm.commander.selectNodes(['del_a', 'del_a1', 'del_b']);
+        mind.removeNode('del_a');
+        await waitFor(() => viewRoot().querySelectorAll('[data-jm-node-id="del_a1"]').length === 0,
+            'the deleted subtree to leave the canvas');
+
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), ['del_b'],
+            'the deleted node and its descendant leave the selection, the other stays');
+        const painted = [...viewRoot().querySelectorAll('.jsmind-node-selected')]
+            .map((element) => element.getAttribute('data-jm-node-id'));
+        assert.deepStrictEqual(painted, ['del_b']);
+    });
+
+    it('keeps several selected nodes painted across a fold and unfold', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        const mind = new JmMind({ name: 'Fold selection' }, { rootNodeId: 'fold_root' });
+        mind.addNode(JmNodeContent.createText('P'), { parentId: 'fold_root' }, { nodeId: 'fold_parent' });
+        mind.addNode(JmNodeContent.createText('C1'), { parentId: 'fold_parent' }, { nodeId: 'fold_c1' });
+        mind.addNode(JmNodeContent.createText('C2'), { parentId: 'fold_parent' }, { nodeId: 'fold_c2' });
+        await jm.open(mind);
+
+        jm.commander.selectNodes(['fold_c1', 'fold_c2']);
+        const parent = mind.findNodeById('fold_parent');
+        assert.ok(parent);
+        parent.folded = true;
+        await waitFor(() => nodeVisibility('fold_c1') === 'hidden', 'the children to be hidden');
+        parent.folded = false;
+        await waitFor(() => nodeVisibility('fold_c1') === 'visible', 'the children to be shown again');
+
+        const painted = [...viewRoot().querySelectorAll('.jsmind-node-selected')]
+            .map((element) => element.getAttribute('data-jm-node-id'))
+            .sort();
+        assert.deepStrictEqual(painted, ['fold_c1', 'fold_c2'], 'both selected nodes come back wearing the class');
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), ['fold_c1', 'fold_c2']);
     });
 
     it('writes only the state colours a tone states', async () => {

@@ -328,34 +328,40 @@ export interface JmViewHandle {
     getContainer(): HTMLElement;
 
     /**
-     * Selects one node, or clears the selection.
+     * Selects a set of nodes, replacing the current selection, or clears it.
      *
      * @remarks
      * Selection is display state, not document state: it paints the selected
-     * style on one node and leaves the model untouched, so it is not written by
-     * `serialize()` and cannot change what a save contains. One node at a time
-     * — selecting a second node takes the state off the first.
+     * style on each selected node and leaves the model untouched, so it is not
+     * written by `serialize()` and cannot change what a save contains. The
+     * array replaces the whole selection — several ids select all of those
+     * nodes at once, `[id]` selects that one node, and a node that was
+     * selected but is not in the array loses the state. `[]` and `null` clear
+     * the selection.
      *
      * The class is re-applied on every settle, so a node that is hidden and
      * shown again by folding an ancestor comes back selected rather than losing
      * the state with an element that was re-created.
      *
-     * @param nodeId - Id of a node in the open mind map, or null to clear.
-     * @throws {@link JsMindError} When this view has not been given a map yet,
-     * or when the id is not one of that map's nodes. `null` never throws.
+     * @param nodeIds - Ids of nodes in the open mind map, or `[]` or null to
+     * clear.
+     * @throws {@link JsMindError} When the array is not empty and this view has
+     * not been given a map yet, or when any id is not one of that map's nodes.
+     * The previous selection is left unchanged. `[]` and `null` never throw.
      *
      * Closing the map clears it here as well, so an id of a map that was
      * closed is no longer one of this view's nodes: the call throws instead of
      * selecting on the last map shown.
      */
-    selectNode(nodeId: string | null): void;
+    selectNodes(nodeIds: readonly string[] | null): void;
 
     /**
-     * Reads which node is selected.
+     * Reads which nodes are selected.
      *
-     * @returns The selected node's id, or null when nothing is selected.
+     * @returns A copy of the selected node ids, in the order they were given.
+     * Empty when nothing is selected.
      */
-    getSelectedNodeId(): string | null;
+    getSelectedNodeIds(): string[];
 
     /**
      * Classifies what sits at an element or a viewport point: a node, its expander, or the background.

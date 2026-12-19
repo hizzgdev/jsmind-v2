@@ -37,6 +37,7 @@ attach(jm, {
     bindings?: Array<{
         action: 'click' | 'dblclick' | 'drag' | 'wheel';
         target?: 'node' | 'expander' | 'background';
+        modifiers?: Array<'ctrl' | 'meta' | 'shift' | 'alt'>;
         command?: 'zoom' | 'pan' | 'fit' | 'toggleFold' | 'moveNode' | 'select';
         run?: (context) => void;
     }>,
@@ -44,6 +45,8 @@ attach(jm, {
 ```
 
 默认的 `groups` 是 `['viewport', 'browse']`。后一组会覆盖前一组里同一个 `action` 和 `target` 的绑定。调用方的 `bindings` 最后生效，覆盖规则相同。事件发生时，带具体 `target` 的规则优先于同一动作下不限目标（省略 `target`）的规则。
+
+绑定可以声明 `modifiers`：只有这些键被按住、且只按住这些键时，这条绑定才执行。`ctrl` 是 Control 键，`meta` 是 Command 键。修饰键属于合并键，所以带 `modifiers` 的绑定不会覆盖同一 `action` 和 `target` 上不带 `modifiers` 的绑定。带修饰键的点击，如果存在修饰键完全一致的绑定，就执行那条；否则执行不带修饰键的绑定。库本身不声明任何带修饰键的绑定，所以宿主没有自己加绑定时，Ctrl 或 Cmd 加点击仍然只选中被点的这一个节点，也不存在默认的 Ctrl、Cmd、Shift 或 Alt 多选组合。想要这种组合的宿主，可以自己加一条带 `modifiers` 的绑定，并在它的 `run` 里调用 `jm.commander.selectNodes`。
 
 ## 分组
 
@@ -57,7 +60,7 @@ attach(jm, {
 
 指针捕捉会等到指针真正移动之后。没有移动的 `pointerdown` 不会 `preventDefault`，也不会 `setPointerCapture`，所以 click 仍然能到达容器。如果 `canPan` 是 false，拖动不会平移。只要这次 attachment 会处理平移、缩放或节点移动，且模式不是 `'native'`，宿主的 `touch-action` 就是 `'none'`（包括当前还不能平移时）。`'native'` 不设置它。`detach` 会恢复原来的内联值。鼠标滚轮和鼠标拖动保持不变；真实的鼠标 `dblclick` 也按同一条「只认空白」的规则判定，落在节点或 expander 上不会 fit。
 
-本轮的 `browse` 组有三条绑定：点击 expander 会切换该节点的 `folded`（`node.folded = !node.folded`）；点击节点通过 `jm.commander.selectNode` 选中它；点击空白背景用 `selectNode(null)` 清除选中。同一时间只有一个节点被选中。已经打开的视图会走既有的 coordinator 重排，不必再调用 `open()`。重排之后视口保持原位：缩放不变，也不会把整张图重新居中。默认列表里已经包含 `browse`，所以已经调用 `attach(jm)` 的官方宿主，点 expander 就会折叠，普通点击则会保留一个高亮节点——独立导出页也一样，它显式 attach `['viewport', 'browse', 'editing']`（列出 `editing` 好让拖动移动节点，这个列表里也带着 `browse`）。只显示静态图片、不想带高亮的宿主改用 `groups: ['viewport']`，那一组完全没有 click 绑定。点 expander 仍然只是折叠：它是更具体的 target，所以既不清除也不搬动选中。选中不写进文档；见 [`JmCommander.selectNode`](/zh/reference/api/viewport#JmCommander.selectNode)。
+本轮的 `browse` 组有三条绑定：点击 expander 会切换该节点的 `folded`（`node.folded = !node.folded`）；点击节点通过 `jm.commander.selectNodes([id])` 选中它；点击空白背景用 `selectNodes([])` 清除选中。普通点击仍然只选中一个节点：`[id]` 会把选中集合替换成这一个节点。宿主用多个 ID 调用 `jm.commander.selectNodes` 时，可以同时选中多个节点。已经打开的视图会走既有的 coordinator 重排，不必再调用 `open()`。重排之后视口保持原位：缩放不变，也不会把整张图重新居中。默认列表里已经包含 `browse`，所以已经调用 `attach(jm)` 的官方宿主，点 expander 就会折叠，普通点击则会保留一个高亮节点——独立导出页也一样，它显式 attach `['viewport', 'browse', 'editing']`（列出 `editing` 好让拖动移动节点，这个列表里也带着 `browse`）。只显示静态图片、不想带高亮的宿主改用 `groups: ['viewport']`，那一组完全没有 click 绑定。点 expander 仍然只是折叠：它是更具体的 target，所以既不清除也不搬动选中。选中不写进文档；见 [`JmCommander.selectNodes`](/zh/reference/api/viewport#JmCommander.selectNodes)。
 
 `editing` 组有一条绑定：在节点上拖动会移动该节点。指针移动时，模块用一份跟随指针的节点副本和一条连向目标父节点的提示线来预览落点。父节点像上文 `hitPlacement` 一段说的那样按 ghost 选出：它不会是被拖节点自身或它的后代，所以 ghost 靠近它们时，线会连到另一个合法的父节点。松手时才调用 `mind.moveNode`，而且只在画了提示线时调用一次，把节点挂到线所连的那个父节点下。真正的节点留在原地，松手之前树结构不变；没有线时，松手什么也不写。从根节点开始的拖动永远不移动节点：同时打开 `viewport` 时按平移处理，只有 `editing` 时是 no-op。从 expander 上开始的拖动没有绑定，所以既不平移也不移动。
 

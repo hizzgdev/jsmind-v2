@@ -50,9 +50,10 @@ export type InteractTarget = 'node' | 'expander' | 'background';
  * `moveNode` calls `jm.mind.moveNode`, and neither adds a method to
  * `jm.commander`.
  *
- * `select` names the one call, `jm.commander.selectNode`, for both directions
- * of the gesture: a click that hit a node passes its id, and a click that hit
- * the background passes `null`, which clears the selection.
+ * `select` names the one call, `jm.commander.selectNodes`, for both directions
+ * of the gesture: a click that hit a node passes `[id]`, which selects that one
+ * node, and a click that hit the background passes `[]`, which clears the
+ * selection.
  *
  * @public
  */
@@ -134,14 +135,27 @@ export interface InteractCommands {
      */
     dragPlacement(movingNodeId: string, ghost: JmDragGhostBox): JmDragPlacementResult;
     /**
-     * Selects a node, or clears the selection with `null`.
+     * Selects a set of nodes, replacing the current selection, or clears it
+     * with `[]` or `null`.
      *
      * @remarks
-     * Same call `jm.commander.selectNode` publishes. Declared here so the
+     * Same call `jm.commander.selectNodes` publishes. Declared here so the
      * module's `select` command has one method to reach for in both
      * directions, and so a host stubbing the surface knows what a click does.
+     * A host's own `run` can call it with several ids to select them all.
      */
-    selectNode(nodeId: string | null): void;
+    selectNodes(nodeIds: readonly string[] | null): void;
+    /**
+     * Reads which nodes are selected.
+     *
+     * @remarks
+     * Same call `jm.commander.getSelectedNodeIds` publishes. A host's own
+     * `run` can read the current selection here, for example to add the
+     * clicked node to it.
+     *
+     * @returns A copy of the selected node ids. Empty when nothing is selected.
+     */
+    getSelectedNodeIds(): string[];
     panBy(dx: number, dy: number): void;
     zoomTo(scale: number, anchor?: { x: number; y: number }): void;
     fitToView(mode?: 'shrink' | 'fit'): void;
@@ -161,18 +175,36 @@ export interface InteractViewport {
 }
 
 /**
- * One binding: an action, an optional target, and either a built-in command or
- * a caller-supplied `run`.
+/**
+ * A modifier key a binding can require.
+ *
+ * `ctrl` is the Control key and `meta` is the Command key (Meta).
+ *
+ * @public
+ */
+export type InteractModifier = 'ctrl' | 'meta' | 'shift' | 'alt';
+
+/**
+ * One binding: an action, an optional target, optional modifier keys, and
+ * either a built-in command or a caller-supplied `run`.
  *
  * A missing `target` means the binding is unrestricted. Later bindings replace
- * earlier ones that share the same `action` and `target`; a more specific
- * target wins at event time over an unrestricted rule.
+ * earlier ones that share the same `action`, `target` and `modifiers`; a more
+ * specific target wins at event time over an unrestricted rule.
+ *
+ * `modifiers` lists the keys that must be held, and held alone, for the
+ * binding to run: a click with exactly those modifiers runs it. A binding with
+ * modifiers is a separate entry from the same `action` and `target` without
+ * them, so it does not replace that one. When modifiers are held but no
+ * binding requires exactly those, the binding without modifiers runs. The
+ * library declares no binding with modifiers of its own.
  *
  * @public
  */
 export interface InteractBinding {
     action: InteractAction;
     target?: InteractTarget;
+    modifiers?: readonly InteractModifier[];
     command?: InteractCommand;
     run?: (context: InteractContext) => void;
 }

@@ -18,6 +18,7 @@ export {
     type InteractGroupName,
     type InteractHandle,
     type InteractMind,
+    type InteractModifier,
     type InteractMindNode,
     type InteractOptions,
     type InteractTarget,
