@@ -208,6 +208,10 @@ jsmind mind <subcommand> <file> [options]
 | `add-edge` | `--source-id <id> --target-id <id> [--type link] [--label <text>]` | 添加一条关系边 | — |
 | `remove-edge` | `--edge-id <id>` | 删除一条关系边 | — |
 | `set-style` | `--default-tone <tone>` | 文档级样式（`mind.style`）：没有自己 tone 的节点所用的色调 | `Since: 2.1.0` |
+| `expand-all` | — | 展开全部节点 | — |
+| `collapse-all` | — | 折叠到只剩根节点和一级子节点可见 | — |
+| `expand-to-depth` | `--depth <n>` | 展开到指定层级（根的直接子节点是第 1 层） | — |
+| `expand-to-node` | `--node-id <id>` | 展开某个节点及其全部祖先 | — |
 
 所有会改写数据的子命令都会在完成后校验结果，失败则回滚。这些写入可以使用 `--dry-run`、`--output` 和 `--backup`。
 
@@ -302,6 +306,39 @@ jsmind mind set-style <file> [style fields]
 `defaultTone` 是没有自己 tone 的节点所用的色调。优先级为 `node.style.tone` > `mind.style.defaultTone` > `"default"`，连线颜色走同一个回落。这个字段存的是色调**名字**而不是调色板，所以 `tones` 覆盖仍然作用在它上面。
 
 `--dry-run`、`--output`、`--backup` 与其他改写命令一致。
+
+
+### `mind expand-all`
+
+```
+jsmind mind expand-all <file>
+```
+
+展开全部节点，包括根节点。把仍折叠的节点写成 `folded: false`。`--dry-run`、`--output` 和 `--backup` 与其他会改写的命令相同。
+
+### `mind collapse-all`
+
+```
+jsmind mind collapse-all <file>
+```
+
+折叠到只剩根节点和它的直接子节点可见。根节点展开；其他每个节点都折叠，包括叶子。`--dry-run`、`--output` 和 `--backup` 与其他会改写的命令相同。
+
+### `mind expand-to-depth`
+
+```
+jsmind mind expand-to-depth <file> --depth <n>
+```
+
+展开到指定层级。根的直接子节点是第 1 层。层数小于 `--depth` 的节点展开；等于 `--depth` 的节点折叠；更深的节点保持原来的 `folded`。`--depth` 必填，且必须是大于等于 1 的整数——否则是用法错误，文件不变。
+
+### `mind expand-to-node`
+
+```
+jsmind mind expand-to-node <file> --node-id <id>
+```
+
+展开指定节点以及一路上的全部祖先，直到根节点。这个节点的子孙和其他分支不改。`--node-id` 必填；id 不在文件里算数据无效（退出码 `1`），文件不变。
 
 ## `node`
 

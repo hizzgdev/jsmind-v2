@@ -1459,4 +1459,53 @@ describe('JsMind', async () => {
             'the state the override did not name keeps the colour it already had'
         );
     });
+
+    it('collapseAll relayouts and redraws only once', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID);
+        const mind = new JmMind({ name: 'BatchFold' }, { rootNodeId: 'bf_root' });
+        const a = mind.addNode(JmNodeContent.createText('a'), { parentId: 'bf_root' }, { nodeId: 'bf_a' });
+        mind.addNode(JmNodeContent.createText('b'), { parentId: a.id }, { nodeId: 'bf_b' });
+        mind.addNode(JmNodeContent.createText('c'), { parentId: 'bf_b' }, { nodeId: 'bf_c' });
+        await jm.open(mind);
+
+        const settle = JmView.prototype.settle;
+        let passes = 0;
+        JmView.prototype.settle = async function (this: JmView, ...args) {
+            passes++;
+            return await settle.apply(this, args);
+        };
+        try {
+            mind.collapseAll();
+            await waitFor(() => passes >= 1, 'the batch fold settle');
+            await new Promise((resolve) => setTimeout(resolve, 30));
+            assert.strictEqual(passes, 1, `collapseAll should settle once, got ${passes}`);
+        } finally {
+            JmView.prototype.settle = settle;
+        }
+    });
+
+    it('batch fold leaves viewport and selection unchanged', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID);
+        const mind = new JmMind({ name: 'BatchFoldView' }, { rootNodeId: 'bv_root' });
+        const a = mind.addNode(JmNodeContent.createText('a'), { parentId: 'bv_root' }, { nodeId: 'bv_a' });
+        mind.addNode(JmNodeContent.createText('b'), { parentId: a.id }, { nodeId: 'bv_b' });
+        await jm.open(mind);
+
+        jm.commander.selectNodes(['bv_a', 'bv_b']);
+        jm.commander.zoomTo(1.5);
+        jm.commander.panTo(12, -8);
+        const beforeViewport = jm.commander.getViewport();
+        const beforeSelected = jm.commander.getSelectedNodeIds();
+
+        mind.collapseAll();
+        await waitFor(() => mind.findNodeById('bv_a')!.folded === true, 'collapse to finish');
+        await new Promise((resolve) => setTimeout(resolve, 30));
+
+        const afterViewport = jm.commander.getViewport();
+        assert.strictEqual(afterViewport.scale, beforeViewport.scale);
+        assert.strictEqual(afterViewport.x, beforeViewport.x);
+        assert.strictEqual(afterViewport.y, beforeViewport.y);
+        assert.deepStrictEqual(jm.commander.getSelectedNodeIds(), beforeSelected);
+    });
+
 });

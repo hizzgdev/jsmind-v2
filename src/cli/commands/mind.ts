@@ -25,11 +25,13 @@ import {
     optionalIntOption,
     optionalOption,
     readJsonFile,
+    requireIntOption,
     requireOption,
     WRITE_OPTIONS,
     type WriteOptions,
 } from '../io.ts';
 import { CliExit, usageError, dataError } from '../exit.ts';
+import { JsMindError } from '../../common/error.ts';
 import { runSetStyle, STYLE_OPTIONS, STYLE_FIELDS_HELP } from './style.ts';
 import {
     formatSide,
@@ -51,6 +53,10 @@ const SUBCOMMANDS = [
     'remove-edge',
     'list-edges',
     'set-style',
+    'expand-all',
+    'collapse-all',
+    'expand-to-depth',
+    'expand-to-node',
 ] as const;
 
 /** One of the words that selects a `mind` subcommand. */
@@ -84,6 +90,10 @@ export const MIND_OPTIONS: Record<MindSubcommand, readonly string[]> = {
     // The document-style fields, owned by `./style.ts`: one list, joined to the
     // `mind` group here, so `mind set-style` is keyed like every sibling.
     'set-style': STYLE_OPTIONS,
+    'expand-all': [...WRITE_OPTIONS],
+    'collapse-all': [...WRITE_OPTIONS],
+    'expand-to-depth': ['depth', ...WRITE_OPTIONS],
+    'expand-to-node': ['node-id', ...WRITE_OPTIONS],
 };
 
 /**
@@ -321,6 +331,54 @@ export function runMind(
             return CliExit.Ok;
         }
 
+        case 'expand-all': {
+            runMutation(file, options, (mind: JmMind) => {
+                mind.expandAll();
+                return null;
+            });
+            report(asJson, 'expanded all nodes', {});
+            return CliExit.Ok;
+        }
+
+        case 'collapse-all': {
+            runMutation(file, options, (mind: JmMind) => {
+                mind.collapseAll();
+                return null;
+            });
+            report(asJson, 'collapsed all nodes', {});
+            return CliExit.Ok;
+        }
+
+        case 'expand-to-depth': {
+            const depth = requireIntOption(values, 'depth');
+            if (depth < 1) {
+                throw usageError(`--depth must be an integer >= 1, got "${depth}"`);
+            }
+            runMutation(file, options, (mind: JmMind) => {
+                mind.expandToDepth(depth);
+                return depth;
+            });
+            report(asJson, `expanded to depth ${depth}`, { depth });
+            return CliExit.Ok;
+        }
+
+        case 'expand-to-node': {
+            const nodeId = requireOption(values, 'node-id');
+            runMutation(file, options, (mind: JmMind) => {
+                try {
+                    mind.expandToNode(nodeId);
+                } catch (error) {
+                    if (error instanceof JsMindError) {
+                        throw dataError(`No node with id "${nodeId}" in ${file}`);
+                    }
+                    throw error;
+                }
+                return nodeId;
+            });
+            report(asJson, `expanded to node ${nodeId}`, { id: nodeId });
+            return CliExit.Ok;
+        }
+
         default:
             throw usageError(`Unhandled mind subcommand: ${subcommand}`);
     }
@@ -346,6 +404,10 @@ are ids only.
                 [--type link] [--label <text>]
   remove-edge   --edge-id <id>                       Remove a relation
   set-style     --default-tone <tone>                The document's style (mind.style)
+  expand-all                                         Expand every node
+  collapse-all                                       Collapse to root and first-level children
+  expand-to-depth --depth <n>                        Expand to a depth (levels start at 1)
+  expand-to-node --node-id <id>                      Expand a node and its ancestors
 
 --side applies only when the parent is the root node. A side is the placement of
 a root child, and every node below one inherits it, so a side written anywhere

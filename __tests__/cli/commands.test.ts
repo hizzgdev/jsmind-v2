@@ -2187,3 +2187,249 @@ test('cli - a document without defaultTone is written back byte-identically', ()
         rmSync(dir, { recursive: true, force: true });
     }
 });
+
+
+test('cli - mind expand-all / collapse-all / expand-to-depth match the API', () => {
+    const dir = scratch();
+    const file = join(dir, 'm.json');
+    const doc = {
+        format: 'jsmind_v2',
+        meta: { name: 'Fold', author: 't', version: '2.0' },
+        root: 'root',
+        nodes: {
+            root: {
+                id: 'root',
+                content: { type: 'text', value: 'root' },
+                parent: null,
+                children: ['l1a', 'l1b'],
+                folded: true,
+                side: 0,
+                data: {},
+            },
+            l1a: {
+                id: 'l1a',
+                content: { type: 'text', value: 'l1a' },
+                parent: 'root',
+                children: ['l2a'],
+                folded: false,
+                side: 1,
+                data: {},
+            },
+            l2a: {
+                id: 'l2a',
+                content: { type: 'text', value: 'l2a' },
+                parent: 'l1a',
+                children: ['l3a'],
+                folded: false,
+                side: 1,
+                data: {},
+            },
+            l3a: {
+                id: 'l3a',
+                content: { type: 'text', value: 'l3a' },
+                parent: 'l2a',
+                children: [],
+                folded: false,
+                side: 1,
+                data: {},
+            },
+            l1b: {
+                id: 'l1b',
+                content: { type: 'text', value: 'l1b' },
+                parent: 'root',
+                children: [],
+                folded: false,
+                side: -1,
+                data: {},
+            },
+        },
+        edges: {},
+    };
+    writeFileSync(file, JSON.stringify(doc));
+
+    try {
+        capture(() => {
+            runMind(file, 'collapse-all', {}, WRITE);
+        });
+        let after = JSON.parse(readFileSync(file, 'utf8'));
+        assert.strictEqual(after.nodes.root.folded, false);
+        assert.strictEqual(after.nodes.l1a.folded, true);
+        assert.strictEqual(after.nodes.l2a.folded, true);
+        assert.strictEqual(after.nodes.l3a.folded, true);
+        assert.strictEqual(after.nodes.l1b.folded, true);
+
+        capture(() => {
+            runMind(file, 'expand-all', {}, WRITE);
+        });
+        after = JSON.parse(readFileSync(file, 'utf8'));
+        for (const id of Object.keys(after.nodes)) {
+            assert.strictEqual(after.nodes[id].folded, false, id);
+        }
+
+        // Set a known deeper state, then expand-to-depth 2.
+        after.nodes.l3a.folded = true;
+        after.nodes.l2a.folded = false;
+        after.nodes.l1a.folded = true;
+        writeFileSync(file, JSON.stringify(after));
+        capture(() => {
+            runMind(file, 'expand-to-depth', { depth: '2' }, WRITE);
+        });
+        after = JSON.parse(readFileSync(file, 'utf8'));
+        assert.strictEqual(after.nodes.root.folded, false);
+        assert.strictEqual(after.nodes.l1a.folded, false);
+        assert.strictEqual(after.nodes.l1b.folded, false);
+        assert.strictEqual(after.nodes.l2a.folded, true);
+        assert.strictEqual(after.nodes.l3a.folded, true, 'deeper than depth keeps previous');
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test('cli - mind expand-to-node expands the path only', () => {
+    const dir = scratch();
+    const file = join(dir, 'm.json');
+    const doc = {
+        format: 'jsmind_v2',
+        meta: { name: 'FoldPath', author: 't', version: '2.0' },
+        root: 'root',
+        nodes: {
+            root: {
+                id: 'root',
+                content: { type: 'text', value: 'root' },
+                parent: null,
+                children: ['l1a', 'l1b'],
+                folded: false,
+                side: 0,
+                data: {},
+            },
+            l1a: {
+                id: 'l1a',
+                content: { type: 'text', value: 'l1a' },
+                parent: 'root',
+                children: ['l2a'],
+                folded: true,
+                side: 1,
+                data: {},
+            },
+            l2a: {
+                id: 'l2a',
+                content: { type: 'text', value: 'l2a' },
+                parent: 'l1a',
+                children: ['l3a'],
+                folded: true,
+                side: 1,
+                data: {},
+            },
+            l3a: {
+                id: 'l3a',
+                content: { type: 'text', value: 'l3a' },
+                parent: 'l2a',
+                children: ['l4a'],
+                folded: true,
+                side: 1,
+                data: {},
+            },
+            l4a: {
+                id: 'l4a',
+                content: { type: 'text', value: 'l4a' },
+                parent: 'l3a',
+                children: [],
+                folded: true,
+                side: 1,
+                data: {},
+            },
+            l1b: {
+                id: 'l1b',
+                content: { type: 'text', value: 'l1b' },
+                parent: 'root',
+                children: [],
+                folded: true,
+                side: -1,
+                data: {},
+            },
+        },
+        edges: {},
+    };
+    writeFileSync(file, JSON.stringify(doc));
+
+    try {
+        capture(() => {
+            runMind(file, 'expand-to-node', { 'node-id': 'l3a' }, WRITE);
+        });
+        const after = JSON.parse(readFileSync(file, 'utf8'));
+        assert.strictEqual(after.nodes.root.folded, false);
+        assert.strictEqual(after.nodes.l1a.folded, false);
+        assert.strictEqual(after.nodes.l2a.folded, false);
+        assert.strictEqual(after.nodes.l3a.folded, false);
+        assert.strictEqual(after.nodes.l4a.folded, true, 'descendant unchanged');
+        assert.strictEqual(after.nodes.l1b.folded, true, 'other branch unchanged');
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test('cli - mind expand-to-depth and expand-to-node refuse bad args without writing', () => {
+    const dir = scratch();
+    const file = join(dir, 'm.json');
+    copyFileSync(FIXTURE, file);
+    const before = readFileSync(file, 'utf8');
+
+    assert.throws(
+        () => {
+            capture(() => {
+                runMind(file, 'expand-to-depth', { depth: '0' }, WRITE);
+            });
+        },
+        (err: unknown) => {
+            assert.ok(err instanceof CliError);
+            assert.strictEqual(err.exit, CliExit.Usage);
+            return true;
+        }
+    );
+    assert.strictEqual(readFileSync(file, 'utf8'), before);
+
+    assert.throws(
+        () => {
+            capture(() => {
+                runMind(file, 'expand-to-depth', { depth: '1.5' }, WRITE);
+            });
+        },
+        (err: unknown) => {
+            assert.ok(err instanceof CliError);
+            assert.strictEqual(err.exit, CliExit.Usage);
+            return true;
+        }
+    );
+    assert.strictEqual(readFileSync(file, 'utf8'), before);
+
+    assert.throws(
+        () => {
+            capture(() => {
+                runMind(file, 'expand-to-node', { 'node-id': 'nope' }, WRITE);
+            });
+        },
+        (err: unknown) => {
+            assert.ok(err instanceof CliError);
+            assert.strictEqual(err.exit, CliExit.InvalidData);
+            return true;
+        }
+    );
+    assert.strictEqual(readFileSync(file, 'utf8'), before);
+
+    assert.throws(
+        () => {
+            capture(() => {
+                runMind(file, 'expand-to-node', { 'node-id': 'constructor' }, WRITE);
+            });
+        },
+        (err: unknown) => {
+            assert.ok(err instanceof CliError);
+            assert.strictEqual(err.exit, CliExit.InvalidData);
+            return true;
+        }
+    );
+    assert.strictEqual(readFileSync(file, 'utf8'), before);
+
+    rmSync(dir, { recursive: true, force: true });
+});
+
