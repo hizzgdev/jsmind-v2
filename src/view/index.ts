@@ -93,7 +93,8 @@ export class JmView implements JmViewHandle {
     private mind: JmMind | null = null;
 
     /**
-     * Id of the node wearing `.jsmind-node-selected`, or null for none.
+     * Ids of the nodes wearing `.jsmind-node-selected`, in the order they were
+     * selected. Empty when nothing is selected.
      *
      * @remarks
      * Kept here rather than on the model: selection changes what is painted and
@@ -101,13 +102,13 @@ export class JmView implements JmViewHandle {
      * origin does. `serialize()` therefore cannot see it, and a file written
      * from a selected map is the file that was read.
      *
-     * The class is what draws the state; this field is the one source of truth
-     * for which node wears it. A relayout reuses node elements, so the class
+     * The class is what draws the state; this list is the one source of truth
+     * for which nodes wear it. A relayout reuses node elements, so the class
      * survives one on its own - {@link JmView.settle} re-applies it anyway,
-     * because that is what makes "the selection is on this node" true of an
+     * because that is what makes "the selection is on these nodes" true of an
      * element that was created after the selection was made.
      */
-    private selectedNodeId: string | null = null;
+    private selectedNodeIds: string[] = [];
 
     private constructor(container: HTMLElement, shadowRoot: ShadowRoot, innerContainer: JmElement, nodeView: JmNodeView, edgeView: JmEdgeView, arranger: Arranger, options: ViewOptions) {
         this.container = container;
@@ -272,7 +273,7 @@ export class JmView implements JmViewHandle {
      * and never appended, which reads as a map that renders nothing.
      *
      * The map itself is forgotten too: commands that need one - `fitToView`,
-     * `centerOn`, `selectNode` - report "no map open" afterwards instead of
+     * `centerOn`, `selectNodes` - report "no map open" afterwards instead of
      * acting on the map that was just closed. The model is left untouched, so
      * the same map can be opened here again.
      *
@@ -286,7 +287,7 @@ export class JmView implements JmViewHandle {
         // The selection goes with the painted map: the elements it was drawn on
         // are about to be released, and a map opened next must not inherit a
         // highlight from the one that closed.
-        this._setSelection(null);
+        this._setSelection([]);
         Object.values(mind._nodes).forEach((node: JmNode)=>this._releaseNode(node));
         this.mind = null;
     }
@@ -309,12 +310,12 @@ export class JmView implements JmViewHandle {
      */
     releaseNode(node: JmNode): void {
         // A node that leaves the map cannot stay selected: the id would point
-        // at nothing, and the next `getSelectedNodeId()` would name a node the
-        // caller cannot find. Written directly rather than through
-        // `_setSelection`, because the element is released on the next line.
-        if (node.id === this.selectedNodeId) {
-            this.selectedNodeId = null;
-        }
+        // at nothing, and the next `getSelectedNodeIds()` would name a node the
+        // caller cannot find. The other selected nodes stay selected. Written
+        // directly rather than through `_setSelection`, because the element is
+        // released on the next line. The subtree is visited by the recursion
+        // below, so a selected descendant of the removed node goes too.
+        this.selectedNodeIds = this.selectedNodeIds.filter((id: string) => id !== node.id);
         this._releaseNode(node);
         node.children.forEach((child: JmNode)=>this.releaseNode(child));
     }
@@ -604,92 +605,104 @@ export class JmView implements JmViewHandle {
     }
 
     /**
-     * Selects one node, or clears the selection.
+     * Selects a set of nodes, replacing the current selection, or clears it.
      *
      * @remarks
-     * Selection is view state: it paints `.jsmind-node-selected` on the node's
-     * element and changes nothing in the model, so a save made while a node is
-     * selected writes the same document a save made before it did.
+     * Selection is view state: it paints `.jsmind-node-selected` on each
+     * selected node's element and changes nothing in the model, so a save made
+     * while nodes are selected writes the same document a save made before it
+     * did.
      *
-     * One node at a time. Selecting a second node takes the class off the first
-     * in the same call, which is what makes the count in the shadow root stay at
-     * one rather than growing with every click.
+     * The array replaces the whole selection: nodes in it are selected, and
+     * nodes that were selected but are not in it lose the class in the same
+     * call. `[id]` selects that one node. Several ids select all of them at
+     * once. A repeated id is kept once, at its first position, so the order
+     * read back follows the order given.
      *
-     * Passing `null` clears it. That is also what a click on the background
-     * does, through the `jsmind/interact` module - the view never listens for
-     * input itself.
+     * Passing `[]` or `null` clears it. That is also what a click on the
+     * background does, through the `jsmind/interact` module - the view never
+     * listens for input itself.
      *
      * Re-applied on every settle, so a selected node that is hidden and shown
      * again (an ancestor folded and unfolded) comes back wearing the class
      * instead of losing the state to an element that was re-created.
      *
-     * @param nodeId - Id of a node in the open mind map, or null to clear the
-     * selection.
-     * @throws {@link JsMindError} When this view has not been given a map yet,
-     * or when the id is not one of that map's nodes. A `null` argument is
-     * never an error: clearing is valid in every state, including with no map
-     * open.
+     * @param nodeIds - Ids of nodes in the open mind map, or `[]` or null to
+     * clear the selection.
+     * @throws {@link JsMindError} When the array is not empty and this view has
+     * not been given a map yet, or when any id is not one of that map's nodes.
+     * Nothing changes then: the selection stays as it was. An empty array or a
+     * `null` argument is never an error: clearing is valid in every state,
+     * including with no map open.
      *
      * Closing the map clears it here as well, so an id of a map that was
      * closed is no longer one of this view's nodes: the call throws instead of
      * selecting on the last map shown.
      */
-    selectNode(nodeId: string | null): void {
-        if (nodeId === null) {
-            this._setSelection(null);
+    selectNodes(nodeIds: readonly string[] | null): void {
+        if (nodeIds === null || nodeIds.length === 0) {
+            this._setSelection([]);
             return;
         }
         const mind = this.mind;
         if (!mind) {
             throw new JsMindError('No mind map is currently open');
         }
-        // Same own-property check `centerOn` makes, for the same reason: an id
-        // such as `constructor` would otherwise resolve to a prototype member
-        // and read as a node.
-        const node = Object.prototype.hasOwnProperty.call(mind._nodes, nodeId) ? mind._nodes[nodeId] : undefined;
-        if (!node) {
-            throw new JsMindError(`Node '${nodeId}' is not in the open mind map`);
+        const next: string[] = [];
+        for (const nodeId of nodeIds) {
+            // Same own-property check `centerOn` makes, for the same reason: an id
+            // such as `constructor` would otherwise resolve to a prototype member
+            // and read as a node.
+            const node = Object.prototype.hasOwnProperty.call(mind._nodes, nodeId) ? mind._nodes[nodeId] : undefined;
+            if (!node) {
+                throw new JsMindError(`Node '${nodeId}' is not in the open mind map`);
+            }
+            if (!next.includes(nodeId)) {
+                next.push(nodeId);
+            }
         }
-        this._setSelection(nodeId);
+        this._setSelection(next);
     }
 
     /**
-     * Reads which node is selected.
+     * Reads which nodes are selected.
      *
-     * @returns The selected node's id, or null when nothing is selected.
+     * @returns A copy of the selected node ids, in selection order. Empty when
+     * nothing is selected.
      */
-    getSelectedNodeId(): string | null {
-        return this.selectedNodeId;
+    getSelectedNodeIds(): string[] {
+        return [...this.selectedNodeIds];
     }
 
     /**
      * Adopts a selection and paints the difference.
      *
      * @remarks
-     * Both halves are needed: the class is added to the new node and taken off
-     * the previous one in the same call, so there is no moment with two
-     * highlights and no moment with none. Re-selecting the node that is already
-     * selected is a no-op, which keeps a repeated click from touching the DOM.
+     * The class is taken off the nodes that are no longer selected and added to
+     * the nodes that are newly selected in the same call. A node selected
+     * before and after is left alone, which keeps a repeated click from
+     * touching its element.
      *
-     * @param nodeId - The id to select, or null to clear.
+     * @param nodeIds - The ids to select, or an empty array to clear.
      * @private
      */
-    private _setSelection(nodeId: string | null): void {
-        const previous = this.selectedNodeId;
-        if (previous === nodeId) {
-            return;
+    private _setSelection(nodeIds: string[]): void {
+        const previous = this.selectedNodeIds;
+        this.selectedNodeIds = nodeIds;
+        for (const id of previous) {
+            if (!nodeIds.includes(id)) {
+                this._paintSelection(id, false);
+            }
         }
-        this.selectedNodeId = nodeId;
-        if (previous !== null) {
-            this._paintSelection(previous, false);
-        }
-        if (nodeId !== null) {
-            this._paintSelection(nodeId, true);
+        for (const id of nodeIds) {
+            if (!previous.includes(id)) {
+                this._paintSelection(id, true);
+            }
         }
     }
 
     /**
-     * Applies the stored selection to the element that carries it now.
+     * Applies the stored selection to the elements that carry it now.
      *
      * @remarks
      * A settle reuses the node elements it already painted, so the class would
@@ -701,8 +714,8 @@ export class JmView implements JmViewHandle {
      * @private
      */
     private _reapplySelection(): void {
-        if (this.selectedNodeId !== null) {
-            this._paintSelection(this.selectedNodeId, true);
+        for (const id of this.selectedNodeIds) {
+            this._paintSelection(id, true);
         }
     }
 

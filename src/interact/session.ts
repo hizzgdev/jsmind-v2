@@ -5,6 +5,7 @@
  */
 
 import {
+    eventModifiers,
     matchBinding,
     PIXELS_PER_WHEEL_LINE,
     resolveBindings,
@@ -326,7 +327,7 @@ function toggleFold(context: InteractContext): void {
  */
 function selectFromHit(context: InteractContext): void {
     const { commander, hit } = context;
-    commander.selectNode(hit.target === 'node' ? hit.nodeId : null);
+    commander.selectNodes(hit.target === 'node' ? [hit.nodeId] : []);
 }
 
 /**
@@ -378,7 +379,7 @@ function installListeners(sessionRef: Session): Array<() => void> {
     if (has('wheel')) {
         const onWheel = (event: WheelEvent): void => {
             const ctx = context('wheel', event);
-            const binding = matchBinding(bindings, 'wheel', ctx.target);
+            const binding = matchBinding(bindings, 'wheel', ctx.target, eventModifiers(event));
             if (binding) {
                 invoke(binding, ctx);
             }
@@ -399,7 +400,7 @@ function installListeners(sessionRef: Session): Array<() => void> {
             previousClick = null;
             lastClick = null;
             const ctx = context('dblclick', event, hit);
-            const binding = matchBinding(bindings, 'dblclick', ctx.target);
+            const binding = matchBinding(bindings, 'dblclick', ctx.target, eventModifiers(event));
             if (binding?.target === 'background'
                 && firstClick
                 && (firstClick.handled || firstClick.target !== 'background')) {
@@ -427,7 +428,7 @@ function installListeners(sessionRef: Session): Array<() => void> {
     if (has('click') || has('dblclick')) {
         const onClick = (event: MouseEvent): void => {
             const ctx = context('click', event);
-            const binding = matchBinding(bindings, 'click', ctx.target);
+            const binding = matchBinding(bindings, 'click', ctx.target, eventModifiers(event));
             if (binding) {
                 invoke(binding, ctx);
             }

@@ -107,15 +107,15 @@ getContainer(): HTMLElement
 
 **返回值:** 宿主容器元素。
 
-### getSelectedNodeId {#JmCommander.getSelectedNodeId}
+### getSelectedNodeIds {#JmCommander.getSelectedNodeIds}
 
 ```ts
-getSelectedNodeId(): string | null
+getSelectedNodeIds(): string[]
 ```
 
-读取当前选中的是哪个节点。
+读取当前选中的是哪些节点。
 
-**返回值:** 选中节点的 ID；没有选中时为 `null`。
+**返回值:** 选中节点 ID 的副本，顺序与传入时一致；没有选中时为空数组。
 
 ### getViewport {#JmCommander.getViewport}
 
@@ -216,27 +216,27 @@ panTo(x: number, y: number): void
 | `x` | number | 在左边缘显示的导图 x 坐标。 |
 | `y` | number | 在上边缘显示的导图 y 坐标。 |
 
-### selectNode {#JmCommander.selectNode}
+### selectNodes {#JmCommander.selectNodes}
 
 ```ts
-selectNode(nodeId: string | null): void
+selectNodes(nodeIds: readonly string[] | null): void
 ```
 
-选中一个节点，或清除选中。
+选中一组节点，替换当前选中，或清除选中。
 
 **说明**
 
-选中只改变显示，不改变存储。节点会穿上高亮样式；`serialize()` 在选中前后的输出完全相同，模型里也没有任何字段记录它——重新打开同一个文件不会带出选中状态。同一时间只有一个节点：选中第二个节点是把状态移过去，而不是叠加；传 `null` 清除，也就是 [jsmind/interact](/zh/reference/interact) 里点击空白背景时发生的事。这个状态能挺过重排：每次导图 settle 后都会重新应用，包括节点曾被折叠的祖先藏起来又显示出来的情况。
+选中只改变显示，不改变存储。每个选中的节点都会穿上高亮样式；`serialize()` 在选中前后的输出完全相同，模型里也没有任何字段记录它——重新打开同一个文件不会带出选中状态。数组会替换整个选中集合：传入多个 ID 时这些节点同时被选中，`[id]` 只选中这一个节点，原先选中但不在数组里的节点会失去选中状态。重复的 ID 只保留一次。传 `[]` 或 `null` 清除全部选中，也就是 [jsmind/interact](/zh/reference/interact) 里点击空白背景时发生的事。这个状态能挺过重排：每次导图 settle 后都会重新应用，包括节点曾被折叠的祖先藏起来又显示出来的情况。
 
 **异常**
 
-- `JsMindError` 如果视图还没有拿到导图，或者该 ID 不属于那张导图的任何节点。`null` 永不抛错，所以在任何状态下清除都是安全的。关闭导图会清空视图，因此 `close()` 之后，被关闭那张图上的 ID 会抛错，而不是仍作用在最后显示的那张导图上。
+- `JsMindError` 如果数组不为空，而视图还没有拿到导图，或者数组里有 ID 不属于那张导图的任何节点。这时原来的选中集合保持不变。`[]` 和 `null` 永不抛错，所以在任何状态下清除都是安全的。关闭导图会清空视图，因此 `close()` 之后，被关闭那张图上的 ID 会抛错，而不是仍作用在最后显示的那张导图上。
 
 **参数**
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `nodeId` | string \| null | 已打开导图中的节点 ID，传 `null` 清除选中。 |
+| `nodeIds` | readonly string[] \| null | 已打开导图中的节点 ID 数组，传 `[]` 或 `null` 清除选中。 |
 
 ### zoomTo {#JmCommander.zoomTo}
 
@@ -353,15 +353,15 @@ getContainer(): HTMLElement
 
 **返回值:** 宿主容器元素。
 
-### getSelectedNodeId {#JmViewHandle.getSelectedNodeId}
+### getSelectedNodeIds {#JmViewHandle.getSelectedNodeIds}
 
 ```ts
-getSelectedNodeId(): string | null
+getSelectedNodeIds(): string[]
 ```
 
-读取当前选中的是哪个节点。
+读取当前选中的是哪些节点。
 
-**返回值:** 选中节点的 ID；没有选中时为 `null`。
+**返回值:** 选中节点 ID 的副本，顺序与传入时一致；没有选中时为空数组。
 
 ### getViewport {#JmViewHandle.getViewport}
 
@@ -472,27 +472,27 @@ panTo(x: number, y: number): void
 | `x` | number | 在左边缘显示的导图 x 坐标。 |
 | `y` | number | 在上边缘显示的导图 y 坐标。 |
 
-### selectNode {#JmViewHandle.selectNode}
+### selectNodes {#JmViewHandle.selectNodes}
 
 ```ts
-selectNode(nodeId: string | null): void
+selectNodes(nodeIds: readonly string[] | null): void
 ```
 
-选中一个节点，或清除选中。
+选中一组节点，替换当前选中，或清除选中。
 
 **说明**
 
-选中是显示状态，不是文档状态：它把一个节点的样式改成选中样式，模型一动不动，所以 `serialize()` 不会写出它，存档的内容也不会因此改变。同一时间只有一个节点——选中第二个就先把状态从第一个上摘掉。这个 class 在每次 settle 后都会重新应用，所以节点被折叠的祖先藏起来又显示出来时，回来的仍是选中的样子，而不是随着元素重建丢掉状态。
+选中是显示状态，不是文档状态：它把每个选中节点的样式改成选中样式，模型一动不动，所以 `serialize()` 不会写出它，存档的内容也不会因此改变。数组会替换整个选中集合——传入多个 ID 时这些节点同时被选中，`[id]` 只选中这一个节点，原先选中但不在数组里的节点会失去选中状态。`[]` 和 `null` 清除全部选中。这个 class 在每次 settle 后都会重新应用，所以节点被折叠的祖先藏起来又显示出来时，回来的仍是选中的样子，而不是随着元素重建丢掉状态。
 
 **异常**
 
-- `JsMindError` 如果视图还没有拿到导图，或者该 ID 不属于那张导图的任何节点。传 `null` 永不抛错。关闭导图也会在这里清空它，因此被关闭那张图上的 ID 不再属于这个视图的节点：调用会抛错。
+- `JsMindError` 如果数组不为空，而视图还没有拿到导图，或者数组里有 ID 不属于那张导图的任何节点。这时原来的选中集合保持不变。`[]` 和 `null` 永不抛错。关闭导图也会在这里清空它，因此被关闭那张图上的 ID 不再属于这个视图的节点：调用会抛错。
 
 **参数**
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `nodeId` | string \| null | 已打开导图中的节点 ID，传 `null` 清除。 |
+| `nodeIds` | readonly string[] \| null | 已打开导图中的节点 ID 数组，传 `[]` 或 `null` 清除。 |
 
 ### zoomTo {#JmViewHandle.zoomTo}
 

@@ -777,7 +777,7 @@ interface SelectionPaint {
  */
 async function selectionPaint(style?: unknown, tone?: string): Promise<{
     nodes: SelectionPaint[];
-    selectedId: string | null;
+    selectedIds: string[];
 }> {
     await browser.setContent(
         `<div id="container" style="width:${CONTAINER_WIDTH}px;height:${CONTAINER_HEIGHT}px"></div>`
@@ -801,7 +801,7 @@ async function selectionPaint(style?: unknown, tone?: string): Promise<{
                 bravo.style = Object.assign({}, bravo.style, { tone });
             }
             await jm.open(mind);
-            jm.commander.selectNode(bravo.id);
+            jm.commander.selectNodes([bravo.id]);
 
             const nodes = [...container.shadowRoot.querySelectorAll('.jsmind-node')].map(el => {
                 const computed = getComputedStyle(el);
@@ -813,7 +813,7 @@ async function selectionPaint(style?: unknown, tone?: string): Promise<{
                     shadow: computed.boxShadow,
                 };
             });
-            return { nodes, selectedId: jm.commander.getSelectedNodeId() };
+            return { nodes, selectedIds: jm.commander.getSelectedNodeIds() };
         })()
         `,
         true
@@ -829,7 +829,7 @@ testWithShot('ui - a selected node is painted differently from an unselected one
     const plain = paint.nodes.filter((node) => !node.selected);
 
     assert.strictEqual(selected.length, 1, `exactly one node should be selected, got ${JSON.stringify(paint.nodes)}`);
-    assert.strictEqual(selected[0]!.id, paint.selectedId, 'the painted selection is the one the command reports');
+    assert.strictEqual(selected[0]!.id, paint.selectedIds[0], 'the painted selection is the one the command reports');
     assert.strictEqual(plain.length, 2, 'the root and the other child stay unselected');
 
     for (const node of plain) {

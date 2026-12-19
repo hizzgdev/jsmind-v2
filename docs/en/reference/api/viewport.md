@@ -127,15 +127,16 @@ Callers that bind input listeners use this query rather than holding the view or
 
 **Returns:** The container element given to `jsMind.create`.
 
-### getSelectedNodeId {#JmCommander.getSelectedNodeId}
+### getSelectedNodeIds {#JmCommander.getSelectedNodeIds}
 
 ```ts
-getSelectedNodeId(): string | null
+getSelectedNodeIds(): string[]
 ```
 
-Reads which node is selected.
+Reads which nodes are selected.
 
-**Returns:** The selected node's id, or null when nothing is selected.
+**Returns:** A copy of the selected node ids, in the order they were given.
+Empty when nothing is selected.
 
 ### getViewport {#JmCommander.getViewport}
 
@@ -259,33 +260,37 @@ Puts a map-space point at the viewport's top-left corner.
 | `x` | number | Map-space x to show at the left edge. |
 | `y` | number | Map-space y to show at the top edge. |
 
-### selectNode {#JmCommander.selectNode}
+### selectNodes {#JmCommander.selectNodes}
 
 ```ts
-selectNode(nodeId: string | null): void
+selectNodes(nodeIds: readonly string[] | null): void
 ```
 
-Selects one node, or clears the selection.
+Selects a set of nodes, replacing the current selection, or clears it.
 
 **Remarks**
 
-Selection changes what is displayed and nothing that is stored. The node
-wears a highlighted style; `serialize()` output is identical before and
-after, and no field of the model records it — reopening the same file
-shows no selection.
+Selection changes what is displayed and nothing that is stored. Each
+selected node wears a highlighted style; `serialize()` output is
+identical before and after, and no field of the model records it —
+reopening the same file shows no selection.
 
-One node at a time. Selecting a second node moves the state rather than
-adding to it, and passing `null` clears it, which is what a click on the
-empty background does through [jsmind/interact](/en/reference/interact).
+The array replaces the whole selection: several ids select all of those
+nodes at once, and `[id]` selects that one node. A node that was
+selected but is not in the array loses the state. A repeated id is kept
+once. Passing `[]` or `null` clears the selection, which is what a click
+on the empty background does through
+[jsmind/interact](/en/reference/interact).
 
 The state survives a relayout: it is re-applied whenever the map settles,
-including after the node was hidden by folding an ancestor and shown
+including after a node was hidden by folding an ancestor and shown
 again.
 
 **Throws**
 
-- `JsMindError` When this view has not been given a map yet,
-or when the id is not one of that map's nodes. `null` never throws, so
+- `JsMindError` When the array is not empty and this view has
+not been given a map yet, or when any id is not one of that map's nodes.
+The previous selection is left unchanged. `[]` and `null` never throw, so
 clearing is safe in every state.
 
 Closing the map empties the view, so after `close()` an id of the map
@@ -295,7 +300,7 @@ that was closed throws rather than selecting on the last map shown.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `nodeId` | string \| null | Id of a node in the open mind map, or null to clear. |
+| `nodeIds` | readonly string[] \| null | Ids of nodes in the open mind map, or `[]` or null to clear. |
 
 ### zoomTo {#JmCommander.zoomTo}
 
@@ -454,15 +459,16 @@ Callers that bind input listeners use this query rather than holding the view or
 
 **Returns:** The container element given to `jsMind.create`.
 
-### getSelectedNodeId {#JmViewHandle.getSelectedNodeId}
+### getSelectedNodeIds {#JmViewHandle.getSelectedNodeIds}
 
 ```ts
-getSelectedNodeId(): string | null
+getSelectedNodeIds(): string[]
 ```
 
-Reads which node is selected.
+Reads which nodes are selected.
 
-**Returns:** The selected node's id, or null when nothing is selected.
+**Returns:** A copy of the selected node ids, in the order they were given.
+Empty when nothing is selected.
 
 ### getViewport {#JmViewHandle.getViewport}
 
@@ -609,20 +615,23 @@ view.
 | `x` | number | Map-space x to show at the left edge. |
 | `y` | number | Map-space y to show at the top edge. |
 
-### selectNode {#JmViewHandle.selectNode}
+### selectNodes {#JmViewHandle.selectNodes}
 
 ```ts
-selectNode(nodeId: string | null): void
+selectNodes(nodeIds: readonly string[] | null): void
 ```
 
-Selects one node, or clears the selection.
+Selects a set of nodes, replacing the current selection, or clears it.
 
 **Remarks**
 
 Selection is display state, not document state: it paints the selected
-style on one node and leaves the model untouched, so it is not written by
-`serialize()` and cannot change what a save contains. One node at a time
-— selecting a second node takes the state off the first.
+style on each selected node and leaves the model untouched, so it is not
+written by `serialize()` and cannot change what a save contains. The
+array replaces the whole selection — several ids select all of those
+nodes at once, `[id]` selects that one node, and a node that was
+selected but is not in the array loses the state. `[]` and `null` clear
+the selection.
 
 The class is re-applied on every settle, so a node that is hidden and
 shown again by folding an ancestor comes back selected rather than losing
@@ -630,8 +639,9 @@ the state with an element that was re-created.
 
 **Throws**
 
-- `JsMindError` When this view has not been given a map yet,
-or when the id is not one of that map's nodes. `null` never throws.
+- `JsMindError` When the array is not empty and this view has
+not been given a map yet, or when any id is not one of that map's nodes.
+The previous selection is left unchanged. `[]` and `null` never throw.
 
 Closing the map clears it here as well, so an id of a map that was
 closed is no longer one of this view's nodes: the call throws instead of
@@ -641,7 +651,7 @@ selecting on the last map shown.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `nodeId` | string \| null | Id of a node in the open mind map, or null to clear. |
+| `nodeIds` | readonly string[] \| null | Ids of nodes in the open mind map, or `[]` or null to clear. |
 
 ### zoomTo {#JmViewHandle.zoomTo}
 

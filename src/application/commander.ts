@@ -232,41 +232,47 @@ export class JmCommander {
     }
 
     /**
-     * Selects one node, or clears the selection.
+     * Selects a set of nodes, replacing the current selection, or clears it.
      *
      * @remarks
-     * Selection changes what is displayed and nothing that is stored. The node
-     * wears a highlighted style; `serialize()` output is identical before and
-     * after, and no field of the model records it — reopening the same file
-     * shows no selection.
+     * Selection changes what is displayed and nothing that is stored. Each
+     * selected node wears a highlighted style; `serialize()` output is
+     * identical before and after, and no field of the model records it —
+     * reopening the same file shows no selection.
      *
-     * One node at a time. Selecting a second node moves the state rather than
-     * adding to it, and passing `null` clears it, which is what a click on the
-     * empty background does through [jsmind/interact](/en/reference/interact).
+     * The array replaces the whole selection: several ids select all of those
+     * nodes at once, and `[id]` selects that one node. A node that was
+     * selected but is not in the array loses the state. A repeated id is kept
+     * once. Passing `[]` or `null` clears the selection, which is what a click
+     * on the empty background does through
+     * [jsmind/interact](/en/reference/interact).
      *
      * The state survives a relayout: it is re-applied whenever the map settles,
-     * including after the node was hidden by folding an ancestor and shown
+     * including after a node was hidden by folding an ancestor and shown
      * again.
      *
-     * @param nodeId - Id of a node in the open mind map, or null to clear.
-     * @throws {@link JsMindError} When this view has not been given a map yet,
-     * or when the id is not one of that map's nodes. `null` never throws, so
+     * @param nodeIds - Ids of nodes in the open mind map, or `[]` or null to
+     * clear.
+     * @throws {@link JsMindError} When the array is not empty and this view has
+     * not been given a map yet, or when any id is not one of that map's nodes.
+     * The previous selection is left unchanged. `[]` and `null` never throw, so
      * clearing is safe in every state.
      *
      * Closing the map empties the view, so after `close()` an id of the map
      * that was closed throws rather than selecting on the last map shown.
      */
-    selectNode(nodeId: string | null): void {
-        this.view.selectNode(nodeId);
+    selectNodes(nodeIds: readonly string[] | null): void {
+        this.view.selectNodes(nodeIds);
     }
 
     /**
-     * Reads which node is selected.
+     * Reads which nodes are selected.
      *
-     * @returns The selected node's id, or null when nothing is selected.
+     * @returns A copy of the selected node ids, in the order they were given.
+     * Empty when nothing is selected.
      */
-    getSelectedNodeId(): string | null {
-        return this.view.getSelectedNodeId();
+    getSelectedNodeIds(): string[] {
+        return this.view.getSelectedNodeIds();
     }
 
     // The rest of the viewport commands land here, next to these.
