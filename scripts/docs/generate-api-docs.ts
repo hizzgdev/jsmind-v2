@@ -77,7 +77,7 @@ const INCLUDE = new Set([
 ]);
 
 const PAGE_SYMBOLS: Record<string, string[]> = {
-    'jsmind': ['JsMind'],
+    'jsmind': ['JsMind', 'JmMindSerializerFactory', 'JmMindSerializer'],
     'mind': ['JmMind', 'MindMetadata', 'MindOptions', 'JmObserver', 'JmObserverManager'],
     'node': [
         'JmNode', 'JmNodeContent', 'JmNodeContentType', 'JmNodeSide',
@@ -88,9 +88,11 @@ const PAGE_SYMBOLS: Record<string, string[]> = {
         'JsMindOptions', 'JsMindOptionsInput', 'ViewOptions', 'ViewPadding',
         'ViewExpanderOptions', 'ViewExpanderStyle', 'LayoutOptions',
     ],
-    'serialization': ['JmMindSerializerFactory', 'JmMindSerializer'],
-    'export': ['JmExportImageOptions', 'JmExportImageResult', 'JmImageType'],
-    'viewport': ['JmCommander', 'JmViewport', 'JmViewportMode', 'JmViewportAnchor', 'JmFitToViewMode', 'JmHitTargetInput', 'JmHitTargetResult'],
+    'viewport': [
+        'JmCommander', 'JmViewport', 'JmViewportMode', 'JmViewportAnchor', 'JmFitToViewMode',
+        'JmHitTargetInput', 'JmHitTargetResult',
+        'JmExportImageOptions', 'JmExportImageResult', 'JmImageType',
+    ],
     'style': [
         'JmNodeStyle', 'JmLineStyle', 'JmStyle', 'JmThemeNode', 'JmThemeLine',
         'JmThemeExpander', 'JmThemeShadow', 'JmThemeShadowLayer',
@@ -107,9 +109,7 @@ const PAGE_TITLES = {
         node: 'Nodes',
         edge: 'Edges',
         options: 'Options',
-        serialization: 'Serialization',
-        export: 'Image export',
-        viewport: 'Viewport and display commands',
+        viewport: 'Display commands',
         style: 'Style and theme',
     },
     zh: {
@@ -118,36 +118,30 @@ const PAGE_TITLES = {
         node: '节点',
         edge: '边',
         options: '选项',
-        serialization: '序列化',
-        export: '图片导出',
-        viewport: '视口与显示命令',
+        viewport: '显示命令',
         style: '样式与主题',
     },
 } as const;
 
 const PAGE_INTROS = {
     en: {
-        jsmind: 'The default export of the `jsmind` package. In the UMD build it is also available as the global `jsMind`.',
+        jsmind: 'The default export of the `jsmind` package. In the UMD build it is also available as the global `jsMind`. The serializer factory and interface are exposed as `jsMind.Serializer` and are listed here too.',
         mind: 'The mind map model. Construct a map with `new jsMind.Mind()`, then pass it to `JsMind.open`.',
         node: 'Nodes, their content, and the side values used when placing a child to the left or right of the root.',
         edge: 'Additional relationships between nodes. Parent-child structure is not represented as an edge.',
         options: 'Configuration passed to `jsMind.create`. Omitted fields use the library defaults.',
-        serialization: 'Read and write a mind map through `jsMind.Serializer.create(format)`.',
-        export: 'Types used by `JmCommander.exportImage`.',
         viewport:
-            'The display commands reachable as `jm.commander`. They read, render or change how the map is shown, and never change the map itself. The zoom factor they accept is clamped to the range 0.1–4.',
+            'The display commands reachable as `jm.commander`. They read, render or change how the map is shown, and never change the map itself. The zoom factor they accept is clamped to the range 0.1–4. The option, result and format types used by `exportImage` are listed here too.',
         style: 'Visual overrides on a map, a node, or an edge. Unset fields fall back to the theme.',
     },
     zh: {
-        jsmind: '`jsmind` 包的默认导出。在 UMD 构建中也可以通过全局变量 `jsMind` 使用。',
+        jsmind: '`jsmind` 包的默认导出。在 UMD 构建中也可以通过全局变量 `jsMind` 使用。序列化器工厂和接口通过 `jsMind.Serializer` 暴露，也列在本页。',
         mind: '思维导图的数据模型。用 `new jsMind.Mind()` 创建，再交给 `JsMind.open`。',
         node: '节点、节点内容，以及把子节点放在根节点左侧或右侧时使用的方向值。',
         edge: '节点之间的额外关系。父子结构不用边表示。',
         options: '传给 `jsMind.create` 的配置。省略的字段使用库的默认值。',
-        serialization: '通过 `jsMind.Serializer.create(format)` 读写导图。',
-        export: '`JmCommander.exportImage` 使用的类型。',
         viewport:
-            '`jm.commander` 暴露的显示命令。它们读取、渲染或改变导图的显示方式，但不改变导图本身。它们接受的缩放系数会被夹到 0.1–4 这个范围。',
+            '`jm.commander` 暴露的显示命令。它们读取、渲染或改变导图的显示方式，但不改变导图本身。它们接受的缩放系数会被夹到 0.1–4 这个范围。`exportImage` 的选项、结果和格式类型也列在本页。',
         style: '导图、节点或边上的视觉覆盖。未设置的字段回退到主题。',
     },
 } as const;

@@ -204,8 +204,6 @@ const DOCS_PAGES = [
     'reference/api/node.html',
     'reference/api/edge.html',
     'reference/api/options.html',
-    'reference/api/serialization.html',
-    'reference/api/export.html',
     'reference/api/viewport.html',
     'reference/interact.html',
     'reference/api/style.html',

@@ -8,7 +8,7 @@ outline: deep
 The jsMind V2 programming API is currently a preview. The API will change in later updates. Please check this documentation anytime for the interface that is current.
 :::
 
-The default export of the `jsmind` package. In the UMD build it is also available as the global `jsMind`.
+The default export of the `jsmind` package. In the UMD build it is also available as the global `jsMind`. The serializer factory and interface are exposed as `jsMind.Serializer` and are listed here too.
 
 This page is generated from the published typings `dist/jsmind.d.ts` with TypeDoc.
 
@@ -176,3 +176,116 @@ call [JsMind.open](/en/reference/api/jsmind#JsMind.open) with a [JmMind](/en/ref
 | --- | --- | --- |
 | `container` | string \| `HTMLElement` | The container element, or the id of an element in the document. |
 | `options` (optional) | [JsMindOptionsInput](/en/reference/api/options#JsMindOptionsInput) | Configuration for the instance. Every group and every field in it may be omitted, and omitted ones use the library defaults - which include taking the container's box over with the transform viewport. `{ view: { viewportMode: 'native' } }` keeps native scrolling instead, and is what a host without its own gestures wants for a map larger than its box. |
+
+## JmMindSerializerFactory {#JmMindSerializerFactory}
+
+*Class*
+
+Creates a serializer for a named format: `'json'` (implemented) or
+`'freemind'` (accepted but not implemented).
+
+### Constructor {#JmMindSerializerFactory.constructor}
+
+```ts
+constructor()
+```
+
+### create {#JmMindSerializerFactory.create}
+
+```ts
+static create(format: string): JmMindSerializer
+```
+
+Creates a serializer for the given format.
+
+**Returns:** A serializer for that format.
+
+**Throws**
+
+- `JsMindError` If the format is not supported.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `format` | string | `'json'` or `'freemind'`. |
+
+## JmMindSerializer {#JmMindSerializer}
+
+*Interface*
+
+Base interface for all mind map serializers.
+
+### deserialize {#JmMindSerializer.deserialize}
+
+```ts
+deserialize(data: unknown): JmMind
+```
+
+Deserializes data to a mind map.
+
+**Returns:** The deserialized mind map.
+
+**Throws**
+
+- `JsMindError` If deserialization fails.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `data` | unknown | The data to deserialize. |
+
+### getFormatName {#JmMindSerializer.getFormatName}
+
+```ts
+getFormatName(): string
+```
+
+Gets the format name this serializer supports.
+
+**Returns:** The format name.
+
+**Throws**
+
+- `JsMindError` If format name is not implemented.
+
+### serialize {#JmMindSerializer.serialize}
+
+```ts
+serialize(mind: JmMind): unknown
+```
+
+Serializes a mind map to the specific format.
+
+**Returns:** The serialized data in the specific format.
+
+**Throws**
+
+- `JsMindError` If serialization fails.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `mind` | [JmMind](/en/reference/api/mind#JmMind) | The mind map to serialize. |
+
+### validate {#JmMindSerializer.validate}
+
+```ts
+validate(data: unknown): boolean
+```
+
+Validates if the data can be deserialized by this serializer.
+
+**Returns:** True if the data is valid for this format.
+
+**Throws**
+
+- `JsMindError` If validation fails.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `data` | unknown | The data to validate. |

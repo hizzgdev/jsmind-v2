@@ -32,7 +32,7 @@ await jm.open(mind);
 
 `create` accepts a container element or the id of one, and an optional second argument of options. Omitted fields use the library defaults. The default root node id `root` comes from `MindOptions` when you construct `new jsMind.Mind()`, not from `create`.
 
-That call leaves the instance in the default viewport mode: the library owns the box and still does not listen to input events. A map larger than the box can be neither scrolled nor dragged until something drives `jm.commander`. Pass `{ view: { viewportMode: 'native' } }` to keep native scrolling, or `import { attach } from 'jsmind/interact'` — the exported page and the playground do the latter.
+That call leaves the instance in the default viewport mode: the library owns the box and still does not listen to input events. A map larger than the box can be neither scrolled nor dragged until something drives `jm.commander`. Pass `{ view: { viewportMode: 'native' } }` to keep native scrolling, or `import { attach } from 'jsmind/interact'` to attach gestures — see [Interact](./interact); the exported page and the playground do the latter.
 
 A classic script tag should load the UMD build (`dist/jsmind.umd.js`), which assigns `jsMind` on the page. The ESM bundle (`dist/jsmind.js`) is for `import` and `<script type="module">`. `require('jsmind')` receives the class itself from the CommonJS entry (`dist/jsmind.cjs`).
 
@@ -85,15 +85,14 @@ When you are finished with a view, call `jm.close()`.
 
 The following pages list the classes, interfaces, and methods from the published typings. Identifiers are in English; each typings comment is included in English here and in Chinese on the Chinese pages.
 
-- [JsMind](./api/jsmind) — the default export: `create`, `open`, `close`, `mind`, `commander`, and static helpers
+The pages are grouped by object: each page centers on the object a caller actually holds — the `jsMind` object, `jm.commander`, the map model, nodes, edges — and lists that object together with the types its methods use.
+
+- [JsMind](./api/jsmind) — the default export: `create`, `open`, `close`, `mind`, `commander`, plus `jsMind.Serializer` and the other static helpers and serialization types
 - [JmMind](./api/mind) — the mind map model
 - [Nodes](./api/node) — nodes, content, and sides
 - [Edges](./api/edge) — additional relationships between nodes
 - [Options](./api/options) — configuration for `create`
-- [Serialization](./api/serialization) — `jsMind.Serializer`
-- [Image export](./api/export) — options and results for `jm.commander.exportImage`
-- [Viewport and display commands](./api/viewport) — the display commands on `jm.commander`
-- [Interact](./interact) — optional `jsmind/interact` gestures: `attach` returns a handle with `detach()`
+- [Display commands](./api/viewport) — commands on `jm.commander`, including the options, result and format types for `exportImage`
 - [Style and theme](./api/style) — visual overrides and theme types
 
-These pages cover the capabilities the 2.x API ships today: creating and opening a view, editing the model, serializing, exporting images, driving the viewport, optional gestures, and styling. The on-disk JSON document is specified in the repository as [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md).
+These pages cover the capabilities the 2.x API ships today: creating and opening a view, editing the model, serializing, exporting images, driving the viewport, [optional gestures](./interact), and styling. The on-disk JSON document is specified in the repository as [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md).

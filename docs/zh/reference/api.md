@@ -32,7 +32,7 @@ await jm.open(mind);
 
 `create` 接受一个容器元素或元素 id，以及可选的第二个参数作为选项。省略的字段使用库的默认值。默认根节点 id `root` 来自构造 `new jsMind.Mind()` 时的 `MindOptions`，而不是来自 `create`。
 
-这一行让实例处在默认的视口模式：盒子归库管，库本身仍然不听输入事件。比盒子大的图在接上驱动 `jm.commander` 的手势之前，既不能滚动也不能拖动。要保留原生滚动就传 `{ view: { viewportMode: 'native' } }`；也可以 `import { attach } from 'jsmind/interact'`——产物页和 playground 做的就是这件事。
+这一行让实例处在默认的视口模式：盒子归库管，库本身仍然不听输入事件。比盒子大的图在接上驱动 `jm.commander` 的手势之前，既不能滚动也不能拖动。要保留原生滚动就传 `{ view: { viewportMode: 'native' } }`；也可以 `import { attach } from 'jsmind/interact'` 接上手势，见[交互](./interact)——产物页和 playground 做的就是这件事。
 
 用传统 script 标签时，应加载 UMD 构建（`dist/jsmind.umd.js`），它会在页面上赋值 `jsMind`。ESM 包（`dist/jsmind.js`）用于 `import` 和 `<script type="module">`。`require('jsmind')` 从 CommonJS 入口（`dist/jsmind.cjs`）直接得到这个类。
 
@@ -85,15 +85,14 @@ const copy = serializer.deserialize(data);
 
 下列页面列出了已发布类型声明中的类、接口和方法。标识符保持英文；类型声明中的说明文字在本页对应的英文版和中文版中成对提供。
 
-- [JsMind](./api/jsmind) — 默认导出：`create`、`open`、`close`、`mind`、`commander` 以及静态辅助属性
+这些页面按对象分组：每页围绕调用方实际持有的对象——`jsMind` 主对象、`jm.commander`、导图模型、节点、边——列出对象本身以及它的方法用到的类型。
+
+- [JsMind](./api/jsmind) — 默认导出：`create`、`open`、`close`、`mind`、`commander`，以及 `jsMind.Serializer` 等静态辅助属性与序列化类型
 - [JmMind](./api/mind) — 思维导图模型
 - [节点](./api/node) — 节点、内容和方向
 - [边](./api/edge) — 节点之间的额外关系
 - [选项](./api/options) — `create` 的配置
-- [序列化](./api/serialization) — `jsMind.Serializer`
-- [图片导出](./api/export) — `jm.commander.exportImage` 的选项和结果
-- [视口与显示命令](./api/viewport) — `jm.commander` 上的显示命令
-- [交互](./interact) — 可选的 `jsmind/interact` 手势：`attach` 返回带 `detach()` 的句柄
+- [显示命令](./api/viewport) — `jm.commander` 上的命令，含 `exportImage` 的选项、结果和格式类型
 - [样式与主题](./api/style) — 视觉覆盖和主题类型
 
-这些页面覆盖 2.x API 目前提供的能力：创建并打开视图、编辑模型、序列化、导出图片、驱动视口、可选手势和样式。磁盘上的 JSON 文档规范见仓库中的 [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md)。
+这些页面覆盖 2.x API 目前提供的能力：创建并打开视图、编辑模型、序列化、导出图片、驱动视口、[可选手势](./interact)和样式。磁盘上的 JSON 文档规范见仓库中的 [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md)。
