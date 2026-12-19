@@ -116,6 +116,6 @@ Next: [Export a mind map image from a web page](./171-export-image-from-page)
 
 
 - [Embed a read-only mind map in a web page](./169-embed-readonly-mind-map) — read-only embedding
-- <a href="../../../docs/en/reference/api/viewport.html">Viewport and display commands</a>
+- <a href="../../../docs/en/reference/api/viewport.html">Display commands</a>
 - <a href="../../../docs/en/reference/interact.html">Interact</a>
 - <a href="../../../playground.html">Playground</a>
