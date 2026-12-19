@@ -47,7 +47,7 @@
 | 视图 `view/` | ✅ Shadow DOM、主题变量、贝塞尔连线、节点级样式、PNG 导出 | **无交互事件**（平移 / 缩放 / 居中 / 适配已落地） |
 | 应用 `application/` | ✅ `JsMind` 门面 + `JmMindChangeCoordinator` + `JmCommander` | **只剩连线增删**：节点增删改移都已接上，`onEdgeAdded` / `onEdgeRemoved` 仍只有 `debug()`，见 [coordinator.md](coordinator.md) |
 | CLI | ✅ 14 个子命令，含 `export` | 无 |
-| 产物 / 编辑 / skill / MCP / v1 adapter | 产物（S8、S9 的 HTML）与 skill（S11）已落地；编辑的结构、点选与多选已完成，双击改文字与增删节点的视图入口不进本体（界面归宿主），撤销重做与连线增删后的重绘未做；MCP / v1 adapter 未开始 | S10 / S12 / S13 |
+| 产物 / 编辑 / skill / MCP / v1 adapter | 产物（S8、S9 的 HTML）与 skill（S11）已落地；编辑的结构、点选与多选已完成，双击改文字与增删节点的视图入口不进本体（界面归宿主），撤销重做、批量折叠与连线增删后的重绘未做；MCP / v1 adapter 未开始 | S10 / S12 / S13 |
 
 **测试底子**：674 个单元用例 + 71 个 UI 用例。
 
@@ -83,7 +83,7 @@
   S9  导出 PNG / JSON / HTML                       ✅ PNG 与 HTML 完成，JSON 由序列化 API 提供
       ↓
 第 4 层 ─ 交互
-  S10 编辑                                        ⚠️ 结构、点选与多选完成，文字编辑与增删入口不进本体（界面归宿主），撤销重做与连线增删后的重绘未做
+  S10 编辑                                        ⚠️ 结构、点选与多选完成，文字编辑与增删入口不进本体（界面归宿主），撤销重做、批量折叠与连线增删后的重绘未做
   S14 查看器：平移 / 缩放 / 居中                    ✅
       ↓
 第 5 层 ─ Agent 接入
@@ -160,9 +160,9 @@ CLI 骨架、`context`（唯一允许模糊匹配）、`validate`、`mind` 命�
 点选 / 多选、拖拽移动、折叠展开、撤销重做。**必须走同一套数据 API**。改文字与增删节点的界面不进本体，由宿主用库的内容 API 和 `removeNode` 实现。
 
 - **结构与点选已完成**：拖拽移动由 `editing` 组的 `moveNode` 提供（该组不在 `DEFAULT_GROUPS` 里，宿主需显式启用）；折叠展开走 `browse` 组的 `toggleFold`，`folded` / `side` 也可经 `node set-folded` / `node set-side` 写入；点选由 `click → select` 落地，画出 `.jsmind-node-selected`，多选由 `jm.commander.selectNodes` / `getSelectedNodeIds` 公开
-- 尚未开始：撤销重做、连线增删后的重绘；双击改文字与增删节点的视图入口不进本体，界面归宿主
+- 尚未开始：撤销重做、批量折叠、连线增删后的重绘；双击改文字与增删节点的视图入口不进本体，界面归宿主。批量折叠一次展开或折叠多个节点，单节点已由 `toggleFold` / `node set-folded` 覆盖
 
-**前置**：变更传播这一层已经接通——`onNodeUpdated` 接 `style` / `content` / `folded` / `side`，`onNodeMoved` 已实现，编辑结果改完模型画面自己跟上；只剩连线增删（见 [coordinator.md](coordinator.md)）。S10 自己缺的是撤销重做，以及连线增删后的重绘。
+**前置**：变更传播这一层已经接通——`onNodeUpdated` 接 `style` / `content` / `folded` / `side`，`onNodeMoved` 已实现，编辑结果改完模型画面自己跟上；只剩连线增删（见 [coordinator.md](coordinator.md)）。S10 自己缺的是撤销重做、批量折叠，以及连线增删后的重绘。
 
 #### S14 `feat(view): pan, zoom and centring` ✅
 

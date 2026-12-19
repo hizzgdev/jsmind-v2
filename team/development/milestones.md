@@ -220,7 +220,7 @@ CI 只保证「流程能跑通、产物能生成」。
 |---|---|
 | M1 | S7c（`node set-style`）、S7a 的 `context` 增强、新增 skill、新增 E2E |
 | M2 | S8（HTML）、S14（查看器）、S9 的 HTML 部分 |
-| M3 | S10（编辑）：撤销重做、连线增删后的重绘（多选已完成） |
+| M3 | S10（编辑）：撤销重做、批量折叠、连线增删后的重绘（多选已完成） |
 | M4 | `export` 的局部放大、S12（MCP）、第 9 节（自定义渲染）、S13（v1 adapter） |
 | **已完成** | S1 schema/style、S2 validation、S4 节点样式与重新测量、S5 curved edges、S6 Shadow DOM、S7a CLI、S7b export、S7c set-style、S8 HTML、S9 PNG 与 HTML、S11 skill、S14 查看器 |
 

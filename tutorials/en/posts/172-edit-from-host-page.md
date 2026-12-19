@@ -98,7 +98,7 @@ attach(jm, { groups: ['viewport', 'browse', 'editing'] });
 
 Then: a drag on a non-root node moves it; a drag on the background or the root still pans; a double-click on the background still fits. Drop preview during the gesture is the library's own work — it picks the parent from a copy of the dragged node that follows the pointer (the ghost), not from the pointer — so your page writes nothing and does not call `hitPlacement`.
 
-There is still **no** double-click text edit. Keep using the host input for words.
+In-map double-click text editing is out of scope: the editing UI belongs to the host. Keep using the host input for words.
 
 ## Runnable sample
 
