@@ -44,7 +44,7 @@ tone：  node.style.tone                ??  mind.style.defaultTone  ??  "default
 形态：  node.style.incoming.curve      ??  theme.line.curve
 ```
 
-**`defaultTone` 是文档级字段，存的是 tone 名字，不是调色板。** 解析后的 `JmTheme.defaultTone` 恒有值，所以渲染层只读这一个回落，不必自己再备一份。存调色板快照会把颜色冻死：之后改 `tones` 覆盖、或换 preset，依赖这个字段的节点就不再跟着变。存名字则走跟节点级 tone 同一套查表，`style.tones` 仍然叠在它上面生效。
+**`defaultTone` 是文档级字段，存的是 tone 名字，不是调色板。** 解析后的 `JmTheme.defaultTone` 恒有值，所以渲染层只读这一个回落，不必自己再备一份。为什么存名字而不是解析后的颜色，见[样式与主题 API](/zh/reference/api/style)里 `defaultTone` 一栏。
 
 **两处画笔调用同一个解析函数（`resolveNodeTone`）。** 节点填充和连到它的那条线由不同模块绘制，必须一致：只改一处，整张图就会出现「节点变色、连线仍旧」。
 

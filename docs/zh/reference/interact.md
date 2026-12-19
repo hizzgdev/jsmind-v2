@@ -12,8 +12,8 @@ jsMind V2 的编程接口目前是预览版。后续更新中接口可能会变�
 ```ts
 import { attach } from 'jsmind/interact';
 
-const jm = jsMind.create('jsmind');
-jm.open(mind);
+const jm = await jsMind.create('jsmind');
+await jm.open(mind);
 const ui = attach(jm);
 // 以后如果要卸掉这张图的监听：
 ui.detach();
@@ -21,11 +21,11 @@ ui.detach();
 
 如果用经典脚本，在核心 UMD 之后加载 interact 的 UMD，然后调用 `jsMind.interact.attach(jm)`。同一个调用会返回句柄：`const ui = jsMind.interact.attach(jm); ui.detach();`。如果宿主只 attach 一次、不需要卸掉，可以不接返回值。
 
-`attach` 把监听绑在 `jm.commander.getContainer()` 返回的宿主元素上。不要把 `container` 变成必传参数。每次调用都返回一个独立的 `{ detach() }` 句柄，同一页上的两张图可以各自持有自己的绑定。卸掉其中一个不会影响另一个。如果在同一个容器上再次调用 `attach`，会替换该容器上一次的绑定，避免监听叠加；不会卸掉另一个容器上的绑定。
+`attach` 把监听绑在 `jm.commander.getContainer()` 返回的宿主元素上。每次调用都返回一个独立的 `{ detach() }` 句柄，同一页上的两张图可以各自持有自己的绑定。卸掉其中一个不会影响另一个。如果在同一个容器上再次调用 `attach`，会替换该容器上一次的绑定，避免监听叠加；不会卸掉另一个容器上的绑定。
 
 `jm.commander.hitTarget` 是官方的命中查询，和 `getContainer()` 在同一层。传入一个元素，或 CSS 视口坐标 `{ x, y }`（与 `MouseEvent.clientX` / `clientY` 相同）。不要传入 `Event`。返回值是 `node` 或 `expander`（两者都带 `nodeId`），或者 `background`。`attach` 通过这次查询来分类事件。
 
-`jm.commander.hitPlacement` 是搭配的落点查询。传入被拖节点的 id 和同样的「元素或 `{ x, y }`」入参；返回值说明这次落点是否允许，以及允许时该交给 `mind.moveNode` 的 `parentId`、`position` 和 `side`。它用 `hitTarget` 的规则选候选父节点，所以不会吸附到附近的节点，并且会拒绝根节点、被拖节点自身、它自己的后代以及空白。它从不写入：写入由手势在松手时完成。不过，`editing` 组的拖拽手势不按指针选父节点，而是按 ghost 选：在能当父节点的节点里（所有显示出来的节点，除去被拖节点和它的后代；根节点可以），取 outgoing 点离 ghost 的 incoming 点最近的那个。incoming 点是 ghost 朝向根节点那条边的中点。提示线从这个 incoming 点连到那个 outgoing 点；只有画了线，松手才把节点移到同一个父节点下。
+`jm.commander.hitPlacement` 是搭配的落点查询。传入被拖节点的 id 和同样的「元素或 `{ x, y }`」入参；返回值说明这次落点是否允许，以及允许时该交给 `mind.moveNode` 的 `parentId`、`position` 和 `side`。它用 `hitTarget` 的规则选候选父节点，所以不会吸附到附近的节点，并且会拒绝根节点、被拖节点自身、它自己的后代以及空白。它从不写入：写入由手势在松手时完成。不过，`editing` 组的拖拽手势不按指针选父节点，而是按 ghost 选（ghost 是拖拽时跟随指针的那份节点副本，代表松手后节点要落到的位置）：在能当父节点的节点里（所有显示出来的节点，除去被拖节点和它的后代；根节点可以），取 outgoing 点离 ghost 的 incoming 点最近的那个。incoming 点是 ghost 朝向根节点那条边的中点。提示线从这个 incoming 点连到那个 outgoing 点；只有画了线，松手才把节点移到同一个父节点下。
 
 当 `getViewport().mode` 是 `'native'` 时，模块不会去调那五条视口命令，因此这些抛错不会在滚轮或拖动时变成未捕获的异常。折叠是文档数据，不是视口命令：点 expander 仍然会切换 `folded`。移动节点同样是文档数据，`'native'` 也不会短路它。选中是与「谁拥有这个盒子」无关的显示状态，所以在 `'native'` 模式下点击同样会选中。
 

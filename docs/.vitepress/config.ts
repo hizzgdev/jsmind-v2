@@ -158,7 +158,7 @@ const zhSidebar: DefaultTheme.Sidebar = [
                 items: [
                     { text: 'API 概览', link: '/zh/reference/api' },
                     { text: 'jsMind 主对象', link: '/zh/reference/api/jsmind' },
-                    { text: '脑图', link: '/zh/reference/api/mind' },
+                    { text: '思维导图', link: '/zh/reference/api/mind' },
                     { text: '节点', link: '/zh/reference/api/node' },
                     { text: '边', link: '/zh/reference/api/edge' },
                     { text: '选项', link: '/zh/reference/api/options' },

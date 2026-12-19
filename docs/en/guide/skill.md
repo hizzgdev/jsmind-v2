@@ -27,7 +27,7 @@ Point your agent at the skill. For example:
 
 ### Which file is which
 
-`INSTALL.md` is written for whoever installs the skill: it is the runbook above. `SKILL.md` is what an agent reads while it draws or edits a map. The two sit in the same directory, but `INSTALL.md` is not injected by any harness — loading the skill means the harness reading `SKILL.md` and stopping there. Editing `INSTALL.md`, or translating it, changes nothing at run time.
+`INSTALL.md` is written for whoever installs the skill: it is the runbook above. `SKILL.md` is what an agent reads while it draws or edits a map. The two sit in the same directory, but `INSTALL.md` is not injected by any harness (the program or environment that hosts the agent and loads and runs the skill) — loading the skill means the harness reading `SKILL.md` and stopping there. Editing `INSTALL.md`, or translating it, changes nothing at run time.
 
 ## Usage
 

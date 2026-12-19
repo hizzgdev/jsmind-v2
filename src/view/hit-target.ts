@@ -1,7 +1,7 @@
 /**
  * Classifies a pointer hit as a node, an expander, or the background.
  *
- * This is a query used by {@link JmViewHandle.hitTarget}. It does not register
+ * This is a query used by {@link JmCommander.hitTarget}. It does not register
  * listeners, and it does not accept an `Event`.
  *
  * @packageDocumentation
@@ -22,7 +22,7 @@ const NODE_ID_ATTR = 'data-jm-node-id';
  * Classifies an element or a viewport point against one view's host and shadow root.
  *
  * @param input - An element, or CSS viewport coordinates. Not an `Event`.
- * @param host - The host element from {@link JmViewHandle.getContainer}.
+ * @param host - The host element from {@link JmCommander.getContainer}.
  * @param shadowRoot - This view's own shadow root.
  * @returns The most specific target at that element or point.
  */
@@ -75,7 +75,7 @@ function isShadowRoot(node: Node): node is ShadowRoot {
  *
  * @param x - CSS viewport x, the same coordinate as `MouseEvent.clientX`.
  * @param y - CSS viewport y, the same coordinate as `MouseEvent.clientY`.
- * @param host - The host element from {@link JmViewHandle.getContainer}.
+ * @param host - The host element from {@link JmCommander.getContainer}.
  * @param shadowRoot - This view's own shadow root.
  * @returns The classified hit, or `background` when nothing visible is there.
  */

@@ -54,7 +54,7 @@ The four size fields in the return value:
 | `width` / `height` | Pixel size of the output image |
 | `cssWidth` / `cssHeight` | Layout size, i.e. `width / scale` |
 
-Calling this when no mind map is open throws `JsMindError`.
+Calling this with no map open is fine: the view paints nothing, so the result is an empty image rather than an error.
 
 ## 3. Command line
 
@@ -85,7 +85,7 @@ small.png: 2095x1032 (145.0 KB)      # the viewport cannot hold it, so the image
 
 **Chromium is required.** If it cannot be found, the command errors immediately and tells you to set `CHROME_PATH`; it will not degrade into “a blank image was exported”. CI runs a separate `google-chrome --version` step before exporting, so a missing browser looks like a missing browser, not like a rendering bug.
 
-Exit codes follow the CLI contract: `0` success, `1` illegal data (validate first, do not start the browser), `2` argument error, `3` I/O or runtime failure.
+Exit codes follow the CLI contract: `0` success, `1` illegal data (validate first, do not start the browser), `2` usage error, `3` I/O or runtime failure.
 
 ### When the browser is slow to start
 

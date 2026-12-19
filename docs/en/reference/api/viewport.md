@@ -8,7 +8,7 @@ outline: deep
 The jsMind V2 programming API is currently a preview. The API will change in later updates. Please check this documentation anytime for the interface that is current.
 :::
 
-The display commands reachable as `jm.commander`, and the view handle they drive. They read, render or change how the map is shown, and never change the map itself. The zoom factor they accept is clamped to the range 0.1–4.
+The display commands reachable as `jm.commander`. They read, render or change how the map is shown, and never change the map itself. The zoom factor they accept is clamped to the range 0.1–4.
 
 This page is generated from the published typings `dist/jsmind.d.ts` with TypeDoc.
 
@@ -30,7 +30,7 @@ Creates a commander.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `view` | [JmViewHandle](/en/reference/api/viewport#JmViewHandle) | The view's capabilities. |
+| `view` | `JmViewHandle` | The view's capabilities. |
 
 ### centerOn {#JmCommander.centerOn}
 
@@ -93,10 +93,6 @@ the box - the fit a single "show me the whole map" button asks for.
 natural size as a bound, so a caller that knows which state it is in can
 correct that one and leave the other alone.
 
-Nothing on the open path calls this. Opening a map shows it as laid out;
-fitting it is a decision for whoever is showing it, made when they want
-it - which is why a page either calls it after `open` or does not.
-
 **Throws**
 
 - `JsMindError` When the instance was created with
@@ -158,8 +154,7 @@ Works out where a dragged node would land: the destination `mind.moveNode` takes
 
 This is a query, not a DOM listener, and it is the official entry for
 hosts and for [jsmind/interact](/en/reference/interact). Same layer as
-[JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer); callers do not hold the view. Same query
-as [JmViewHandle.hitPlacement](/en/reference/api/viewport#JmViewHandle.hitPlacement).
+[JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer); callers do not hold the view.
 
 The candidate parent comes from the [JmCommander.hitTarget](/en/reference/api/viewport#JmCommander.hitTarget) rules, so
 a hidden node or a folded-away child can never become one: a hit on a node
@@ -198,7 +193,7 @@ Classifies what sits at an element or a viewport point: a node, its expander, or
 
 This is a query, not a DOM listener, and the official entry for hosts and
 for `jsmind/interact`. Same layer as [JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer);
-callers do not hold the view. Same query as [JmViewHandle.hitTarget](/en/reference/api/viewport#JmViewHandle.hitTarget).
+callers do not hold the view.
 
 Given an `Element`, the walk starts at that element, continues through a
 shadow root if needed, and stops at the host from [JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer).
@@ -324,371 +319,6 @@ thing a running instance does not do.
 | `scale` | number | Requested factor, clamped by the view. |
 | `anchor` (optional) | [JmViewportAnchor](/en/reference/api/viewport#JmViewportAnchor) | Point to hold still, in the view's own pixels. Defaults to the middle of the viewport. |
 
-## JmViewHandle {#JmViewHandle}
-
-*Interface*
-
-What the application layer is allowed to ask of the view.
-
-### capture {#JmViewHandle.capture}
-
-```ts
-capture(options?: JmExportImageOptions): Promise<JmExportImageResult>
-```
-
-Renders the currently displayed map to an image.
-
-**Returns:** The encoded image plus its dimensions.
-
-**Parameters**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| `options` (optional) | [JmExportImageOptions](/en/reference/api/export#JmExportImageOptions) | Scale, format and quality. |
-
-### centerOn {#JmViewHandle.centerOn}
-
-```ts
-centerOn(nodeId: string): void
-```
-
-Moves the map so that one node's centre sits in the middle of the
-viewport.
-
-**Remarks**
-
-The zoom is left alone. This is a move, and a caller that centred a node
-at the factor the reader had chosen should still be at that factor
-afterwards - a command with "zoom to fit" in its name is a different one.
-
-The origin is the one [JmViewHandle.panTo](/en/reference/api/viewport#JmViewHandle.panTo) would write for that
-position, so it is clamped the same way: a node near the content's edge
-gets as close to the middle as the band allows, and while the whole map
-fits the viewport the call is a no-op because there is nowhere to move to.
-
-A node whose ancestor is folded still has the layout position it is not
-drawn at, and this centres that position. Expanding the ancestor would be
-a change to the mind, which a display command does not make.
-
-**Throws**
-
-- `JsMindError` When the instance was created with
-`{ view: { viewportMode: 'native' } }`, before the id is looked at. See
-[JmViewHandle.zoomTo](/en/reference/api/viewport#JmViewHandle.zoomTo).
-- `JsMindError` When this view has not been given a map yet,
-or when the id is not one of that map's nodes.
-
-Closing the map clears it here as well, so centring afterwards throws
-instead of acting on the last map shown.
-
-**Parameters**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| `nodeId` | string | Id of a node in the open mind map. |
-
-### fitToView {#JmViewHandle.fitToView}
-
-```ts
-fitToView(mode?: JmFitToViewMode): void
-```
-
-Fits the map to the viewport, centred, in the directions the caller
-allows.
-
-**Remarks**
-
-The zoom is chosen from the content and the box alone, so two calls on
-the same map and box give the same numbers - which is what a toolbar
-button pressed twice, or a gesture repeated, relies on.
-
-With no mode both disagreements between a map and a box are corrected: a
-map too large to show whole is scaled down until all of it fits, and one
-smaller than its box is scaled up until it fills it. That is the
-unqualified "fit" a viewer with a single button offers.
-
-Naming a mode narrows it to one direction, for callers that already know
-which state they are in and must leave the other one alone:
-
-- `'shrink'` is for a map too large to show whole: the zoom is scaled down
-until all of it fits, and never past its natural size - a map that
-already fits stays at 1x rather than being blown up. This is the one to
-call from a "show me everything" button or a return-from-a-corner
-gesture.
-- `'expand'` is for a map smaller than its box: the zoom is scaled up
-until the map fills it, and never down - a map that already overflows
-stays at 1x rather than being shrunk. This is the one for a page whose
-canvas is the frame and wants no empty margin in it.
-
-Every call centres the map. The two modes are bounds on the same fit -
-`'shrink'` takes the natural size as a ceiling, `'expand'` as a floor -
-and calling with neither takes it as no bound at all. So each call
-corrects exactly what it was asked to and does nothing to the rest.
-
-Unlike [JmViewHandle.centerOn](/en/reference/api/viewport#JmViewHandle.centerOn) this does move a map that fits: the
-pan's band is empty at exactly-fitting zoom, and a fit that waited for a
-clamp to move it would leave the map wherever the last gesture left it.
-
-**Throws**
-
-- `JsMindError` When the instance was created with
-`{ view: { viewportMode: 'native' } }`, before `mode` is looked at. See
-[JmViewHandle.zoomTo](/en/reference/api/viewport#JmViewHandle.zoomTo).
-- `JsMindError` When `mode` is given as neither of the two
-values, so a typo in a JavaScript caller fails loudly instead of quietly
-shrinking.
-- `JsMindError` When this view has not been given a map yet -
-there is no content to fit. Closing the map clears it here as well, so a
-fit after `close()` throws too.
-
-**Parameters**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| `mode` (optional) | [JmFitToViewMode](/en/reference/api/viewport#JmFitToViewMode) | Which mismatch to correct. Omit it to correct both. |
-
-### getContainer {#JmViewHandle.getContainer}
-
-```ts
-getContainer(): HTMLElement
-```
-
-The host element this view was created in.
-
-Callers that bind input listeners use this query rather than holding the view or passing the container again. The view itself does not listen; optional modules such as [jsmind/interact](/en/reference/interact) bind their listeners here. Same query as [JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer).
-
-**Returns:** The container element given to `jsMind.create`.
-
-### getSelectedNodeIds {#JmViewHandle.getSelectedNodeIds}
-
-```ts
-getSelectedNodeIds(): string[]
-```
-
-Reads which nodes are selected.
-
-**Returns:** A copy of the selected node ids, in the order they were given.
-Empty when nothing is selected.
-
-### getViewport {#JmViewHandle.getViewport}
-
-```ts
-getViewport(): JmViewport
-```
-
-Reads the current viewport.
-
-**Returns:** The origin, the zoom factor, the visible size and the mode.
-
-### hitPlacement {#JmViewHandle.hitPlacement}
-
-```ts
-hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult
-```
-
-Works out where a dragged node would land: the destination `mind.moveNode` takes, or why it cannot be handed over.
-
-This is a query, not a DOM listener, and the official entry is
-[JmCommander.hitPlacement](/en/reference/api/viewport#JmCommander.hitPlacement), the same layer as
-[JmCommander.hitTarget](/en/reference/api/viewport#JmCommander.hitTarget). Callers do not hold the view, and the
-result is not applied here - writing still goes through `mind.moveNode`.
-
-The candidate parent is found by the [JmViewHandle.hitTarget](/en/reference/api/viewport#JmViewHandle.hitTarget) rules,
-so hidden nodes and folded-away children cannot become one: a hit on a
-node or its expander names that node as the parent, and a hit on the
-background is `empty`. Nothing snaps to a nearby node.
-
-`position` is worked out from the visible siblings' boxes: they are
-ordered by the vertical centre of their boxes, and the dragged node goes
-in before the first one whose centre is below the drop point, or after
-all of them. When the new parent is the root only the children that would
-share the dropped side are counted, and `side` is the one the drop point
-is on relative to the root's box: `JmNodeSide.SideA` at or right of its
-horizontal centre, `JmNodeSide.SideB` otherwise.
-
-With an `Element` input there is no pointer position, so the centre of
-that element's box stands in for it.
-
-**Returns:** Whether the drop is allowed, and the destination either way when
-there is a candidate parent to name.
-
-**Parameters**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| `movingNodeId` | string | Id of the node being dragged. |
-| `input` | [JmHitTargetInput](/en/reference/api/viewport#JmHitTargetInput) | An element, or CSS viewport coordinates. Not an `Event`. |
-
-### hitTarget {#JmViewHandle.hitTarget}
-
-```ts
-hitTarget(input: JmHitTargetInput): JmHitTargetResult
-```
-
-Classifies what sits at an element or a viewport point: a node, its expander, or the background.
-
-This is a query, not a DOM listener. The official entry is
-[JmCommander.hitTarget](/en/reference/api/viewport#JmCommander.hitTarget), the same layer as [JmCommander.getContainer](/en/reference/api/viewport#JmCommander.getContainer).
-Callers do not hold the view.
-
-Given an `Element`, the walk starts at that element, continues through a
-shadow root if needed, and stops at the host from [JmViewHandle.getContainer](/en/reference/api/viewport#JmViewHandle.getContainer).
-A `jsmind-node-expander` wins over a `jsmind-node`. The `nodeId` is read
-from the winning element's `data-jm-node-id`; a missing id is reported as
-`background`.
-
-Given `{ x, y }`, the point is looked up with `elementFromPoint` on this
-view's own `shadowRoot`, never on `document`, then classified by the same
-rules. A point outside the host, nothing at that point, or a
-`visibility: hidden` expander or node (including hidden expanders parked
-at `(0, 0)`) is `{ target: 'background' }`.
-
-**Returns:** The most specific target at that element or point.
-
-**Parameters**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| `input` | [JmHitTargetInput](/en/reference/api/viewport#JmHitTargetInput) | An element, or CSS viewport coordinates. Not an `Event`. |
-
-### panBy {#JmViewHandle.panBy}
-
-```ts
-panBy(dx: number, dy: number): void
-```
-
-Moves the viewport by a distance on screen.
-
-**Remarks**
-
-The delta is in viewport pixels, not map pixels: a drag reports how far
-the pointer travelled, and dividing by the zoom is arithmetic the view
-already owns. Positive `dx` moves the map right, which shows map points
-further left. Clamped the same way as [JmViewHandle.panTo](/en/reference/api/viewport#JmViewHandle.panTo), including
-its no-op while the map fits the viewport.
-
-**Throws**
-
-- `JsMindError` When the instance was created with
-`{ view: { viewportMode: 'native' } }`. See [JmViewHandle.zoomTo](/en/reference/api/viewport#JmViewHandle.zoomTo).
-
-**Parameters**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| `dx` | number | Horizontal travel in viewport pixels. |
-| `dy` | number | Vertical travel in viewport pixels. |
-
-### panTo {#JmViewHandle.panTo}
-
-```ts
-panTo(x: number, y: number): void
-```
-
-Puts a map-space point at the viewport's top-left corner.
-
-**Remarks**
-
-`x`/`y` are the same pair [JmViewHandle.getViewport](/en/reference/api/viewport#JmViewHandle.getViewport) reports, so a
-caller can read where the view is looking, keep it, and put it back. The
-move is clamped to the content's bounds: the map cannot be sent into an
-empty viewport it would then be unable to leave.
-
-A clamp needs a band to clamp into, and there is one only while the map is
-larger than the viewport. When the whole map fits at the current zoom the
-band is empty, and this call leaves the origin unchanged: no-op, not a
-move to the nearest edge and not a centring. No pan writes an origin
-outside that band, which is also the answer for a `centerOn` built on top
-of this one: a node can only be brought to the middle while the map
-overflows the view, and while the map fits there is nothing to bring into
-view.
-
-**Throws**
-
-- `JsMindError` When the instance was created with
-`{ view: { viewportMode: 'native' } }`. See [JmViewHandle.zoomTo](/en/reference/api/viewport#JmViewHandle.zoomTo).
-
-**Parameters**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| `x` | number | Map-space x to show at the left edge. |
-| `y` | number | Map-space y to show at the top edge. |
-
-### selectNodes {#JmViewHandle.selectNodes}
-
-```ts
-selectNodes(nodeIds: readonly string[] | null): void
-```
-
-Selects a set of nodes, replacing the current selection, or clears it.
-
-**Remarks**
-
-Selection is display state, not document state: it paints the selected
-style on each selected node and leaves the model untouched, so it is not
-written by `serialize()` and cannot change what a save contains. The
-array replaces the whole selection — several ids select all of those
-nodes at once, `[id]` selects that one node, and a node that was
-selected but is not in the array loses the state. `[]` and `null` clear
-the selection.
-
-The class is re-applied on every settle, so a node that is hidden and
-shown again by folding an ancestor comes back selected rather than losing
-the state with an element that was re-created.
-
-**Throws**
-
-- `JsMindError` When the array is not empty and this view has
-not been given a map yet, or when any id is not one of that map's nodes.
-The previous selection is left unchanged. `[]` and `null` never throw.
-
-Closing the map clears it here as well, so an id of a map that was
-closed is no longer one of this view's nodes: the call throws instead of
-selecting on the last map shown.
-
-**Parameters**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| `nodeIds` | readonly string[] \| null | Ids of nodes in the open mind map, or `[]` or null to clear. |
-
-### zoomTo {#JmViewHandle.zoomTo}
-
-```ts
-zoomTo(scale: number, anchor?: JmViewportAnchor): void
-```
-
-Changes the zoom factor: a point stays put on an axis the map overflows, and an axis the map fits is centred.
-
-**Remarks**
-
-The anchor is explicit because a zoom has to keep something fixed, and
-which something decides how the gesture feels: a wheel zooms about the
-pointer, a control without a pointer position zooms about the middle of
-the box. Passing the anchor in keeps the two from being mixed by accident,
-and keeps the mapping from a screen point to a map point inside the view.
-
-The held point is honoured while the map still overflows the box on that
-axis. Where the map fits an axis, the origin is the middle instead - so a
-zoom cannot leave a map off a box it would otherwise fit, the state no
-pan can bring back. A zoom to the factor already in effect writes the
-state it found, origin included.
-
-**Throws**
-
-- `JsMindError` When the instance was created with
-`{ view: { viewportMode: 'native' } }`. Native scrolling is in charge then, and this
-command would have to switch modes to do anything - which is the one
-thing a running instance does not do.
-
-**Parameters**
-
-| Name | Type | Description |
-| --- | --- | --- |
-| `scale` | number | Requested factor, clamped to the range the view accepts. |
-| `anchor` (optional) | [JmViewportAnchor](/en/reference/api/viewport#JmViewportAnchor) | Point to hold still, in the view's own pixels. Defaults to the middle of the viewport. |
-
 ## JmViewport {#JmViewport}
 
 *Interface*
@@ -699,12 +329,12 @@ Where the view is looking, how large it renders the map, and how much of it the 
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `canPan` | boolean | Whether the library can move the map at this zoom. In `'viewport'` mode, `true` while the content overflows the visible box on at least one axis - exactly when [JmViewHandle.panTo](/en/reference/api/viewport#JmViewHandle.panTo) is allowed to change the origin. A caller deciding *before* a gesture starts needs this, because the browser settles `touch-action` before the first touchmove: a map that fits should hand the gesture to the page rather than swallow a drag that can only be a no-op. Asking here is also what keeps that caller from measuring the content itself, which would fork the layout from the view's own. In `'native'` mode it is always `false`: the browser is scrolling the map, and the clamp that would otherwise answer this has no band to work in. The question it answers is "can the library move the map", not "can the picture move" - in that mode the browser moves it. |
+| `canPan` | boolean | Whether the library can move the map at this zoom. In `'viewport'` mode, `true` while the content overflows the visible box on at least one axis - exactly when [JmCommander.panTo](/en/reference/api/viewport#JmCommander.panTo) is allowed to change the origin. A caller deciding *before* a gesture starts needs this, because the browser settles `touch-action` before the first touchmove: a map that fits should hand the gesture to the page rather than swallow a drag that can only be a no-op. Asking here is also what keeps that caller from measuring the content itself, which would fork the layout from the view's own. In `'native'` mode it is always `false`: the browser is scrolling the map, and the clamp that would otherwise answer this has no band to work in. The question it answers is "can the library move the map", not "can the picture move" - in that mode the browser moves it. |
 | `height` | number | Visible height in CSS pixels. |
 | `mode` | [JmViewportMode](/en/reference/api/viewport#JmViewportMode) | Which mechanism owns the box. See [JmViewportMode](/en/reference/api/viewport#JmViewportMode). Reported so a host or a test can assert the mode instead of reading `overflow`, which is an implementation detail. In `'native'` mode `x`, `y` and `scale` are the identity: no command can move the origin there, and the browser's scroll offset is deliberately not reported as one. |
 | `scale` | number | Current zoom factor, 1 being unscaled. |
 | `width` | number | Visible width in CSS pixels. |
-| `x` | number | Map-space x shown at the viewport's left edge. A position in the map, not a scroll offset: it is the number [JmViewHandle.panTo](/en/reference/api/viewport#JmViewHandle.panTo) writes, so what a caller reads here is what it can put back there. In `'native'` mode it is always 0 - nothing writes it there, and the browser's scroll offset is not reported as an origin. See [JmViewport.mode](/en/reference/api/viewport#JmViewport). |
+| `x` | number | Map-space x shown at the viewport's left edge. A position in the map, not a scroll offset: it is the number [JmCommander.panTo](/en/reference/api/viewport#JmCommander.panTo) writes, so what a caller reads here is what it can put back there. In `'native'` mode it is always 0 - nothing writes it there, and the browser's scroll offset is not reported as an origin. See [JmViewport.mode](/en/reference/api/viewport#JmViewport). |
 | `y` | number | Map-space y shown at the viewport's top edge. See [JmViewport.x](/en/reference/api/viewport#JmViewport). |
 
 ## JmViewportMode {#JmViewportMode}
@@ -734,7 +364,7 @@ place; and switching forward under the reader's hand is the same jump in the
 other direction.
 
 In `'native'` mode the library does not move the map at all: the five
-commands on [JmViewHandle](/en/reference/api/viewport#JmViewHandle) throw instead of silently doing nothing,
+commands on `JmViewHandle` throw instead of silently doing nothing,
 and `getViewport()` reports the identity.
 
 ## JmViewportAnchor {#JmViewportAnchor}
@@ -748,7 +378,7 @@ A point in the view's own box, measured from its top-left corner.
 This is not a map coordinate and not a page coordinate: it is what a pointer
 event carries once the box's own origin has been subtracted, which is the one
 thing a caller holding a pointer has to work out. Turning it into a map
-position is the view's job, and [JmViewHandle.zoomTo](/en/reference/api/viewport#JmViewHandle.zoomTo) is the only place
+position is the view's job, and [JmCommander.zoomTo](/en/reference/api/viewport#JmCommander.zoomTo) is the only place
 it crosses back in.
 
 **Properties**
@@ -769,7 +399,7 @@ Which mismatch between the map and its box a fit corrects.
 A map and a box can disagree in two ways, and they want different answers: a
 map too large to show whole has to be scaled down, and a map smaller than the
 box may be scaled up to fill it - or left at its natural size, which is what
-a viewer showing text wants. [JmViewHandle.fitToView](/en/reference/api/viewport#JmViewHandle.fitToView) takes one of these
+a viewer showing text wants. [JmCommander.fitToView](/en/reference/api/viewport#JmCommander.fitToView) takes one of these
 and does that one thing, never the other; leaving it out corrects both.
 
 ## JmHitTargetInput {#JmHitTargetInput}
@@ -789,7 +419,7 @@ converts them first. This query does not accept an `Event`.
 
 *Type*
 
-What [JmViewHandle.hitTarget](/en/reference/api/viewport#JmViewHandle.hitTarget) found at an element or a point.
+What [JmCommander.hitTarget](/en/reference/api/viewport#JmCommander.hitTarget) found at an element or a point.
 
 **Remarks**
 

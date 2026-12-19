@@ -735,7 +735,7 @@ export class JmView implements JmViewHandle {
     /**
      * Classifies what sits at an element or a viewport point: a node, its expander, or the background.
      *
-     * This is a query, not a DOM listener. See {@link JmViewHandle.hitTarget}.
+     * This is a query, not a DOM listener. See {@link JmCommander.hitTarget}.
      *
      * @param input - An element, or CSS viewport coordinates. Not an `Event`.
      * @returns The most specific target at that element or point.
@@ -747,7 +747,7 @@ export class JmView implements JmViewHandle {
     /**
      * Works out where a dragged node would land at an element or point.
      *
-     * This is a query, not a DOM listener. See {@link JmViewHandle.hitPlacement}.
+     * This is a query, not a DOM listener. See {@link JmCommander.hitPlacement}.
      *
      * @param movingNodeId - Id of the node being dragged.
      * @param input - An element, or CSS viewport coordinates. Not an `Event`.
@@ -761,7 +761,7 @@ export class JmView implements JmViewHandle {
     /**
      * Chooses the parent a dragged node would join from where its ghost is.
      *
-     * Unlike {@link JmViewHandle.hitPlacement}, the pointer plays no part. The
+     * Unlike {@link JmCommander.hitPlacement}, the pointer plays no part. The
      * dragged node's incoming point is the midpoint of the ghost edge facing
      * the root, and the parent is the shown node (not the dragged node or one
      * of its descendants; the root may be) whose outgoing point, from

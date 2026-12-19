@@ -150,7 +150,7 @@ jsmind export image <file> <out.png> [options]
 jsmind export html <file> [out.html] [options]
 ```
 
-`export` is a group, and the word after it names what to produce: `image` renders a picture, `html` writes one page that opens offline. `jsmind export --help` lists both, each with the options it takes. The kind is not optional — a bare `jsmind export <file> <out.png>` is an argument error (`2`) rather than an `image` export with the kind guessed.
+`export` is a group, and the word after it names what to produce: `image` renders a picture, `html` writes one page that opens offline. `jsmind export --help` lists both, each with the options it takes. The kind is not optional — a bare `jsmind export <file> <out.png>` is a usage error (`2`) rather than an `image` export with the kind guessed.
 
 ### `export image`
 
@@ -293,7 +293,7 @@ An id that is not in the file is an invalid-data error (`1`). The command report
 jsmind mind set-style <file> [style fields]
 ```
 
-The document's style (`mind.style`): one declaration every node without an override inherits. It writes `mind.style`, not a node's style — overriding the theme for one node is `node set-style` — so a whole-map recolour stays one write, and leaves the semantic tones free for the nodes that need to stand out.
+The document's style (`mind.style`): one declaration every node without an override inherits. It writes `mind.style`, not a node's style — overriding the theme for one node is `node set-style` — and leaves the semantic tones free for the nodes that need to stand out.
 
 | Field | Accepted values |
 | --- | --- |
