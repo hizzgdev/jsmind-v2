@@ -24,7 +24,6 @@
 | [`serialization.md`](design-decisions/serialization.md) | 从 Manager 模式改成 Serializer 接口的完整理由与迁移过程 | [序列化](https://developers.jsmind.online/docs/zh/reference/serialization) |
 | [`custom-node-renderer.md`](design-decisions/custom-node-renderer.md) | **完整的 `JmNodeRenderer` TS 接口定义**；为什么必须由调用方返回 Promise 和清理函数；**四个动手时会踩的坑**（渲染器调用点必须在临时挂载之后、React 需要 `flushSync`、尺寸缓存吞掉重画、节点删除必须 unmount）；`innerHTML` 的 XSS 面 | [`development/roadmap.md`](../development/roadmap.md) 第 7.4 节（只有一句结论） |
 | [`roadmap-before-reorg.md`](design-decisions/roadmap-before-reorg.md) | 重组前的 roadmap 全文。**写后校验 + 逐字节回滚的完整代码块**（`writeJsonFile` / `restoreFile` / `dataError`）；「原计划 vs 实际落点」对照表，记录三处方案变更（三种引用形态合并、`mergeJmTheme` 深合并的原因、`resolveTheme` → `resolveJmStyle`）；每个 S 项的实现细节 | [`development/roadmap.md`](../development/roadmap.md) |
-| [`milestone-m3-m4-scope.md`](design-decisions/milestone-m3-m4-scope.md) | 2026-12-19 讨论：双击改文字和删除入口为什么留给宿主；撤销为什么做成 `historyManager` 并改 `jm.mind`；多选为什么只做在 API 上、修饰键交给宿主；导出面板和 JSON 入口为什么不另做；后四项为什么进 M4 | [`development/milestones.md`](../development/milestones.md) |
 
 ### articles/
 
