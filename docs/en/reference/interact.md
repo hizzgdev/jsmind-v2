@@ -79,6 +79,6 @@ If `create` uses `{ view: { viewportMode: 'native' } }` to keep native scrolling
 
 ## Related pages
 
-- [Viewport and display commands](/en/reference/api/viewport)
+- [Display commands](/en/reference/api/viewport)
 - [Options](/en/reference/api/options) (`viewportMode`)
 - [Moving nodes](/en/reference/node-move)

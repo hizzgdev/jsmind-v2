@@ -98,5 +98,5 @@ Next: [Edit a mind map from a host page](./172-edit-from-host-page)
 
 - [Embed a read-only mind map in a web page](./169-embed-readonly-mind-map)
 - <a href="../../../docs/en/reference/image-export.html">Image export</a>
-- <a href="../../../docs/en/reference/api/export.html">Export API</a>
+- <a href="../../../docs/en/reference/api/viewport.html">Display commands</a>
 - <a href="../../../playground.html">Playground</a>

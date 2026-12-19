@@ -79,6 +79,6 @@ attach(jm, {
 
 ## 相关页面
 
-- [视口与显示命令](/zh/reference/api/viewport)
+- [显示命令](/zh/reference/api/viewport)
 - [选项](/zh/reference/api/options)（`viewportMode`）
 - [节点移动](/zh/reference/node-move)

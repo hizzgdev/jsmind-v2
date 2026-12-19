@@ -116,6 +116,6 @@ npx --yes serve tutorials/examples/170-toolbar
 
 
 - [在网页里只读展示一张思维导图](./169-embed-readonly-mind-map) — 只读嵌入
-- <a href="../../../docs/zh/reference/api/viewport.html">视口与显示命令</a>
+- <a href="../../../docs/zh/reference/api/viewport.html">显示命令</a>
 - <a href="../../../docs/zh/reference/interact.html">交互</a>
 - <a href="../../../playground.html">Playground</a>

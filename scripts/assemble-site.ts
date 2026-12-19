@@ -474,6 +474,8 @@ export const DOCS_PAGE_REDIRECTS = [
     { from: 'guide/node-move.html', to: '../reference/node-move' },
     { from: 'guide/image-export.html', to: '../reference/image-export' },
     { from: 'guide/serialization.html', to: '../reference/serialization' },
+    { from: 'reference/api/export.html', to: '../../reference/image-export' },
+    { from: 'reference/api/serialization.html', to: '../../reference/serialization' },
     { from: 'reference/cli.html', to: '../guide/cli' },
 ] as const;
 

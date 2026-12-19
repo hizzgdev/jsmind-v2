@@ -98,5 +98,5 @@ npx --yes serve tutorials/examples/171-export-image
 
 - [在网页里只读展示一张思维导图](./169-embed-readonly-mind-map)
 - <a href="../../../docs/zh/reference/image-export.html">图片导出</a>
-- <a href="../../../docs/zh/reference/api/export.html">导出 API</a>
+- <a href="../../../docs/zh/reference/api/viewport.html">显示命令</a>
 - <a href="../../../playground.html">Playground</a>
