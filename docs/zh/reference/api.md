@@ -71,7 +71,7 @@ const image = await jm.commander.exportImage();
 // image.blob, image.width, image.height
 ```
 
-若要读写尚未在视图中打开的导图，使用 `jsMind.Serializer.create('json')` 或 `jsMind.Serializer.create('freemind')`。两个序列化器都提供 `serialize`、`deserialize`、`validate` 和 `getFormatName`，但 `'freemind'` 目前只是占位实现：`serialize` / `deserialize` 调用会抛 `JsMindError`，`validate()` 恒为 `false`。能用的只有 `'json'`，细节见[序列化用法](./serialization)第 3 节。
+若要读写尚未在视图中打开的导图，使用 `jsMind.Serializer.create('json')` 或 `jsMind.Serializer.create('freemind')`。两个序列化器都提供 `serialize`、`deserialize`、`validate` 和 `getFormatName`，但 `'freemind'` 目前只是占位实现：`serialize` / `deserialize` 调用会抛 `JsMindError`，`validate()` 恒为 `false`。能用的只有 `'json'`，细节见[序列化](./serialization)第 3 节。
 
 ```js
 const serializer = jsMind.Serializer.create('json');
@@ -85,14 +85,14 @@ const copy = serializer.deserialize(data);
 
 下列页面列出了已发布类型声明中的类、接口和方法。标识符保持英文；类型声明中的说明文字在本页对应的英文版和中文版中成对提供。
 
-- [JsMind](./api/jsmind) — 默认导出：`create`、`open`、`close`、`mind`、`commander` 以及静态辅助属性
+这些页面按对象分组：每页围绕调用方实际持有的对象——`jsMind` 主对象、`jm.commander`、导图模型、节点、边——列出对象本身以及它的方法用到的类型。
+
+- [JsMind](./api/jsmind) — 默认导出：`create`、`open`、`close`、`mind`、`commander`，以及 `jsMind.Serializer` 等静态辅助属性与序列化类型
 - [JmMind](./api/mind) — 思维导图模型
 - [节点](./api/node) — 节点、内容和方向
 - [边](./api/edge) — 节点之间的额外关系
 - [选项](./api/options) — `create` 的配置
-- [序列化](./api/serialization) — `jsMind.Serializer`
-- [图片导出](./api/export) — `jm.commander.exportImage` 的选项和结果
-- [视口与显示命令](./api/viewport) — `jm.commander` 上的显示命令
+- [显示命令](./api/viewport) — `jm.commander` 上的命令，含 `exportImage` 的选项、结果和格式类型
 - [样式与主题](./api/style) — 视觉覆盖和主题类型
 
 这些页面覆盖 2.x API 目前提供的能力：创建并打开视图、编辑模型、序列化、导出图片、驱动视口、[可选手势](./interact)和样式。磁盘上的 JSON 文档规范见仓库中的 [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md)。

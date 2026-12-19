@@ -1,4 +1,4 @@
-# 导出图片用法
+# 导出图片
 
 把渲染好的脑图存成 PNG（也支持 JPEG / WebP）。
 
@@ -9,7 +9,7 @@
 | 浏览器 | `await jm.commander.exportImage(options)` → `Blob` |
 | 命令行 | `jsmind export image <file> <out.png>` |
 
-另见[图片导出](/zh/reference/api/export) API 参考和 [CLI](/zh/guide/cli) 页面。
+另见[显示命令](/zh/reference/api/viewport) API 参考和 [CLI](/zh/guide/cli) 页面。
 
 ## 1. 尺寸语义
 

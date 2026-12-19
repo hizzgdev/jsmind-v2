@@ -1,4 +1,4 @@
-# Image export usage
+# Image export
 
 Save a rendered mind map as a PNG (JPEG and WebP are also supported).
 
@@ -9,7 +9,7 @@ There are two entry points, and they share one implementation:
 | Browser | `await jm.commander.exportImage(options)` → `Blob` |
 | Command line | `jsmind export image <file> <out.png>` |
 
-See also the [image export](/en/reference/api/export) API reference and the [CLI](/en/guide/cli) page.
+See also the [display commands](/en/reference/api/viewport) API reference and the [CLI](/en/guide/cli) page.
 
 ## 1. Size semantics
 

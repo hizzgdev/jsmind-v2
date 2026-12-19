@@ -71,7 +71,7 @@ const image = await jm.commander.exportImage();
 // image.blob, image.width, image.height
 ```
 
-To read or write a map that is not currently open on a view, use `jsMind.Serializer.create('json')` or `jsMind.Serializer.create('freemind')`. Both serializers provide `serialize`, `deserialize`, `validate`, and `getFormatName`, but `'freemind'` is a placeholder today: `serialize` / `deserialize` throw `JsMindError` and `validate()` always returns `false`. Only `'json'` works; see section 3 of [Serialization usage](./serialization).
+To read or write a map that is not currently open on a view, use `jsMind.Serializer.create('json')` or `jsMind.Serializer.create('freemind')`. Both serializers provide `serialize`, `deserialize`, `validate`, and `getFormatName`, but `'freemind'` is a placeholder today: `serialize` / `deserialize` throw `JsMindError` and `validate()` always returns `false`. Only `'json'` works; see section 3 of [Serialization](./serialization).
 
 ```js
 const serializer = jsMind.Serializer.create('json');
@@ -85,14 +85,14 @@ When you are finished with a view, call `jm.close()`.
 
 The following pages list the classes, interfaces, and methods from the published typings. Identifiers are in English; each typings comment is included in English here and in Chinese on the Chinese pages.
 
-- [JsMind](./api/jsmind) — the default export: `create`, `open`, `close`, `mind`, `commander`, and static helpers
+The pages are grouped by object: each page centers on the object a caller actually holds — the `jsMind` object, `jm.commander`, the map model, nodes, edges — and lists that object together with the types its methods use.
+
+- [JsMind](./api/jsmind) — the default export: `create`, `open`, `close`, `mind`, `commander`, plus `jsMind.Serializer` and the other static helpers and serialization types
 - [JmMind](./api/mind) — the mind map model
 - [Nodes](./api/node) — nodes, content, and sides
 - [Edges](./api/edge) — additional relationships between nodes
 - [Options](./api/options) — configuration for `create`
-- [Serialization](./api/serialization) — `jsMind.Serializer`
-- [Image export](./api/export) — options and results for `jm.commander.exportImage`
-- [Viewport and display commands](./api/viewport) — the display commands on `jm.commander`
+- [Display commands](./api/viewport) — commands on `jm.commander`, including the options, result and format types for `exportImage`
 - [Style and theme](./api/style) — visual overrides and theme types
 
 These pages cover the capabilities the 2.x API ships today: creating and opening a view, editing the model, serializing, exporting images, driving the viewport, [optional gestures](./interact), and styling. The on-disk JSON document is specified in the repository as [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md).
