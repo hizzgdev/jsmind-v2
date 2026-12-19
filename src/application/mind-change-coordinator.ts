@@ -32,6 +32,15 @@ export class JmMindChangeCoordinator extends JmMindObserver {
     private repaintScheduled = false;
 
     /**
+     * The map whose `folded` changes are waiting for the next frame, or null
+     * while none is waiting.
+     */
+    private pendingFoldMind: JmMind | null = null;
+
+    /** Whether a fold relayout has already been scheduled for the next frame. */
+    private foldRelayoutScheduled = false;
+
+    /**
      * The measurement pass in flight, and the ones queued behind it.
      *
      * @remarks
@@ -170,6 +179,7 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         // view.
         this.activeMind = null;
         this.pendingStyleNodes.clear();
+        this.pendingFoldMind = null;
         mind.observerManager.removeObserver(this);
         this.view.clear(mind);
     }
@@ -247,6 +257,15 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         if (this.activeMind !== mind) {
             return;
         }
+        if (event.property === 'folded') {
+            // Deferred like a style change: a batch fold writes one node after
+            // another, and laying the map out per write would recalculate and
+            // settle the whole map once per node. The changes are coalesced
+            // into one pass on the next frame instead.
+            this.pendingFoldMind = mind;
+            this._scheduleFoldRelayout();
+            return;
+        }
         if (event.property === 'content') {
             // The painted element still holds the old text, and createAndMeasure
             // returns the cached box when the element already exists. The new
@@ -257,6 +276,42 @@ export class JmMindChangeCoordinator extends JmMindObserver {
                 return;
             }
         } else if (event.property !== 'folded' && event.property !== 'side') {
+            return;
+        }
+        this.arranger.calculate(mind);
+        await this.view.settle(mind);
+    }
+
+    /**
+     * Lays the map out once, on the next frame, for the `folded` changes
+     * collected since the last frame.
+     *
+     * @private
+     */
+    private _scheduleFoldRelayout(): void {
+        if (this.foldRelayoutScheduled) {
+            return;
+        }
+        this.foldRelayoutScheduled = true;
+        requestAnimationFrame(() => {
+            void this._relayoutFoldedMind();
+        });
+    }
+
+    /**
+     * Runs the one layout pass and page update for the pending `folded` changes.
+     *
+     * @remarks
+     * A frame is long enough for the map to be closed or replaced, so the pass
+     * only runs while the map the changes came from is still the one on screen.
+     *
+     * @private
+     */
+    private async _relayoutFoldedMind(): Promise<void> {
+        this.foldRelayoutScheduled = false;
+        const mind = this.pendingFoldMind;
+        this.pendingFoldMind = null;
+        if (!mind || this.activeMind !== mind) {
             return;
         }
         this.arranger.calculate(mind);

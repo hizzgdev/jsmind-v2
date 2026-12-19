@@ -1085,20 +1085,114 @@ test('expandToNode rejects missing ids and constructor without changing nodes', 
     }
 });
 
-test('batch fold methods emit at most one NodeUpdated', () => {
+/** Folded-change events recorded by a mocked observer manager, as [nodeId, newValue]. */
+function foldedEvents(notify: ReturnType<typeof mock.method>): Array<[string, unknown]> {
+    return notify.mock.calls
+        .map(c => c.arguments[0] as JmMindEvent)
+        .filter(e => e.type === JmMindEventType.NodeUpdated)
+        .map(e => e.data as JmMindEventDataOnNodeUpdated)
+        .filter(d => d.property === 'folded')
+        .map(d => [d.node.id, d.newValue] as [string, unknown]);
+}
+
+/** root -> a -> b, plus root -> c. */
+function foldFixture(): JmMind {
     const mind = new JmMind(metadata, options);
     mind.addNode(JmNodeContent.createText('a'), { parentId: mind.root.id }, { nodeId: 'a' });
     mind.addNode(JmNodeContent.createText('b'), { parentId: 'a' }, { nodeId: 'b' });
+    mind.addNode(JmNodeContent.createText('c'), { parentId: mind.root.id }, { nodeId: 'c' });
+    return mind;
+}
+
+test('batch fold methods notify once for each node whose folded changed', () => {
+    const mind = foldFixture();
     const notify = mock.method(mind.observerManager, 'notifyObservers');
 
     mind.collapseAll();
+    assert.deepStrictEqual(
+        foldedEvents(notify).map(e => e[0])
+            .sort(),
+        ['a', 'b', 'c'],
+        'collapseAll notifies each folded node once, and not the root that was already expanded'
+    );
+    assert.ok(foldedEvents(notify).every(e => e[1] === true));
+
     const afterCollapse = notify.mock.calls.length;
-    assert.strictEqual(afterCollapse, 1, 'collapseAll notifies once');
+    mind.collapseAll();
+    assert.strictEqual(notify.mock.calls.length, afterCollapse, 'a collapseAll that changes nothing notifies nothing');
 
+    notify.mock.resetCalls();
     mind.expandAll();
-    assert.strictEqual(notify.mock.calls.length, afterCollapse + 1, 'expandAll notifies once');
+    assert.deepStrictEqual(
+        foldedEvents(notify).map(e => e[0])
+            .sort(),
+        ['a', 'b', 'c'],
+        'expandAll notifies each node it expands once'
+    );
 
+    notify.mock.resetCalls();
     mind.expandAll();
-    assert.strictEqual(notify.mock.calls.length, afterCollapse + 1, 'no-op expandAll notifies nothing');
+    assert.strictEqual(notify.mock.calls.length, 0, 'no-op expandAll notifies nothing');
 });
 
+test('expandToDepth and expandToNode notify once for each node whose folded changed', () => {
+    const mind = foldFixture();
+    mind.collapseAll();
+    const notify = mock.method(mind.observerManager, 'notifyObservers');
+
+    mind.expandToDepth(2);
+    assert.deepStrictEqual(
+        foldedEvents(notify).map(e => e[0])
+            .sort(),
+        ['a', 'c'],
+        'expandToDepth(2) expands the level-1 nodes and leaves level 2 folded'
+    );
+
+    notify.mock.resetCalls();
+    mind.collapseAll();
+    notify.mock.resetCalls();
+    mind.expandToNode('b');
+    assert.deepStrictEqual(
+        foldedEvents(notify).map(e => e[0])
+            .sort(),
+        ['a', 'b'],
+        'expandToNode notifies the node and each folded ancestor, not the root that was expanded'
+    );
+});
+
+test('expandToDepth rejects Infinity and negative depth without changing nodes', () => {
+    const mind = foldFixture();
+    mind.findNodeById('a')!.folded = true;
+    const before = Object.fromEntries(Object.values(mind._nodes).map(n => [n.id, n.folded]));
+
+    for (const bad of [Infinity, -1, -Infinity]) {
+        assert.throws(
+            () => mind.expandToDepth(bad),
+            (err: unknown) => {
+                assert.ok(err instanceof JsMindError);
+                return true;
+            },
+            'expandToDepth(' + String(bad) + ') should throw'
+        );
+        for (const [id, folded] of Object.entries(before)) {
+            assert.strictEqual(mind._nodes[id].folded, folded, id + ' unchanged after ' + String(bad));
+        }
+    }
+});
+
+test('expandToNode on the root expands the root and changes no other node', () => {
+    const mind = foldFixture();
+    mind.collapseAll();
+    mind.root.folded = true;
+    const before = Object.fromEntries(Object.values(mind._nodes).map(n => [n.id, n.folded]));
+
+    mind.expandToNode(mind.root.id);
+
+    assert.strictEqual(mind.root.folded, false, 'the root is expanded');
+    for (const [id, folded] of Object.entries(before)) {
+        if (id === mind.root.id) {
+            continue;
+        }
+        assert.strictEqual(mind._nodes[id].folded, folded, id + ' unchanged');
+    }
+});

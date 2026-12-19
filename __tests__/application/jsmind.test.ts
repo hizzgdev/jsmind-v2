@@ -8,6 +8,7 @@ import { JmNodeContent } from '../../src/model/data/node-content.ts';
 import { JmNodeSide } from '../../src/model/data/node.ts';
 import { JSMIND_THEME_DEFAULT, JmTone, type JmNodeStyle } from '../../src/model/data/style.ts';
 import { JmView } from '../../src/view/index.ts';
+import { MindmapArranger } from '../../src/arranger/mindmap.ts';
 import { initDom, JSMIND_CONTAINER_ID } from '../setup/jsdom.ts';
 import { TEST_EDGE_11TO2, TEST_MIND, TEST_NODE_1, TEST_NODE_11, TEST_NODE_2 } from '../setup/data.ts';
 
@@ -1469,18 +1470,32 @@ describe('JsMind', async () => {
         await jm.open(mind);
 
         const settle = JmView.prototype.settle;
+        const calculate = MindmapArranger.prototype.calculate;
         let passes = 0;
+        let layouts = 0;
         JmView.prototype.settle = async function (this: JmView, ...args) {
             passes++;
             return await settle.apply(this, args);
         };
+        MindmapArranger.prototype.calculate = function (this: MindmapArranger, ...args) {
+            layouts++;
+            return calculate.apply(this, args);
+        };
         try {
             mind.collapseAll();
             await waitFor(() => passes >= 1, 'the batch fold settle');
-            await new Promise((resolve) => setTimeout(resolve, 30));
+            await new Promise((resolve) => setTimeout(resolve, 60));
+            assert.strictEqual(layouts, 1, `collapseAll should calculate the layout once, got ${layouts}`);
             assert.strictEqual(passes, 1, `collapseAll should settle once, got ${passes}`);
+
+            // A batch that changes nothing must not lay the map out or settle it.
+            mind.collapseAll();
+            await new Promise((resolve) => setTimeout(resolve, 60));
+            assert.strictEqual(layouts, 1, `a no-op collapseAll must not calculate, got ${layouts}`);
+            assert.strictEqual(passes, 1, `a no-op collapseAll must not settle, got ${passes}`);
         } finally {
             JmView.prototype.settle = settle;
+            MindmapArranger.prototype.calculate = calculate;
         }
     });
 

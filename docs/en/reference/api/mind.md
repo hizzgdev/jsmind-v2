@@ -182,9 +182,10 @@ Collapses the map so only the root and its direct children stay visible.
 
 **Remarks**
 
-The root is expanded. Every other node is folded, including leaves. An
-open view relayouts and redraws at most once after this call; the
-viewport and the selected set are unchanged.
+The root is expanded. Every other node is folded, including leaves. Each
+node whose `folded` changes reports its own change. An open view
+relayouts and redraws at most once, on the next frame, after this call;
+the viewport and the selected set are unchanged.
 
 ### expandAll {#JmMind.expandAll}
 
@@ -197,7 +198,8 @@ Expands every node in this mind map, including the root.
 **Remarks**
 
 Sets `folded = false` on each node that is still folded. Nodes already
-expanded are left alone. An open view relayouts and redraws at most once
+expanded are left alone. Each node whose `folded` changes reports its
+own change. An open view relayouts and redraws at most once, on the next frame,
 after this call; the viewport and the selected set are unchanged.
 
 ### expandToDepth {#JmMind.expandToDepth}
@@ -212,9 +214,11 @@ Expands nodes shallower than `depth` and folds the nodes at `depth`.
 
 The root's direct children are level 1. The root is always expanded.
 Nodes whose level is less than `depth` are expanded. Nodes whose level
-equals `depth` are folded. Deeper nodes keep whatever `folded` they
-already had. An open view relayouts and redraws at most once after this
-call; the viewport and the selected set are unchanged.
+equals `depth` are folded. The walk stops at `depth`, so deeper nodes
+are not visited and keep whatever `folded` they already had. Each node
+whose `folded` changes reports its own change. An open view relayouts
+and redraws at most once, on the next frame, after this call; the
+viewport and the selected set are unchanged.
 
 **Throws**
 
@@ -237,9 +241,10 @@ Expands a node and every ancestor on the way up to the root.
 
 **Remarks**
 
-The node's descendants and other branches are left alone. An open view
-relayouts and redraws at most once after this call; the viewport and the
-selected set are unchanged.
+The node's descendants and other branches are left alone. Each node
+whose `folded` changes reports its own change. An open view relayouts
+and redraws at most once, on the next frame, after this call; the
+viewport and the selected set are unchanged.
 
 Existence is checked with the map's own keys, the same way
 `centerOn` does: a prototype name such as `constructor` is not a node.
