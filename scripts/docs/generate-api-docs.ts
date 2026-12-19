@@ -66,10 +66,8 @@ const INCLUDE = new Set([
     'JmLineCurve',
     'JmObserver',
     'JmObserverManager',
-    // The display face: the commands reachable as `jm.commander` and the view
-    // handle behind them.
+    // The display face: the commands reachable as `jm.commander`.
     'JmCommander',
-    'JmViewHandle',
     'JmViewport',
     'JmViewportMode',
     'JmViewportAnchor',
@@ -92,7 +90,7 @@ const PAGE_SYMBOLS: Record<string, string[]> = {
     ],
     'serialization': ['JmMindSerializerFactory', 'JmMindSerializer'],
     'export': ['JmExportImageOptions', 'JmExportImageResult', 'JmImageType'],
-    'viewport': ['JmCommander', 'JmViewHandle', 'JmViewport', 'JmViewportMode', 'JmViewportAnchor', 'JmFitToViewMode', 'JmHitTargetInput', 'JmHitTargetResult'],
+    'viewport': ['JmCommander', 'JmViewport', 'JmViewportMode', 'JmViewportAnchor', 'JmFitToViewMode', 'JmHitTargetInput', 'JmHitTargetResult'],
     'style': [
         'JmNodeStyle', 'JmLineStyle', 'JmStyle', 'JmThemeNode', 'JmThemeLine',
         'JmThemeExpander', 'JmThemeShadow', 'JmThemeShadowLayer',
@@ -116,7 +114,7 @@ const PAGE_TITLES = {
     },
     zh: {
         jsmind: 'jsMind 主对象',
-        mind: '脑图',
+        mind: '思维导图',
         node: '节点',
         edge: '边',
         options: '选项',
@@ -137,7 +135,7 @@ const PAGE_INTROS = {
         serialization: 'Read and write a mind map through `jsMind.Serializer.create(format)`.',
         export: 'Types used by `JmCommander.exportImage`.',
         viewport:
-            'The display commands reachable as `jm.commander`, and the view handle they drive. They read, render or change how the map is shown, and never change the map itself. The zoom factor they accept is clamped to the range 0.1–4.',
+            'The display commands reachable as `jm.commander`. They read, render or change how the map is shown, and never change the map itself. The zoom factor they accept is clamped to the range 0.1–4.',
         style: 'Visual overrides on a map, a node, or an edge. Unset fields fall back to the theme.',
     },
     zh: {
@@ -149,7 +147,7 @@ const PAGE_INTROS = {
         serialization: '通过 `jsMind.Serializer.create(format)` 读写导图。',
         export: '`JmCommander.exportImage` 使用的类型。',
         viewport:
-            '`jm.commander` 暴露的显示命令，以及这些命令背后的视图接口。它们读取、渲染或改变导图的显示方式，但不改变导图本身。它们接受的缩放系数会被夹到 0.1–4 这个范围。',
+            '`jm.commander` 暴露的显示命令。它们读取、渲染或改变导图的显示方式，但不改变导图本身。它们接受的缩放系数会被夹到 0.1–4 这个范围。',
         style: '导图、节点或边上的视觉覆盖。未设置的字段回退到主题。',
     },
 } as const;
@@ -783,6 +781,7 @@ function renderMember(
     const fields = localizedFields(key, node, locale, translations);
     const heading = node.kind === KIND_CONSTRUCTOR ? UI[locale].constructor : node.name;
     const anchor = `${owner}.${node.name}`;
+
     const lines = [
         `### ${heading} {#${anchor}}`,
         '',

@@ -90,7 +90,7 @@ export class JmCommander {
      *
      * This is a query, not a DOM listener, and the official entry for hosts and
      * for `jsmind/interact`. Same layer as {@link JmCommander.getContainer};
-     * callers do not hold the view. Same query as {@link JmViewHandle.hitTarget}.
+     * callers do not hold the view.
      *
      * Given an `Element`, the walk starts at that element, continues through a
      * shadow root if needed, and stops at the host from {@link JmCommander.getContainer}.
@@ -116,8 +116,7 @@ export class JmCommander {
      *
      * This is a query, not a DOM listener, and it is the official entry for
      * hosts and for [jsmind/interact](/en/reference/interact). Same layer as
-     * {@link JmCommander.getContainer}; callers do not hold the view. Same query
-     * as {@link JmViewHandle.hitPlacement}.
+     * {@link JmCommander.getContainer}; callers do not hold the view.
      *
      * The candidate parent comes from the {@link JmCommander.hitTarget} rules, so
      * a hidden node or a folded-away child can never become one: a hit on a node
@@ -147,8 +146,6 @@ export class JmCommander {
 
     /**
      * Chooses the parent a dragged node would join from where its ghost is.
-     *
-     * Same query as {@link JmViewHandle.dragPlacement}.
      *
      * @param movingNodeId - Id of the node being dragged.
      * @param ghost - The ghost's box, in CSS viewport pixels.
@@ -210,10 +207,6 @@ export class JmCommander {
      * `'shrink'` and `'expand'` each name one direction by taking the map's
      * natural size as a bound, so a caller that knows which state it is in can
      * correct that one and leave the other alone.
-     *
-     * Nothing on the open path calls this. Opening a map shows it as laid out;
-     * fitting it is a decision for whoever is showing it, made when they want
-     * it - which is why a page either calls it after `open` or does not.
      *
      * @param mode - `'shrink'` for a map too large for the box, `'expand'` for
      * one too small. Omit it to correct both.

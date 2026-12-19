@@ -39,7 +39,7 @@ export type { JmViewportMode };
  * A map and a box can disagree in two ways, and they want different answers: a
  * map too large to show whole has to be scaled down, and a map smaller than the
  * box may be scaled up to fill it - or left at its natural size, which is what
- * a viewer showing text wants. {@link JmViewHandle.fitToView} takes one of these
+ * a viewer showing text wants. {@link JmCommander.fitToView} takes one of these
  * and does that one thing, never the other; leaving it out corrects both.
  *
  * @public
@@ -57,7 +57,7 @@ export interface JmViewport {
      *
      * @remarks
      * A position in the map, not a scroll offset: it is the number
-     * {@link JmViewHandle.panTo} writes, so what a caller reads here is what it
+     * {@link JmCommander.panTo} writes, so what a caller reads here is what it
      * can put back there. In `'native'` mode it is always 0 - nothing writes it
      * there, and the browser's scroll offset is not reported as an origin. See
      * {@link JmViewport.mode}.
@@ -76,7 +76,7 @@ export interface JmViewport {
      *
      * @remarks
      * In `'viewport'` mode, `true` while the content overflows the visible box
-     * on at least one axis - exactly when {@link JmViewHandle.panTo} is allowed
+     * on at least one axis - exactly when {@link JmCommander.panTo} is allowed
      * to change the origin. A caller deciding *before* a gesture starts needs
      * this, because the browser settles `touch-action` before the first
      * touchmove: a map that fits should hand the gesture to the page rather
@@ -109,7 +109,7 @@ export interface JmViewport {
  * This is not a map coordinate and not a page coordinate: it is what a pointer
  * event carries once the box's own origin has been subtracted, which is the one
  * thing a caller holding a pointer has to work out. Turning it into a map
- * position is the view's job, and {@link JmViewHandle.zoomTo} is the only place
+ * position is the view's job, and {@link JmCommander.zoomTo} is the only place
  * it crosses back in.
  *
  * @public
@@ -136,7 +136,7 @@ export interface JmViewportAnchor {
 export type JmHitTargetInput = Element | { x: number; y: number };
 
 /**
- * What {@link JmViewHandle.hitTarget} found at an element or a point.
+ * What {@link JmCommander.hitTarget} found at an element or a point.
  *
  * @remarks
  * `expander` and `node` include the id from the winning element's
@@ -186,7 +186,7 @@ export interface JmHitPlacementDest {
 export type JmHitPlacementReason = 'missing-node' | 'root' | 'self' | 'descendant' | 'empty';
 
 /**
- * The answer to {@link JmViewHandle.hitPlacement}.
+ * The answer to {@link JmCommander.hitPlacement}.
  *
  * @remarks
  * A refused placement can still carry `dest`. This happens when the drop is on
@@ -250,7 +250,7 @@ export interface JmDragTargetExpander {
 }
 
 /**
- * The answer to {@link JmViewHandle.dragPlacement}: the parent a dragged node
+ * The answer to the view's drag-placement query: the parent a dragged node
  * would join on the lift, the two ends of the hint line that shows it, and -
  * when that parent shows no expander of its own - where to draw a stand-in.
  *
@@ -371,7 +371,7 @@ export interface JmViewHandle {
      * Callers do not hold the view.
      *
      * Given an `Element`, the walk starts at that element, continues through a
-     * shadow root if needed, and stops at the host from {@link JmViewHandle.getContainer}.
+     * shadow root if needed, and stops at the host from {@link JmCommander.getContainer}.
      * A `jsmind-node-expander` wins over a `jsmind-node`. The `nodeId` is read
      * from the winning element's `data-jm-node-id`; a missing id is reported as
      * `background`.
@@ -395,7 +395,7 @@ export interface JmViewHandle {
      * {@link JmCommander.hitTarget}. Callers do not hold the view, and the
      * result is not applied here - writing still goes through `mind.moveNode`.
      *
-     * The candidate parent is found by the {@link JmViewHandle.hitTarget} rules,
+     * The candidate parent is found by the {@link JmCommander.hitTarget} rules,
      * so hidden nodes and folded-away children cannot become one: a hit on a
      * node or its expander names that node as the parent, and a hit on the
      * background is `empty`. Nothing snaps to a nearby node.
@@ -441,7 +441,7 @@ export interface JmViewHandle {
      * Puts a map-space point at the viewport's top-left corner.
      *
      * @remarks
-     * `x`/`y` are the same pair {@link JmViewHandle.getViewport} reports, so a
+     * `x`/`y` are the same pair {@link JmCommander.getViewport} reports, so a
      * caller can read where the view is looking, keep it, and put it back. The
      * move is clamped to the content's bounds: the map cannot be sent into an
      * empty viewport it would then be unable to leave.
@@ -458,7 +458,7 @@ export interface JmViewHandle {
      * @param x - Map-space x to show at the left edge.
      * @param y - Map-space y to show at the top edge.
      * @throws {@link JsMindError} When the instance was created with
-     * `{ view: { viewportMode: 'native' } }`. See {@link JmViewHandle.zoomTo}.
+     * `{ view: { viewportMode: 'native' } }`. See {@link JmCommander.zoomTo}.
      */
     panTo(x: number, y: number): void;
 
@@ -469,13 +469,13 @@ export interface JmViewHandle {
      * The delta is in viewport pixels, not map pixels: a drag reports how far
      * the pointer travelled, and dividing by the zoom is arithmetic the view
      * already owns. Positive `dx` moves the map right, which shows map points
-     * further left. Clamped the same way as {@link JmViewHandle.panTo}, including
+     * further left. Clamped the same way as {@link JmCommander.panTo}, including
      * its no-op while the map fits the viewport.
      *
      * @param dx - Horizontal travel in viewport pixels.
      * @param dy - Vertical travel in viewport pixels.
      * @throws {@link JsMindError} When the instance was created with
-     * `{ view: { viewportMode: 'native' } }`. See {@link JmViewHandle.zoomTo}.
+     * `{ view: { viewportMode: 'native' } }`. See {@link JmCommander.zoomTo}.
      */
     panBy(dx: number, dy: number): void;
 
@@ -488,7 +488,7 @@ export interface JmViewHandle {
      * at the factor the reader had chosen should still be at that factor
      * afterwards - a command with "zoom to fit" in its name is a different one.
      *
-     * The origin is the one {@link JmViewHandle.panTo} would write for that
+     * The origin is the one {@link JmCommander.panTo} would write for that
      * position, so it is clamped the same way: a node near the content's edge
      * gets as close to the middle as the band allows, and while the whole map
      * fits the viewport the call is a no-op because there is nowhere to move to.
@@ -500,7 +500,7 @@ export interface JmViewHandle {
      * @param nodeId - Id of a node in the open mind map.
      * @throws {@link JsMindError} When the instance was created with
      * `{ view: { viewportMode: 'native' } }`, before the id is looked at. See
-     * {@link JmViewHandle.zoomTo}.
+     * {@link JmCommander.zoomTo}.
      * @throws {@link JsMindError} When this view has not been given a map yet,
      * or when the id is not one of that map's nodes.
      *
@@ -541,14 +541,14 @@ export interface JmViewHandle {
      * and calling with neither takes it as no bound at all. So each call
      * corrects exactly what it was asked to and does nothing to the rest.
      *
-     * Unlike {@link JmViewHandle.centerOn} this does move a map that fits: the
+     * Unlike {@link JmCommander.centerOn} this does move a map that fits: the
      * pan's band is empty at exactly-fitting zoom, and a fit that waited for a
      * clamp to move it would leave the map wherever the last gesture left it.
      *
      * @param mode - Which mismatch to correct. Omit it to correct both.
      * @throws {@link JsMindError} When the instance was created with
      * `{ view: { viewportMode: 'native' } }`, before `mode` is looked at. See
-     * {@link JmViewHandle.zoomTo}.
+     * {@link JmCommander.zoomTo}.
      * @throws {@link JsMindError} When `mode` is given as neither of the two
      * values, so a typo in a JavaScript caller fails loudly instead of quietly
      * shrinking.

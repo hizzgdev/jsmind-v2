@@ -59,9 +59,9 @@ mind.moveNode('jm-a1', { parentId: 'jm-b2', position: 0 });
 // 只改兄弟顺序（同一个 parentId）
 mind.moveNode('jm-a1', { parentId: 'jm-a1-parent', position: 2 });
 
-// If you move a node under the root, you can use side to set the direction.
+// 把节点移到根节点下时，可以用 side 指定方向
 mind.moveNode('jm-a1', { parentId: mind.root.id, side: jsMind.NodeSide.Left });
 
-// Change parent, position, and side when the new parent is the root
+// 新父节点是根节点时，同时换父、定位置和方向
 mind.moveNode('jm-a1', { parentId: mind.root.id, position: 1, side: jsMind.NodeSide.Left });
 ```

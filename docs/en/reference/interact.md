@@ -12,8 +12,8 @@ The core library does not listen to browser input events. Gestures live in the o
 ```ts
 import { attach } from 'jsmind/interact';
 
-const jm = jsMind.create('jsmind');
-jm.open(mind);
+const jm = await jsMind.create('jsmind');
+await jm.open(mind);
 const ui = attach(jm);
 // later, if the map is torn down:
 ui.detach();
@@ -21,11 +21,11 @@ ui.detach();
 
 In a classic script, load the interact UMD after the core UMD and call `jsMind.interact.attach(jm)`. The same call returns the handle: `const ui = jsMind.interact.attach(jm); ui.detach();`. Hosts that attach once and never need to tear down can ignore the return value.
 
-`attach` binds listeners to the host element returned by `jm.commander.getContainer()`. Do not pass the container as a required argument. Each call returns an independent `{ detach() }` handle, so two maps on the same page can each hold their own attachment. Detaching one does not affect the other. Calling `attach` again on the same container replaces that container's previous attachment so listeners are not stacked; it does not detach a different container.
+`attach` binds listeners to the host element returned by `jm.commander.getContainer()`. Each call returns an independent `{ detach() }` handle, so two maps on the same page can each hold their own attachment. Detaching one does not affect the other. Calling `attach` again on the same container replaces that container's previous attachment so listeners are not stacked; it does not detach a different container.
 
 `jm.commander.hitTarget` is the official query, on the same layer as `getContainer()`. Pass an element or `{ x, y }` in CSS viewport coordinates — the same coordinates as `MouseEvent.clientX` / `clientY`. Do not pass an `Event`. The result is `node` or `expander` (both with `nodeId`) or `background`. `attach` classifies events through this query.
 
-`jm.commander.hitPlacement` is the companion query for a drop. Pass the dragged node's id and the same element-or-`{ x, y }` input; the answer says whether the drop is allowed and, if so, which `parentId`, `position` and `side` to hand to `mind.moveNode`. It picks the candidate parent with the `hitTarget` rules, so nothing snaps to a nearby node, and it refuses the root, the dragged node itself, its own descendants and the background. It never writes: the gesture applies the answer. The drag gesture of the `editing` group does not choose the parent from the pointer, though. It chooses it from the ghost: among the nodes that can be a parent (every shown node except the dragged node and its descendants; the root can be one), it takes the node whose outgoing point is nearest to the ghost's incoming point, which is the midpoint of the ghost edge facing the root. The hint line runs from that incoming point to that outgoing point, and the lift writes the move to that same parent only if the line was drawn.
+`jm.commander.hitPlacement` is the companion query for a drop. Pass the dragged node's id and the same element-or-`{ x, y }` input; the answer says whether the drop is allowed and, if so, which `parentId`, `position` and `side` to hand to `mind.moveNode`. It picks the candidate parent with the `hitTarget` rules, so nothing snaps to a nearby node, and it refuses the root, the dragged node itself, its own descendants and the background. It never writes: the gesture applies the answer. The drag gesture of the `editing` group does not choose the parent from the pointer, though. It chooses it from the ghost (the copy of the node that follows the pointer during a drag, standing for where the node would land on release): among the nodes that can be a parent (every shown node except the dragged node and its descendants; the root can be one), it takes the node whose outgoing point is nearest to the ghost's incoming point, which is the midpoint of the ghost edge facing the root. The hint line runs from that incoming point to that outgoing point, and the lift writes the move to that same parent only if the line was drawn.
 
 When `getViewport().mode` is `'native'`, the module does not call the five viewport commands, so those throws never surface as uncaught errors on a wheel or drag. Fold is document data, not a viewport command: clicking an expander still toggles `folded`. Moving a node is document data as well, so `'native'` does not short-circuit it either. Selection is display state that does not depend on which mechanism owns the box, so clicks still select in `'native'` mode.
 

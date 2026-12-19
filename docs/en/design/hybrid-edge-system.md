@@ -20,7 +20,7 @@ If parent–child relationships were also expanded into edge objects, every pare
 3. **Size.** One parent + three children: the tree is about 20 bytes (`"children":["a","b","c"]`); edges are about 200 bytes (three objects each carrying id/source/target/type), a 5–10× difference. The impact is especially large for a self-contained HTML file.
 4. **Every operation would have to re-verify “it is still a tree”.** In the tree model, those constraints are guaranteed by the data structure itself.
 
-**Implication: the tree is a domain constraint, not a special case of a graph.** The tree model only becomes insufficient if multi-parent nodes (a DAG) become a requirement — but that is already a knowledge graph, not a mind map.
+**Implication: the tree is a domain constraint, not a special case of a graph.** The tree model only becomes insufficient if multi-parent nodes (a DAG, a directed acyclic graph in which a node may have more than one parent) become a requirement — but that is already a knowledge graph, not a mind map.
 
 ## 3. Node structure
 

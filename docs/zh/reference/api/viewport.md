@@ -8,7 +8,7 @@ outline: deep
 jsMind V2 的编程 API 目前是预览版本，之后还会更新。请随时查阅本文档，以了解当前的接口。
 :::
 
-`jm.commander` 暴露的显示命令，以及这些命令背后的视图接口。它们读取、渲染或改变导图的显示方式，但不改变导图本身。它们接受的缩放系数会被夹到 0.1–4 这个范围。
+`jm.commander` 暴露的显示命令。它们读取、渲染或改变导图的显示方式，但不改变导图本身。它们接受的缩放系数会被夹到 0.1–4 这个范围。
 
 本页由 TypeDoc 根据已发布的类型声明 `dist/jsmind.d.ts` 生成。
 
@@ -30,7 +30,7 @@ constructor(view: JmViewHandle)
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `view` | [JmViewHandle](/zh/reference/api/viewport#JmViewHandle) | 视图提供的能力。 |
+| `view` | `JmViewHandle` | 视图提供的能力。 |
 
 ### centerOn {#JmCommander.centerOn}
 
@@ -82,8 +82,6 @@ fitToView(mode?: JmFitToViewMode): void
 **说明**
 
 不给 `mode` 时，两种不匹配都会纠正：比盒子大的导图会缩小到放得下，比盒子小的会放大到填满——这就是单个「显示整张图」按钮要的适配。`'shrink'` 和 `'expand'` 各自以导图的自然尺寸为界，指定一个方向：已经知道处在哪种状态的调用方，可以只纠正那一个，另一个不动。
-
-打开导图的路径不会调用它。打开时按布局原样显示；要不要适配，是显示它的页面在需要时做的决定——所以页面要么在 `open` 之后调用，要么不调用。
 
 **异常**
 
@@ -137,7 +135,7 @@ hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResul
 
 **说明**
 
-这是查询，不是 DOM 监听，也是宿主和 [jsmind/interact](/zh/reference/interact) 的官方入口。与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 在同一层，调用方不必持有视图。与 [JmViewHandle.hitPlacement](/zh/reference/api/viewport#JmViewHandle.hitPlacement) 是同一次查询。
+这是查询，不是 DOM 监听，也是宿主和 [jsmind/interact](/zh/reference/interact) 的官方入口。与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 在同一层，调用方不必持有视图。
 
 候选父节点沿用 [JmCommander.hitTarget](/zh/reference/api/viewport#JmCommander.hitTarget) 的规则，所以隐藏节点和被折叠藏起的子节点都不可能成为父节点：点中节点或它的 expander 就认定该节点为父节点，点中空白则是 `empty`。不会吸附到附近的节点。
 
@@ -164,7 +162,7 @@ hitTarget(input: JmHitTargetInput): JmHitTargetResult
 
 **说明**
 
-这是一次查询，不是 DOM 监听，也是宿主和 `jsmind/interact` 的官方入口。与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 在同一层，调用方不必持有视图。与 [JmViewHandle.hitTarget](/zh/reference/api/viewport#JmViewHandle.hitTarget) 是同一次查询。
+这是一次查询，不是 DOM 监听，也是宿主和 `jsmind/interact` 的官方入口。与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 在同一层，调用方不必持有视图。
 
 传入 `Element` 时，从该元素开始向上走，必要时穿过 shadow root，到 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 给出的宿主为止。`jsmind-node-expander` 优先于 `jsmind-node`。`nodeId` 取自命中元素的 `data-jm-node-id`；没有 id 则报告为 `background`。
 
@@ -257,268 +255,6 @@ zoomTo(scale: number, anchor?: JmViewportAnchor): void
 | `scale` | number | 请求的系数，由视图夹取。 |
 | `anchor` (可选) | [JmViewportAnchor](/zh/reference/api/viewport#JmViewportAnchor) | 要保持不动的点，用视图自身像素表示。默认是视口中心。 |
 
-## JmViewHandle {#JmViewHandle}
-
-*接口*
-
-应用层可以向视图请求的全部操作。
-
-### capture {#JmViewHandle.capture}
-
-```ts
-capture(options?: JmExportImageOptions): Promise<JmExportImageResult>
-```
-
-把当前显示的导图渲染为图片。
-
-**返回值:** 已编码的图片及其尺寸。
-
-**参数**
-
-| 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `options` (可选) | [JmExportImageOptions](/zh/reference/api/export#JmExportImageOptions) | 缩放、格式和质量。 |
-
-### centerOn {#JmViewHandle.centerOn}
-
-```ts
-centerOn(nodeId: string): void
-```
-
-移动导图，使某个节点的中心位于视口正中。
-
-**说明**
-
-缩放保持不变。这是一次移动，调用方让某个节点在读者选定的倍数下居中，事后应该还停在这个倍数上——名字里带「缩放以适配」的是另一条命令。
-
-原点就是 [JmViewHandle.panTo](/zh/reference/api/viewport#JmViewHandle.panTo) 会为那个位置写入的原点，因此夹取方式相同：靠近内容边缘的节点会尽量靠近中间，能靠多近由那段区间决定；整张导图放得下时，这次调用不动，因为没有地方可去。
-
-祖先节点被折叠的节点，仍然持有它未被绘制时所在的位置，居中居的是那个位置。展开祖先是改动思维导图本身，显示命令不做这件事。
-
-**异常**
-
-- `JsMindError` 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`，在检查 ID 之前就抛出。见 [JmViewHandle.zoomTo](/zh/reference/api/viewport#JmViewHandle.zoomTo)。
-- `JsMindError` 如果视图还没有拿到导图，或者该 ID 不属于这张导图的任何节点。
-
-关闭导图也会在这里清空它，因此之后再居中会抛错，而不是仍作用在最后显示的那张导图。
-
-**参数**
-
-| 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `nodeId` | string | 已打开导图中的节点 ID。 |
-
-### fitToView {#JmViewHandle.fitToView}
-
-```ts
-fitToView(mode?: JmFitToViewMode): void
-```
-
-按调用方允许的方向，把导图居中适配到视口。
-
-**说明**
-
-缩放只由内容和盒子决定，所以对同一张导图和同一个盒子调用两次，会得到相同的数值——按两次工具栏按钮、或重复同一个手势，依赖的正是这一点。
-
-不给 `mode` 时，导图与盒子之间的两种不匹配都会纠正：大到显示不全的导图会缩小到刚好放得下，比盒子小的会放大到刚好填满。这是只有一个按钮的查看器所提供的、不带限定的「适配」。
-
-指定 `mode` 就收窄到一个方向，供已经知道处在哪种状态、并且必须不去动另一种状态的调用方使用：
-
-- `'shrink'` 用于大到显示不全的导图：缩放会一直缩小到全部放得下，并且不会越过自然尺寸——本来就放得下的导图停在 1 倍，而不会被放大。这是「显示全部」按钮、或从某个角落返回的手势应该调用的那个。
-- `'expand'` 用于比盒子小的导图：缩放会一直放大到填满盒子，并且不会缩小——本来就已经溢出的导图停在 1 倍，而不会被缩小。这是画布即边框、不想要空边的页面应该调用的那个。
-
-每次调用都会把导图居中。两个 `mode` 是对同一次适配设的两个界——`'shrink'` 以自然尺寸为上界，`'expand'` 以下界——都不给则不设界。因此每次调用只纠正被要求纠正的那件事，其余不动。
-
-与 [JmViewHandle.centerOn](/zh/reference/api/viewport#JmViewHandle.centerOn) 不同，它确实会移动一张放得下的导图：在恰好适配的缩放下，平移的区间是空的，而一个要等夹取来移动它的适配，会把导图留在上一个手势停下的地方。
-
-**异常**
-
-- `JsMindError` 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`，在检查 `mode` 和导图之前就抛出。见 [JmViewHandle.zoomTo](/zh/reference/api/viewport#JmViewHandle.zoomTo)。
-- `JsMindError` 如果 `mode` 给的不是这两个值之一——这样 JavaScript 调用方打错字时会直接报错，而不是悄悄缩小。
-- `JsMindError` 如果视图还没有拿到导图——没有可适配的内容。关闭导图也会在这里清空它，因此 `close()` 之后再适配同样会抛错。
-
-**参数**
-
-| 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `mode` (可选) | [JmFitToViewMode](/zh/reference/api/viewport#JmFitToViewMode) | 要纠正哪一种不匹配。省略则两种都纠正。 |
-
-### getContainer {#JmViewHandle.getContainer}
-
-```ts
-getContainer(): HTMLElement
-```
-
-返回创建这个视图时使用的宿主元素。绑定输入监听的调用方用这个查询，不必持有视图或再传一次容器；视图本身并不监听。可选模块 [`jsmind/interact`](/zh/reference/interact) 把监听绑在这里。与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 是同一次查询。
-
-**返回值:** 宿主容器元素。
-
-### getSelectedNodeIds {#JmViewHandle.getSelectedNodeIds}
-
-```ts
-getSelectedNodeIds(): string[]
-```
-
-读取当前选中的是哪些节点。
-
-**返回值:** 选中节点 ID 的副本，顺序与传入时一致；没有选中时为空数组。
-
-### getViewport {#JmViewHandle.getViewport}
-
-```ts
-getViewport(): JmViewport
-```
-
-读取当前视口。
-
-**返回值:** 原点、缩放系数、可见尺寸和模式。
-
-### hitPlacement {#JmViewHandle.hitPlacement}
-
-```ts
-hitPlacement(movingNodeId: string, input: JmHitTargetInput): JmHitPlacementResult
-```
-
-算出被拖节点会落到哪里：可交给 `mind.moveNode` 的目的地，或者不能交出去的原因。
-
-**说明**
-
-这是查询，不是 DOM 监听。官方入口是 [JmCommander.hitPlacement](/zh/reference/api/viewport#JmCommander.hitPlacement)，与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 在同一层，调用方不必持有视图；结果也不在这里落地——写入仍然走 `mind.moveNode`。
-
-候选父节点沿用 [JmViewHandle.hitTarget](/zh/reference/api/viewport#JmViewHandle.hitTarget) 的规则，所以隐藏节点和被折叠藏起的子节点都不可能成为父节点：点中节点或它的 expander 就认定该节点为父节点，点中空白则是 `empty`。不会吸附到附近的节点。
-
-`position` 由可见兄弟的盒子算出来：按盒子垂直中心从上到下排序，被拖节点插在第一个中心低于落点的兄弟之前，否则排在这些兄弟末尾。新父节点是根时只数会落到同一侧的可见子节点，并用落点相对根盒子水平中心的位置给出 `side`：在中心上或右侧是 `JmNodeSide.SideA`，否则 `JmNodeSide.SideB`。
-
-传入 `Element` 时没有指针位置，用该元素盒子的中心代替。
-
-**返回值:** 是否允许落点；只要存在候选父节点，就一并给出目的地。
-
-**参数**
-
-| 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `movingNodeId` | string | 被拖节点的 id。 |
-| `input` | [JmHitTargetInput](/zh/reference/api/viewport#JmHitTargetInput) | 一个元素，或 CSS 视口坐标。不要传 `Event`。 |
-
-### hitTarget {#JmViewHandle.hitTarget}
-
-```ts
-hitTarget(input: JmHitTargetInput): JmHitTargetResult
-```
-
-判断某个元素或视口坐标上是节点、它的 expander，还是背景。
-
-**说明**
-
-这是一次查询，不是 DOM 监听。官方入口是 [JmCommander.hitTarget](/zh/reference/api/viewport#JmCommander.hitTarget)，与 [JmCommander.getContainer](/zh/reference/api/viewport#JmCommander.getContainer) 在同一层，调用方不必持有视图。
-
-传入 `Element` 时，从该元素开始向上走，必要时穿过 shadow root，到 [JmViewHandle.getContainer](/zh/reference/api/viewport#JmViewHandle.getContainer) 给出的宿主为止。`jsmind-node-expander` 优先于 `jsmind-node`。`nodeId` 取自命中元素的 `data-jm-node-id`；没有 id 则报告为 `background`。
-
-传入 `{ x, y }` 时，用这个视图自己的 `shadowRoot.elementFromPoint` 查找，而不是 `document.elementFromPoint`，再用同一套规则分类。点在宿主外面、该处什么都没碰到、或碰到 `visibility: hidden` 的 expander / 节点（包括停在 `(0, 0)` 的隐藏 expander），都是 `{ target: 'background' }`。
-
-**返回值:** 该元素或坐标上最具体的目标。
-
-**参数**
-
-| 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `input` | [JmHitTargetInput](/zh/reference/api/viewport#JmHitTargetInput) | 一个元素，或 CSS 视口坐标。不要传 `Event`。 |
-
-### panBy {#JmViewHandle.panBy}
-
-```ts
-panBy(dx: number, dy: number): void
-```
-
-按屏幕上的距离移动视口。
-
-**说明**
-
-增量是视口像素，不是导图像素：拖动报告的是指针走了多远，而除以缩放是视图本来就负责的算术。正的 `dx` 把导图向右移，也就显示出更靠左的导图点。夹取方式与 [JmViewHandle.panTo](/zh/reference/api/viewport#JmViewHandle.panTo) 相同，包括导图放得下时同样不动。
-
-**异常**
-
-- `JsMindError` 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`。见 [JmViewHandle.zoomTo](/zh/reference/api/viewport#JmViewHandle.zoomTo)。
-
-**参数**
-
-| 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `dx` | number | 水平方向的移动量，单位是视口像素。 |
-| `dy` | number | 垂直方向的移动量，单位是视口像素。 |
-
-### panTo {#JmViewHandle.panTo}
-
-```ts
-panTo(x: number, y: number): void
-```
-
-把一个导图坐标系中的点放到视口左上角。
-
-**说明**
-
-`x`/`y` 就是 [JmViewHandle.getViewport](/zh/reference/api/viewport#JmViewHandle.getViewport) 报告的那一对，所以调用方可以读出视图正看向哪里、记下来、再放回原处。移动会被夹在内容的边界内：不能把导图推进一片空视口，然后自己再也出不来。
-
-夹取需要一段可以夹进去的区间，而这段区间只在导图比视口大时才存在。当前缩放下一整张导图都放得下时，区间是空的，这次调用不会改变原点：是不动，而不是移到最近的边缘，也不是居中。没有任何平移会把原点写到这段区间之外，这同样适用于建立在它之上的 `centerOn`：只有导图溢出视口时，才能把某个节点带到正中；导图放得下时，没有什么需要带进视野。
-
-**异常**
-
-- `JsMindError` 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`。见 [JmViewHandle.zoomTo](/zh/reference/api/viewport#JmViewHandle.zoomTo)。
-
-**参数**
-
-| 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `x` | number | 在左边缘显示的导图 x 坐标。 |
-| `y` | number | 在上边缘显示的导图 y 坐标。 |
-
-### selectNodes {#JmViewHandle.selectNodes}
-
-```ts
-selectNodes(nodeIds: readonly string[] | null): void
-```
-
-选中一组节点，替换当前选中，或清除选中。
-
-**说明**
-
-选中是显示状态，不是文档状态：它把每个选中节点的样式改成选中样式，模型一动不动，所以 `serialize()` 不会写出它，存档的内容也不会因此改变。数组会替换整个选中集合——传入多个 ID 时这些节点同时被选中，`[id]` 只选中这一个节点，原先选中但不在数组里的节点会失去选中状态。`[]` 和 `null` 清除全部选中。这个 class 在每次 settle 后都会重新应用，所以节点被折叠的祖先藏起来又显示出来时，回来的仍是选中的样子，而不是随着元素重建丢掉状态。
-
-**异常**
-
-- `JsMindError` 如果数组不为空，而视图还没有拿到导图，或者数组里有 ID 不属于那张导图的任何节点。这时原来的选中集合保持不变。`[]` 和 `null` 永不抛错。关闭导图也会在这里清空它，因此被关闭那张图上的 ID 不再属于这个视图的节点：调用会抛错。
-
-**参数**
-
-| 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `nodeIds` | readonly string[] \| null | 已打开导图中的节点 ID 数组，传 `[]` 或 `null` 清除。 |
-
-### zoomTo {#JmViewHandle.zoomTo}
-
-```ts
-zoomTo(scale: number, anchor?: JmViewportAnchor): void
-```
-
-改变缩放系数：导图仍然溢出的轴上保持一个点不动，放得下的那一轴改为居中。
-
-**说明**
-
-锚点由调用方给出：缩放总要固定住某个东西，而固定哪一个决定了手势的手感——滚轮围绕指针缩放，没有指针位置的空间围绕盒子中心缩放。把锚点传进来，两种做法就不会被意外混用，屏幕点到导图点的换算也仍然留在视图内部。
-
-那个被固定的点只在导图仍然溢出这一轴时才被遵守——这是滚轮手势的承诺。在内容放得下的轴上，平移没有可用的区间，于是改为居中：否则锚点会除以新的系数，把一张本可放下的导图推出盒子，落到任何平移都拉不回来的状态。缩放到已经生效的系数时什么都不改变，原点也一样：每个点本来就不动，没有新的系数需要落点。
-
-**异常**
-
-- `JsMindError` 如果实例创建时给了 `{ view: { viewportMode: 'native' } }`。这时由原生滚动掌管，这条命令要做事就得换轨——而运行中的实例不会换轨。
-
-**参数**
-
-| 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `scale` | number | 请求的系数，会被夹到视图接受的范围。 |
-| `anchor` (可选) | [JmViewportAnchor](/zh/reference/api/viewport#JmViewportAnchor) | 要保持不动的点，用视图自身像素表示。默认是视口中心。 |
-
 ## JmViewport {#JmViewport}
 
 *接口*
@@ -529,12 +265,12 @@ zoomTo(scale: number, anchor?: JmViewportAnchor): void
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `canPan` | boolean | 在当前缩放下，库能不能移动这张导图。在 `'viewport'` 模式下，只要内容在至少一个轴上溢出可见盒子就为 true——这正是 [JmViewHandle.panTo](/zh/reference/api/viewport#JmViewHandle.panTo) 被允许改变原点的条件。手势开始之前就要决定的调用方需要它：浏览器在第一个 touchmove 之前就把 `touch-action` 定下来了，所以一张放得下的导图应该把这个手势交还给页面，而不是吞掉一次注定无效的拖动。在这里询问，也省得调用方自己去测量内容——那会让布局和视图自己的布局分叉。 在 `'native'` 模式下它恒为 false：浏览器在滚这张导图，而本来负责回答这个问题的夹取在那个模式下没有区间可用。它回答的是「库能不能移动导图」，不是「画面能不能移动」——那个模式下移动画面的是浏览器。 |
+| `canPan` | boolean | 在当前缩放下，库能不能移动这张导图。在 `'viewport'` 模式下，只要内容在至少一个轴上溢出可见盒子就为 true——这正是 [JmCommander.panTo](/zh/reference/api/viewport#JmCommander.panTo) 被允许改变原点的条件。手势开始之前就要决定的调用方需要它：浏览器在第一个 touchmove 之前就把 `touch-action` 定下来了，所以一张放得下的导图应该把这个手势交还给页面，而不是吞掉一次注定无效的拖动。在这里询问，也省得调用方自己去测量内容——那会让布局和视图自己的布局分叉。 在 `'native'` 模式下它恒为 false：浏览器在滚这张导图，而本来负责回答这个问题的夹取在那个模式下没有区间可用。它回答的是「库能不能移动导图」，不是「画面能不能移动」——那个模式下移动画面的是浏览器。 |
 | `height` | number | 可见高度，单位是 CSS 像素。 |
 | `mode` | [JmViewportMode](/zh/reference/api/viewport#JmViewportMode) | 谁掌管这个盒子。见 [JmViewportMode](/zh/reference/api/viewport#JmViewportMode)。上报这个字段，是为了让宿主或测试能断言当前模式，而不是去读 `overflow` 这种实现细节。在 `'native'` 模式下 `x`、`y`、`scale` 都是恒等值：那里没有任何命令能移动原点，浏览器自己的滚动偏移也刻意不作为原点上报。 |
 | `scale` | number | 当前的缩放倍数，1 表示不缩放。 |
 | `width` | number | 可见宽度，单位是 CSS 像素。 |
-| `x` | number | 在视口左边缘显示的导图空间 x 坐标。这是导图中的一个位置，不是滚动偏移：它就是 [JmViewHandle.panTo](/zh/reference/api/viewport#JmViewHandle.panTo) 写入的那个数，所以调用方在这里读到什么，就能把什么放回去。在 `'native'` 模式下它恒为 0——那里没有任何东西写入它，浏览器自己的滚动偏移也不作为原点上报。见 [JmViewport.mode](/zh/reference/api/viewport#JmViewport)。 |
+| `x` | number | 在视口左边缘显示的导图空间 x 坐标。这是导图中的一个位置，不是滚动偏移：它就是 [JmCommander.panTo](/zh/reference/api/viewport#JmCommander.panTo) 写入的那个数，所以调用方在这里读到什么，就能把什么放回去。在 `'native'` 模式下它恒为 0——那里没有任何东西写入它，浏览器自己的滚动偏移也不作为原点上报。见 [JmViewport.mode](/zh/reference/api/viewport#JmViewport)。 |
 | `y` | number | 在视口上边缘显示的导图空间 y 坐标。参见 [JmViewport.x](/zh/reference/api/viewport#JmViewport)。 |
 
 ## JmViewportMode {#JmViewportMode}
@@ -551,7 +287,7 @@ zoomTo(scale: number, anchor?: JmViewportAnchor): void
 
 模式是构造选项，之后永不改变。接管会把手上的滚动偏移折进视口原点并替换 `overflow`，所以退回去会移动画面、也会丢掉手势的位置；而在读者手下往前切，是同一个跳动换了个方向。
 
-在 `'native'` 模式下库完全不移动导图：[JmViewHandle](/zh/reference/api/viewport#JmViewHandle) 上的五条命令会抛错，而不是悄悄什么都不做；`getViewport()` 报恒等值。
+在 `'native'` 模式下库完全不移动导图：`JmViewHandle` 上的五条命令会抛错，而不是悄悄什么都不做；`getViewport()` 报恒等值。
 
 ## JmViewportAnchor {#JmViewportAnchor}
 
@@ -561,7 +297,7 @@ zoomTo(scale: number, anchor?: JmViewportAnchor): void
 
 **说明**
 
-这既不是导图坐标，也不是页面坐标：它是指针事件在减去盒子自身原点之后携带的值，而这正是握着指针的调用方必须自己换算的那一步。把它变成导图位置是视图的职责，[JmViewHandle.zoomTo](/zh/reference/api/viewport#JmViewHandle.zoomTo) 是唯一把它交回去的地方。
+这既不是导图坐标，也不是页面坐标：它是指针事件在减去盒子自身原点之后携带的值，而这正是握着指针的调用方必须自己换算的那一步。把它变成导图位置是视图的职责，[JmCommander.zoomTo](/zh/reference/api/viewport#JmCommander.zoomTo) 是唯一把它交回去的地方。
 
 **属性**
 
@@ -578,7 +314,7 @@ zoomTo(scale: number, anchor?: JmViewportAnchor): void
 
 **说明**
 
-导图和盒子可能以两种方式不一致，而它们要的答案不同：大到显示不全的导图必须缩小，比盒子小的导图可以放大填满——也可以保持自然尺寸，那是要展示文字的查看器所用的做法。[JmViewHandle.fitToView](/zh/reference/api/viewport#JmViewHandle.fitToView) 接受其中一个值，只做那一件事，绝不做另一件；省略则两者都纠正。
+导图和盒子可能以两种方式不一致，而它们要的答案不同：大到显示不全的导图必须缩小，比盒子小的导图可以放大填满——也可以保持自然尺寸，那是要展示文字的查看器所用的做法。[JmCommander.fitToView](/zh/reference/api/viewport#JmCommander.fitToView) 接受其中一个值，只做那一件事，绝不做另一件；省略则两者都纠正。
 
 ## JmHitTargetInput {#JmHitTargetInput}
 
@@ -594,7 +330,7 @@ zoomTo(scale: number, anchor?: JmViewportAnchor): void
 
 *类型*
 
-[JmViewHandle.hitTarget](/zh/reference/api/viewport#JmViewHandle.hitTarget) 在某个元素或坐标上找到的目标。
+[JmCommander.hitTarget](/zh/reference/api/viewport#JmCommander.hitTarget) 在某个元素或坐标上找到的目标。
 
 **说明**
 

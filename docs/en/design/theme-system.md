@@ -44,7 +44,7 @@ Line style:  node.style.incoming.pattern     ??  theme.line.pattern
 Shape:       node.style.incoming.curve       ??  theme.line.curve
 ```
 
-**`defaultTone` is a field of the document, and it stores a tone name — not a palette.** Resolved, `JmTheme.defaultTone` always has a value, so the render layer reads one fallback instead of carrying a second one of its own. Storing a palette snapshot here would freeze the colors: a later `tones` override, or a different preset, would stop reaching the nodes that rely on the field. A name is looked up through the same palette as a node-level tone, so `style.tones` keeps composing with it.
+**`defaultTone` is a field of the document, and it stores a tone name — not a palette.** Resolved, `JmTheme.defaultTone` always has a value, so the render layer reads one fallback instead of carrying a second one of its own. For why a name is stored rather than resolved colors, see the `defaultTone` row in the [Style and theme API](/en/reference/api/style).
 
 **Both painters call one resolver (`resolveNodeTone`).** The node's fill and the line leading into it are drawn by different modules, and they have to agree: change only one and the map grows recoloured nodes hanging from unchanged lines.
 

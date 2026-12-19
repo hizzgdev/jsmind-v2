@@ -150,7 +150,7 @@ jsmind export image <file> <out.png> [options]
 jsmind export html <file> [out.html] [options]
 ```
 
-`export` 是一个组，紧跟其后的那个词说明要产出什么：`image` 渲染成图片，`html` 写一个能离线打开的页面。`jsmind export --help` 会列出两种，各自带上它接受的选项。这个种类词不能省略——裸写 `jsmind export <file> <out.png>` 是参数错误（`2`），不会替你猜成 `image`。
+`export` 是一个组，紧跟其后的那个词说明要产出什么：`image` 渲染成图片，`html` 写一个能离线打开的页面。`jsmind export --help` 会列出两种，各自带上它接受的选项。这个种类词不能省略——裸写 `jsmind export <file> <out.png>` 是用法错误（`2`），不会替你猜成 `image`。
 
 ### `export image`
 
@@ -219,7 +219,7 @@ jsmind mind find <file> --node-id <id>
 
 显示一个节点：它的 id、标签、父节点、子节点 id 列表，以及所在侧向。只读——它不经过写入管线，上面那三个写入选项在这里不适用。
 
-`--node-id` 必填。加不加 `--json`，输出都是 JSON：根节点的 `parent` 为 `null`；节点折叠时才出现 `folded: true`；节点有主题覆盖时才出现 `style` 块。id 不在文件里算数据无效（退出码 `1`），不是用例错误。
+`--node-id` 必填。加不加 `--json`，输出都是 JSON：根节点的 `parent` 为 `null`；节点折叠时才出现 `folded: true`；节点有主题覆盖时才出现 `style` 块。id 不在文件里算数据无效（退出码 `1`），不是用法错误。
 
 ### `mind list-edges`
 
@@ -237,9 +237,9 @@ jsmind mind list-edges <file> --node-id <id>
 jsmind mind add-child <file> --parent-id <id> --text <text> [--side left|right] [--position <n>] [--folded true|false]
 ```
 
-在已有节点下添加一个子节点。`--parent-id` 和 `--text` 必填，`--text` 传空字符串等同于没传（用例错误）。
+在已有节点下添加一个子节点。`--parent-id` 和 `--text` 必填，`--text` 传空字符串等同于没传（用法错误）。
 
-`--side` 只在父节点是根节点时合法。侧向是根的直接子节点的位置，它下面整棵子树都继承这个侧向，所以在更深的地方写 side 只会改文件、不改画面 —— 这种情况是用例错误（退出码 2），报错会点名该节点所属的一级分支，不会静默通过。只有根节点是 center，所以 `--side` 只接受 `left` 或 `right`。
+`--side` 只在父节点是根节点时合法。侧向是根的直接子节点的位置，它下面整棵子树都继承这个侧向，所以在更深的地方写 side 只会改文件、不改画面 —— 这种情况是用法错误（退出码 2），报错会点名该节点所属的一级分支，不会静默通过。只有根节点是 center，所以 `--side` 只接受 `left` 或 `right`。
 
 `--position` 是父节点 children 数组的非负下标。越过末尾会追加，省略同样是追加。根节点的子节点跨两侧计数：下标对应的是这一个数组，不是某一侧的列表。
 
@@ -293,7 +293,7 @@ id 不在文件里算数据无效（退出码 1）。命令会报告它删掉的
 jsmind mind set-style <file> [style fields]
 ```
 
-文档级样式（`mind.style`）：写一次，所有没有单独覆盖的节点都继承。它写的是 `mind.style` 而不是某个节点的样式 —— 给单个节点覆盖主题是 `node set-style` —— 所以「整张图换个配色」仍然是一次写入，语义色也就留给真正需要突出的节点。
+文档级样式（`mind.style`）：写一次，所有没有单独覆盖的节点都继承。它写的是 `mind.style` 而不是某个节点的样式 —— 给单个节点覆盖主题是 `node set-style` —— 语义色也就留给真正需要突出的节点。
 
 | 字段 | 可选值 |
 | --- | --- |
@@ -326,7 +326,7 @@ jsmind node <subcommand> <file> --node-id <id> [options]
 jsmind node set-text <file> --node-id <id> --text <text>
 ```
 
-修改一个节点的标签。`--node-id` 和 `--text` 都必填，`--text` 传空字符串等同于没传（用例错误）。节点 id 不在文件里算数据无效（退出码 `1`）。
+修改一个节点的标签。`--node-id` 和 `--text` 都必填，`--text` 传空字符串等同于没传（用法错误）。节点 id 不在文件里算数据无效（退出码 `1`）。
 
 ### `node set-folded`
 
@@ -334,7 +334,7 @@ jsmind node set-text <file> --node-id <id> --text <text>
 jsmind node set-folded <file> --node-id <id> --folded true|false
 ```
 
-折叠或展开一个节点。`--folded` 必填，只接受 `true` 和 `false` 两个词 —— 没有 `--no-folded`，写别的词是用例错误（退出码 2），报错会点名该参数。`--node-id` 必填。
+折叠或展开一个节点。`--folded` 必填，只接受 `true` 和 `false` 两个词 —— 没有 `--no-folded`，写别的词是用法错误（退出码 2），报错会点名该参数。`--node-id` 必填。
 
 ### `node set-side`
 
@@ -342,9 +342,9 @@ jsmind node set-folded <file> --node-id <id> --folded true|false
 jsmind node set-side <file> --node-id <id> --side left|right
 ```
 
-把根的一个直接子节点放到另一侧。`--node-id` 和 `--side` 必填，`--side` 只接受 `left` 或 `right`：`center` 是根节点自身的状态，会作为用例错误被拒绝。
+把根的一个直接子节点放到另一侧。`--node-id` 和 `--side` 必填，`--side` 只接受 `left` 或 `right`：`center` 是根节点自身的状态，会作为用法错误被拒绝。
 
-它只对根的直接子节点合法，理由和 `add-child --side` 一样 —— 只有这些节点的侧向会改变排版，更深的节点一律继承。根节点本身是用例错误（退出码 2），因为它永远是 center；更深的节点同样是用例错误：报错会点名它所属的一级分支，并指出真正承载这个侧向的节点。
+它只对根的直接子节点合法，理由和 `add-child --side` 一样 —— 只有这些节点的侧向会改变排版，更深的节点一律继承。根节点本身是用法错误（退出码 2），因为它永远是 center；更深的节点同样是用法错误：报错会点名它所属的一级分支，并指出真正承载这个侧向的节点。
 
 ### `node set-style`
 
@@ -378,7 +378,7 @@ jsmind node set-style <file> --node-id <id> [style fields]
 
 样式块只记录与主题不同的项，因此去掉某个键就会恢复主题中的值。没有 `unset` 这样的哨兵值——键不存在就表示没有覆盖。`--reset` 不能与具体字段或 `--clear` 同时使用。
 
-至少要给一个字段、`--clear` 或 `--reset`；三者都不给是用例错误（退出码 2），报错会列出可用字段。`--clear` 认不出的名字同样是用例错误，报错会列出它认识的字段。
+至少要给一个字段、`--clear` 或 `--reset`；三者都不给是用法错误（退出码 2），报错会列出可用字段。`--clear` 认不出的名字同样是用法错误，报错会列出它认识的字段。
 
 颜色只检查是否为字符串，主题接受任意 CSS 颜色。色调、线型和字重会在这里校验，这样错误值会指向你输入的参数，而不是某个 JSON 路径。
 

@@ -7,10 +7,10 @@ The jsMind v2 serialization layer turns an in-memory `JmMind` object into a file
 | `src/serialization/serializer.ts` | The `JmMindSerializer` interface — `serialize` / `deserialize` / `validate` / `getFormatName` |
 | `src/serialization/json.ts` | Full implementation of the v2 format: `JmMindJsonSerializer`, corresponding to `format: "jsmind_v2"` |
 | `src/serialization/freemind.ts` | Placeholder for the FreeMind serializer; not implemented yet (see section 3) |
-| `src/serialization/serializer-factory.ts` | `jsMind.Serializer.create('json' | 'freemind')` |
+| `src/serialization/serializer-factory.ts` | `jsMind.Serializer.create('json' \| 'freemind')` |
 | `src/serialization/validation.ts` | `validateMindData()` — structural validation with 22 error codes, separated from read/write (does not depend on a serializer) |
 
-See also the [serialization](/en/reference/api/serialization) API reference. The full on-disk schema is not reproduced here; it remains in the repository as [`docs/requirements/v2-data-format.md`](https://github.com/hizzgdev/jsmind-v2/blob/master/docs/requirements/v2-data-format.md). The [Data Format](/en/reference/data-format) page on this site is still being written; the linked specification is the current source of truth.
+See also the [serialization](/en/reference/api/serialization) API reference. The full on-disk schema is on the [Data Format](/en/reference/data-format) page.
 
 ## 1. Interface
 

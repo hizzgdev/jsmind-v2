@@ -2,7 +2,7 @@
  * Works out where a dragged node would land: the destination `mind.moveNode`
  * takes, or the reason it cannot be handed over.
  *
- * This is a query used by {@link JmViewHandle.hitPlacement}. It does not
+ * This is a query used by {@link JmCommander.hitPlacement}. It does not
  * register listeners, it does not accept an `Event`, and it does not write to
  * the model: applying the answer stays `moveNode`'s job, which is what keeps
  * the pointer path and the edit-a-file path the same path.
@@ -27,7 +27,7 @@ const NODE_ID_ATTR = 'data-jm-node-id';
  * @param movingNodeId - Id of the node being dragged.
  * @param input - An element, or CSS viewport coordinates. Not an `Event`.
  * @param mind - The map on screen, or null when none is open.
- * @param host - The host element from {@link JmViewHandle.getContainer}.
+ * @param host - The host element from {@link JmCommander.getContainer}.
  * @param shadowRoot - This view's own shadow root.
  * @returns Whether the drop is allowed, with the destination when there is a
  * candidate parent to name.

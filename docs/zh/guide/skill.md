@@ -27,7 +27,7 @@ jsmind skill 位于本仓库的 `skills/jsmind/`。它是一套禁令和检查�
 
 ### 两个文件各管什么
 
-`INSTALL.md` 面向安装者，就是上面的安装流程。`SKILL.md` 是 agent 生成或修改导图时读的那份。两者在同一目录，但没有任何 harness 会注入 `INSTALL.md`——所谓“装上 skill”，是 harness 读 `SKILL.md`，到此为止。改 `INSTALL.md`、把它翻成别的语言，都不影响运行期。
+`INSTALL.md` 面向安装者，就是上面的安装流程。`SKILL.md` 是 agent 生成或修改导图时读的那份。两者在同一目录，但没有任何 harness（承载 agent、负责加载并运行 skill 的程序或环境）会注入 `INSTALL.md`——所谓“装上 skill”，是 harness 读 `SKILL.md`，到此为止。改 `INSTALL.md`、把它翻成别的语言，都不影响运行期。
 
 ## 使用
 

@@ -92,7 +92,7 @@ The following pages list the classes, interfaces, and methods from the published
 - [Options](./api/options) — configuration for `create`
 - [Serialization](./api/serialization) — `jsMind.Serializer`
 - [Image export](./api/export) — options and results for `jm.commander.exportImage`
-- [Viewport and display commands](./api/viewport) — `jm.commander` and the `JmViewHandle` it drives
+- [Viewport and display commands](./api/viewport) — the display commands on `jm.commander`
 - [Interact](./interact) — optional `jsmind/interact` gestures: `attach` returns a handle with `detach()`
 - [Style and theme](./api/style) — visual overrides and theme types
 
