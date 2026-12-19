@@ -42,6 +42,9 @@ export class JmNodeView {
     /** The container element for nodes. */
     private readonly container: JmElement;
 
+    /** Counts the renderings this layer has held; {@link clear} moves it on. */
+    private rendering = 0;
+
     /** The view options. */
     private readonly options: ViewOptions;
 
@@ -73,13 +76,48 @@ export class JmNodeView {
         this.theme = theme;
     }
 
+    /**
+     * Empties the nodes layer and ends the rendering it held.
+     *
+     * @remarks
+     * Every painted node element and expander lives in this layer, so emptying
+     * it takes all of them off the canvas at once - including the ones of nodes
+     * the model has already dropped, which no walk over the model can reach.
+     * The layer itself stays, so the next open has somewhere to paint.
+     *
+     * The rendering count moves on as well: a measurement still in flight
+     * belongs to the rendering that was just emptied, and must not put its
+     * element back when it lands.
+     */
+    clear(): void {
+        this.rendering += 1;
+        this.container.element.replaceChildren();
+    }
+
+    /**
+     * Whether the map being painted here is still the one this rendering was
+     * started for. See {@link clear}.
+     *
+     * @returns The current rendering count.
+     */
+    get renderingCount(): number {
+        return this.rendering;
+    }
+
     async createAndMeasure(node: JmNode): Promise<JmSize> {
+        const rendering = this.rendering;
         const existingElement = node._data.view.element;
         if (existingElement) {
             return new JmSize(existingElement.cachedRect.width, existingElement.cachedRect.height);
         }
         const sizePromise = this._createNodeElement(node)
             .then((element: JmElement) => {
+                if (this.rendering !== rendering) {
+                    // The map was closed or replaced while this node was being
+                    // measured. Remembering the element would make the next
+                    // open trust it and never append it.
+                    return new JmSize(element.cachedRect.width, element.cachedRect.height);
+                }
                 node._data.view.element = element;
                 this.container.appendChild(element.element);
                 return new JmSize(element.cachedRect.width, element.cachedRect.height);
@@ -122,13 +160,14 @@ export class JmNodeView {
      *          node stopped being rendered before the measurement landed.
      */
     async refreshNodeStyle(node: JmNode): Promise<JmSize | null> {
+        const rendering = this.rendering;
         const element = node._data.view.element;
         if (!element) {
             return await this.createAndMeasure(node);
         }
         this._applyTone(element, node);
         const rect = await JmDomUtility.measureElement(element, this.container);
-        if (node._data.view.element !== element) {
+        if (this.rendering !== rendering || node._data.view.element !== element) {
             // The map left this element behind while we waited for the frame.
             // Putting it back would draw a node of a map that is no longer on
             // screen next to - or over - the one that is.
@@ -163,13 +202,17 @@ export class JmNodeView {
      *          node stopped being rendered before the measurement landed.
      */
     async refreshNodeContent(node: JmNode): Promise<JmSize | null> {
+        const rendering = this.rendering;
         const element = node._data.view.element;
         if (!element) {
             return await this.createAndMeasure(node);
         }
         element.innerHTML = node.content.getText();
         const rect = await JmDomUtility.measureElement(element, this.container);
-        if (node._data.view.element !== element) {
+        // The rendering check also covers a node the model dropped before the
+        // map was closed: the clear cannot find it to forget its element, so the
+        // identity check alone would let it back onto the canvas.
+        if (this.rendering !== rendering || node._data.view.element !== element) {
             return null;
         }
         element.cachedRect = rect;

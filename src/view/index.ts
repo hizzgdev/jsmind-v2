@@ -277,9 +277,17 @@ export class JmView implements JmViewHandle {
      * acting on the map that was just closed. The model is left untouched, so
      * the same map can be opened here again.
      *
-     * Walked over the model, so a node already removed from the map is not
-     * reached: {@link releaseNode} is what takes those off the canvas, at the
-     * moment the model reports them gone.
+     * The nodes layer and the edges layer are emptied whole, rather than walked
+     * over the model: a node already removed from the map is no longer in it,
+     * so a walk would leave its element and line painted. Emptying the layers
+     * takes those off the canvas too, and leaves the layers themselves in
+     * place for the next open to paint into.
+     *
+     * The nodes still in the model are then forgotten one by one - their
+     * cached element, expander and line - so the next open paints them again
+     * instead of trusting elements that are no longer in the document. Nodes
+     * already removed from the model need no such visit: nothing of them is
+     * painted any more.
      *
      * @param mind - The map whose rendering should go.
      */
@@ -288,8 +296,58 @@ export class JmView implements JmViewHandle {
         // are about to be released, and a map opened next must not inherit a
         // highlight from the one that closed.
         this._setSelection([]);
-        Object.values(mind._nodes).forEach((node: JmNode)=>this._releaseNode(node));
+        this.nodeView.clear();
+        this.edgeView.clear();
+        Object.values(mind._nodes).forEach((node: JmNode)=>this._forgetNode(node));
         this.mind = null;
+    }
+
+    /**
+     * Which rendering the canvas currently holds.
+     *
+     * @remarks
+     * Moves on with every {@link clear}. An open that measured the map can read
+     * it before and after the measurement: a different value means the map was
+     * closed, or another one opened, while it waited, and settling it now would
+     * draw a map that is no longer the one on screen.
+     *
+     * @returns The current rendering count.
+     */
+    get renderingCount(): number {
+        return this.nodeView.renderingCount;
+    }
+
+    /**
+     * Whether this map has been laid out and settled on the canvas.
+     *
+     * @remarks
+     * False between a {@link clear} and the next settle, which is the window in
+     * which an open is still measuring. A removal delivered in that window must
+     * not settle the map: its nodes have no elements yet, and the open settles
+     * it once it has measured them.
+     *
+     * @param mind - The map to ask about.
+     * @returns True if the last settle was for this map and nothing cleared it since.
+     */
+    isSettled(mind: JmMind): boolean {
+        return this.mind === mind;
+    }
+
+    /**
+     * Drops what a node remembers of its rendering, without touching the canvas.
+     *
+     * @remarks
+     * For {@link clear}, which has already emptied the layers the elements
+     * lived in.
+     *
+     * @param node - Node whose cached rendering should be forgotten.
+     *
+     * @private
+     */
+    private _forgetNode(node: JmNode): void {
+        node._data.view.element = null;
+        node._data.view.expander = null;
+        node._data.view.leadingLine = null;
     }
 
     /**
@@ -297,11 +355,9 @@ export class JmView implements JmViewHandle {
      * them.
      *
      * @remarks
-     * For a node that left the model. `clear` cannot do this job: it walks the
-     * model, and a removed node is no longer in it, so nothing would ever reach
-     * the elements painted for it - a node deleted while the map is open would
-     * stay on the canvas, and would still be there when another map is opened
-     * over it.
+     * For a node that left the model while the map is open. `clear` empties the
+     * canvas when the map is closed, but a node deleted from an open map has to
+     * leave the canvas while the rest of the map stays painted.
      *
      * The subtree goes too because the model removes descendants with their
      * parent, and the parent link is what the event still carries.

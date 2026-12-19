@@ -163,7 +163,21 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         // theme's padding, font size and line height. Applying it later would
         // lay the map out to the previous theme's geometry.
         this.view.applyTheme(mind);
-        await this._queueMeasurement(()=>this.view.measureNodeSizes(mind));
+        const rendering = this.view.renderingCount;
+        await this._queueMeasurement(()=>{
+            // Closed, or replaced, while this measurement waited its turn: the
+            // map is not the one on screen any more, so do not start painting it.
+            if (this.activeMind !== mind || this.view.renderingCount !== rendering) {
+                return Promise.resolve();
+            }
+            return this.view.measureNodeSizes(mind);
+        });
+        // Measuring waited a frame, and a frame is long enough for the map to be
+        // closed or replaced. The rendering count also catches the same map
+        // being opened again, which the active map alone cannot tell apart.
+        if (this.activeMind !== mind || this.view.renderingCount !== rendering) {
+            return;
+        }
         this.arranger.calculate(mind);
         await this.view.settle(mind);
         if (this.arranger instanceof MindmapArranger) {
@@ -210,11 +224,14 @@ export class JmMindChangeCoordinator extends JmMindObserver {
 
     async onNodeRemoved(mind: JmMind, event: JmMindEventDataOnNodeRemoved): Promise<void> {
         debug('onNodeRemoved', mind.meta.name, event);
-        // The model has already dropped the node and its subtree, so `clear` -
-        // which walks the model - can never reach what was painted for them.
-        // Releasing them here, while the event still names them, is what keeps a
-        // deleted node off the canvas: otherwise deleting a node and then
-        // reopening the map leaves a ghost sitting beside the new rendering.
+        // A map that is closed or replaced has already had its layers emptied,
+        // so there is nothing left to release, and nothing to lay out.
+        if (this.activeMind !== mind) {
+            return;
+        }
+        // The model has already dropped the node and its subtree, so what was
+        // painted for them is released here, while the event still names them.
+        // Otherwise deleting a node leaves it on the canvas of the open map.
         const pending = this.pendingStyleNodes.get(mind);
         if (pending) {
             const removedIds = new Set(event.removedNodeIds);
@@ -228,7 +245,11 @@ export class JmMindChangeCoordinator extends JmMindObserver {
             }
         }
         this.view.releaseNode(event.node);
-        if (this.activeMind !== mind) {
+        if (!this.view.isSettled(mind)) {
+            // The map was closed and opened again before this removal arrived,
+            // and the new open is still measuring. Settling now would place
+            // nodes that have no elements yet; the open settles the map, with
+            // this removal already in the model, once it has measured them.
             return;
         }
         // The nodes that stayed close over the hole the removed subtree left,
@@ -244,6 +265,12 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         // node event a caller makes in a loop (recolouring a whole map), and that
         // dump prints the entire node graph per call - enough to bury the console
         // it is meant to help.
+        // Checked before the style is recorded: a style change that arrives
+        // after its map was closed or replaced must not be remembered as a
+        // pending repaint.
+        if (this.activeMind !== mind) {
+            return;
+        }
         if (event.property === 'style') {
             let pending = this.pendingStyleNodes.get(mind);
             if (!pending) {
@@ -252,9 +279,6 @@ export class JmMindChangeCoordinator extends JmMindObserver {
             }
             pending.add(event.node);
             this._scheduleStyleRepaint();
-            return;
-        }
-        if (this.activeMind !== mind) {
             return;
         }
         if (event.property === 'folded') {
