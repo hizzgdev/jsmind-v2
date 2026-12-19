@@ -126,7 +126,7 @@ this.readonlyFields = new Set(['id', 'parent', 'children', 'data']);
 
 **`JmNode` 没有 setter 方法**，所以这一组对应的是**字段赋值**（经 `NodeManager.setterTrap`），跟 `mind` 组的方法调用不同。
 
-**`side` 只对根的直接子节点有意义**：侧向是根的直接子节点的位置，它下面整棵子树继承这个侧向。所以 `set-side` 打在根节点或更深的节点上是用例错误（退出码 2），报错点名该节点所属的一级分支 —— 只有根节点是 center，CLI 因此不接受 `--side center`。写入磁盘时转成 `JmNodeSide` 的数字（`-1` / `0` / `1`）。磁盘格式的可读性让给 JSON，命令行的可读性留给人 —— 详见 `v2-data-format.md` 4.2。
+**`side` 只对根的直接子节点有意义**：侧向是根的直接子节点的位置，它下面整棵子树继承这个侧向。所以 `set-side` 打在根节点或更深的节点上是用法错误（退出码 2），报错点名该节点所属的一级分支 —— 只有根节点是 center，CLI 因此不接受 `--side center`。写入磁盘时转成 `JmNodeSide` 的数字（`-1` / `0` / `1`）。磁盘格式的可读性让给 JSON，命令行的可读性留给人 —— 详见 `v2-data-format.md` 4.2。
 
 ### 3.3 `jsmind node set-style` —— 覆盖主题
 
@@ -374,7 +374,7 @@ jsmind export image <file> <out.png> [--width N] [--height N] [--scale N] [--typ
 jsmind export html <file> [out.html] [--title <text>] [--json]
 ```
 
-**`export` 是一个组，第一个位置参数是产出种类。** 目前有两种：`image`（`--type` 才是编码：png / jpeg / webp）和 `html`（`Since: 2.3.0`）；种类词不可省略，裸写 `jsmind export <file> <out.png>` 是参数错误，不会猜成 `image`。每种有独立的选项白名单，所以 `--title` 只在 `html` 上合法。
+**`export` 是一个组，第一个位置参数是产出种类。** 目前有两种：`image`（`--type` 才是编码：png / jpeg / webp）和 `html`（`Since: 2.3.0`）；种类词不可省略，裸写 `jsmind export <file> <out.png>` 是用法错误（退出码 2），不会猜成 `image`。每种有独立的选项白名单，所以 `--title` 只在 `html` 上合法。
 
 **出图需要浏览器，所以 `image` 不是纯数据命令。** 早期设计里这个位置留给 `render`，只打印布局调试信息；真要出图就得有渲染引擎，改名成 `export` 以对齐它的实际职责，也和 JS API 的 `exportImage()` 一致。
 

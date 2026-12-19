@@ -364,8 +364,8 @@ place; and switching forward under the reader's hand is the same jump in the
 other direction.
 
 In `'native'` mode the library does not move the map at all: the five
-commands on `JmViewHandle` throw instead of silently doing nothing,
-and `getViewport()` reports the identity.
+viewport commands throw instead of silently doing nothing, and
+`getViewport()` reports the identity.
 
 ## JmViewportAnchor {#JmViewportAnchor}
 

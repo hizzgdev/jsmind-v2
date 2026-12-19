@@ -76,8 +76,8 @@ export interface ViewExpanderOptions {
  * other direction.
  *
  * In `'native'` mode the library does not move the map at all: the five
- * commands on {@link JmViewHandle} throw instead of silently doing nothing,
- * and `getViewport()` reports the identity.
+ * viewport commands throw instead of silently doing nothing, and
+ * `getViewport()` reports the identity.
  *
  * @public
  */

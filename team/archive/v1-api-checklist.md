@@ -9,7 +9,7 @@
 > 放在 `development/` 下会误导人。
 >
 > **但它没过期的部分仍然有用：** 那张 178 项的对照表是 v1 完整 API 面的
-> 系统性记录。做 v1 兼容层（milestones 里 M3 的 v1 adapter）时，
+> 系统性记录。做 v1 兼容层（milestones 里 M4 的 v1 adapter）时，
 > 要照着它核对「哪些 API 值得提供、哪些明确不做」。
 >
 > **当前进度看 [`development/milestones.md`](../development/milestones.md)，

@@ -11,7 +11,7 @@ tags:
 
 > Applies to jsMind 2.x (currently a preview; details may change between releases).
 
-A read-only embed is enough for browsing. To change structure inside your own product today, the right pattern is: **selection happens on the map; text edits and add/remove happen in host inputs and buttons**. In-map double-click text editing is not shipped yet — this page does not cover it. Official drag-to-move is available: the sample optionally turns on the `editing` group, without making drag the main lesson.
+A read-only embed is enough for browsing. To change structure inside your own product today, the right pattern is: **selection happens on the map; text edits and add/remove happen in host inputs and buttons**. In-map double-click text editing is not part of the library — the editing interface belongs to the host — so this page does not cover it. Official drag-to-move is available: the sample optionally turns on the `editing` group, without making drag the main lesson.
 
 This page builds a minimal editable page, not a full editor product (full mini-apps belong to later application topics).
 
@@ -35,11 +35,11 @@ Sample map: <a :href="sampleMap" download="standup-agenda.json">standup-agenda.j
 
 - The read-only embed base (`create` / `open` / `attach`)
 - A modern browser and a local static server
-- Clear expectations: no built-in multi-select, undo stack, or in-map text editor
+- Clear expectations: no undo stack or in-map text editor. Multi-select is available through `jm.commander.selectNodes` / `getSelectedNodeIds`; the host declares the modifier keys, and the library provides no default Ctrl / Cmd combination
 
 ## What “done” looks like
 
-The standup outline is on the left; a host panel on the right shows the selected id, edits text, adds a child, or deletes a node. Who is selected and what the panel shows is entirely your page’s state — the library does not keep a global “current selection”.
+The standup outline is on the left; a host panel on the right shows the selected id, edits text, adds a child, or deletes a node. The editor panel's contents are saved by your page; the set of selected nodes can be read with `jm.commander.getSelectedNodeIds()`.
 
 ## Learn the target with hitTarget
 
