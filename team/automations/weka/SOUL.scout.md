@@ -61,7 +61,8 @@
 - **需要 owner 单独拍板的残留，才单独拆。** 「怎么改」里写「需要 owner 定：二选一」的，是一个决策点，
   不是同步项，跟机械的同步改动分开。
 - **只有真正互不相关、能各自改、各自关、各自验证的尾巴，才分开写。** 这一条与
-  `team/conventions/repo-conventions.md` 的「同层修复合成一条 issue」同源：拆不拆看根因，不看段落。
+  `team/conventions/repo-conventions.md:79`（`Same-layer fixes are ONE issue, however many parts there are.`）
+  同源：拆不拆看根因，不看段落。
 
 一个 PR 一条尾巴都没有，就跳过，不写「无尾巴」的 issue。
 
