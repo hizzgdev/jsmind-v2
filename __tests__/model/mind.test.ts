@@ -960,3 +960,145 @@ test('lite proxy side assignment rejects invalid values', () => {
         }
     );
 });
+
+
+test('expandAll expands every node including the root', () => {
+    const mind = new JmMind(metadata, options);
+    const a = mind.addNode(JmNodeContent.createText('a'), { parentId: mind.root.id }, { nodeId: 'a' });
+    const b = mind.addNode(JmNodeContent.createText('b'), { parentId: a.id }, { nodeId: 'b' });
+    mind.root.folded = true;
+    a.folded = true;
+    b.folded = true;
+
+    mind.expandAll();
+
+    for (const node of Object.values(mind._nodes)) {
+        assert.strictEqual(node.folded, false, `${node.id} should be expanded`);
+    }
+});
+
+test('collapseAll expands the root and folds every other node', () => {
+    const mind = new JmMind(metadata, options);
+    const a = mind.addNode(JmNodeContent.createText('a'), { parentId: mind.root.id }, { nodeId: 'a' });
+    const b = mind.addNode(JmNodeContent.createText('b'), { parentId: a.id }, { nodeId: 'b' });
+    mind.root.folded = true;
+    a.folded = false;
+    b.folded = false;
+
+    mind.collapseAll();
+
+    assert.strictEqual(mind.root.folded, false, 'root must be expanded even if it was folded');
+    assert.strictEqual(a.folded, true);
+    assert.strictEqual(b.folded, true);
+});
+
+test('expandToDepth(1) and expandToDepth(2) follow level rules', () => {
+    const mind = new JmMind(metadata, options);
+    const a = mind.addNode(JmNodeContent.createText('a'), { parentId: mind.root.id }, { nodeId: 'a' });
+    const b = mind.addNode(JmNodeContent.createText('b'), { parentId: a.id }, { nodeId: 'b' });
+    const c = mind.addNode(JmNodeContent.createText('c'), { parentId: b.id }, { nodeId: 'c' });
+    // Deeper nodes start folded so we can see that depth-1/2 leave them alone.
+    c.folded = true;
+    b.folded = false;
+    a.folded = false;
+    mind.root.folded = true;
+
+    mind.expandToDepth(1);
+    assert.strictEqual(mind.root.folded, false);
+    assert.strictEqual(a.folded, true, 'level 1 is folded');
+    assert.strictEqual(b.folded, false, 'deeper than 1 keeps previous state');
+    assert.strictEqual(c.folded, true, 'deeper than 1 keeps previous state');
+
+    a.folded = true;
+    b.folded = true;
+    c.folded = true;
+    mind.expandToDepth(2);
+    assert.strictEqual(mind.root.folded, false);
+    assert.strictEqual(a.folded, false, 'level 1 is expanded');
+    assert.strictEqual(b.folded, true, 'level 2 is folded');
+    assert.strictEqual(c.folded, true, 'deeper than 2 keeps previous state');
+});
+
+test('expandToDepth rejects 0, 1.5 and NaN without changing nodes', () => {
+    const mind = new JmMind(metadata, options);
+    const a = mind.addNode(JmNodeContent.createText('a'), { parentId: mind.root.id }, { nodeId: 'a' });
+    a.folded = true;
+    const before = Object.fromEntries(Object.values(mind._nodes).map(n => [n.id, n.folded]));
+
+    for (const bad of [0, 1.5, NaN]) {
+        assert.throws(
+            () => mind.expandToDepth(bad),
+            (err: unknown) => {
+                assert.ok(err instanceof JsMindError);
+                assert.match(err.message, /depth must be an integer >= 1/);
+                return true;
+            },
+            `expandToDepth(${bad}) should throw`
+        );
+        for (const [id, folded] of Object.entries(before)) {
+            assert.strictEqual(mind._nodes[id].folded, folded, `${id} unchanged after ${bad}`);
+        }
+    }
+});
+
+test('expandToNode expands the path and leaves other branches alone', () => {
+    const mind = new JmMind(metadata, options);
+    const left = mind.addNode(JmNodeContent.createText('left'), { parentId: mind.root.id }, { nodeId: 'left' });
+    const mid = mind.addNode(JmNodeContent.createText('mid'), { parentId: left.id }, { nodeId: 'mid' });
+    const deep = mind.addNode(JmNodeContent.createText('deep'), { parentId: mid.id }, { nodeId: 'deep' });
+    const deepChild = mind.addNode(JmNodeContent.createText('deepChild'), { parentId: deep.id }, { nodeId: 'deepChild' });
+    const right = mind.addNode(JmNodeContent.createText('right'), { parentId: mind.root.id }, { nodeId: 'right' });
+    const rightChild = mind.addNode(JmNodeContent.createText('rightChild'), { parentId: right.id }, { nodeId: 'rightChild' });
+
+    mind.collapseAll();
+    deepChild.folded = true;
+
+    mind.expandToNode('deep');
+
+    assert.strictEqual(mind.root.folded, false);
+    assert.strictEqual(left.folded, false);
+    assert.strictEqual(mid.folded, false);
+    assert.strictEqual(deep.folded, false);
+    assert.strictEqual(deepChild.folded, true, 'descendants stay unchanged');
+    assert.strictEqual(right.folded, true, 'other first-level branch stays folded');
+    assert.strictEqual(rightChild.folded, true, 'other branch descendants stay folded');
+});
+
+test('expandToNode rejects missing ids and constructor without changing nodes', () => {
+    const mind = new JmMind(metadata, options);
+    const a = mind.addNode(JmNodeContent.createText('a'), { parentId: mind.root.id }, { nodeId: 'a' });
+    a.folded = true;
+    const before = Object.fromEntries(Object.values(mind._nodes).map(n => [n.id, n.folded]));
+
+    for (const bad of ['no_such_node', 'constructor']) {
+        assert.throws(
+            () => mind.expandToNode(bad),
+            (err: unknown) => {
+                assert.ok(err instanceof JsMindError);
+                assert.match(err.message, /does not exist/);
+                return true;
+            }
+        );
+        for (const [id, folded] of Object.entries(before)) {
+            assert.strictEqual(mind._nodes[id].folded, folded);
+        }
+    }
+});
+
+test('batch fold methods emit at most one NodeUpdated', () => {
+    const mind = new JmMind(metadata, options);
+    mind.addNode(JmNodeContent.createText('a'), { parentId: mind.root.id }, { nodeId: 'a' });
+    mind.addNode(JmNodeContent.createText('b'), { parentId: 'a' }, { nodeId: 'b' });
+    const notify = mock.method(mind.observerManager, 'notifyObservers');
+
+    mind.collapseAll();
+    const afterCollapse = notify.mock.calls.length;
+    assert.strictEqual(afterCollapse, 1, 'collapseAll notifies once');
+
+    mind.expandAll();
+    assert.strictEqual(notify.mock.calls.length, afterCollapse + 1, 'expandAll notifies once');
+
+    mind.expandAll();
+    assert.strictEqual(notify.mock.calls.length, afterCollapse + 1, 'no-op expandAll notifies nothing');
+});
+

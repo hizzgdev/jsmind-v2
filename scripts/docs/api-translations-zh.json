@@ -1029,5 +1029,29 @@
   },
   "ViewPadding.top": {
     "summary": "上方保留的空隙。"
+  },
+  "JmMind.expandAll": {
+    "summary": "展开这张导图里的每个节点，包括根节点。",
+    "remarks": "把仍折叠的节点设为 `folded = false`。已经展开的节点不动。打开的视图在这次调用之后最多重排、重绘一次；视口和选中集合不变。"
+  },
+  "JmMind.collapseAll": {
+    "summary": "折叠导图，使图上只剩根节点和它的直接子节点。",
+    "remarks": "根节点展开。其他每个节点都折叠，包括叶子。打开的视图在这次调用之后最多重排、重绘一次；视口和选中集合不变。"
+  },
+  "JmMind.expandToDepth": {
+    "summary": "展开浅于 `depth` 的节点，并折叠正好在 `depth` 层的节点。",
+    "remarks": "根的直接子节点是第 1 层。根节点始终展开。层数小于 `depth` 的节点展开。层数等于 `depth` 的节点折叠。更深的节点保持原来的 `folded`。打开的视图在这次调用之后最多重排、重绘一次；视口和选中集合不变。",
+    "throws": "{@link JsMindError} 如果 `depth` 不是大于等于 1 的整数。此时不改任何节点。",
+    "params": {
+      "depth": "目标层级；必须是大于等于 1 的整数。"
+    }
+  },
+  "JmMind.expandToNode": {
+    "summary": "展开某个节点以及一路上直到根的全部祖先。",
+    "remarks": "这个节点的子孙和其他分支不动。打开的视图在这次调用之后最多重排、重绘一次；视口和选中集合不变。\n\n是否存在用导图自身的键判断，和 `centerOn` 一样：`constructor` 这类原型上的名字不算节点。",
+    "throws": "{@link JsMindError} 如果 `nodeId` 不在这张导图中。此时不改任何节点。",
+    "params": {
+      "nodeId": "这张导图中的节点 id。"
+    }
   }
 }

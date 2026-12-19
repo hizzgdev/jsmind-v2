@@ -172,6 +172,89 @@ Adds a new node to the mind map at a specific destination.
 | `destOptions` | [NodeDestinationOptions](/en/reference/api/node#NodeDestinationOptions) | Destination options (required). |
 | `nodeOptions` (optional) | [NodeCreationOptions](/en/reference/api/node#NodeCreationOptions) | Optional node creation options. |
 
+### collapseAll {#JmMind.collapseAll}
+
+```ts
+collapseAll(): void
+```
+
+Collapses the map so only the root and its direct children stay visible.
+
+**Remarks**
+
+The root is expanded. Every other node is folded, including leaves. An
+open view relayouts and redraws at most once after this call; the
+viewport and the selected set are unchanged.
+
+### expandAll {#JmMind.expandAll}
+
+```ts
+expandAll(): void
+```
+
+Expands every node in this mind map, including the root.
+
+**Remarks**
+
+Sets `folded = false` on each node that is still folded. Nodes already
+expanded are left alone. An open view relayouts and redraws at most once
+after this call; the viewport and the selected set are unchanged.
+
+### expandToDepth {#JmMind.expandToDepth}
+
+```ts
+expandToDepth(depth: number): void
+```
+
+Expands nodes shallower than `depth` and folds the nodes at `depth`.
+
+**Remarks**
+
+The root's direct children are level 1. The root is always expanded.
+Nodes whose level is less than `depth` are expanded. Nodes whose level
+equals `depth` are folded. Deeper nodes keep whatever `folded` they
+already had. An open view relayouts and redraws at most once after this
+call; the viewport and the selected set are unchanged.
+
+**Throws**
+
+- `JsMindError` If `depth` is not an integer >= 1. No node
+is changed in that case.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `depth` | number | Target level; must be an integer >= 1. |
+
+### expandToNode {#JmMind.expandToNode}
+
+```ts
+expandToNode(nodeId: string): void
+```
+
+Expands a node and every ancestor on the way up to the root.
+
+**Remarks**
+
+The node's descendants and other branches are left alone. An open view
+relayouts and redraws at most once after this call; the viewport and the
+selected set are unchanged.
+
+Existence is checked with the map's own keys, the same way
+`centerOn` does: a prototype name such as `constructor` is not a node.
+
+**Throws**
+
+- `JsMindError` If `nodeId` is not in this mind map. No
+node is changed in that case.
+
+**Parameters**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `nodeId` | string | Id of a node in this mind map. |
+
 ### findNodeById {#JmMind.findNodeById}
 
 ```ts
