@@ -4,7 +4,7 @@
 
 ## 安装
 
-以下两种方式任选其一，不是先后步骤。
+以下两种方式任选其一。
 
 ### npm 安装
 
@@ -33,7 +33,7 @@ npm install
 npm run build
 ```
 
-在仓库根目录，用 `npx jsmind` 或 `node dist/cli.js` 运行本地 CLI。下面的命令使用 `npx jsmind`；`node dist/cli.js` 效果相同。
+在仓库根目录，用 `npx jsmind` 或 `node dist/cli.js` 运行本地 CLI。下面的命令用 `npx jsmind`。
 
 ## 创建第一张图
 
@@ -56,7 +56,7 @@ $ npx jsmind export image tmp/hello.json tmp/hello.png
 tmp/hello.png: 2400x1600 (85.0 KB)
 ```
 
-这个示例里的根节点 id 是 `root`，那只是 `create` 采用的默认值。执行时请直接使用回复里的 id，不要假定它一定叫 `root`：根节点 id 是数据，在别处生成或手改过的文档可以叫任何名字。子节点 id 是生成的；执行时请使用当前输出的 id，不要照抄示例 id。
+这个示例里的根节点 id 是 `root`，那只是 `create` 采用的默认值。执行时请直接使用回复里的 id，不要假定它一定叫 `root`。子节点 id 是生成的；执行时请使用当前输出的 id，不要照抄示例 id。
 
 `export` 需要 Chromium 浏览器。如果它不在常见安装位置，请设置 `CHROME_PATH`。更多选项和其他命令见 [CLI](/zh/guide/cli) 页面。
 

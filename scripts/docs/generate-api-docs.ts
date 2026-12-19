@@ -104,8 +104,8 @@ const PAGE_SYMBOLS: Record<string, string[]> = {
 
 const PAGE_TITLES = {
     en: {
-        jsmind: 'JsMind',
-        mind: 'JmMind',
+        jsmind: 'The jsMind Object',
+        mind: 'Mind Map',
         node: 'Nodes',
         edge: 'Edges',
         options: 'Options',
@@ -115,8 +115,8 @@ const PAGE_TITLES = {
         style: 'Style and theme',
     },
     zh: {
-        jsmind: 'JsMind',
-        mind: 'JmMind',
+        jsmind: 'jsMind 主对象',
+        mind: '脑图',
         node: '节点',
         edge: '边',
         options: '选项',
