@@ -47,7 +47,7 @@
 | 视图 `view/` | ✅ Shadow DOM、主题变量、贝塞尔连线、节点级样式、PNG 导出 | **无交互事件**（平移 / 缩放 / 居中 / 适配已落地） |
 | 应用 `application/` | ✅ `JsMind` 门面 + `JmMindChangeCoordinator` + `JmCommander` | **只剩连线增删**：节点增删改移都已接上，`onEdgeAdded` / `onEdgeRemoved` 仍只有 `debug()`，见 [coordinator.md](coordinator.md) |
 | CLI | ✅ 14 个子命令，含 `export` | 无 |
-| 产物 / 编辑 / skill / MCP / v1 adapter | 产物（S8、S9 的 HTML）与 skill（S11）已落地；编辑的结构与点选已完成，未做双击改文字、多选、增删节点的视图入口、撤销重做；MCP / v1 adapter 未开始 | S10 / S12 / S13 |
+| 产物 / 编辑 / skill / MCP / v1 adapter | 产物（S8、S9 的 HTML）与 skill（S11）已落地；编辑的结构、点选与多选已完成，双击改文字与增删节点的视图入口不进本体（界面归宿主），撤销重做与连线增删后的重绘未做；MCP / v1 adapter 未开始 | S10 / S12 / S13 |
 
 **测试底子**：674 个单元用例 + 71 个 UI 用例。
 
@@ -80,10 +80,10 @@
   S7b CLI：export                                   ✅
   S7c CLI：node set-style                          ✅
   S8  自包含 HTML 生成                             ✅
-  S9  导出 PNG / JSON / HTML                       ⚠️ PNG 与 HTML 完成，JSON 待做
+  S9  导出 PNG / JSON / HTML                       ✅ PNG 与 HTML 完成，JSON 由序列化 API 提供
       ↓
 第 4 层 ─ 交互
-  S10 编辑                                        ⚠️ 结构与点选完成，文字编辑、多选、增删入口、撤销重做未做
+  S10 编辑                                        ⚠️ 结构、点选与多选完成，文字编辑与增删入口不进本体（界面归宿主），撤销重做与连线增删后的重绘未做
   S14 查看器：平移 / 缩放 / 居中                    ✅
       ↓
 第 5 层 ─ Agent 接入
@@ -147,21 +147,22 @@ CLI 骨架、`context`（唯一允许模糊匹配）、`validate`、`mind` 命�
 
 #### S8 `feat(build): self-contained HTML output` ✅
 
-#### S9 `feat(view): export to PNG, JSON and HTML` ⚠️
+#### S9 `feat(view): export to PNG, JSON and HTML` ✅
 
 - **PNG 与 HTML 已完成**：`jm.commander.exportImage()` + `jsmind export image`。SVG 序列化 → data URL → canvas → PNG；HTML 由 S8 的自包含产物提供
-- 尚未开始：导出面板 UI、JSON 入口
+- **JSON 已提供**：`jsMind.Serializer.create('json').serialize(jm.mind)` 直接得到 JSON，不另做导出入口
+- 导出面板 UI 不进本体：面板是界面，不适合放进内核
 
 ### 第 4 层：交互
 
 #### S10 `feat(view): editing interactions` ⚠️
 
-点选 / 多选、双击改文字、拖拽移动、增删、折叠展开、撤销重做。**必须走同一套数据 API**。
+点选 / 多选、拖拽移动、折叠展开、撤销重做。**必须走同一套数据 API**。改文字与增删节点的界面不进本体，由宿主用库的内容 API 和 `removeNode` 实现。
 
-- **结构与点选已完成**：拖拽移动由 `editing` 组的 `moveNode` 提供（该组不在 `DEFAULT_GROUPS` 里，宿主需显式启用）；折叠展开走 `browse` 组的 `toggleFold`，`folded` / `side` 也可经 `node set-folded` / `node set-side` 写入；点选由 `click → select` 落地，画出 `.jsmind-node-selected`
-- 尚未开始：双击改文字、多选、增删节点的视图入口、撤销重做
+- **结构与点选已完成**：拖拽移动由 `editing` 组的 `moveNode` 提供（该组不在 `DEFAULT_GROUPS` 里，宿主需显式启用）；折叠展开走 `browse` 组的 `toggleFold`，`folded` / `side` 也可经 `node set-folded` / `node set-side` 写入；点选由 `click → select` 落地，画出 `.jsmind-node-selected`，多选由 `jm.commander.selectNodes` / `getSelectedNodeIds` 公开
+- 尚未开始：撤销重做、连线增删后的重绘；双击改文字与增删节点的视图入口不进本体，界面归宿主
 
-**前置**：变更传播这一层已经接通——`onNodeUpdated` 接 `style` / `content` / `folded` / `side`，`onNodeMoved` 已实现，编辑结果改完模型画面自己跟上；只剩连线增删（见 [coordinator.md](coordinator.md)）。S10 自己缺的是 `editing` 组里 `dblclick → edit` 的绑定和视图侧的编辑入口。
+**前置**：变更传播这一层已经接通——`onNodeUpdated` 接 `style` / `content` / `folded` / `side`，`onNodeMoved` 已实现，编辑结果改完模型画面自己跟上；只剩连线增删（见 [coordinator.md](coordinator.md)）。S10 自己缺的是撤销重做，以及连线增删后的重绘。
 
 #### S14 `feat(view): pan, zoom and centring` ✅
 
@@ -220,7 +221,7 @@ PNG 导出必须经过 canvas 转码，canvas 有面积上限。Chromium 实测 
 | 展开/折叠（`expand_node` / `collapse_node` / `toggle_node`） | ❌ | 由 `folded` 字段 + `node set-folded` 覆盖 |
 | 批量折叠（`expand_all` / `collapse_all` / `expand_to_depth`） | ❌ | S10 做 |
 | 同级节点导航（`find_node_before` / `find_node_after`） | ❌ | 低优先级 |
-| `select_node` / `get_selected_node` / `select_clear` | ❌ | 由 `jm.commander.selectNode` / `getSelectedNodeId` 覆盖 |
+| `select_node` / `get_selected_node` / `select_clear` | ❌ | 由 `jm.commander.selectNodes` / `getSelectedNodeIds` 覆盖；`select_clear` 对应 `selectNodes([])`（或 `selectNodes(null)`） |
 | `begin_edit` / `end_edit` | ❌ | S10 做 |
 | 快捷键系统 | ❌ | 低优先级，S10 之后 |
 | 插件系统 | ❌ | 低优先级 |
