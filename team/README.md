@@ -17,13 +17,17 @@
 
 ### 开发规范 — conventions/
 
-- [commit-types.md](conventions/commit-types.md) — 提交类型（`<type>(<scope>): <subject>` 里的 type）的唯一约定
 - [repo-conventions.md](conventions/repo-conventions.md) — 动手改仓库之前的判断层：过约束、拆卡、命名空间、公开文本口径、合并门
+- [commit-types.md](conventions/commit-types.md) — 提交类型（`<type>(<scope>): <subject>` 里的 type）的唯一约定
+- [branch-and-pr.md](conventions/branch-and-pr.md) — 分支命名、PR 标题、推送远端的唯一约定
+- [session-titles.md](conventions/session-titles.md) — 会话标题的类别判定与编号规则
+- [doc-review.md](conventions/doc-review.md) — 审阅或重写一组文档时，如何主动发现「看起来不一样」的页
 - [versioning-conventions.md](conventions/versioning-conventions.md) — `Since: 2.x.0` 版本标注规则
 - [ci-classification.md](conventions/ci-classification.md) — 哪些 CI 检查拦合并、哪些只是信息
 
 ### 技术文档与规划 — development/
 
+- [dev-environment.md](development/dev-environment.md) — 开发工具、常用命令、仓库布局
 - [milestones.md](development/milestones.md) — 先做什么（按受益方 Agent → User → Enrichment）
 - [roadmap.md](development/roadmap.md) — 每一层怎么做（按技术层 S1–S14）
 - [v2-requirements.md](development/v2-requirements.md) — v2 目标与功能边界

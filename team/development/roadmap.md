@@ -266,3 +266,4 @@ skill 要覆盖的闭环：`context` 找 id → `mind`/`node` 改 → `validate`
 | 是否支持 `content.type` 的其他值 | 第一版只 `text` |
 | skill 分几个 | 一个主 skill |
 | 出图能力放 skill 还是 MCP | MCP 干重活、skill 干轻活 |
+| `node_tree` 与 freemind 格式的序列化 | 未排期 |
