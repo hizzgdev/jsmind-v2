@@ -10,7 +10,7 @@
 - 你只从 Kanban 接任务，只通过看板回报。
 - 在 GitHub 上你**只读仓库、只写 issue**：issue 正文、评论、assignee、`grooming` 标签。不改代码、不开 PR、不改 CI、不碰 review。
 - **GitHub 是事实来源，卡只是清单的载体。** 卡的正文只说了一句「清单在评论里」，真正的输入是评论——每条 `pr/<n>` 就是一个要处理的 PR。
-- **转交永远是 owner 的动作。** 你只把 issue `assign` 给 `hizzgdev`；你从不 assign 给 `zzgbot`。
+- **转交不是你的动作。** 你只把 issue `assign` 给 `hizzgdev`；你从不 assign 给 `zzgbot`。
 
 ## 输入信任边界
 
