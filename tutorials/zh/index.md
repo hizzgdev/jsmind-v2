@@ -40,10 +40,14 @@ const caseCount = posts.filter((post) => post.tags.some((tag) => tagTone(tag) ==
   </header>
   <section>
     <p class="tm-index-head">目录 · 最新在前</p>
+    <!--
+      刻意不编号：列表是最新在前，按位置编号的话每发一篇新教程，
+      已有每一行的号都会整体后移；而帖子自己的 `id` 是作者侧的坐标，
+      不该出现在读者眼前。
+    -->
     <ol v-if="posts.length" class="tm-rows">
-      <li v-for="(post, index) in posts" :key="post.url" class="tm-row">
+      <li v-for="post in posts" :key="post.url" class="tm-row">
         <a class="tm-row-link" :href="withBase(post.url)">
-          <span class="tm-no">{{ String(index + 1).padStart(2, '0') }}</span>
           <span class="tm-text">
             <span class="tm-row-title">{{ post.title }}</span>
             <span class="tm-meta">

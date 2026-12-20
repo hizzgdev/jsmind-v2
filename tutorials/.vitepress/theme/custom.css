@@ -4,7 +4,7 @@
  *
  * A tutorial is something you read with a pen in hand, so the column is typeset
  * like a handout: ink for the text, one red pen for the marks a reader would
- * make themselves (numbers, section counters, case tags), and a highlighter
+ * make themselves (section counters, case tags), and a highlighter
  * swipe for whatever is under the cursor. Dates, counts and tags are monospace,
  * because this is a developer library and those are its coordinates. Corners are
  * square and surfaces are separated by hairlines — no cards, no bands, no
@@ -15,9 +15,13 @@
  * - `.tm-page` is the index, which opts out of the doc layout (`layout: home`
  *   with `markdownStyles: false`, so VitePress renders the content raw and
  *   draws no local nav above it) and brings its own two-column page: a sticky
- *   cover on the left, the numbered contents on the right.
+ *   cover on the left, the contents on the right.
  * - `.vp-doc` is the article prose, which keeps VitePress's doc layout and only
  *   takes headings, the version note, links and picture frames from here.
+ *
+ * The index rows carry no number: the list is newest first, so a position would
+ * renumber every row on each new tutorial, and a post's `id` is an author-side
+ * coordinate readers are not meant to see.
  *
  * The header is left alone on purpose: no rule in this file selects `VPNav`,
  * `VPNavBar` or `VPLocalNav`, and `__tests__/build/pages-site.test.ts` pins the
@@ -187,7 +191,7 @@ html.dark {
     color: var(--tm-ink-3);
 }
 
-/* One row per post: its number, what it teaches, and the map it ends on. */
+/* One row per post: what it teaches, and the map it ends on. */
 .tm-rows {
     margin: 0;
     padding: 0;
@@ -201,24 +205,12 @@ html.dark {
 
 .tm-row-link {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 200px;
+    grid-template-columns: minmax(0, 1fr) 200px;
     gap: 20px;
     align-items: center;
     padding: 20px 0;
     color: inherit;
     text-decoration: none;
-}
-
-.tm-no {
-    font-family: var(--tm-mono);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-    color: var(--tm-ink-3);
-    transition: color 0.15s;
-}
-
-.tm-row-link:hover .tm-no {
-    color: var(--tm-pen);
 }
 
 .tm-text {
@@ -324,8 +316,8 @@ html.dark {
     }
 
     .tm-row-link {
-        grid-template-columns: 32px minmax(0, 1fr);
-        gap: 8px 12px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
     }
 
     .tm-thumb {
@@ -344,6 +336,33 @@ html.dark {
 }
 
 /* ------------------------------------------------------------- article --- */
+
+/*
+ * The way back to the column. An article has no sidebar, so VitePress draws no
+ * prev/next navigation under it and the header title is the only other way
+ * out; this is the link that says where it leads. It is drawn as a margin note
+ * rather than a button, because it is a way out and not the subject of the page.
+ */
+.tutorial-back {
+    display: inline-block;
+    margin: 0 0 12px;
+    font-family: var(--tm-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--tm-ink-3);
+    text-decoration: none;
+    transition: color 0.15s;
+}
+
+.tutorial-back::before {
+    content: '←';
+    margin-right: 8px;
+}
+
+.tutorial-back:hover {
+    color: var(--tm-pen);
+}
 
 .tutorial-tags {
     display: flex;
