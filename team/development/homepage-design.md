@@ -48,7 +48,7 @@ Hero 之后按评审意见分工，每个区块只讲一件事：
 - **分支内容必须经得起事实核查**：只写仓库里真实存在、能查证的内容。文案以 README 的定位与协议、`team/development/milestones.md` 的 M1/M2 验收和 `v2-requirements.md` 为准——例如「十年积累」写「十年项目沉淀」而非「十年 V1 排版技术积累」（v2 是一次重写，排版未直接继承 v1），「浏览器」写「纯前端渲染，浏览器即开」而非「现代浏览器验证」（只有 Chrome 的 UI 测试，没有跨浏览器验证），「开源」写「BSD 协议、可商用、双语文档、易扩展」而非「功能完善 / 无广告」这类无法查证的口号。
 - Hero 节点标签按语言即时重建（切语言 = 重新 `open` 一张对应语言的图）；bundle 加载失败时画布留空、浮层不显示，**宁可空也不展示假图**。
 - 流程区的 CLI 命令、输出（`created map (root node id root)`、`launch.json: valid`、`added node ...`）来自对真实 CLI 的实际运行记录，不是 mockup；
-- Examples 区的缩略图直接取教程的 `*-result.<locale>.png` 导出图，构建期复制（见 site-implementation.md）；卡片日期取该语言 frontmatter 的 `updated`（修订日期），没有再退回 `date`（发布日期），**不取构建时间**。
+- Examples 区的缩略图用该篇教程的真实导出图，构建期复制；取哪张图、怎么挑选见 site-implementation.md，本文不复述。卡片日期取该语言 frontmatter 的 `updated`（修订日期），没有再退回 `date`（发布日期），**不取构建时间**。
 
 ## 4. 双语方案：两套完整区块
 
