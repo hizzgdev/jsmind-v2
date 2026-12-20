@@ -607,10 +607,11 @@ function assertVisibleAiNotice(html: string, css: string, label: string, locale:
 /**
  * The notice map a theme file declares, read from the source.
  *
- * The tutorials theme is a copy of the docs theme, and each site's build only
- * ever renders its own copy — so a sentence that drifted in one of the two
- * files would pass every assertion above. Reading both sources is the only
- * check that catches it.
+ * The tutorials theme keeps a copy of the docs theme's AI notice (and language
+ * key), and each site's build only ever renders its own copy — so a sentence
+ * that drifted in one of the two files would pass every assertion above.
+ * Reading both sources is the only check that catches it. The stylesheet is
+ * not part of this: the tutorials theme has its own visual design.
  */
 function readThemeNotice(themePath: string): Record<NoticeLocale, string> {
     const source = readFileSync(join(ROOT, themePath), 'utf8');
@@ -2718,13 +2719,13 @@ describe('pages site assembly', () => {
     /**
      * Each site's build only renders its own theme's copy, so a sentence that
      * drifted in one of the two files passes every assertion above. The
-     * tutorials theme is a copy of the docs theme, and this is what keeps the
-     * two copies from drifting apart.
+     * tutorials theme keeps a copy of the docs theme's AI notice, and this is
+     * what keeps the two copies from drifting apart.
      */
     it('keeps the AI notice sentences identical in both themes', () => {
         const docsNotice = readThemeNotice('docs/.vitepress/theme/index.ts');
         const tutorialsNotice = readThemeNotice('tutorials/.vitepress/theme/index.ts');
-        assert.deepStrictEqual(tutorialsNotice, docsNotice, 'the tutorials theme is a copy of the docs theme');
+        assert.deepStrictEqual(tutorialsNotice, docsNotice, 'the tutorials theme copies the docs AI notice');
         assert.deepStrictEqual(docsNotice, AI_NOTICE_TEXT, 'the built pages are asserted against these sentences');
     });
 });

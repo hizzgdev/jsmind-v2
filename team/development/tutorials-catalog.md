@@ -29,6 +29,8 @@
 
 已发布的 161–163，示例 JSON 和图片都在本仓库的 `tutorials/assets/` 里。这个做法适合「跟一篇文章做完一件事」的材料，不适合后面那些完整的小应用。
 
+**每篇的代表图与缩略图**：栏目索引的每一行和首页的「示例」卡片各显示一张代表图，两处共用 `tutorials/.vitepress/tutorial-entry.ts` 的 `pickThumbnail()`，不在各自维护一份选取规则。代表图按 `result → after → exported → onboarding → agenda → roadmap → docs-nav` 取该篇实际导出的一种，不用 `before` 图。给这张图另出一份约 400px 宽的缩略图，文件名在原图的 `.png` 前插 `.thumb`（例如 `161-result.en.thumb.png`）；`pickThumbnail()` 优先取缩略图、缺了回退原图。15 篇的代表图改前合计约 6.2 MB，做成缩略图后约 0.65 MB。新增一篇时按这条规则补图，别让索引页去下载全尺寸导出图。
+
 按分组处理如下。
 
 ### 2.1 用 Agent（161–166）

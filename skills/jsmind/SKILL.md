@@ -16,7 +16,7 @@ Everything this CLI does is three steps: **find the node, write, validate**. The
 
 `jsmind` below is the CLI on your PATH. Installed as a project dependency instead, run every command as `npx jsmind@2`; bare `npx jsmind` resolves to 1.x, which ships no `bin`. Installation is in [INSTALL.md](INSTALL.md).
 
-Which command owns what: `mind` owns structure — add a child, move, remove — plus the document style; `node` owns one node's own fields — text, side, folded, style; `create`, `validate`, `export` and `context` sit at the top level. If you are looking for a command and it is not in the table below, that split is usually why.
+Which command owns what: `mind` owns structure — add a child, move, remove — plus the document style; `node` owns one node's own fields — text, side, folded, style; `create`, `validate`, `export` and `context` sit at the top level. If you are looking for a command and it is not in the table below, that split is usually why. One exception: folding many nodes at once is also in `mind` (`expand-all` / `collapse-all` / `expand-to-depth` / `expand-to-node`), because those methods live on `JmMind`, not on a node; `node set-folded` is only for one node.
 
 ## Find: a label the user said → the id a command needs
 
@@ -54,6 +54,9 @@ jm-mws4xrqq       Mars {side=left}
 | move X under Y | `mind move map.json --node-id <id> --parent-id <id> [--position <n>]` |
 | a first-level branch on the other side | `node set-side map.json --node-id <id> --side left\|right` |
 | collapse or expand X | `node set-folded map.json --node-id <id> --folded true\|false` |
+| collapse or expand the whole map | `mind collapse-all map.json` / `mind expand-all map.json` |
+| expand to depth N | `mind expand-to-depth map.json --depth <n>` |
+| expand a node and its ancestors | `mind expand-to-node map.json --node-id <id>` |
 | delete X | `mind remove-node map.json --node-id <id>` |
 | colour one node | `node set-style map.json --node-id <id> --tone <tone>` |
 | restyle the whole map | `mind set-style map.json --default-tone <tone>` |
@@ -104,6 +107,10 @@ mind set-style <file> --default-tone <tone>
 node set-style <file> --node-id <id> --tone <name>
 node set-style <file> --node-id <id> --background <css-colour>
 node set-folded <file> --node-id <id> --folded true|false
+mind expand-all <file>
+mind collapse-all <file>
+mind expand-to-depth <file> --depth <n>
+mind expand-to-node <file> --node-id <id>
 validate <file>
 export image <file> <out.png>
 create <file> --title <title>

@@ -36,9 +36,9 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 
 | 回调 | 现在的代码 | 状态 |
 |---|---|---|
-| `onMindMapClosed` | 完整 | 好 |
-| `onNodeRemoved` | 先从 `pendingStyleNodes` 里删掉被删的 id（删空了连 mind 的键一起删）→ `view.releaseNode(event.node)` → 确认 `activeMind` 仍是本图（不是就 return）→ `arranger.calculate` + `view.settle` | **完整**，其余回调照它的形状写；只剩 `onEdgeAdded` / `onEdgeRemoved` 未做 |
-| `onNodeUpdated` | `style` 进 `_scheduleStyleRepaint`；`content` / `folded` / `side` 走 `calculate` + `settle`（`content` 会先重测） | **完整** |
+| `onMindMapClosed` | 清空 `activeMind` / `pendingStyleNodes` / `pendingFoldMind`，移除观察者，`view.clear` | 好 |
+| `onNodeRemoved` | 先确认 `activeMind` 是本图（不是就 return）→ 从 `pendingStyleNodes` 删掉被删的 id（删空了连 mind 的键一起删）→ `view.releaseNode(event.node)` → `!view.isSettled(mind)` 时 return（图关掉又重开、新 open 还在测量，交给 open 收尾）→ `arranger.calculate` + `view.settle` | **完整**；只剩 `onEdgeAdded` / `onEdgeRemoved` 未做 |
+| `onNodeUpdated` | `style` 进 `_scheduleStyleRepaint`；`folded` 进 `pendingFoldMind`、由 `_scheduleFoldRelayout` 排下一帧；`content` 先重测再 `calculate` + `settle`；`side` 立即 `calculate` + `settle` | **完整** |
 | `onNodeMoved` | `arranger.calculate` + `view.settle`（不 `measure`，不 `open`） | **完整** |
 | `onEdgeAdded` | 只有 `debug()` | 空 |
 | `onEdgeRemoved` | 只有 `debug()` | 空 |
@@ -46,7 +46,9 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 
 于是八个界面交互现在都通了；剩下的缺口是连线增删——`onEdgeAdded` / `onEdgeRemoved` 仍只有 `debug()`。
 
-**已有可复用的机制**：`_scheduleStyleRepaint` 的注释写着「a style can change a node's box (font size, border width), so the nodes are re-measured and the map is re-arranged」——这套「重测 + 重排」最早只服务 `style`，把同一帧里的多次 `style` 变更合并成一次重测、一次重排。第 1–3 项已经把它推广到其余三类：`folded` / `side` 尺寸不变，各自 `calculate` + `settle`（折叠还要收起子树）；`content` 走单独的测量队列——先把新文字写到已绘制的元素上，未缩放重测，再 `calculate` + `settle`。三者都不走 `_scheduleStyleRepaint` 的合帧路径。
+**已有可复用的机制**：合帧重排现在有两条独立通道。`style` 走 `_scheduleStyleRepaint`：注释写着「a style can change a node's box (font size, border width), so the nodes are re-measured and the map is re-arranged」，同一帧里的多次 `style` 变更合并成一次重测、一次重排。`folded`（#582 起）走它自己的 `_scheduleFoldRelayout`：写进 `pendingFoldMind`，下一帧整批只做一次 `arranger.calculate` + `view.settle`——批量折叠是逐节点写 `folded`，逐次重排会把整图排 N 遍；单个节点的 `folded` 变更也延后一帧。两者都不互相调用。`side` 尺寸不变，仍立即 `calculate` + `settle`；`content` 走单独的测量队列，先把新文字写到已绘制元素上、未缩放重测，再 `calculate` + `settle`。合帧机制已不是 `style` 独有，但 `folded` 走的是自己的通道，不是 `_scheduleStyleRepaint`。
+
+**关闭 / 重开的守卫**：`view.clear` 不再按模型遍历重绘，而是清空 nodes 层与 edges 层，并让 `renderingCount` 前进。判断「还是不是同一张图在屏幕上」用 `activeMind` + `renderingCount`——延后的刷新在任务入队时记下 `renderingCount`，真正执行时由 `_queueRefresh` / `_isStillRendered` 比对，闭合和重开同一张图都躲得过；删除事件在 `!view.isSettled(mind)` 时不重排，交给正在进行的 `open` 收尾。
 
 ## 六个问题，一个一个做
 
@@ -54,7 +56,7 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 
 ### 1 · `folded` 变更后重绘（已完成）
 
-- **做了什么**：`onNodeUpdated` 在确认图仍打开后，对 `folded` 做一次 `arranger.calculate` + `await view.settle`。不把 `folded` 放进 `_scheduleStyleRepaint`。arranger 在标记折叠子树前先把可见性复位，展开后子节点能回到画面。
+- **做了什么**：`onNodeUpdated` 在确认图仍打开后，把 mind 记进 `pendingFoldMind`，由 `_scheduleFoldRelayout` 排到下一帧，整批 `folded` 变更只做一次 `arranger.calculate` + `await view.settle`（#582 起；原来是一次变更立即重排一次）。不走 `_scheduleStyleRepaint`，而是它自己的合帧通道。arranger 在标记折叠子树前先把可见性复位，展开后子节点能回到画面。
 - **验收**：`node.folded = true` → 该节点的子节点**不在画面里**；改回 `false` → 回来。
 - **变红**：注掉新分支，第一条必红。
 
@@ -73,7 +75,7 @@ viewport 能每帧做，正是因为它不过 layout——这也是它为什么�
 ### 4 · `onNodeAdded`（已完成）
 
 - **做了什么**：测量新节点、`arranger.calculate`、`await view.settle`，不走 `open` / `takeOverViewport`——已打开的图加上节点后画面跟上，缩放不动。
-- **守卫**：测量前后都检查 `this.activeMind !== mind`。测量要等一帧，这一帧里图可能被 `close` 或换掉；那之后测量已经建好了新节点的元素，而 `onMindMapClosed` 的 `view.clear` 走的是当时还没有这个元素的模型，于是元素会落在空白画布上。所以守卫里对事件里的节点调一次 `view.releaseNode` 再 return：不排版，也不在 `placeNode` 里对已释放的元素抛错。
+- **守卫**：测量前后都检查 `this.activeMind !== mind`。测量要等一帧，这一帧里图可能被 `close` 或换掉；`onMindMapClosed` 的 `view.clear` 会清空 nodes 层，而测量在这之后又建好了新节点的元素，元素于是落在不再显示这张图的画布上。所以守卫里对事件里的节点调一次 `view.releaseNode` 再 return：不排版，也不在 `placeNode` 里对已释放的元素抛错。
 - **验收**：`open` 之后 `addNode`（中间不 `open`）新节点出现、后面的兄弟让开、画布变高；`zoomTo(2)` 之后 `addChildNode`，`getViewport().scale` 仍是 2；测量途中 `close`，画布上不留节点、也不抛未处理拒绝。三条都在 `__tests__/application/jsmind.test.ts`。
 - **变红**：回调只留 `debug()`，前两条必红；拿掉 `activeMind` 守卫，第三条必红。
 

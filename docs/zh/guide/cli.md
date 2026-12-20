@@ -208,10 +208,10 @@ jsmind mind <subcommand> <file> [options]
 | `add-edge` | `--source-id <id> --target-id <id> [--type link] [--label <text>]` | 添加一条关系边 | — |
 | `remove-edge` | `--edge-id <id>` | 删除一条关系边 | — |
 | `set-style` | `--default-tone <tone>` | 文档级样式（`mind.style`）：没有自己 tone 的节点所用的色调 | `Since: 2.1.0` |
-| `expand-all` | — | 展开全部节点 | — |
-| `collapse-all` | — | 折叠到只剩根节点和一级子节点可见 | — |
-| `expand-to-depth` | `--depth <n>` | 展开到指定层级（根的直接子节点是第 1 层） | — |
-| `expand-to-node` | `--node-id <id>` | 展开某个节点及其全部祖先 | — |
+| `expand-all` | — | 展开全部节点 | `Since: 2.5.0` |
+| `collapse-all` | — | 折叠到只剩根节点和一级子节点可见 | `Since: 2.5.0` |
+| `expand-to-depth` | `--depth <n>` | 展开到指定层级（根的直接子节点是第 1 层） | `Since: 2.5.0` |
+| `expand-to-node` | `--node-id <id>` | 展开某个节点及其全部祖先 | `Since: 2.5.0` |
 
 所有会改写数据的子命令都会在完成后校验结果，失败则回滚。这些写入可以使用 `--dry-run`、`--output` 和 `--backup`。
 

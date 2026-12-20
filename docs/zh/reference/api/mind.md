@@ -159,7 +159,7 @@ addNode(content: JmNodeContent, destOptions: NodeDestinationOptions, nodeOptions
 collapseAll(): void
 ```
 
-折叠导图，使图上只剩根节点和它的直接子节点。
+折叠导图，使图上只剩根节点和它的直接子节点。`Since: 2.5.0`
 
 **说明**
 
@@ -171,7 +171,7 @@ collapseAll(): void
 expandAll(): void
 ```
 
-展开这张导图里的每个节点，包括根节点。
+展开这张导图里的每个节点，包括根节点。`Since: 2.5.0`
 
 **说明**
 
@@ -183,7 +183,7 @@ expandAll(): void
 expandToDepth(depth: number): void
 ```
 
-展开浅于 `depth` 的节点，并折叠正好在 `depth` 层的节点。
+展开浅于 `depth` 的节点，并折叠正好在 `depth` 层的节点。`Since: 2.5.0`
 
 **说明**
 
@@ -205,7 +205,7 @@ expandToDepth(depth: number): void
 expandToNode(nodeId: string): void
 ```
 
-展开某个节点以及一路上直到根的全部祖先。
+展开某个节点以及一路上直到根的全部祖先。`Since: 2.5.0`
 
 **说明**
 

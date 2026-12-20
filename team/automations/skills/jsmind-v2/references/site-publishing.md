@@ -20,7 +20,8 @@ VitePress 站（root 分别是 `docs/`、`tutorials/`），三者由 `scripts/as
    行为都会坏。
 
 跨两个 VitePress root 共享组件不要造跨根 import：仓库既有做法是各存一份 + 用测试保证两份都在
-（`tutorials/.vitepress/theme/index.ts` 的注释写明了这条，`custom.css` 和 AI notice 就是这么处理的）。
+（`tutorials/.vitepress/theme/index.ts` 的注释写明了这条，AI notice 和语言键就是这么处理的）。
+`custom.css` 不在此列——教程栏目有自己独立的视觉设计，和文档站的样式表各自演进，测试只比较 AI notice。
 
 ## 类型检查与 lint 的边界（省一轮试错）
 

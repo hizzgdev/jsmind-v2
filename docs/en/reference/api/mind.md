@@ -180,6 +180,8 @@ collapseAll(): void
 
 Collapses the map so only the root and its direct children stay visible.
 
+`Since: 2.5.0`
+
 **Remarks**
 
 The root is expanded. Every other node is folded, including leaves. Each
@@ -195,6 +197,8 @@ expandAll(): void
 
 Expands every node in this mind map, including the root.
 
+`Since: 2.5.0`
+
 **Remarks**
 
 Sets `folded = false` on each node that is still folded. Nodes already
@@ -209,6 +213,8 @@ expandToDepth(depth: number): void
 ```
 
 Expands nodes shallower than `depth` and folds the nodes at `depth`.
+
+`Since: 2.5.0`
 
 **Remarks**
 
@@ -238,6 +244,8 @@ expandToNode(nodeId: string): void
 ```
 
 Expands a node and every ancestor on the way up to the root.
+
+`Since: 2.5.0`
 
 **Remarks**
 

@@ -398,6 +398,8 @@ export class JmMind {
     /**
      * Expands every node in this mind map, including the root.
      *
+     * `Since: 2.5.0`
+     *
      * @remarks
      * Sets `folded = false` on each node that is still folded. Nodes already
      * expanded are left alone. Each node whose `folded` changes reports its
@@ -411,6 +413,8 @@ export class JmMind {
     /**
      * Collapses the map so only the root and its direct children stay visible.
      *
+     * `Since: 2.5.0`
+     *
      * @remarks
      * The root is expanded. Every other node is folded, including leaves. Each
      * node whose `folded` changes reports its own change. An open view
@@ -423,6 +427,8 @@ export class JmMind {
 
     /**
      * Expands nodes shallower than `depth` and folds the nodes at `depth`.
+     *
+     * `Since: 2.5.0`
      *
      * @remarks
      * The root's direct children are level 1. The root is always expanded.
@@ -461,6 +467,8 @@ export class JmMind {
 
     /**
      * Expands a node and every ancestor on the way up to the root.
+     *
+     * `Since: 2.5.0`
      *
      * @remarks
      * The node's descendants and other branches are left alone. Each node
