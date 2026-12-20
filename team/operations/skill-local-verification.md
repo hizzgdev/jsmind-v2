@@ -1,6 +1,6 @@
 # 本地验证与推送：实际在发生什么
 
-> **分工。** [`ci-classification.md`](../conventions/ci-classification.md) 管 CI 里哪些检查拦合并、哪些只是信息；[`commit-types.md`](../conventions/commit-types.md) 管提交类型与 PR 标题；本文管**本地**：推送前该跑什么、钩子怎么判定、推送和开 PR 时哪几种失败是假象。本文链接到那两份，不互相复述；反过来的入链（含 `AGENTS.md` 里的入口行）要等后续改动补——那两份与 `AGENTS.md` 都不在本文的改动范围里。
+> **分工。** [`ci-classification.md`](../conventions/ci-classification.md) 管 CI 里哪些检查拦合并、哪些只是信息；[`commit-types.md`](../conventions/commit-types.md) 管提交类型；[`branch-and-pr.md`](../conventions/branch-and-pr.md) 管分支命名、PR 标题与推送流程；本文管**本地**：推送前该跑什么、钩子怎么判定、推送和开 PR 时哪几种失败是假象。本文链接到那三份，不互相复述；反过来只缺 `ci-classification.md` 与 `commit-types.md` 的入链——这两份目前都没有指回本页的链接，要等它们各自的改动补上。
 >
 > **事实会漂。** 钩子跑几步、缓存文件长什么样、哪些 diff 会触发 CI job，这些都会变。本文里与脚本、配置有关的判定（第 1、2、4、5、6、11 节）都能用文末「怎么核对」里的命令重跑；其余各节靠推理或工具层行为得出，重跑不了——按各节标的「依据」核对。重跑对不上，以命令为准，然后改本文——一份过期的文档比没有更危险，它会让人为了躲一个已经不存在的问题做出错误操作。
 
@@ -29,7 +29,7 @@
 
 ```sh
 git config --get core.hooksPath                                # 输出 scripts/git-hooks 时，git 直接执行该目录下的钩子
-ls -l "$(git rev-parse --git-path hooks/pre-push)"             # 另一种：符号链接到 scripts/git-hooks/pre-push（AGENTS.md 里那条命令）
+ls -l "$(git rev-parse --git-path hooks/pre-push)"             # 另一种：符号链接到 scripts/git-hooks/pre-push（安装命令见 team/development/dev-environment.md）
 ```
 
 `core.hooksPath` 指向 `scripts/git-hooks` 时，改脚本立刻生效，不需要再建链接；两个都配了的话 `core.hooksPath` 优先。
@@ -177,17 +177,7 @@ ALLOW_LOCAL_UI_TESTS=1 npm run build && ALLOW_LOCAL_UI_TESTS=1 npm run test:ui
 
 ## 8. 推送和开 PR
 
-**分支命名**：`<type>/<short-slug>`，type 取自 [`commit-types.md`](../conventions/commit-types.md)（`feat` / `fix` / `docs` / `team` …）。自动化流程给的分支名（形如 `jsmind-v2/t_<task>-<n>-<slug>`）照用，不要为了改成规范名重开分支——分支名不是交付物，重开会丢掉 PR 与看板的对应关系。
-
-**语言**：commit message 与 PR 标题用英文 Conventional Commits（`<type>(<scope>): <subject>`），PR 描述可以中文。理由是索引与叙述分开：`git log` 和 PR 列表是可扫的索引，描述是给人读的说明。
-
-**类型怎么选**：类型说的是对**发布出去的东西**做了什么，不是「作者挑了个前缀」。
-
-- `feat` / `fix` / `refactor` 必须改了 `src/`（只有 `src/` 会编译进 `dist/`）。
-- `docs` 只指用户读的 API / CLI 文档（`docs/{zh,en}/guide`、`docs/{zh,en}/reference`）。需求、设计笔记、约定、团队流程都不是 `docs`。
-- `team/**` 与 `AGENTS.md` 归 `team(<scope>)`：团队流程、agent 指令、规格、约定；混合或无法归类的改动也落 `team`，别默认借 `feat`。
-- `skills/**` 是 `skill`，不是 `team`——它是对外发布的 agent skill，和团队流程是两回事。
-- `scope` 可选，写改动落在哪个子系统即可（`development`、`cli`、`weka` …）。
+**分支与标题的规则不在本文**：分支命名、PR 标题与 commit message 的语言分工见 [`branch-and-pr.md`](../conventions/branch-and-pr.md)，提交类型怎么选见它指向的 [`commit-types.md`](../conventions/commit-types.md)。这里只补自动化流程独有的那一半：流程给的分支名（形如 `jsmind-v2/t_<task>-<n>-<slug>`）照用，不要为了改成规范名重开分支——分支名不是交付物，重开会丢掉 PR 与看板的对应关系。
 
 **提交前确认分支**：
 

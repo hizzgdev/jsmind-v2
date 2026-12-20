@@ -58,7 +58,7 @@ Calling this with no map open is fine: the view paints nothing, so the result is
 
 ## 3. Command line
 
-`export` takes the kind of file to produce as its first word. This page covers `image`; the other kind, `html`, is documented in the [CLI](/en/guide/cli) guide.
+`export` takes the kind of file to produce as its first word (`Since: 2.3.0`). This page covers `image`; the other kind, `html`, is documented in the [CLI](/en/guide/cli) guide.
 
 ```bash
 jsmind export image <file> <out.png> [options]

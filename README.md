@@ -77,7 +77,7 @@ The jsmind skill for drawing or editing a map with the CLI: [`skills/jsmind/SKIL
 
 ## Development
 
-How to work in this repository — environment, layout, branch and PR conventions, and commands — is in [`AGENTS.md`](AGENTS.md).
+How to work in this repository: start at [`AGENTS.md`](AGENTS.md), the entry point that routes to the rest. Environment, layout and commands are in [`team/development/dev-environment.md`](team/development/dev-environment.md); branch and PR conventions are in [`team/conventions/branch-and-pr.md`](team/conventions/branch-and-pr.md).
 
 ## License
 
