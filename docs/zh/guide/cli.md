@@ -150,7 +150,7 @@ jsmind export image <file> <out.png> [options]
 jsmind export html <file> [out.html] [options]
 ```
 
-`export` 是一个组，紧跟其后的那个词说明要产出什么：`image` 渲染成图片，`html` 写一个能离线打开的页面（`Since: 2.3.0`）。`jsmind export --help` 会列出两种，各自带上它接受的选项。这个种类词不能省略——裸写 `jsmind export <file> <out.png>` 是用法错误（`2`），不会替你猜成 `image`。
+`export` 是一个组，紧跟其后的那个词说明要产出什么（`Since: 2.3.0`）：`image` 渲染成图片，`html` 写一个能离线打开的页面。`jsmind export --help` 会列出两种，各自带上它接受的选项。这个种类词不能省略——裸写 `jsmind export <file> <out.png>` 是用法错误（`2`），不会替你猜成 `image`。
 
 ### `export image`
 

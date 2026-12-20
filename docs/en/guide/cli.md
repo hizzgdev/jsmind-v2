@@ -150,7 +150,7 @@ jsmind export image <file> <out.png> [options]
 jsmind export html <file> [out.html] [options]
 ```
 
-`export` is a group, and the word after it names what to produce: `image` renders a picture, `html` writes one page that opens offline (`Since: 2.3.0`). `jsmind export --help` lists both, each with the options it takes. The kind is not optional — a bare `jsmind export <file> <out.png>` is a usage error (`2`) rather than an `image` export with the kind guessed.
+`export` is a group, and the word after it names what to produce (`Since: 2.3.0`): `image` renders a picture, `html` writes one page that opens offline. `jsmind export --help` lists both, each with the options it takes. The kind is not optional — a bare `jsmind export <file> <out.png>` is a usage error (`2`) rather than an `image` export with the kind guessed.
 
 ### `export image`
 
