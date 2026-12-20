@@ -42,9 +42,9 @@ name, hence a fresh run.
 - Commit message and PR title language, and the language of the PR description:
   `team/conventions/branch-and-pr.md`. Commit type: `team/conventions/commit-types.md`. Read them
   there — do not restate them anywhere else.
-- The case the table leaves implicit: `skills/**` and `team/**` changes are **not** `docs` (`docs`
-  means `docs/{zh,en}/guide|reference`) and not `feat`/`fix` (no `src/` file touched, so no shipped
-  artifact changed). They land as `team(<scope>)`.
+- The trap: `skills/**` and `team/**` changes are **not** `docs` (`docs` means
+  `docs/{zh,en}/guide|reference`) nor `feat`/`fix` (no `src/` file touched, so no shipped artifact
+  changed) — read the type off the table.
 - Do not add the `hubie` label on your own initiative — it is the switch that hands the PR to the
   agent review flow. Open the PR plain and let the owner label it, unless they asked for that flow.
 
