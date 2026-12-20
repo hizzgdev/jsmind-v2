@@ -52,8 +52,9 @@ gh issue edit <n> --remove-label grooming
 
 - 标题英文：`<type>(<scope>): resolve grooming follow-ups #A #B #C`。type / scope 照
   `team/conventions/commit-types.md` 定，不确定就用 `docs`。标题里绝不含中文字符。
-- 正文逐条抄这些补丁单的「缺什么 / 在哪 / 怎么改」，再加两节：「## 不做」（范围外的东西）
-  和「## 验收」（能失败的条件）。
+- 正文逐条抄这些补丁单的「缺什么 / 在哪 / 怎么改」，再加三节：「## 不做」（范围外的东西）、
+  「## 验收」（能失败的条件）、「## 关闭关联补丁单」——最后一节写死一句：
+  实现 PR 的正文第一行必须写 `Closes #A #B #C`（本批全部 grooming 编号），合并后这些补丁单才会自动关闭。
 - 打 `weka` + assign `zzgbot`——这是唯一会触发 cody 去实现的动作：
 
 ```bash
@@ -67,7 +68,7 @@ gh issue edit <n> --remove-label grooming
 gh issue comment <n> --body "已并入 #<聚合 issue 编号>"
 ```
 
-聚合 issue 的 PR 合并时会在 body 里 `Closes` 这些编号，把它们关掉。
+上面「## 关闭关联补丁单」写清了，实现 PR 合并时才会靠 body 里那串 `Closes` 自动关掉它们。
 
 ## 边界
 
