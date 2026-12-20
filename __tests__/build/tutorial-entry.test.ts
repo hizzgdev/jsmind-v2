@@ -3,7 +3,8 @@
  * index applies to every post, so they are pinned here.
  *
  * A row shows the picture its tutorial ends on and never the one it starts
- * from; a post that ships neither renders as a text-only row instead of a
+ * from; it uses the small copy when one ships and falls back to the full-size
+ * export; a post that ships nothing renders as a text-only row instead of a
  * broken image; and the two languages keep their own pictures, because the node
  * labels on them are in that language.
  */
@@ -25,6 +26,20 @@ describe('pickThumbnail', () => {
             pickThumbnail(['165-before.en.png', '165-after.en.png'], '165', 'en'),
             '165-after.en.png',
             'the `after` picture should win when there is no `result` one'
+        );
+    });
+
+    it('prefers the small thumbnail of a stem, falling back to the full export', () => {
+        const names = ['161-result.en.thumb.png', '161-result.en.png', '161-result.zh.png'];
+        assert.strictEqual(
+            pickThumbnail(names, '161', 'en'),
+            '161-result.en.thumb.png',
+            'the row uses the ~400px copy, not the full-size export'
+        );
+        assert.strictEqual(
+            pickThumbnail(['161-result.en.png', '161-result.zh.png'], '161', 'en'),
+            '161-result.en.png',
+            'a post without a thumbnail still shows its full-size export'
         );
     });
 

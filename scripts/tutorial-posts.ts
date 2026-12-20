@@ -17,6 +17,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { pickThumbnail } from '../tutorials/.vitepress/tutorial-entry.ts';
+
 /** Locales the tutorials site publishes. */
 export const TUTORIAL_LOCALES = ['en', 'zh'] as const;
 
@@ -129,25 +131,17 @@ export function parseTutorialFrontmatter(text: string, file: string): TutorialFr
 }
 
 /**
- * Thumbnail candidates for one post and locale, most preferred first.
- *
- * A walkthrough ends on a `result` image; a before/after tutorial ends on the
- * `after` one. The front page takes the first candidate that exists rather
- * than failing a build over a post that ships no image at all.
- */
-const THUMBNAIL_STEMS = ['result', 'after'] as const;
-
-/**
  * The repo-relative thumbnail of one post in one locale, or `undefined`.
+ *
+ * The choice lives in the tutorials column's `pickThumbnail()` so the front
+ * page and the index cannot disagree about which picture stands for a post.
+ * Here the asset directory is listed on disk; the index gets the same names
+ * from a VitePress glob. A post with no picture renders as a text-only card
+ * rather than failing the build.
  */
-function tutorialThumbnail(root: string, id: string, locale: TutorialLocale): string | undefined {
-    for (const stem of THUMBNAIL_STEMS) {
-        const candidate = `tutorials/assets/${id}-${stem}.${locale}.png`;
-        if (existsSync(join(root, candidate))) {
-            return candidate;
-        }
-    }
-    return undefined;
+function tutorialThumbnail(names: readonly string[], id: string, locale: TutorialLocale): string | undefined {
+    const chosen = pickThumbnail(names, id, locale);
+    return chosen === null ? undefined : `tutorials/assets/${chosen}`;
 }
 
 /**
@@ -159,6 +153,8 @@ function tutorialThumbnail(root: string, id: string, locale: TutorialLocale): st
  */
 export function listTutorialPosts(root: string): TutorialPost[] {
     const bySlug = new Map<string, TutorialPost>();
+    const assetsDir = join(root, 'tutorials', 'assets');
+    const assetNames = existsSync(assetsDir) ? readdirSync(assetsDir) : [];
 
     for (const locale of TUTORIAL_LOCALES) {
         const dir = join(root, 'tutorials', locale, 'posts');
@@ -196,7 +192,7 @@ export function listTutorialPosts(root: string): TutorialPost[] {
                 current.updated[locale] = matter.updated;
             }
             current.hrefs[locale] = `tutorials/${locale}/posts/${slug}.html`;
-            const image = tutorialThumbnail(root, current.id, locale);
+            const image = tutorialThumbnail(assetNames, current.id, locale);
             if (image !== undefined) {
                 current.images[locale] = image;
             }

@@ -208,10 +208,10 @@ Structure, edges, and the document's style. Locators are ids only. Use ids from 
 | `add-edge` | `--source-id <id> --target-id <id> [--type link] [--label <text>]` | Add a relation | — |
 | `remove-edge` | `--edge-id <id>` | Remove a relation | — |
 | `set-style` | `--default-tone <tone>` | The document's style (`mind.style`): the tone untoned nodes wear | `Since: 2.1.0` |
-| `expand-all` | — | Expand every node | — |
-| `collapse-all` | — | Collapse so only the root and its first-level children stay visible | — |
-| `expand-to-depth` | `--depth <n>` | Expand to a depth (root children are level 1) | — |
-| `expand-to-node` | `--node-id <id>` | Expand a node and every ancestor up to the root | — |
+| `expand-all` | — | Expand every node | `Since: 2.5.0` |
+| `collapse-all` | — | Collapse so only the root and its first-level children stay visible | `Since: 2.5.0` |
+| `expand-to-depth` | `--depth <n>` | Expand to a depth (root children are level 1) | `Since: 2.5.0` |
+| `expand-to-node` | `--node-id <id>` | Expand a node and every ancestor up to the root | `Since: 2.5.0` |
 
 Every mutating subcommand validates the result and rolls back on failure. `--dry-run`, `--output`, and `--backup` are available on these writes.
 

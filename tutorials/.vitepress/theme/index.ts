@@ -97,10 +97,12 @@ function postTags(frontmatter: Record<string, unknown>): string[] {
 }
 
 /**
- * The tutorials share the docs site's language key and notice, so a reader who
- * switched language in one site is greeted in the same language by the other.
- * The stylesheet and the notice element are copies of the docs theme; a page
- * that lost one of them fails `__tests__/build/pages-site.test.ts`.
+ * The tutorials keep a copy of the docs theme's AI notice and language key, so
+ * a reader who switched language in one site is greeted in the same language by
+ * the other, and the notice cannot drift between the two sites —
+ * `__tests__/build/pages-site.test.ts` compares those sentences and the CSS
+ * rule that styles them. The stylesheet is not a copy: the tutorials column has
+ * its own visual design and evolves independently of the docs theme.
  */
 
 /** The header of the tutorials site: the nav names this face and the columns. */

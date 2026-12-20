@@ -181,7 +181,7 @@ CI 只保证「流程能跑通、产物能生成」。
 
 ## M3 · 编辑相关的库能力
 
-已完成的结构编辑、单选和多选保留在这里。接下来做撤销重做、批量折叠，以及连线增删后的重绘。
+已完成的结构编辑、单选、多选和批量折叠保留在这里。接下来做撤销重做，以及连线增删后的重绘。
 
 - [x] S10 编辑（结构）：拖拽改结构、`folded` / `side` 字段写入
       拖拽已由 `editing` 组的 `moveNode` 落地（`bindings.ts`），折叠走 `toggleFold`；`folded` / `side` 经 `node set-folded` / `node set-side` 写入，`onNodeUpdated` 已经能自己重绘这几类变更。变更传播这一层只剩连线增删（`onEdgeAdded` / `onEdgeRemoved` 仍只有 `debug()`），拆法与验收见 [coordinator.md](coordinator.md)。
@@ -189,7 +189,7 @@ CI 只保证「流程能跑通、产物能生成」。
 - [x] 多选（API）：多个节点可以同时选中，并显示选中样式。默认手势仍是单击单选。手势绑定可以声明修饰键，由宿主自己决定用哪个组合。不提供默认的 Ctrl 或 Cmd 多选组合。
       已由 PR #560 落地：`jm.commander.selectNodes` / `getSelectedNodeIds` 已公开，默认单击仍是单选，绑定可声明 `modifiers`。视图保存一组 id，`selectNodes` 替换整个集合；折叠再展开后重新加 `.jsmind-node-selected`，删除节点时连带移除子孙。
 - [ ] 撤销与重做：在 `jsMind` 上提供公开的 `historyManager`，与 `commander` 并列。它像 coordinator 一样监听模型事件，通过 `jm.mind` 执行 undo 和 redo，不通过 `commander` 改文档。undo / redo 自己造成的模型变更不再记成新的一步。打开另一张图或关闭当前图时清空历史。记录可以不默认打开。选中、平移和缩放不进历史。快捷键和按钮留给宿主。
-- [ ] 批量折叠：v1 的 `expand_all` / `collapse_all` / `expand_to_depth`，一次展开或折叠多个节点。单节点折叠已由 `toggleFold` 与 `node set-folded` 覆盖，批量版在 M3 和其余编辑能力一起做。
+- [x] 批量折叠（PR #582）：一次展开或折叠多个节点，单节点折叠仍由 `toggleFold` 与 `node set-folded` 覆盖。落地为 `jm.mind.expandAll()` / `collapseAll()` / `expandToDepth(depth)` / `expandToNode(nodeId)`，CLI 对应 `mind expand-all` / `collapse-all` / `expand-to-depth --depth` / `expand-to-node --node-id`。前三者对应 v1 的 `expand_all` / `collapse_all` / `expand_to_depth`，`expandToNode`（展开某节点及其祖先）是 v2 新增。
 - [ ] 连线增删后的重绘：`onEdgeAdded` / `onEdgeRemoved` 目前仍只有 `debug()`，需要重画连线层。放在 M3，因为它是结构编辑还没补完的重绘。
 
 ### 不进本体
@@ -220,7 +220,7 @@ CI 只保证「流程能跑通、产物能生成」。
 |---|---|
 | M1 | S7c（`node set-style`）、S7a 的 `context` 增强、新增 skill、新增 E2E |
 | M2 | S8（HTML）、S14（查看器）、S9 的 HTML 部分 |
-| M3 | S10（编辑）：撤销重做、批量折叠、连线增删后的重绘（多选已完成） |
+| M3 | S10（编辑）：撤销重做、连线增删后的重绘（多选、批量折叠已完成） |
 | M4 | `export` 的局部放大、S12（MCP）、第 9 节（自定义渲染）、S13（v1 adapter） |
 | **已完成** | S1 schema/style、S2 validation、S4 节点样式与重新测量、S5 curved edges、S6 Shadow DOM、S7a CLI、S7b export、S7c set-style、S8 HTML、S9 PNG 与 HTML、S11 skill、S14 查看器 |
 

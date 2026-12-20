@@ -56,9 +56,13 @@ jsmind
 │   ├── remove-node
 │   ├── add-edge
 │   ├── remove-edge
-│   ├── edges
+│   ├── list-edges
 │   ├── find
-│   └── set-style
+│   ├── set-style
+│   ├── expand-all
+│   ├── collapse-all
+│   ├── expand-to-depth
+│   └── expand-to-node
 └── node             ← 改单个节点自身的属性（文本、折叠、方向、样式）
     ├── set-text
     ├── set-folded
@@ -71,7 +75,7 @@ jsmind
 | 类型 | 特征 | 命令 |
 |---|---|---|
 | **跨边界** | 不是单纯的数据操作，涉及文件 IO / 渲染 / 校验，或跨越数据结构 | `context` `validate` `render` `convert` |
-| **`JmMind`** | 改树结构（父子关系、边），或改 mind 自身的属性字段（`mind.style`） | `jsmind mind *` |
+| **`JmMind`** | 改树结构（父子关系、边），或改 mind 自身的属性字段（`mind.style`）；批量写节点 `folded` 的方法也长在这里（见 2.2 的例外） | `jsmind mind *` |
 | **`JmNode`** | 只改某一个节点自身的属性字段，不动树结构 | `jsmind node *` |
 
 **组名说的是「改哪个对象」，不是「方法还是字段」。** 两个组里都同时有方法和字段写入：`mind style` 曾想按「mind 组 = 方法、node 组 = 字段」来划，但它自己就是给 mind 的字段赋值（`mind.style`），而同组还有 `mind move` 这类方法调用；`node set-style` 也一样是字段赋值。所以正确的分界在字段本身上 —— 见 2.2，结构字段锁死、只能走方法，属性字段开放赋值，`mind.style` 和 `node.style` 都属于后者。
@@ -94,6 +98,8 @@ this.readonlyFields = new Set(['id', 'parent', 'children', 'data']);
 
 **`JmNode` 没有任何 setter 方法**（只有 `getAllSubnodeIds` / `equals` / `isDescendant` / `isRoot` 这类查询），所以 `node` 组的命令对应的是**字段赋值**，不是方法调用。`mind` 组里大部分是方法调用，但 `mind set-style` 写的是 `mind.style`，同样是一次字段赋值 —— 差别在对象，不在方法还是字段。
 
+**批量折叠是「属性字段写在 `mind` 组」的例外。** 四条 `expand-all` / `collapse-all` / `expand-to-depth` / `expand-to-node` 批量写节点的 `folded` 属性字段，按 2.2 的字段分界本该落在 `node` 组，但它们的方法长在 `JmMind` 上（#580 定的，不进 `JmNode`、也不进 `commander`），所以命令归 `mind` 组。`node set-folded` 仍然只管单个节点自身的 `folded`；要一次改多个节点就用 `mind` 的这四条。
+
 ---
 
 ## 3. 命令与 JS API 的对应
@@ -113,7 +119,11 @@ this.readonlyFields = new Set(['id', 'parent', 'children', 'data']);
 | `removeNode(nodeId)` | `jsmind mind remove-node <file> --node-id <id>` |
 | `addEdge(source, target, type, options?)` | `jsmind mind add-edge <file> --source-id <id> --target-id <id> [--type <t>] [--label <text>]` |
 | `removeEdge(edgeId)` | `jsmind mind remove-edge <file> --edge-id <id>` |
-| `getEdges(nodeId, type?)` | `jsmind mind edges <file> --node-id <id> [--type <t>]` |
+| `getEdges(nodeId, type?)` | `jsmind mind list-edges <file> --node-id <id> [--type <t>]` |
+| `expandAll()` | `jsmind mind expand-all <file>` |
+| `collapseAll()` | `jsmind mind collapse-all <file>` |
+| `expandToDepth(depth)` | `jsmind mind expand-to-depth <file> --depth <n>` |
+| `expandToNode(nodeId)` | `jsmind mind expand-to-node <file> --node-id <id>` |
 
 ### 3.2 `jsmind node *` —— 对应 `JmNode` 的可写字段
 
