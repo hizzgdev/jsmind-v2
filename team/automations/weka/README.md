@@ -27,6 +27,7 @@ weka 是 jsMind-V2 的一套自动化开发流程：GitHub 上带 `weka` 标签�
 | `SOUL.cody.md` | Cody（开发者）的行为规范 |
 | `SOUL.reed.md` | Reed（审查者）的行为规范 |
 | `SOUL.scout.md` | Scout（PR 对账者）的行为规范 |
+| `SOUL.settle.md` | Settle（grooming 队列收尾者）的行为规范；`grooming` 事件把触发时刻往后推，队列安静满 `settle_window_seconds` 后跑一次 |
 | `groom-flow.md` | PR 对账流程：批次怎么进、为什么评论里不写链接、哪些事刻意不做 |
 
 ## 流程全景
@@ -48,9 +49,9 @@ GitHub Issue（weka 标签 + 指派 zzgbot）
        → labels.py 按看板擦掉残留；webhook 另有一份 close 时的兜底
   → groom 卡（scout，groom 板）：读卡上的 pr/<n> 清单
        → 逐个 PR 找尾巴 → 写 grooming issue → assign 给 hizzgdev
-       → 攒够了你说一句 → 按 grooming 标签取队列，后面怎么合并另说
+       → 队列安静满 settle_window_seconds → settle 收尾：可并的汇成聚合 issue 指派 zzgbot / 无须处理的关掉并留 why / 要拍板的留 owner（细节见 groom-flow.md 第 3 节）
        → 你在 issue 上评论 → webhook 建新的 scout 卡 → 下一轮
-       → 你把 issue 转给 zzgbot → 回到上面的开发流程
+       → 聚合 issue 指派 zzgbot 之后回到上面的开发流程
 ```
 
 任何时刻人在 weka 的 issue / PR 上留言，都是同一条路进来：有 open 卡就追加到那张卡（`ready` / `running` / `review` / `blocked` 四种状态各自能读到；本流程这块板上的 `blocked` 卡收到新的一条人评就由 webhook 自动 unblock，另一块板上的卡（scout 的 groom 卡）仍要人 unblock），没有卡才按指派分流（实现 / groom），两个指派都不在就在 issue 上留一句说明。详见「触发规则」与「评论如何到达正在干活的人」。
@@ -112,9 +113,9 @@ groom 那一支是**可关的**：`groom_board` / `groom_assignee` 留空时整�
 
 PR 合并那一支靠同样的两个键开，但门关着时**只在 journal 打一行 `[GATE]`，不在 PR 上留言**：关闭是自动事件、不是人的请求，在每条合并的 PR 上贴一句"未配置"只会是噪音。
 
-**标题用英文，不含中文字符**：issue 标题、PR 标题、commit message 一律英文 `<type>(<scope>): <subject>`，类型按 `team/conventions/commit-types.md` 那张表选；issue 标题的细则（不夹中文术语怎么改、怎么自检）只在 [`operations/writing-issues.md`](../operations/writing-issues.md) 的「标题语言」一节，这里不复述。正文和评论可以中文，审查评论的语言则跟随 PR body（见 `SOUL.reed.md`「写审查意见：语言、结构、位置」）。新建 issue 时不按正文语言决定标题语言——正文是中文，标题依然英文。`AGENTS.md` 只写了 PR 标题与 commit message，issue 这一条由 weka 流程自己收口。
+**标题用英文，不含中文字符**：issue 标题、PR 标题、commit message 一律英文 `<type>(<scope>): <subject>`，类型按 `team/conventions/commit-types.md` 那张表选；issue 标题的细则（不夹中文术语怎么改、怎么自检）只在 [`operations/writing-issues.md`](../operations/writing-issues.md) 的「标题语言」一节，这里不复述。正文和评论可以中文，审查评论的语言则跟随 PR body（见 `SOUL.reed.md`「写审查意见：语言、结构、位置」）。新建 issue 时不按正文语言决定标题语言——正文是中文，标题依然英文。PR 标题与 commit message 的语言规则单源在 [`team/conventions/branch-and-pr.md`](../../conventions/branch-and-pr.md)，那个文件只管 PR 和 commit；issue 标题这一条由 weka 流程自己收口。
 
-**PR body 的写法**由 `SOUL.cody.md` 的「写 PR body」一节定义：第一行 `Closes #N`，正文三节（做了什么 / 怎么验证的 / 需要人来做）、总长 ≤ 30 行，测试只写命令与结果、不写条数或文件数。本文件不再重复那套规则，改的时候只改 SOUL。
+**PR body 的写法**由 `SOUL.cody.md` 的「写 PR body」一节定义：第一行 `Closes` 后面列出本卡要关的全部编号（本卡 issue + 卡面点名的 grooming 编号；聚合 issue 的卡是一串，不是单个），正文三节（做了什么 / 怎么验证的 / 需要人来做）、总长 ≤ 30 行，测试只写命令与结果、不写条数或文件数。本文件不再重复那套规则，改的时候只改 SOUL。
 
 ## 每次合并后进批次：groom 卡
 
@@ -145,7 +146,7 @@ scout 一轮做的事：
 
 **权限边界**：scout 只读仓库、只写 issue（正文、评论、assignee、`grooming` 标签）。不改代码、不开 PR、不改 CI、不碰 review、不动别人的卡、不动 `weka-*` 标签。
 
-对话循环：scout assign → 你在 issue 上评论 → webhook 建一张新的 scout 卡（`issue_comment` 那条路，走 `open_groom_card()`，不受批次约束）→ 下一轮。你满意之后把 issue 转给 `zzgbot`，就回到开发流程。
+对话循环：scout assign → 你在 issue 上评论 → webhook 建一张新的 scout 卡（`issue_comment` 那条路，走 `open_groom_card()`，不受批次约束）→ 下一轮。收尾不靠人攒批：队列安静满 `settle_window_seconds` 之后 settle 自己跑，能并的汇成聚合 issue 直接指派 `zzgbot`。「你把 issue 转给 `zzgbot`」只对这一种单子成立——settle 拿不准、留给你拍板的，你决定要做时自己转。机制正文是 [`groom-flow.md`](groom-flow.md) 第 3 节，这里只做入口。
 
 ### 主机侧准备（一次性）
 
@@ -476,7 +477,7 @@ systemctl --user daemon-reload
 systemctl --user enable --now github-webhook.service
 ```
 
-**groom 那一支要两个键才启用**：`config.json` 里的 `groom_board`（board slug）和 `groom_assignee`（profile 名）。`config.example.json` 里两个都是 `null`，意思是"这条分支关着"——指派给 `hizzgdev` 的 issue 上的评论此时只会在 issue 上留一句说明。scout 那张卡就位之后填成 `"groom_board": "groom"`、`"groom_assignee": "scout"`，重启服务即生效。填了 board slug 但那个 board 还不存在时，issue 侧建卡失败会在 issue 上留痕、PR 侧会在 PR 上留痕（不会静默）。另外 `SOUL.scout.md` 要拷进 `~/.hermes/profiles/scout/SOUL.md`，和下面 cody / reed 那两份一起。
+**groom 那一支要两个键才启用**：`config.json` 里的 `groom_board`（board slug）和 `groom_assignee`（profile 名）。`config.example.json` 里两个都是 `null`，意思是"这条分支关着"——指派给 `hizzgdev` 的 issue 上的评论此时只会在 issue 上留一句说明。scout 那张卡就位之后填成 `"groom_board": "groom"`、`"groom_assignee": "scout"`，重启服务即生效。填了 board slug 但那个 board 还不存在时，issue 侧建卡失败会在 issue 上留痕、PR 侧会在 PR 上留痕（不会静默）。另外 `SOUL.scout.md` 要拷进 `~/.hermes/profiles/scout/SOUL.md`，和下面 cody / reed 那两份一起。settle 不需要额外的启用键：它跟着 `grooming` 标签走，唯一的配置项 `settle_window_seconds` 可选、缺省 600，不填也正常跑。
 
 **改了 `github-webhook.py` 或 `config.json` 之后，主 checkout 要先拉代码再重启，否则跑的还是旧代码。** `ExecStart` 直接指向主 checkout 里那份脚本，`Restart=always` 只在进程退出时重启，不会因为文件变了就重载——和 gateway、nginx 一样，改完不重启就是静默不生效：
 

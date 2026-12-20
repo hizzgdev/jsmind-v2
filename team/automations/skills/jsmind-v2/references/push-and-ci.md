@@ -39,9 +39,9 @@ name, hence a fresh run.
 
 - Branch naming and the push flow: `team/conventions/branch-and-pr.md`. A branch named after the work
   instead of the artifact can be renamed while it is unpushed: `git branch -m team/<slug>`.
-- Commit message and PR title in English as `<type>(<scope>): <subject>`; the PR description may be
-  Chinese. The type table is in `team/conventions/commit-types.md`, the branch and PR shape in
-  `team/conventions/branch-and-pr.md` — read them, do not restate them anywhere else.
+- Commit message and PR title language, and the language of the PR description:
+  `team/conventions/branch-and-pr.md`. Commit type: `team/conventions/commit-types.md`. Read them
+  there — do not restate them anywhere else.
 - The case the table leaves implicit: `skills/**` and `team/**` changes are **not** `docs` (`docs`
   means `docs/{zh,en}/guide|reference`) and not `feat`/`fix` (no `src/` file touched, so no shipped
   artifact changed). They land as `team(<scope>)`.
