@@ -77,17 +77,28 @@ kanban_show() → 收集所有 pr/<n> 评论 → 去重
 已经从 scout 的职责里移除。这是刻意的：规划需要全局视野和取舍，那是 owner 的判断，
 让一个每轮几分钟的 worker 去做，产出的必然是「照着清单挑下一项」，而不是「这件事现在值得做」。
 
-### 3. 之后：怎么合并，不在本文范围
+### 3. 之后：settle 自动收尾
 
-补丁单攒多少条、什么时候合并、合并成几条、大单长什么样——这些不在这套流程的规定范围内。
+补丁单攒齐后，webhook 里的防抖触发一次 settle 收尾。scout 打 `grooming` 标签的那一刻就
+arm 了这个防抖：每次 grooming 事件都把触发时刻往后推 `settle_window_seconds`
+（默认 600 秒），队列安静这么久之后，settle 跑一次。
 
-本文只保证一件事：**每条补丁单都带 `grooming` 标签。** 所以任何时候
+settle 是 `SOUL.settle.md` 定义的一次性 agent——不是看板上的 profile，也不是 cron job。它
+全量拉 open 的 grooming issue，每条三选一：
 
-```bash
-gh issue list --state open --label grooming
-```
+- 事实清楚、方案明确 → 汇成一张聚合 issue（`weka` + assign `zzgbot`），cody 一个 PR 做掉；
+  已并的补丁单摘掉 `grooming`，等那个 PR 合并时 `Closes` 关掉。
+- 无须处理（过期 / 被后续 PR 覆盖 / 重复 / 不成立）→ 直接 close，comment 一句为什么。
+- 要 owner 拍板 → comment 请 owner 决定，然后摘掉 `grooming` 交给他手动，settle 不再管。
 
-就是完整的待合并队列。拿到队列之后怎么处理，将来再定；不管定的规则多复杂，入口都是这一个查询。
+settle 过完手的 open issue 一律摘掉 `grooming`，所以
+`gh issue list --state open --label grooming` 这个查询恒等于「还没被 settle 碰过的新尾巴」，
+防重复零成本。
+
+触发链路完全由仓库文件驱动：`SOUL.settle.md` 是 settle 的唯一指令源，webhook 里
+`_fire_settle` 用 `hermes -p default chat --query-file SOUL.settle.md --oneshot`
+把它拉起来。换一台机器，只要仓库在、hermes 装好，settle 就能跑，没有任何主机侧手工状态；
+`settle_window_seconds` 是 `config.json` 里唯一与 settle 相关的键（可选，缺省 600）。
 
 每条补丁单是轻量的四节——`## 缺什么` / `## 在哪` / `## 怎么改` / `## 从哪来`——完整写法见
 `SOUL.scout.md` 的「grooming issue 的格式」。
@@ -100,15 +111,15 @@ gh issue list --state open --label grooming
 
 | 部件 | 职责 | 触发 |
 |---|---|---|
-| `github-webhook.py` | 把 PR 编号并进 ready 卡的批次清单 | PR merged |
+| `github-webhook.py` | 把 PR 编号并进 ready 卡的批次清单；grooming 事件 arm settle 防抖 | PR merged / grooming label 加上 |
 | `SOUL.scout.md` | 逐个编号对账，写 grooming issue | 卡被 dispatcher spawn |
-| owner | 拿 `grooming` 队列做后续处理（合并怎么做不在本文范围） | 需要时 |
-| owner | 决定下一步做什么功能 | 需要时（不再由 scout 提议） |
+| `SOUL.settle.md` | 全量拉 grooming 队列，三选一收尾（并聚合 / 关无须 / 留拍板） | 防抖安静满 `settle_window_seconds` |
+| owner | 处理 settle 留下的「要拍板」补丁单；决定下一步做什么功能 | 需要时 |
 
 ## 这套流程刻意不做的事
 
 - **不做规划。** 仓库的新功能任务不再由 scout 生成。想要什么，自己开 issue。
-- **不规定怎么合并。** 攒多少条、合成几条、大单长什么样，都留到将来定；这里只保证每条补丁单带 `grooming` 标签。
+- **合并不靠 owner 手工攒批。** settle 自动把能并的补丁单汇成聚合 issue；拿不准的（要拍板 / 不适并）留给 owner 手动，见第 3 节。
 - **不加标签游标。** 待处理集合 = ready 卡上的批次清单，不需要额外的 PR 标签来记「算没算过」。
 - **不加数量上限。** 批次只累积「卡在 ready 排队」期间的合并 PR。实测 PR 关闭（含未合并，是批次量的上界）最密 7 个/小时，
   而一张卡跑一轮中位 4.7 分钟，批次自然就是 1–2 个。
@@ -122,7 +133,7 @@ gh issue list --state open --label grooming
 | PR 合并了但没进批次 | webhook journal：`journalctl -u github-webhook -n 50`；卡是不是还在 `ready` |
 | 卡建了但不跑 | `task_events` 里的 `respawn_guarded` 原因；四个 guard 见 skill `kanban-card-stall-triage` |
 | scout 跑完没写 issue | 卡 summary；它是不是判成「没有尾巴」——那也可能是判断失误 |
-| grooming issue 忘了合并 | `gh issue list --state open --label grooming` 就是待合并队列本身 |
+| grooming issue 没人收尾 | `gh issue list --state open --label grooming` 就是待 settle 的队列；settle 跑没跑看 webhook journal 的 `settle sweep` 行 |
 
 ## 上线前的两件手工事
 
@@ -130,6 +141,9 @@ gh issue list --state open --label grooming
    注意不要用 `weka-` 前缀——webhook 的 `strip_labels` 会在对象关闭时摘掉一切
    `<target_label>-*` 的标签。
 2. 重启 `github-webhook.service` 让新逻辑生效。
+
+settle 不需要单独上线：触发逻辑在 `github-webhook.py` 里，指令在 `SOUL.settle.md` 里，都随仓库
+deploy；唯一可调的键是 `config.json` 的 `settle_window_seconds`（缺省 600 秒，不填也正常跑）。
 
 ## 已知边界
 

@@ -17,6 +17,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -1437,6 +1438,67 @@ class IssueCardCreateTests(unittest.TestCase):
 
         self.assertEqual(weka.creates(), [])
         self.assertEqual(weka.reconciled, [])
+
+
+class SettleSweepTests(unittest.TestCase):
+    """A grooming label arms the settle sweep, and only a grooming label does.
+
+    The sweep is a debounce: every grooming-label event re-arms it, and it fires
+    `settle_window` after the last one. `threading.Timer` is patched so the arm
+    is observable as a constructor call without spinning a real thread; the
+    actual fire (a detached one-shot agent) is exercised in deploy, not here.
+    """
+
+    def grooming(self, action="labeled", assignees=(), number=ISSUE_NUMBER):
+        return {
+            "action": action,
+            "issue": issue_payload(labels=("grooming",), assignees=assignees, number=number),
+        }
+
+    def test_a_grooming_label_arms_the_sweep(self):
+        weka = FakeWeka()
+        with mock.patch.object(weka_webhook.threading, "Timer") as Timer:
+            weka.handle_issue(self.grooming())
+
+        Timer.assert_called_once()
+        self.assertEqual(Timer.call_args[0][0], 600)  # settle_window default
+        self.assertEqual(Timer.call_args[0][1], weka._fire_settle)
+
+    def test_an_opened_grooming_issue_arms_the_sweep_too(self):
+        weka = FakeWeka()
+        with mock.patch.object(weka_webhook.threading, "Timer") as Timer:
+            weka.handle_issue(self.grooming(action="opened"))
+
+        Timer.assert_called_once()
+
+    def test_rearming_resets_the_window(self):
+        # A second grooming event before the window closes cancels the first
+        # timer and starts a fresh one, so a burst collapses into one sweep.
+        weka = FakeWeka()
+        with mock.patch.object(weka_webhook.threading, "Timer") as Timer:
+            weka.handle_issue(self.grooming())
+            weka.handle_issue(self.grooming(number=ISSUE_NUMBER + 1))
+
+        self.assertEqual(Timer.call_count, 2)
+        self.assertTrue(Timer.return_value.cancel.called)
+
+    def test_a_non_grooming_label_does_not_arm_the_sweep(self):
+        weka = FakeWeka()
+        with mock.patch.object(weka_webhook.threading, "Timer") as Timer:
+            weka.handle_issue(
+                {"action": "assigned", "issue": issue_payload(assignees=("zzgbot",))}
+            )
+
+        Timer.assert_not_called()
+
+    def test_grooming_alone_still_fails_the_weka_gate(self):
+        # Arming the sweep must not, on its own, create an implementation card:
+        # scout files grooming without `weka`, and the card is owner's call.
+        weka = FakeWeka(cards=[("t_issue", "ready")])
+        with mock.patch.object(weka_webhook.threading, "Timer"):
+            weka.handle_issue(self.grooming(assignees=("hizzgdev",)))
+
+        self.assertEqual(weka.creates(), [])
 
 
 class BlockedCardResumeTests(unittest.TestCase):
