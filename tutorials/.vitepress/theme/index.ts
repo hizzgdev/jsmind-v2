@@ -1,5 +1,5 @@
 import DefaultTheme from 'vitepress/theme';
-import { inBrowser, useData } from 'vitepress';
+import { inBrowser, useData, withBase } from 'vitepress';
 import type { Theme } from 'vitepress';
 import { h, watchEffect } from 'vue';
 import { tagTone } from '../tutorial-entry';
@@ -31,6 +31,15 @@ export const TUTORIAL_TAGS_CLASS = 'tutorial-tags';
 /** Class of one tag inside that row. */
 export const TUTORIAL_TAG_CLASS = 'tutorial-tag';
 
+/** Class of the link back to the column index shown above a tutorial's title. */
+export const BACK_TO_LIST_CLASS = 'tutorial-back';
+
+/** Locale text for that link. */
+export const BACK_TO_LIST_LABEL = {
+    en: 'All tutorials',
+    zh: '全部教程',
+};
+
 /** Locale text for the "last updated" line. */
 export const LAST_UPDATED_LABEL = {
     en: 'Last updated',
@@ -49,6 +58,24 @@ function noticeForLocale(localeIndex: string): string {
 /** The "last updated" label for a page's locale. */
 function updatedLabelForLocale(localeIndex: string): string {
     return LAST_UPDATED_LABEL[localeIndex as keyof typeof LAST_UPDATED_LABEL] ?? LAST_UPDATED_LABEL.en;
+}
+
+/** The "back to the column" label for a page's locale. */
+function backLabelForLocale(localeIndex: string): string {
+    return BACK_TO_LIST_LABEL[localeIndex as keyof typeof BACK_TO_LIST_LABEL] ?? BACK_TO_LIST_LABEL.en;
+}
+
+/**
+ * The column index a page leads back to.
+ *
+ * `localeIndex` is `'root'` on the site root, which the tutorials site does not
+ * publish as a page of its own -- that address is the language redirect
+ * `scripts/assemble-site.ts` writes -- so anything that is not one of the two
+ * columns falls back to the English one rather than to a path that 404s.
+ */
+function backHrefForLocale(localeIndex: string): string {
+    const locale = localeIndex in BACK_TO_LIST_LABEL ? localeIndex : 'en';
+    return withBase(`/${locale}/`);
 }
 
 /**
@@ -86,19 +113,26 @@ const theme: Theme = {
             // sentence computed out here would be frozen at the first render
             // and would not follow a language switch.
             'layout-bottom': () => h('p', { class: AI_ASSISTANCE_NOTICE_CLASS }, noticeForLocale(localeIndex.value)),
-            // The tag chips above the title, the same stamped chips the index
-            // rows carry. It reads frontmatter `tags`, so a post that declares
-            // none renders nothing rather than an empty row.
+            // The way back to the column, and under it the tag chips the index
+            // rows carry. An article has no sidebar, so VitePress draws no
+            // prev/next navigation for it and the header title is the only
+            // other way out; this link is the one that says where it goes. The
+            // chips read frontmatter `tags`, so a post that declares none
+            // renders the link alone rather than an empty row under it.
             'doc-before': () => {
                 const tags = postTags(frontmatter.value as Record<string, unknown>);
+                const back = h('a', {
+                    class: BACK_TO_LIST_CLASS,
+                    href: backHrefForLocale(localeIndex.value),
+                }, backLabelForLocale(localeIndex.value));
                 if (tags.length === 0) {
-                    return null;
+                    return back;
                 }
-                return h('p', { class: TUTORIAL_TAGS_CLASS }, tags.map((tag) => h(
+                return [back, h('p', { class: TUTORIAL_TAGS_CLASS }, tags.map((tag) => h(
                     'span',
                     { class: `${TUTORIAL_TAG_CLASS} ${tagTone(tag)}` },
                     tag
-                )));
+                )))];
             },
             // The "last updated" line sits at the foot of the article, just
             // above the prev/next navigation, the same place VitePress puts

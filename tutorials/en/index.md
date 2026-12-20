@@ -40,10 +40,14 @@ const caseCount = posts.filter((post) => post.tags.some((tag) => tagTone(tag) ==
   </header>
   <section>
     <p class="tm-index-head">Contents · newest first</p>
+    <!--
+      No row number on purpose. The list is newest first, so a position would
+      renumber every row each time a tutorial is published, and a post's own
+      `id` is an author-side coordinate readers are not meant to see.
+    -->
     <ol v-if="posts.length" class="tm-rows">
-      <li v-for="(post, index) in posts" :key="post.url" class="tm-row">
+      <li v-for="post in posts" :key="post.url" class="tm-row">
         <a class="tm-row-link" :href="withBase(post.url)">
-          <span class="tm-no">{{ String(index + 1).padStart(2, '0') }}</span>
           <span class="tm-text">
             <span class="tm-row-title">{{ post.title }}</span>
             <span class="tm-meta">
