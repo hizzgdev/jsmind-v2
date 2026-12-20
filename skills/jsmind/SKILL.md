@@ -16,7 +16,7 @@ Everything this CLI does is three steps: **find the node, write, validate**. The
 
 `jsmind` below is the CLI on your PATH. Installed as a project dependency instead, run every command as `npx jsmind@2`; bare `npx jsmind` resolves to 1.x, which ships no `bin`. Installation is in [INSTALL.md](INSTALL.md).
 
-Which command owns what: `mind` owns structure — add a child, move, remove — plus the document style; `node` owns one node's own fields — text, side, folded, style; `create`, `validate`, `export` and `context` sit at the top level. If you are looking for a command and it is not in the table below, that split is usually why. One exception: folding many nodes at once is also in `mind` (`expand-all` / `collapse-all` / `expand-to-depth` / `expand-to-node`), because those methods live on `JmMind`, not on a node; `node set-folded` is only for one node.
+Which command owns what: `mind` owns structure — add a child, move, remove — plus the document style; `node` owns one node's own fields — text, side, folded, style; `create`, `validate`, `export` and `context` sit at the top level. If you are looking for a command and it is not in the table below, that split is usually why. One exception: folding many nodes at once is also in `mind` (`expand-all` / `collapse-all` / `expand-to-depth` / `expand-to-node`), because those methods live on `JmMind`, not on a node; `node set-folded` is only for one node. Those four are `Since: 2.5.0` — an older CLI answers `Unknown mind subcommand` — so check `jsmind --version` before reaching for one.
 
 ## Find: a label the user said → the id a command needs
 
@@ -60,7 +60,7 @@ jm-mws4xrqq       Mars {side=left}
 | delete X | `mind remove-node map.json --node-id <id>` |
 | colour one node | `node set-style map.json --node-id <id> --tone <tone>` |
 | restyle the whole map | `mind set-style map.json --default-tone <tone>` |
-| a picture | `validate map.json`, then `export image map.json out.png` |
+| a picture | `validate map.json`, then `export image map.json out.png` (Since: 2.3.0) |
 | an answer about the map | `context map.json --json [--depth <n>]`, or `mind find map.json --node-id <id>` |
 
 Five of those need more than the table says:
@@ -97,7 +97,7 @@ Open the png and score each pass or fail. "Looks fine" is not a pass.
 
 ## Commands you are most likely to forget
 
-One list, most-used first. Every line names a command this CLI has; do not retype one from memory if it is not here.
+One list, most-used first. Every line names a command the CLI in this repository really has; do not retype one from memory if it is not here. A line ending in `Since: <version>` needs that version or newer — below it the command is an unknown subcommand — and an unmarked line is in every version the page's `cli` range covers.
 
 ```
 context <file> [--highlight <text>]... [--depth <n>] [--full-text] [--json]
@@ -112,7 +112,7 @@ mind collapse-all <file>  # Since: 2.5.0
 mind expand-to-depth <file> --depth <n>  # Since: 2.5.0
 mind expand-to-node <file> --node-id <id>  # Since: 2.5.0
 validate <file>
-export image <file> <out.png>
+export image <file> <out.png>  # Since: 2.3.0
 create <file> --title <title>
 node set-side <file> --node-id <id> --side left|right
 node set-style <file> --node-id <id> --font-size <n>
