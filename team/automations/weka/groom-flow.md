@@ -87,7 +87,8 @@ settle 是 `SOUL.settle.md` 定义的一次性 agent——不是看板上的 pro
 全量拉 open 的 grooming issue，每条三选一：
 
 - 事实清楚、方案明确 → 汇成一张聚合 issue（`weka` + assign `zzgbot`），cody 一个 PR 做掉；
-  已并的补丁单摘掉 `grooming`，等那个 PR 合并时 `Closes` 关掉。
+  已并的补丁单摘掉 `grooming`，它们的编号由那个实现 PR 的正文第一行列出（连同聚合 issue 自己的编号），
+  到 PR 合并时才关闭。
 - 无须处理（过期 / 被后续 PR 覆盖 / 重复 / 不成立）→ 直接 close，comment 一句为什么。
 - 要 owner 拍板 → comment 请 owner 决定，然后摘掉 `grooming` 交给他手动，settle 不再管。
 
@@ -98,7 +99,8 @@ settle 过完手的 open issue 一律摘掉 `grooming`，所以
 触发链路完全由仓库文件驱动：`SOUL.settle.md` 是 settle 的唯一指令源，webhook 里
 `_fire_settle` 用 `hermes -p default chat --query-file SOUL.settle.md --oneshot`
 把它拉起来。换一台机器，只要仓库在、hermes 装好，settle 就能跑，没有任何主机侧手工状态；
-`settle_window_seconds` 是 `config.json` 里唯一与 settle 相关的键（可选，缺省 600）。
+`settle_window_seconds` 是 `config.json` 里唯一的 settle 专属键（可选，缺省 600）；队列用哪个
+标签由 `groom_label` 决定，那个键与 scout 共用。
 
 每条补丁单是轻量的四节——`## 缺什么` / `## 在哪` / `## 怎么改` / `## 从哪来`——完整写法见
 `SOUL.scout.md` 的「grooming issue 的格式」。
@@ -143,7 +145,7 @@ settle 过完手的 open issue 一律摘掉 `grooming`，所以
 2. 重启 `github-webhook.service` 让新逻辑生效。
 
 settle 不需要单独上线：触发逻辑在 `github-webhook.py` 里，指令在 `SOUL.settle.md` 里，都随仓库
-deploy；唯一可调的键是 `config.json` 的 `settle_window_seconds`（缺省 600 秒，不填也正常跑）。
+deploy；唯一的 settle 专属键是 `config.json` 的 `settle_window_seconds`（缺省 600 秒，不填也正常跑）。
 
 ## 已知边界
 

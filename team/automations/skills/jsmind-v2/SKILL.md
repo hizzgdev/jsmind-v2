@@ -203,7 +203,7 @@ catches every session: `skills/**` and `team/**` are not `docs` (which means
 table for the type. A mislabeled type becomes a false release-note entry, since `notes.mjs` groups by the
 prefix.
 
-**An issue title is the same artefact as a PR title: English `<type>(<scope>): <subject>`, with no CJK characters — not even a Chinese term quoted for contrast — and the body follows the input language.** `AGENTS.md` names only the PR title and the commit message, so the rule does not fire when the
+**An issue title is the same artefact as a PR title: English `<type>(<scope>): <subject>`, with no CJK characters — not even a Chinese term quoted for contrast — and the body follows the input language.** The single source for that language rule is `team/conventions/branch-and-pr.md`, and its title rule names only the PR title and the commit message, so the rule does not fire when the
 thing being created is an issue — and every issue title in this repo is already English, which is what makes
 a Chinese one read as a lapse rather than a choice. The language of the body never decides the title's
 language, and a term under discussion belongs in the body: the title says in English what the disagreement
