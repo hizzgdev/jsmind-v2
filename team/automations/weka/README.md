@@ -138,7 +138,7 @@ scout 一轮做的事：
 两个容易漏的点：
 
 - **评论里不许出现完整 PR 链接。** 不只是 webhook，scout 自己在卡评论里汇报时也不行——一条链接就能把后面所有 PR 卡住。
-- 它只 assign 给 `hizzgdev`，**不 assign 给 `zzgbot`**——转交永远是人的动作。
+- 它只 assign 给 `hizzgdev`，**不 assign 给 `zzgbot`**；批量转交由 settle 做，见下方对话循环。
 
 **一卡一轮。** 卡上编号处理完就 `kanban_complete`，summary 写清覆盖了哪几个 PR、写了哪几条 issue。
 
