@@ -54,9 +54,9 @@ jm-mws4xrqq       Mars {side=left}
 | move X under Y | `mind move map.json --node-id <id> --parent-id <id> [--position <n>]` |
 | a first-level branch on the other side | `node set-side map.json --node-id <id> --side left\|right` |
 | collapse or expand X | `node set-folded map.json --node-id <id> --folded true\|false` |
-| collapse or expand the whole map | `mind collapse-all map.json` / `mind expand-all map.json` |
-| expand to depth N | `mind expand-to-depth map.json --depth <n>` |
-| expand a node and its ancestors | `mind expand-to-node map.json --node-id <id>` |
+| collapse or expand the whole map | `mind collapse-all map.json` / `mind expand-all map.json` (Since: 2.5.0) |
+| expand to depth N | `mind expand-to-depth map.json --depth <n>` (Since: 2.5.0) |
+| expand a node and its ancestors | `mind expand-to-node map.json --node-id <id>` (Since: 2.5.0) |
 | delete X | `mind remove-node map.json --node-id <id>` |
 | colour one node | `node set-style map.json --node-id <id> --tone <tone>` |
 | restyle the whole map | `mind set-style map.json --default-tone <tone>` |
@@ -107,10 +107,10 @@ mind set-style <file> --default-tone <tone>
 node set-style <file> --node-id <id> --tone <name>
 node set-style <file> --node-id <id> --background <css-colour>
 node set-folded <file> --node-id <id> --folded true|false
-mind expand-all <file>
-mind collapse-all <file>
-mind expand-to-depth <file> --depth <n>
-mind expand-to-node <file> --node-id <id>
+mind expand-all <file>  # Since: 2.5.0
+mind collapse-all <file>  # Since: 2.5.0
+mind expand-to-depth <file> --depth <n>  # Since: 2.5.0
+mind expand-to-node <file> --node-id <id>  # Since: 2.5.0
 validate <file>
 export image <file> <out.png>
 create <file> --title <title>
