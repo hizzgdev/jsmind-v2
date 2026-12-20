@@ -197,11 +197,11 @@ Staged publishing, version bump rules, release notes and dist-tags: `team/operat
 The site ships with the Release, not with master; the preview site follows master on its own host: `team/operations/site-release.md`.
 
 
-The type table is `team/conventions/commit-types.md` — read it there, do not restate it here. The one case
-that file leaves implicit, and that catches every session: `skills/**` and `team/**` land as
-`team(<scope>)`, because they are neither `docs` (which means `docs/{zh,en}/guide|reference`) nor
-`feat`/`fix` (no `src/` file touches the shipped artifact). A mislabeled type becomes a false release-note
-entry, since `notes.mjs` groups by the prefix.
+The type table is `team/conventions/commit-types.md` — read it there, do not restate it here. The trap that
+catches every session: `skills/**` and `team/**` are not `docs` (which means
+`docs/{zh,en}/guide|reference`) nor `feat`/`fix` (no `src/` file touches the shipped artifact) — check the
+table for the type. A mislabeled type becomes a false release-note entry, since `notes.mjs` groups by the
+prefix.
 
 **An issue title is the same artefact as a PR title: English `<type>(<scope>): <subject>`, with no CJK characters — not even a Chinese term quoted for contrast — and the body follows the input language.** `AGENTS.md` names only the PR title and the commit message, so the rule does not fire when the
 thing being created is an issue — and every issue title in this repo is already English, which is what makes
