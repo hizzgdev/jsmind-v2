@@ -9,5 +9,6 @@
   "human_login": "hizzgdev",
   "bot_login": "zzgbot",
   "groom_board": null,
-  "groom_assignee": null
+  "groom_assignee": null,
+  "settle_window_seconds": 600
 }

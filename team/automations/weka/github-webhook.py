@@ -7,6 +7,7 @@ Kanban task without any LLM round-trip in between.
 
 Events handled:
 
+- issues (opened / labeled with the groom label)          -> arm the settle sweep
 - issues (opened / labeled / assigned)                    -> create an issue card
 - pull_request_review (submitted by the human, not an
   approval, on a PR whose latest card is done)            -> create a rework card
@@ -71,6 +72,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -172,6 +174,12 @@ class Weka:
         # traces — so it is resolved once and reused.
         local_gh = os.path.expanduser("~/.local/bin/gh")
         self.gh = shutil.which("gh") or (local_gh if os.path.exists(local_gh) else "")
+        # settle: debounced sweep of the grooming queue. `settle_window` (seconds)
+        # is the quiet period a burst of grooming issues must pass before one
+        # sweep runs; the sweep's instruction source is SOUL.settle.md, next to
+        # this script, so nothing else needs installing on a fresh host.
+        self.settle_window = int(config.get("settle_window_seconds") or 600)
+        self._settle_timer: threading.Timer | None = None
 
     # ---- hermes CLI helpers -------------------------------------------------
 
@@ -557,6 +565,53 @@ class Weka:
             else:
                 print(f"[OK] removed {label} from #{number}")
 
+    # ---- settle sweep -------------------------------------------------------
+
+    def _arm_settle(self) -> None:
+        """Debounce a grooming-issue burst and return at once.
+
+        Every grooming-label event pushes the sweep back `settle_window`; it
+        fires only after the queue goes quiet that long, so a scout that files
+        several follow-ups in one round collapses into one settle run. The
+        timer lives in this process only — a restart inside the window drops it,
+        but that costs one sweep's freshness, never an issue: the sweep is a
+        full `gh issue list` pass, so the next grooming event sweeps everything
+        the dropped timer would have.
+        """
+        if self._settle_timer is not None:
+            self._settle_timer.cancel()
+        self._settle_timer = threading.Timer(self.settle_window, self._fire_settle)
+        self._settle_timer.daemon = True
+        self._settle_timer.start()
+
+    def _fire_settle(self) -> None:
+        """Run SOUL.settle.md as a one-shot agent, detached.
+
+        The instruction source is the repo file next to this script, so a fresh
+        host needs nothing else installed for settle to work — no cron job, no
+        per-host registration. `--quiet --oneshot` runs one agent turn and
+        exits; the child inherits stdout/stderr, which under the systemd unit is
+        the journal.
+        """
+        soul = os.path.join(HERE, "SOUL.settle.md")
+        if not os.path.exists(soul):
+            print("[WARN] settle sweep not run: SOUL.settle.md missing", file=sys.stderr)
+            return
+        try:
+            subprocess.Popen(
+                [
+                    self.hermes_bin, "-p", "default", "chat",
+                    "--query-file", soul, "--in", REPO_ROOT,
+                    "--oneshot", "--quiet",
+                ],
+                stdin=subprocess.DEVNULL,
+                start_new_session=True,
+                close_fds=True,
+            )
+            print("[OK] settle sweep triggered", file=sys.stderr)
+        except OSError as exc:
+            print(f"[WARN] settle sweep not triggered: {exc}", file=sys.stderr)
+
     # ---- event handlers -----------------------------------------------------
 
     def handle_issue(self, payload: dict) -> None:
@@ -575,6 +630,12 @@ class Weka:
 
         if action not in ("opened", "labeled", "assigned"):
             return
+        # A grooming follow-up entered the queue: arm the settle sweep. Checked
+        # before the weka-label gate so a scout-filed issue (grooming, no weka)
+        # refreshes the sweep, and the sweep covers the whole queue, not one
+        # issue.
+        if action in ("opened", "labeled") and self.groom_label in label_names:
+            self._arm_settle()
         if self.label not in label_names:
             return
 
