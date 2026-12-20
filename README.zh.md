@@ -73,7 +73,7 @@ tmp/hello.png: 2400x1600 (85.0 KB)
 
 ## 开发
 
-如何改这个仓库（环境、目录、分支与 PR 约定、常用命令）见 [`AGENTS.md`](AGENTS.md)。
+如何改这个仓库：入口见 [`AGENTS.md`](AGENTS.md)，它按情况路由到对应文档。环境、目录与常用命令在 [`team/development/dev-environment.md`](team/development/dev-environment.md)，分支与 PR 约定在 [`team/conventions/branch-and-pr.md`](team/conventions/branch-and-pr.md)。
 
 ## 开源协议
 

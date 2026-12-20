@@ -384,7 +384,7 @@ jsmind export image <file> <out.png> [--width N] [--height N] [--scale N] [--typ
 jsmind export html <file> [out.html] [--title <text>] [--json]
 ```
 
-**`export` 是一个组，第一个位置参数是产出种类。** 目前有两种：`image`（`--type` 才是编码：png / jpeg / webp）和 `html`（`Since: 2.3.0`）；种类词不可省略，裸写 `jsmind export <file> <out.png>` 是用法错误（退出码 2），不会猜成 `image`。每种有独立的选项白名单，所以 `--title` 只在 `html` 上合法。
+**`export` 是一个组，第一个位置参数是产出种类（`Since: 2.3.0`）。** 目前有两种：`image`（`--type` 才是编码：png / jpeg / webp）和 `html`（`Since: 2.3.0`）；种类词不可省略，裸写 `jsmind export <file> <out.png>` 是用法错误（退出码 2），不会猜成 `image`。每种有独立的选项白名单，所以 `--title` 只在 `html` 上合法。
 
 **出图需要浏览器，所以 `image` 不是纯数据命令。** 早期设计里这个位置留给 `render`，只打印布局调试信息；真要出图就得有渲染引擎，改名成 `export` 以对齐它的实际职责，也和 JS API 的 `exportImage()` 一致。
 
