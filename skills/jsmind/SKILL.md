@@ -97,7 +97,7 @@ Open the png and score each pass or fail. "Looks fine" is not a pass.
 
 ## Commands you are most likely to forget
 
-One list, most-used first. Every line names a command the CLI in this repository really has; do not retype one from memory if it is not here. A line ending in `Since: <version>` needs that version or newer — below it the command is an unknown subcommand — and an unmarked line is in every version the page's `cli` range covers.
+One list, most-used first. Every line names a command the CLI in this repository really has; do not retype one from memory if it is not here. An unmarked line is in every version the page's `cli` range covers. A line ending in `Since: <version>` needs that version or newer, and on an older CLI it exits 2 — either with `Unknown mind subcommand` for a subcommand that did not exist yet, or with `Unexpected arguments` for a kind word added later to a command that already existed. Check `jsmind --version` before reaching for one.
 
 ```
 context <file> [--highlight <text>]... [--depth <n>] [--full-text] [--json]
