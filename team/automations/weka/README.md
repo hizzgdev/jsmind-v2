@@ -477,7 +477,7 @@ systemctl --user daemon-reload
 systemctl --user enable --now github-webhook.service
 ```
 
-**groom 那一支要两个键才启用**：`config.json` 里的 `groom_board`（board slug）和 `groom_assignee`（profile 名）。`config.example.json` 里两个都是 `null`，意思是"这条分支关着"——指派给 `hizzgdev` 的 issue 上的评论此时只会在 issue 上留一句说明。scout 那张卡就位之后填成 `"groom_board": "groom"`、`"groom_assignee": "scout"`，重启服务即生效。填了 board slug 但那个 board 还不存在时，issue 侧建卡失败会在 issue 上留痕、PR 侧会在 PR 上留痕（不会静默）。另外 `SOUL.scout.md` 要拷进 `~/.hermes/profiles/scout/SOUL.md`，和下面 cody / reed 那两份一起。settle 不需要额外的启用键：它跟着 `grooming` 标签走，唯一的配置项 `settle_window_seconds` 可选、缺省 600，不填也正常跑。
+**groom 那一支要两个键才启用**：`config.json` 里的 `groom_board`（board slug）和 `groom_assignee`（profile 名）。`config.example.json` 里两个都是 `null`，意思是"这条分支关着"——指派给 `hizzgdev` 的 issue 上的评论此时只会在 issue 上留一句说明。scout 那张卡就位之后填成 `"groom_board": "groom"`、`"groom_assignee": "scout"`，重启服务即生效。填了 board slug 但那个 board 还不存在时，issue 侧建卡失败会在 issue 上留痕、PR 侧会在 PR 上留痕（不会静默）。另外 `SOUL.scout.md` 要拷进 `~/.hermes/profiles/scout/SOUL.md`，和下面 cody / reed 那两份一起。settle 不需要额外的启用键：它跟着 `grooming` 标签走，唯一的 settle 专属键 `settle_window_seconds` 可选、缺省 600，不填也正常跑（队列用哪个标签由 `groom_label` 决定，那个键与 scout 共用）。
 
 **改了 `github-webhook.py` 或 `config.json` 之后，主 checkout 要先拉代码再重启，否则跑的还是旧代码。** `ExecStart` 直接指向主 checkout 里那份脚本，`Restart=always` 只在进程退出时重启，不会因为文件变了就重载——和 gateway、nginx 一样，改完不重启就是静默不生效：
 

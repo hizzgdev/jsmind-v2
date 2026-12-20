@@ -99,7 +99,8 @@ settle 过完手的 open issue 一律摘掉 `grooming`，所以
 触发链路完全由仓库文件驱动：`SOUL.settle.md` 是 settle 的唯一指令源，webhook 里
 `_fire_settle` 用 `hermes -p default chat --query-file SOUL.settle.md --oneshot`
 把它拉起来。换一台机器，只要仓库在、hermes 装好，settle 就能跑，没有任何主机侧手工状态；
-`settle_window_seconds` 是 `config.json` 里唯一与 settle 相关的键（可选，缺省 600）。
+`settle_window_seconds` 是 `config.json` 里唯一的 settle 专属键（可选，缺省 600）；队列用哪个
+标签由 `groom_label` 决定，那个键与 scout 共用。
 
 每条补丁单是轻量的四节——`## 缺什么` / `## 在哪` / `## 怎么改` / `## 从哪来`——完整写法见
 `SOUL.scout.md` 的「grooming issue 的格式」。
@@ -144,7 +145,7 @@ settle 过完手的 open issue 一律摘掉 `grooming`，所以
 2. 重启 `github-webhook.service` 让新逻辑生效。
 
 settle 不需要单独上线：触发逻辑在 `github-webhook.py` 里，指令在 `SOUL.settle.md` 里，都随仓库
-deploy；唯一可调的键是 `config.json` 的 `settle_window_seconds`（缺省 600 秒，不填也正常跑）。
+deploy；唯一的 settle 专属键是 `config.json` 的 `settle_window_seconds`（缺省 600 秒，不填也正常跑）。
 
 ## 已知边界
 
