@@ -21,6 +21,9 @@ docs/
 │   ├── v2-data-format.md           # 磁盘格式（schema、校验规则、错误码）
 │   └── v2-cli.md                   # CLI 命令结构、退出码契约
 └── images/
+    ├── design/                     # 设计说明的示意图：手写 SVG，文件本身就是源文件
+    │   ├── layering.svg
+    │   └── change-flow.svg
     └── layout/                     # 布局相关的示意图（ProcessOn 源文件）
         ├── README.md
         ├── box-model.png
@@ -67,4 +70,8 @@ docs/
 
 ## 示意图
 
-布局相关的示意图在 [`images/layout/`](images/layout/)。源文件在 [ProcessOn](https://www.processon.com/diagraming/6959b6e33304bb1f4157446d)。
+图分两组，出处和维护方式不同。
+
+- 设计说明用的图在 [`images/design/`](images/design/)：`layering.svg` 是分层示意，`change-flow.svg` 是一次模型变更如何走到屏幕。
+  这两张是手写 SVG，`images/design/` 下的文件本身就是源文件，改图直接改 SVG，不必回到别的工具再导出。
+- 布局用的图在 [`images/layout/`](images/layout/)：ProcessOn 源文件导出的 PNG，改图回 [ProcessOn](https://www.processon.com/diagraming/6959b6e33304bb1f4157446d) 改，再导出同名 PNG 覆盖。
