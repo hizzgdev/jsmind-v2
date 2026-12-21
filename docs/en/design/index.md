@@ -21,6 +21,12 @@ serialization JSON/FreeMind read and write, validator (22 error codes)
 model       JmMind / JmNode / JmEdge / JmNodeContent / style / theme type system
 ```
 
+Of these, data / layout / view are the three core layers; jsmind / commander / coordinator form the application layer wrapped around them:
+
+![Layering: application facade and commands around the data / layout / view core](../../images/design/layering.svg)
+
+`JsMind` is only the facade: `create()` builds and holds every object. The work is done by the coordinator and commander, plus the data / layout / view layers.
+
 ## 2. Data flow
 
 ### Agent path (file → command line)
@@ -55,6 +61,10 @@ The application layer has two channels into the view. The test is whether the op
 Caller → JmCommander → JmViewHandle → JmView      (commands: export, pan/zoom)
 Model change → JmMindChangeCoordinator → JmView    (reactions: node add / remove / edit)
 ```
+
+Unpacked, the second channel is how one model change reaches the screen:
+
+![Change flow: coordinator drives measure, calculate and settle; commander commands bypass the model](../../images/design/change-flow.svg)
 
 **Operations that change the model must use the second channel.** Folding, moving, changing text, changing style — the data is the source of truth, and the view is a projection. Putting model changes through Commander would create a second write path, and that path would diverge from the one agents take through the CLI.
 
