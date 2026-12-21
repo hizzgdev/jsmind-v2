@@ -22,15 +22,7 @@ docs/
 │   └── v2-cli.md                   # CLI 命令结构、退出码契约
 └── images/
     ├── design/                     # 设计说明的示意图：手写 SVG，文件本身就是源文件
-    │   ├── layering.svg
-    │   └── change-flow.svg
     └── layout/                     # 布局相关的示意图（ProcessOn 源文件）
-        ├── README.md
-        ├── box-model.png
-        ├── box-model-node.png
-        ├── box-model-compose.png
-        ├── coordinates.png
-        └── coordinates-node.png
 ```
 
 ## 指南
