@@ -23,7 +23,7 @@ model       JmMind / JmNode / JmEdge / JmNodeContent / style / theme 类型体�
 
 其中 data / layout / view 是三层核心，jsmind / commander / coordinator 是包裹在外的一层：
 
-![Layering: application facade and commands around the data / layout / view core](../../images/design/layering.svg)
+![分层：应用门面包住 data / layout / view 三层核心](../../images/design/layering.svg)
 
 `JsMind` 只是门面，`create()` 装配出全部对象；真正干活的是 coordinator 和 commander，加上 data / layout / view 三层。
 
@@ -64,7 +64,7 @@ JmCommander.exportImage() → JmViewHandle.capture()
 
 把第二次的流动拆开看，就是一次模型变更如何走到屏幕：
 
-![Change flow: coordinator drives measure, calculate and settle; commander commands bypass the model](../../images/design/change-flow.svg)
+![变更流动：coordinator 驱动 measure → calculate → settle，commander 命令绕过模型](../../images/design/change-flow.svg)
 
 **改模型的必须走第二条。** 折叠、移动、改文字、改样式——数据是真相，视图是投影。把模型变更塞进 Commander 会产生第二条修改入口，和 AI 走 CLI 的路径分叉。
 
