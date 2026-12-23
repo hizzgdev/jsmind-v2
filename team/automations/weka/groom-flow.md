@@ -109,6 +109,23 @@ settle 过完手的 open issue 一律摘掉 `grooming`，所以
 一行两行的修补走它，`Goals / Non-Goals`、`Do Not Change` 会写成凑数的废话，反而稀释了真正有用的两节。
 补丁单的核心只有两件事：落在哪个 `file:line`，以及从哪个 PR 来。
 
+### 4. 空闲时：propose 提议 backlog
+
+队列全空（没有 open issue、没有在途 PR、kanban 上没有 running/review 的卡）时，一个每天
+一次的 cron 触发提议器。它从 `team/development/`（milestones.md / roadmap.md）里挖
+「现在可做、还没被做」的候选，挑最值得的一个，建成 proposal issue 找 owner 确认。
+
+触发零成本：cron 先跑 `propose-route.py`（`--no-agent`，不起 agent），脚本判定三个信号——
+`gh issue list open` 为空、`gh pr list open` 为空、kanban 无 running/review 卡。任一不满足
+就静默退出，一分 token 不花；三样都空才 spawn 提议器。
+
+proposal issue 带 `proposal` label、assign 给 owner、不带 `weka`——是提案，不是派活。
+proposal 被否，owner 在 milestone 里删掉对应项，提议器下次就挖不到；proposal 还挂着（open）
+或转成了实现（weka），open issue 就不再为空，cron 不触发。三条路闭环，不靠专用记忆防重复。
+
+提议器的指令是 `SOUL.propose.md`，由 `propose-route.py` 用
+`hermes -p default chat --query-file SOUL.propose.md --oneshot` 拉起来。
+
 ## 部件职责
 
 | 部件 | 职责 | 触发 |
@@ -116,11 +133,12 @@ settle 过完手的 open issue 一律摘掉 `grooming`，所以
 | `github-webhook.py` | 把 PR 编号并进 ready 卡的批次清单；grooming 事件 arm settle 防抖 | PR merged / grooming label 加上 |
 | `SOUL.scout.md` | 逐个编号对账，写 grooming issue | 卡被 dispatcher spawn |
 | `SOUL.settle.md` | 全量拉 grooming 队列，三选一收尾（并聚合 / 关无须 / 留拍板） | 防抖安静满 `settle_window_seconds` |
-| owner | 处理 settle 留下的「要拍板」补丁单；决定下一步做什么功能 | 需要时 |
+| `propose-route.py` + `SOUL.propose.md` | 队列全空时从 backlog 挖一个候选，建 proposal issue | cron 每天一次且三信号全空 |
+| owner | 处理 settle 留下的「要拍板」补丁单；给 proposal 拍板；决定下一步做什么功能 | 需要时 |
 
 ## 这套流程刻意不做的事
 
-- **不做规划。** 仓库的新功能任务不再由 scout 生成。想要什么，自己开 issue。
+- **不做规划决策。** 仓库「下一步做什么」仍由 owner 定。propose 只从 backlog 提候选、不拍板；proposal 做不做，owner 在 issue 上定。
 - **合并不靠 owner 手工攒批。** settle 自动把能并的补丁单汇成聚合 issue；拿不准的（要拍板 / 不适并）留给 owner 手动，见第 3 节。
 - **不加标签游标。** 待处理集合 = ready 卡上的批次清单，不需要额外的 PR 标签来记「算没算过」。
 - **不加数量上限。** 批次只累积「卡在 ready 排队」期间的合并 PR。实测 PR 关闭（含未合并，是批次量的上界）最密 7 个/小时，
@@ -136,6 +154,7 @@ settle 过完手的 open issue 一律摘掉 `grooming`，所以
 | 卡建了但不跑 | `task_events` 里的 `respawn_guarded` 原因；四个 guard 见 skill `kanban-card-stall-triage` |
 | scout 跑完没写 issue | 卡 summary；它是不是判成「没有尾巴」——那也可能是判断失误 |
 | grooming issue 没人收尾 | `gh issue list --state open --label grooming` 就是待 settle 的队列；settle 跑没跑看 webhook journal 的 `settle sweep` 行 |
+| 提议器没起 / 没建 proposal | cron 是 `hermes cron list` 里的 `propose`；脚本日志看 `hermes cron runs`；有 issue/PR/卡在途时静默是正常，真空闲才算问题 |
 
 ## 上线前的两件手工事
 
@@ -146,6 +165,15 @@ settle 过完手的 open issue 一律摘掉 `grooming`，所以
 
 settle 不需要单独上线：触发逻辑在 `github-webhook.py` 里，指令在 `SOUL.settle.md` 里，都随仓库
 deploy；唯一的 settle 专属键是 `config.json` 的 `settle_window_seconds`（缺省 600 秒，不填也正常跑）。
+
+propose 要三件手工事（都是主机侧，照着做即可恢复）：
+
+1. 建 label：`gh label create proposal --color 7057ff`。
+2. 把预检脚本拷进 cron 的 scripts 目录（cron `--script` 只认 `~/.hermes/scripts/` 下的真实文件，不能软链）：
+   `cp team/automations/weka/propose-route.py ~/.hermes/scripts/propose-route.py`。
+3. 建 cron：`hermes cron create '30 1 * * *' --name propose --no-agent --script propose-route.py --deliver local`。
+
+脚本源码在仓库（`propose-route.py`），`~/.hermes/scripts/` 那份是 deploy 副本，更新时从 master 重新拷。
 
 ## 已知边界
 
