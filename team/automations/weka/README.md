@@ -28,6 +28,8 @@ weka 是 jsMind-V2 的一套自动化开发流程：GitHub 上带 `weka` 标签�
 | `SOUL.reed.md` | Reed（审查者）的行为规范 |
 | `SOUL.scout.md` | Scout（PR 对账者）的行为规范 |
 | `SOUL.settle.md` | Settle（grooming 队列收尾者）的行为规范；`grooming` 事件把触发时刻往后推，队列安静满 `settle_window_seconds` 后跑一次 |
+| `SOUL.propose.md` | 提议器的一次性指令：从 backlog 挖候选、建 proposal issue；队列全空时被 `propose-route.py` 拉起 |
+| `propose-route.py` | `--no-agent` 日检：open issue / open PR / 看板 running·review 卡三信号全空才 spawn 提议器，任一不满足就静默退出；上线前的三件主机侧手工事见 `groom-flow.md` 第 4 节 |
 | `groom-flow.md` | PR 对账流程：批次怎么进、为什么评论里不写链接、哪些事刻意不做 |
 
 ## 流程全景
@@ -52,6 +54,8 @@ GitHub Issue（weka 标签 + 指派 zzgbot）
        → 队列安静满 settle_window_seconds → settle 收尾：可并的汇成聚合 issue 指派 zzgbot / 无须处理的关掉并留 why / 要拍板的留 owner（细节见 groom-flow.md 第 3 节）
        → 你在 issue 上评论 → webhook 建新的 scout 卡 → 下一轮
        → 聚合 issue 指派 zzgbot 之后回到上面的开发流程
+  → 队列全空（无 open issue、无 open PR、看板无 running/review 卡）时：
+       → propose cron（每天一次）→ propose-route.py 复检三信号 → spawn 提议器 → 建 proposal issue 找 owner 确认
 ```
 
 任何时刻人在 weka 的 issue / PR 上留言，都是同一条路进来：有 open 卡就追加到那张卡（`ready` / `running` / `review` / `blocked` 四种状态各自能读到；本流程这块板上的 `blocked` 卡收到新的一条人评就由 webhook 自动 unblock，另一块板上的卡（scout 的 groom 卡）仍要人 unblock），没有卡才按指派分流（实现 / groom），两个指派都不在就在 issue 上留一句说明。详见「触发规则」与「评论如何到达正在干活的人」。
@@ -231,7 +235,7 @@ journal 只有运维能看，提要求的人只看得见 GitHub。所以保留�
 
 cody 与 reed 的 SOUL 只写「做什么、按什么顺序」，状态机的理由和边界在这一节。改规则时改这里，SOUL 里只留动作。
 
-**过程标签不是 SOUL 的动作。** `weka-queue` / `weka-working` / `weka-reviewing` / `weka-blocked` 这四个标签由 `labels.py` 按卡的 `(status, assignee)` 算出来，读一遍对象上的现状、只写差异；触发源是看板自己的事件表 `task_events`——每条真实的状态转换都记在那里，谁写的都算（`kanban_*` 工具、dispatcher、webhook 的 `hermes kanban create`）。没有定时器，两只 SOUL 里也已经没有任何一条打标签的命令：模型忘了打、或者打错一个，都不再能让 GitHub 上的标签和看板对不上。`weka` 不归它管，见下面那张表。
+**过程标签不是 SOUL 的动作。** `weka-queue` / `weka-working` / `weka-reviewing` / `weka-blocked` 这四个标签由 `labels.py` 按卡的 `(status, assignee)` 算出来，读一遍对象上的现状、只写差异；触发源是看板自己的事件表 `task_events`——每条真实的状态转换都记在那里，谁写的都算（`kanban_*` 工具、dispatcher、webhook 的 `hermes kanban create`）。标签对账本身没有轮询定时器（`labels.py` 是事件驱动的），两只 SOUL 里也已经没有任何一条打标签的命令：模型忘了打、或者打错一个，都不再能让 GitHub 上的标签和看板对不上。`weka` 不归它管，见下面那张表。
 
 | 标签 | 打在哪 | 谁打 | 用途 |
 | --- | --- | --- | --- |
