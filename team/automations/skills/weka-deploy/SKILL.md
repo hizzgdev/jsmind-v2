@@ -35,12 +35,13 @@ is answered by a hash: **does the live file equal master's file, yes or no.**
 | `team/automations/skills/weka-deploy/SKILL.md` | `~/.hermes/skills/devops/weka-deploy/SKILL.md` — the default home, not a profile | overwrite from master, verify hash against `git show master:…` |
 | `team/automations/skills/jsmind-v2/` — SKILL.md + `references/` + `scripts/` | `~/.hermes/skills/software-development/jsmind-v2/` — the default home | remove the live directory, then copy the whole thing from master; verify the SKILL.md hash against `git show master:…` |
 | `team/automations/weka/github-webhook.py`, `github-webhook.service` | the clone the systemd user unit points at | restart the unit, verify it started now |
+| `team/automations/weka/propose-route.py` | `~/.hermes/scripts/propose-route.py`, plus the `propose` cron job and the `proposal` label | copy the script, verify hash; then ensure the cron job and the label exist (step 4b) |
 | `hooks:` in `~/.hermes/profiles/<p>/config.yaml` + `<p>/shell-hooks-allowlist.json`, and in `~/.hermes/config.yaml` + `~/.hermes/shell-hooks-allowlist.json` | not in this repo | write the two blocks of step 8 verbatim (worker profiles: `post_tool_call` + `kanban_task_completed` + `kanban_task_blocked` + the `pre_tool_call` fence; default profile: the three lifecycle events), then `hooks doctor` four times |
 | `~/.hermes/config.yaml` → `kanban:` | not in this repo | out of scope — a human edits it, gateway restart |
 | `README.md`, other `*.md` | nothing to install | — |
 
-Six rows have a live counterpart and are reset on every run, whether or not it changed: SOUL, the profile
-skills, the two default-home skills, the webhook, and the `hooks:` block. The hooks row is the one that is
+Seven rows have a live counterpart and are reset on every run, whether or not it changed: SOUL, the profile
+skills, the two default-home skills, the webhook, the propose router (script + cron + label), and the `hooks:` block. The hooks row is the one that is
 **written, not copied** — no file in this repo holds it, so a profile missing the block is a failed deploy
 rather than a skipped step.
 
@@ -151,6 +152,40 @@ file this session loaded) is bounded like any copy — the instructions were loa
 new bytes to disk changes nothing for the run in progress and takes effect on the next deploy. That is why
 the hash check can only ever prove the on-disk copy equals master; it cannot say which version this session
 is following, because that was fixed at session start, before step 1.
+
+### 4b. Propose router: script copy, cron, label
+
+The backlog proposer is the one artifact with host-side state the clone does not hold — a daily cron job
+and a GitHub label — so it is bootstrapped here, not implied by any copy above.
+
+Script — a real copy, not a symlink (`cron --script` refuses symlinks and any path outside
+`~/.hermes/scripts/`). Overwrite and verify like the skills:
+
+```bash
+cp team/automations/weka/propose-route.py ~/.hermes/scripts/propose-route.py
+md5sum team/automations/weka/propose-route.py ~/.hermes/scripts/propose-route.py
+```
+
+Cron — idempotent ensure; missing means create, present means check the schedule and `--script` flags:
+
+```bash
+hermes cron list | grep -q 'Name: *propose' \
+  || hermes cron create '30 1 * * *' --name propose --no-agent --script propose-route.py --deliver local
+```
+
+The flags are the fence that keeps every tick at zero token cost — `--no-agent --script propose-route.py`
+means the pre-check script is the whole job: it exits silently unless the queue is fully idle, then spawns
+the proposer. A job created with an agent prompt instead re-runs the pre-check as an LLM turn every tick.
+
+Label — idempotent ensure:
+
+```bash
+gh label list --json name -q '.[].name' | grep -qx proposal \
+  || gh label create proposal --description "backlog 提案：propose 例程创建，等 owner 拍板，不触发实现" --color 7057ff
+```
+
+`propose-route.py` locates the repo by the standing clone path `~/repos/jsmind-v2`; a host that clones
+elsewhere edits that one line inside the script (and only that line) before the copy.
 
 ### 5. Restart the webhook
 
