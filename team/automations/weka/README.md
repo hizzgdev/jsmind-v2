@@ -29,7 +29,7 @@ weka 是 jsMind-V2 的一套自动化开发流程：GitHub 上带 `weka` 标签�
 | `SOUL.scout.md` | Scout（PR 对账者）的行为规范 |
 | `SOUL.settle.md` | Settle（grooming 队列收尾者）的行为规范；`grooming` 事件把触发时刻往后推，队列安静满 `settle_window_seconds` 后跑一次 |
 | `SOUL.propose.md` | 提议器的一次性指令：从 backlog 挖候选、建 proposal issue；队列全空时被 `propose-route.py` 拉起 |
-| `propose-route.py` | `--no-agent` 日检：open issue / open PR / 看板 running·review 卡三信号全空才 spawn 提议器，任一不满足就静默退出；上线前的三件主机侧手工事见 `groom-flow.md` 第 4 节 |
+| `propose-route.py` | `--no-agent` 日检：open issue / open PR / 看板 running·review 卡三信号全空才 spawn 提议器，任一不满足就静默退出；上线前的三件主机侧手工事见 `groom-flow.md`「上线前的手工事」，机制说明见第 4 节 |
 | `groom-flow.md` | PR 对账流程：批次怎么进、为什么评论里不写链接、哪些事刻意不做 |
 
 ## 流程全景
