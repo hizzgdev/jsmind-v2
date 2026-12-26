@@ -8,7 +8,7 @@
 PR 合并时把编号塞进一张还没开跑的卡；scout 起来后逐个编号对账，有尾巴就写一条 `grooming` issue；
 每条都带 `grooming` 标签，所以任何时候一次查询就能取出完整的待处理队列。
 
-没有定时任务、没有标签游标、没有时间窗、没有看门狗。所有状态都在 GitHub 和看板上，随时可重建。
+settle 与对账都不靠定时器；唯一的定时任务是队列全空时的 propose cron（第 4 节）。没有标签游标、没有时间窗、没有看门狗。所有状态都在 GitHub 和看板上，随时可重建。
 
 ## 为什么是现在这个形状
 
@@ -156,7 +156,7 @@ proposal 被否，owner 在 milestone 里删掉对应项，提议器下次就挖
 | grooming issue 没人收尾 | `gh issue list --state open --label grooming` 就是待 settle 的队列；settle 跑没跑看 webhook journal 的 `settle sweep` 行 |
 | 提议器没起 / 没建 proposal | cron 是 `hermes cron list` 里的 `propose`；脚本日志看 `hermes cron runs`；有 issue/PR/卡在途时静默是正常，真空闲才算问题 |
 
-## 上线前的两件手工事
+## 上线前的手工事
 
 1. 在仓库建一个 label：`grooming`。
    注意不要用 `weka-` 前缀——webhook 的 `strip_labels` 会在对象关闭时摘掉一切
