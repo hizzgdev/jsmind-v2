@@ -50,6 +50,7 @@ import {
     docsPageRedirectHtml,
     injectGtmHead,
     landingPageHtml,
+    LLMS_TXT_FILE,
     LOCAL_ICON_HREF_PREFIX,
     PUBLIC_DIR,
     renderSitePage,
@@ -499,6 +500,8 @@ const FIXTURE_SITE_PAGE = `<!DOCTYPE html>
 </html>
 `;
 
+const FIXTURE_LLMS_TXT = '# jsMind V2\n\n> Fixture index.\n';
+
 /**
  * A minimal repository tree for `assembleRootSite`: the bundle, the playground,
  * the page source under `site/` and the one copy of the icons under
@@ -520,6 +523,8 @@ function writeRootSiteFixture(dir: string, options: { skill?: boolean; page?: bo
         mkdirSync(join(dir, SITE_SRC_DIR), { recursive: true });
         writeFileSync(join(dir, SITE_SRC_DIR, SITE_INDEX_PAGE), FIXTURE_SITE_PAGE);
     }
+    mkdirSync(join(dir, SITE_SRC_DIR), { recursive: true });
+    writeFileSync(join(dir, SITE_SRC_DIR, LLMS_TXT_FILE), FIXTURE_LLMS_TXT);
     for (const name of SITE_ICON_FILES) {
         writeFileSync(join(dir, PUBLIC_DIR, name), `${name} from ${PUBLIC_DIR}\n`);
     }
@@ -1695,6 +1700,13 @@ describe('pages site assembly', () => {
                 readFileSync(join(dir, '_site', 'skills', 'jsmind', 'references', 'build-session.md'), 'utf8'),
                 'reference\n',
                 'the skill directory should be copied whole'
+            );
+            // llms.txt is the agent index at the site root. It is published as the
+            // source file itself, so an agent fetching /llms.txt reads what site/ holds.
+            assert.strictEqual(
+                readFileSync(join(dir, '_site', LLMS_TXT_FILE), 'utf8'),
+                FIXTURE_LLMS_TXT,
+                'llms.txt should be copied from site/ to the site root'
             );
         }
         finally {

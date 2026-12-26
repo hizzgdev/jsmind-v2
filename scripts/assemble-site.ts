@@ -221,6 +221,16 @@ export const SKILL_DIR = 'skills';
 export const SKILL_SITE_FILE = `${SKILL_DIR}/jsmind/SKILL.md`;
 
 /**
+ * The agent index published at the site root, `/llms.txt`.
+ *
+ * It is a source file in {@link SITE_SRC_DIR}, beside the front page, because
+ * the site root is assembled from that directory and not from a VitePress
+ * `public/` directory: `docs/public/` is copied into `_site/docs`, so a file
+ * placed there would be served at `/docs/llms.txt`.
+ */
+export const LLMS_TXT_FILE = 'llms.txt';
+
+/**
  * Source directory of the tutorials, a second VitePress site published at
  * `/tutorials/`.
  *
@@ -238,6 +248,7 @@ const SITE_FILES = [
     'jsmind.interact.umd.js',
     ...SITE_ICON_FILES,
     SKILL_SITE_FILE,
+    LLMS_TXT_FILE,
 ] as const;
 
 /**
@@ -401,6 +412,10 @@ export function assembleRootSite(root: string, siteDir: string): void {
     writeFileSync(join(siteDir, 'playground.html'), injectGtmHead(rewritePlayground(playground)));
 
     cpSync(join(root, SKILL_DIR), join(siteDir, SKILL_DIR), { recursive: true });
+
+    // Copied verbatim: llms.txt is Markdown an agent reads as it is, so there
+    // is nothing for the build to fill in.
+    copyFileSync(join(root, SITE_SRC_DIR, LLMS_TXT_FILE), join(siteDir, LLMS_TXT_FILE));
 
     // The example cards' thumbnails. The tutorials build renames these PNGs
     // with a content hash, so the front page cannot link the tutorials
