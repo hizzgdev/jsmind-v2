@@ -65,7 +65,7 @@
 
 改写之后还有一步 `injectGtmHead()`：在发布副本的 `</head>` 前插入 `GTM_HEAD_HTML`。容器不能写进 `example/playground.html` 的槽位——这个文件同时是 `npm run server` 的本地页面，槽位在本地会留成字面量；preview 下 `GTM_HEAD_HTML` 是空字符串，所以预览产物里没有 `gtm.js`，和首页、两个 VitePress 站是同一个开关。production 页面没有 `</head>` 时抛错停构建，而不是发一个不进统计的页面。
 
-图标只有 `docs/public/` 一份签入副本，bundle 取自 `dist/`，两者都由 `assembleRootSite()` 复制到站点根。`skills/` 整目录复制，因为 agent 要从站点取 `skills/jsmind/SKILL.md` 及其 references。
+图标只有 `docs/public/` 一份签入副本，bundle 取自 `dist/`，两者都由 `assembleRootSite()` 复制到站点根。`skills/` 整目录复制，因为 agent 要从站点取 `skills/jsmind/SKILL.md` 及其 references。`llms.txt` 原样复制自 `site/`，落站点根 `/llms.txt`——站点根由 `site/` 组装，而 `docs/public/` 会被复制到 `_site/docs`，放在那儿会变成 `/docs/llms.txt`。
 
 ## 测试钉住哪些元素
 

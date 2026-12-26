@@ -220,14 +220,7 @@ export const SKILL_DIR = 'skills';
 /** The one file inside {@link SKILL_DIR} that proves the copy happened. */
 export const SKILL_SITE_FILE = `${SKILL_DIR}/jsmind/SKILL.md`;
 
-/**
- * The agent index published at the site root, `/llms.txt`.
- *
- * It is a source file in {@link SITE_SRC_DIR}, beside the front page, because
- * the site root is assembled from that directory and not from a VitePress
- * `public/` directory: `docs/public/` is copied into `_site/docs`, so a file
- * placed there would be served at `/docs/llms.txt`.
- */
+/** The agent index copied verbatim from {@link SITE_SRC_DIR} to the site root. */
 export const LLMS_TXT_FILE = 'llms.txt';
 
 /**

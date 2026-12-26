@@ -31,7 +31,7 @@ jsmind-v2/
 ├── __tests__/      # 测试（node --test）
 ├── docs/           # 对外产品文档（architecture / features / requirements）
 ├── tutorials/      # 对外教程栏目（随文档站一起发布）
-├── site/           # 发布站点自有页面：首页与重定向模板
+├── site/           # 站点自有源文件：首页、重定向模板、llms.txt
 ├── team/           # 对内材料（详见 team/README.md）
 │   ├── conventions/  # 开发规范：提交类型、改仓库之前的判断、版本标注、CI 门
 │   ├── development/  # 技术文档与规划：milestones、roadmap、需求、设计决定
