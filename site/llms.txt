@@ -1,0 +1,27 @@
+# jsMind V2
+
+> jsMind V2 is a mind-map kernel for people and agents: people can view, edit, and export maps, and agents can create, read, and modify structured maps with the jsmind CLI. This site publishes the agent Skill, the CLI guide, the documentation, and the tutorials. The documentation and the tutorials are available in English and Chinese.
+
+## Skill
+
+- [jsmind Skill (SKILL.md)](https://developers.jsmind.online/skills/jsmind/SKILL.md): The skill file itself, published as Markdown. Guardrails and one recipe per action for drawing or editing a map with the jsmind CLI.
+- [Skill installation (INSTALL.md)](https://developers.jsmind.online/skills/jsmind/INSTALL.md): How to install the skill and the CLI.
+- [Skill guide (English)](https://developers.jsmind.online/docs/en/guide/skill): What the skill is for and how to install it.
+- [Skill guide (中文)](https://developers.jsmind.online/docs/zh/guide/skill): Skill 的用途和安装方式。
+
+## CLI
+
+- [CLI guide (English)](https://developers.jsmind.online/docs/en/guide/cli): Commands for creating, inspecting, changing, validating, and exporting maps.
+- [CLI guide (中文)](https://developers.jsmind.online/docs/zh/guide/cli): 创建、查看、修改、校验和导出导图的命令。
+
+## Docs
+
+- [Documentation](https://developers.jsmind.online/docs/): Documentation entry; opens the guide in the reader's language.
+- [Documentation (English)](https://developers.jsmind.online/docs/en/guide/): English guide.
+- [文档（中文）](https://developers.jsmind.online/docs/zh/guide/): 中文指南。
+
+## Tutorials
+
+- [Tutorials](https://developers.jsmind.online/tutorials/): Tutorials entry; opens the list in the reader's language.
+- [Tutorials (English)](https://developers.jsmind.online/tutorials/en/): English tutorial list.
+- [教程（中文）](https://developers.jsmind.online/tutorials/zh/): 中文教程列表。
