@@ -58,6 +58,25 @@ function stubRect(width: number, height: number): DOMRect {
     } as DOMRect;
 }
 
+/**
+ * Records unhandled promise rejections for the duration of a case.
+ *
+ * @returns The collected reasons, and the removal to call when the case is done.
+ */
+function trackUnhandledRejections(): { reasons: unknown[]; restore: () => void } {
+    const reasons: unknown[] = [];
+    const listener = (reason: unknown): void => {
+        reasons.push(reason);
+    };
+    process.on('unhandledRejection', listener);
+    return {
+        reasons,
+        restore: () => {
+            process.off('unhandledRejection', listener);
+        },
+    };
+}
+
 describe('JmHistoryManager', () => {
     before(() => {
         initDom();
@@ -698,6 +717,69 @@ describe('JmHistoryManager', () => {
             jm.close();
         } finally {
             DomUtility.measureElement = originalMeasureElement;
+        }
+    });
+
+    it('leaves no ghost node when an addition is undone before it is painted', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID);
+        const mind = createMind('Ghost add');
+        mind.addNode(JmNodeContent.createText('A'), { parentId: 'history_root' }, { nodeId: 'ghost_a' });
+        await jm.open(mind);
+        jm.historyManager.enable();
+        assert.strictEqual(paintedNodeCount(), 2);
+
+        const added = mind.addChildNode('Ghost', 'history_root');
+        assert.strictEqual(jm.historyManager.undo(), true, 'undo must apply before the queued add event lands');
+        assert.strictEqual(mind.findNodeById(added.id), null);
+
+        // Let the queued NodeAdded and NodeRemoved events and their relayout run.
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        assert.strictEqual(
+            viewRoot().querySelectorAll(`.jsmind-node[data-jm-node-id="${added.id}"]`).length,
+            0,
+            'an undone addition must not stay on the canvas'
+        );
+        assert.strictEqual(paintedNodeCount(), 2, 'the canvas must match the model');
+        jm.close();
+    });
+
+    it('handles a removal undone before the removal event is delivered', async () => {
+        const originalMeasureElement = DomUtility.measureElement;
+        DomUtility.measureElement = async (): Promise<DOMRect> => stubRect(60, 20);
+        const rejections = trackUnhandledRejections();
+        try {
+            const jm = await JsMind.create(JSMIND_CONTAINER_ID);
+            const mind = createMind('Immediate remove');
+            mind.addNode(JmNodeContent.createText('A'), { parentId: 'history_root' }, { nodeId: 'immediate_remove_a' });
+            mind.addNode(JmNodeContent.createText('A1'), { parentId: 'immediate_remove_a' }, { nodeId: 'immediate_remove_a1' });
+            mind.addNode(JmNodeContent.createText('B'), { parentId: 'history_root' }, { nodeId: 'immediate_remove_b' });
+            await jm.open(mind);
+            jm.historyManager.enable();
+
+            const beforeA = nodePosition('immediate_remove_a');
+            const beforeA1 = nodePosition('immediate_remove_a1');
+            assert.strictEqual(paintedNodeCount(), 4);
+
+            mind.removeNode('immediate_remove_a');
+            assert.strictEqual(jm.historyManager.undo(), true, 'undo must apply before the queued removal event lands');
+            assert.ok(mind.findNodeById('immediate_remove_a'));
+            assert.ok(mind.findNodeById('immediate_remove_a1'));
+
+            await waitFor(
+                () => paintedNodeCount() === 4
+                    && viewRoot().querySelectorAll('.jsmind-node[data-jm-node-id="immediate_remove_a"]').length === 1
+                    && viewRoot().querySelectorAll('.jsmind-node[data-jm-node-id="immediate_remove_a1"]').length === 1,
+                'the restored subtree to be painted while the removal event is in flight'
+            );
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            assert.deepStrictEqual(nodePosition('immediate_remove_a'), beforeA, 'restored node should be in its old place');
+            assert.deepStrictEqual(nodePosition('immediate_remove_a1'), beforeA1, 'restored child should be in its old place');
+            assert.strictEqual(paintedNodeCount(), 4);
+            assert.deepStrictEqual(rejections.reasons, [], 'an undone removal must not raise unhandled rejections');
+            jm.close();
+        } finally {
+            DomUtility.measureElement = originalMeasureElement;
+            rejections.restore();
         }
     });
 

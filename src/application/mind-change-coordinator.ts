@@ -252,6 +252,13 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         if (this.activeMind !== mind) {
             return;
         }
+        // The addition was undone before this event was delivered: the node is
+        // no longer in the map, so painting it would leave an element on the
+        // canvas that no later event removes. Compare objects, not ids: undoing
+        // and redoing in the same turn puts a new node under the same id.
+        if (mind._nodes[event.node.id] !== event.node) {
+            return;
+        }
         const added: JmNode[] = [];
         const collect = (node: JmNode): void => {
             added.push(node);
@@ -269,6 +276,12 @@ export class JmMindChangeCoordinator extends JmMindObserver {
             this.view.releaseNode(event.node);
             return;
         }
+        // The node was undone while the measurement was in flight: its element
+        // exists now, so it has to go the same way a close sends it.
+        if (mind._nodes[event.node.id] !== event.node) {
+            this.view.releaseNode(event.node);
+            return;
+        }
         this.arranger.calculate(mind);
         await this.view.settle(mind);
         if (this.arranger instanceof MindmapArranger) {
@@ -281,6 +294,15 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         // A map that is closed or replaced has already had its layers emptied,
         // so there is nothing left to release, and nothing to lay out.
         if (this.activeMind !== mind) {
+            return;
+        }
+        // The removal was undone before this event was delivered: the map has a
+        // node with this id again, and that node has not been measured yet.
+        // Release the old node's element, which is still on the canvas, and stop
+        // here - settling would reach the restored nodes before they have
+        // elements to place and throw in `placeNode`.
+        if (Object.prototype.hasOwnProperty.call(mind._nodes, event.node.id)) {
+            this.view.releaseNode(event.node);
             return;
         }
         // The model has already dropped the node and its subtree, so what was

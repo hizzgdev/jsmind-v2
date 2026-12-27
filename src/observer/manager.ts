@@ -91,7 +91,8 @@ export class JmObserverManager<T> {
      *
      * @remarks
      * This is an asynchronous method. Each observer is notified in a separate
-     * asynchronous operation.
+     * asynchronous operation, after the synchronous observers the manager holds
+     * internally have received the event.
      *
      * @param event - Events are defined by different observed objects, which
      * represent specific information about the changes.
