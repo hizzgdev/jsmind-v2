@@ -103,6 +103,13 @@ export class JmMind {
     /** @internal Internal ID generator for nodes and edges. */
     _idGenerator: SimpleIdGenerator;
 
+    /**
+     * The token shared by every event emitted by the public call in progress.
+     *
+     * @internal
+     */
+    private _changeBatch: object | null = null;
+
     /** @internal Dictionary of all nodes by ID. */
     _nodes: Record<string, JmNode>;
 
@@ -164,22 +171,24 @@ export class JmMind {
      * @throws {@link JsMindError} If the source or target node does not exist.
      */
     addEdge(sourceNodeId: string, targetNodeId: string, type: JmEdgeType, options?: EdgeCreationOptions): JmEdge {
-        // Validate nodes exist
-        this._getNodeById(sourceNodeId);
-        this._getNodeById(targetNodeId);
+        return this._runInChangeBatch(() => {
+            // Validate nodes exist
+            this._getNodeById(sourceNodeId);
+            this._getNodeById(targetNodeId);
 
-        const edgeId = (options && options.edgeId) || this._idGenerator.newId();
-        const label = (options && options.label) || null;
-        const edge = new JmEdge(edgeId, sourceNodeId, targetNodeId, type, label);
-        if (options && options.style !== undefined) {
-            edge.style = options.style;
-        }
-        this._edges[edgeId] = edge;
+            const edgeId = (options && options.edgeId) || this._idGenerator.newId();
+            const label = (options && options.label) || null;
+            const edge = new JmEdge(edgeId, sourceNodeId, targetNodeId, type, label);
+            if (options && options.style !== undefined) {
+                edge.style = options.style;
+            }
+            this._edges[edgeId] = edge;
 
-        // Emit event
-        this.observerManager.notifyObservers(JmMindEvent.onEdgeAdded(edge));
+            // Emit event
+            this.observerManager.notifyObservers(JmMindEvent.onEdgeAdded(edge));
 
-        return edge;
+            return edge;
+        });
     }
 
 
@@ -194,22 +203,24 @@ export class JmMind {
      * or `content` is not a string or {@link JmNodeContent}.
      */
     addChildNode(content: unknown, parentId: string): JmNode {
-        if(!parentId) {
-            throw new JsMindError('parentId is required for addChildNode');
-        }
-        if(!content) {
-            throw new JsMindError('content is required for addChildNode');
-        }
+        return this._runInChangeBatch(() => {
+            if(!parentId) {
+                throw new JsMindError('parentId is required for addChildNode');
+            }
+            if(!content) {
+                throw new JsMindError('content is required for addChildNode');
+            }
 
-        let nodeContent: JmNodeContent;
-        if(content instanceof JmNodeContent) {
-            nodeContent = content;
-        } else if(typeof content === 'string') {
-            nodeContent = JmNodeContent.createText(content);
-        } else {
-            throw new JsMindError('content must be a string or a JmNodeContent object');
-        }
-        return this.addNode(nodeContent, { parentId: parentId });
+            let nodeContent: JmNodeContent;
+            if(content instanceof JmNodeContent) {
+                nodeContent = content;
+            } else if(typeof content === 'string') {
+                nodeContent = JmNodeContent.createText(content);
+            } else {
+                throw new JsMindError('content must be a string or a JmNodeContent object');
+            }
+            return this.addNode(nodeContent, { parentId: parentId });
+        });
     }
 
     /**
@@ -222,32 +233,34 @@ export class JmMind {
      * @throws {@link JsMindError} If destOptions.parentId is missing.
      */
     addNode(content: JmNodeContent, destOptions: NodeDestinationOptions, nodeOptions?: NodeCreationOptions): JmNode {
-        // Validate destination options
-        if (!destOptions || !destOptions.parentId) {
-            throw new JsMindError('destOptions.parentId is required for addNode');
-        }
+        return this._runInChangeBatch(() => {
+            // Validate destination options
+            if (!destOptions || !destOptions.parentId) {
+                throw new JsMindError('destOptions.parentId is required for addNode');
+            }
 
-        // Get target parent
-        const targetParent = this._getNodeById(destOptions.parentId);
+            // Get target parent
+            const targetParent = this._getNodeById(destOptions.parentId);
 
-        // Create node content
-        const nodeContent = content instanceof JmNodeContent ? content : JmNodeContent.fromObject(content);
+            // Create node content
+            const nodeContent = content instanceof JmNodeContent ? content : JmNodeContent.fromObject(content);
 
-        // Create and initialize the node
-        const node = this._newNode(nodeContent, nodeOptions);
+            // Create and initialize the node
+            const node = this._newNode(nodeContent, nodeOptions);
 
-        // Use existing helper method for placement
-        this._addNodeToParent(node, targetParent, destOptions.position);
+            // Use existing helper method for placement
+            this._addNodeToParent(node, targetParent, destOptions.position);
 
-        // Apply destination side if specified
-        if (destOptions.side !== undefined && destOptions.side !== null) {
-            node.side = destOptions.side;
-        }
+            // Apply destination side if specified
+            if (destOptions.side !== undefined && destOptions.side !== null) {
+                node.side = destOptions.side;
+            }
 
-        // Emit event
-        this.observerManager.notifyObservers(JmMindEvent.onNodeAdded(node));
+            // Emit event
+            this.observerManager.notifyObservers(JmMindEvent.onNodeAdded(node));
 
-        return this.lite(node);
+            return this.lite(node);
+        });
     }
 
     /**
@@ -284,64 +297,66 @@ export class JmMind {
      * @throws {@link JsMindError} If destOptions are missing, node not found, or invalid move operation.
      */
     moveNode(nodeId: string, destOptions: NodeDestinationOptions): JmNode {
-        if (!destOptions || Object.keys(destOptions).length === 0) {
-            throw new JsMindError('destOptions are required for moveNode operation');
-        }
+        return this._runInChangeBatch(() => {
+            if (!destOptions || Object.keys(destOptions).length === 0) {
+                throw new JsMindError('destOptions are required for moveNode operation');
+            }
 
-        const node = this._getNodeById(nodeId);
-        if (!node) {
-            throw new JsMindError(`Node with ID '${nodeId}' not found`);
-        }
+            const node = this._getNodeById(nodeId);
+            if (!node) {
+                throw new JsMindError(`Node with ID '${nodeId}' not found`);
+            }
 
-        // Skip all logic for root node - it cannot be moved
-        if (node === this.root) {
+            // Skip all logic for root node - it cannot be moved
+            if (node === this.root) {
+                return this.lite(node);
+            }
+
+            // Extract options
+            const targetParentId = destOptions.parentId;
+            const targetPosition = destOptions.position;
+            const targetSide = destOptions.side;
+
+            // Capture original values before any changes
+            const oldParent = node.parent;
+            const oldPosition = node.parent ? node.parent.children.indexOf(node) : -1;
+            const oldSide = node.side;
+
+            // 1. Update parent and position if the node parent is provided and changed
+            if (targetParentId && (!node.parent || node.parent.id !== targetParentId)) {
+                const targetParent = this._getNodeById(targetParentId);
+                if (!targetParent) {
+                    throw new JsMindError(`Target parent with ID '${targetParentId}' not found`);
+                }
+
+                // Validate that we're not moving a node to be its own descendant
+                if (targetParent.isDescendant(node)) {
+                    throw new JsMindError('Cannot move a node to be its own descendant');
+                }
+
+                // Remove from current parent
+                this._removeNodeFromParent(node);
+
+                // Add to new parent at specified position and create edge
+                this._addNodeToParent(node, targetParent, targetPosition);
+            }
+
+            // 2. Reposition if the node parent is not provided or is not changed, and the targetPosition is provided and changed
+            if ((!targetParentId || (node.parent && node.parent.id === targetParentId)) &&
+                targetPosition !== undefined && targetPosition !== null) {
+                this._repositionNode(node, targetPosition);
+            }
+
+            // 3. Update side if the target side is provided and changed
+            if (targetSide !== undefined && targetSide !== null) {
+                node.side = targetSide;
+            }
+
+            // 4. Emit event only if something actually changed
+            this._emitNodeMovedEventIfChanged(node, oldParent, oldPosition, oldSide);
+
             return this.lite(node);
-        }
-
-        // Extract options
-        const targetParentId = destOptions.parentId;
-        const targetPosition = destOptions.position;
-        const targetSide = destOptions.side;
-
-        // Capture original values before any changes
-        const oldParent = node.parent;
-        const oldPosition = node.parent ? node.parent.children.indexOf(node) : -1;
-        const oldSide = node.side;
-
-        // 1. Update parent and position if the node parent is provided and changed
-        if (targetParentId && (!node.parent || node.parent.id !== targetParentId)) {
-            const targetParent = this._getNodeById(targetParentId);
-            if (!targetParent) {
-                throw new JsMindError(`Target parent with ID '${targetParentId}' not found`);
-            }
-
-            // Validate that we're not moving a node to be its own descendant
-            if (targetParent.isDescendant(node)) {
-                throw new JsMindError('Cannot move a node to be its own descendant');
-            }
-
-            // Remove from current parent
-            this._removeNodeFromParent(node);
-
-            // Add to new parent at specified position and create edge
-            this._addNodeToParent(node, targetParent, targetPosition);
-        }
-
-        // 2. Reposition if the node parent is not provided or is not changed, and the targetPosition is provided and changed
-        if ((!targetParentId || (node.parent && node.parent.id === targetParentId)) &&
-            targetPosition !== undefined && targetPosition !== null) {
-            this._repositionNode(node, targetPosition);
-        }
-
-        // 3. Update side if the target side is provided and changed
-        if (targetSide !== undefined && targetSide !== null) {
-            node.side = targetSide;
-        }
-
-        // 4. Emit event only if something actually changed
-        this._emitNodeMovedEventIfChanged(node, oldParent, oldPosition, oldSide);
-
-        return this.lite(node);
+        });
     }
 
     /**
@@ -351,15 +366,17 @@ export class JmMind {
      * @returns True if the edge was removed, false if not found.
      */
     removeEdge(edgeId: string): boolean {
-        const edge = this._edges[edgeId];
-        if (edge) {
-            delete this._edges[edgeId];
+        return this._runInChangeBatch(() => {
+            const edge = this._edges[edgeId];
+            if (edge) {
+                delete this._edges[edgeId];
 
-            // Emit event
-            this.observerManager.notifyObservers(JmMindEvent.onEdgeRemoved(edge));
-            return true;
-        }
-        return false;
+                // Emit event
+                this.observerManager.notifyObservers(JmMindEvent.onEdgeRemoved(edge));
+                return true;
+            }
+            return false;
+        });
     }
 
     /**
@@ -369,30 +386,32 @@ export class JmMind {
      * @throws {@link JsMindError} If trying to remove the root node.
      */
     removeNode(nodeId: string): void {
-        const node = this._getNodeById(nodeId);
-        if(nodeId == this._root.id) {
-            throw new JsMindError('root node can not be removed');
-        }
+        this._runInChangeBatch(() => {
+            const node = this._getNodeById(nodeId);
+            if(nodeId == this._root.id) {
+                throw new JsMindError('root node can not be removed');
+            }
 
-        // remove node from parent's children
-        const nodeIndex = node.parent!.children.indexOf(node);
-        node.parent!.children.splice(nodeIndex, 1);
+            // remove node from parent's children
+            const nodeIndex = node.parent!.children.indexOf(node);
+            node.parent!.children.splice(nodeIndex, 1);
 
-        // identify all nodes that need to be cleared
-        const nodeIds = node.getAllSubnodeIds();
-        nodeIds.push(node.id);
+            // identify all nodes that need to be cleared
+            const nodeIds = node.getAllSubnodeIds();
+            nodeIds.push(node.id);
 
-        // remove those nodes
-        nodeIds.forEach((id)=> delete this._nodes[id]);
+            // remove those nodes
+            nodeIds.forEach((id)=> delete this._nodes[id]);
 
-        // remove all relevant edges
-        const edgeIds = Object.values(this._edges)
-            .filter((e)=>nodeIds.includes(e.sourceNodeId) || nodeIds.includes(e.targetNodeId))
-            .map((e) => e.id);
-        edgeIds.forEach((id) => delete this._edges[id]);
+            // remove all relevant edges
+            const edgeIds = Object.values(this._edges)
+                .filter((e)=>nodeIds.includes(e.sourceNodeId) || nodeIds.includes(e.targetNodeId))
+                .map((e) => e.id);
+            edgeIds.forEach((id) => delete this._edges[id]);
 
-        // emit event
-        this.observerManager.notifyObservers(JmMindEvent.onNodeRemoved(node, nodeIds, edgeIds));
+            // emit event
+            this.observerManager.notifyObservers(JmMindEvent.onNodeRemoved(node, nodeIds, edgeIds));
+        });
     }
 
     /**
@@ -407,7 +426,7 @@ export class JmMind {
      * after this call; the viewport and the selected set are unchanged.
      */
     expandAll(): void {
-        this._applyFoldedBatch(() => false);
+        this._runInChangeBatch(() => this._applyFoldedBatch(() => false));
     }
 
     /**
@@ -422,7 +441,7 @@ export class JmMind {
      * the viewport and the selected set are unchanged.
      */
     collapseAll(): void {
-        this._applyFoldedBatch((node) => node !== this._root);
+        this._runInChangeBatch(() => this._applyFoldedBatch((node) => node !== this._root));
     }
 
     /**
@@ -444,25 +463,27 @@ export class JmMind {
      * is changed in that case.
      */
     expandToDepth(depth: number): void {
-        if (!Number.isInteger(depth) || depth < 1) {
-            throw new JsMindError(`depth must be an integer >= 1, got ${String(depth)}`);
-        }
-
-        const changes: Array<{ node: JmNode; folded: boolean }> = [];
-        const visit = (node: JmNode, level: number): void => {
-            const target = level >= depth;
-            if (node.folded !== target) {
-                changes.push({ node, folded: target });
+        this._runInChangeBatch(() => {
+            if (!Number.isInteger(depth) || depth < 1) {
+                throw new JsMindError(`depth must be an integer >= 1, got ${String(depth)}`);
             }
-            if (level < depth) {
-                for (const child of node.children) {
-                    visit(child, level + 1);
+
+            const changes: Array<{ node: JmNode; folded: boolean }> = [];
+            const visit = (node: JmNode, level: number): void => {
+                const target = level >= depth;
+                if (node.folded !== target) {
+                    changes.push({ node, folded: target });
                 }
-            }
-        };
+                if (level < depth) {
+                    for (const child of node.children) {
+                        visit(child, level + 1);
+                    }
+                }
+            };
 
-        visit(this._root, 0);
-        this._writeFoldedChanges(changes);
+            visit(this._root, 0);
+            this._writeFoldedChanges(changes);
+        });
     }
 
     /**
@@ -484,19 +505,51 @@ export class JmMind {
      * node is changed in that case.
      */
     expandToNode(nodeId: string): void {
-        if (!Object.prototype.hasOwnProperty.call(this._nodes, nodeId)) {
-            throw new JsMindError(`node[id=${nodeId}] does not exist`);
-        }
-
-        const changes: Array<{ node: JmNode; folded: boolean }> = [];
-        let current: JmNode | null = this._nodes[nodeId];
-        while (current) {
-            if (current.folded !== false) {
-                changes.push({ node: current, folded: false });
+        this._runInChangeBatch(() => {
+            if (!Object.prototype.hasOwnProperty.call(this._nodes, nodeId)) {
+                throw new JsMindError(`node[id=${nodeId}] does not exist`);
             }
-            current = current.parent;
+
+            const changes: Array<{ node: JmNode; folded: boolean }> = [];
+            let current: JmNode | null = this._nodes[nodeId];
+            while (current) {
+                if (current.folded !== false) {
+                    changes.push({ node: current, folded: false });
+                }
+                current = current.parent;
+            }
+            this._writeFoldedChanges(changes);
+        });
+    }
+
+    /**
+     * Runs a public mutation as one change batch, so every event it emits
+     * shares one token.
+     *
+     * @internal
+     * @param work - The mutation to run.
+     * @returns What the mutation returned.
+     */
+    _runInChangeBatch<T>(work: () => T): T {
+        if (this._changeBatch !== null) {
+            return work();
         }
-        this._writeFoldedChanges(changes);
+        this._changeBatch = {};
+        try {
+            return work();
+        } finally {
+            this._changeBatch = null;
+        }
+    }
+
+    /**
+     * Returns the token of the public call currently emitting events.
+     *
+     * @internal
+     * @returns The active batch token, or null outside a batched call.
+     */
+    _getChangeBatchToken(): object | null {
+        return this._changeBatch;
     }
 
     /**

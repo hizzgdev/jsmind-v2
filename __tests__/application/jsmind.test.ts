@@ -1866,6 +1866,36 @@ describe('JsMind', async () => {
         }
     });
 
+    it('clears history when another map is opened or the map is closed', async () => {
+        const jm = await JsMind.create(JSMIND_CONTAINER_ID, DEFAULT_OPTIONS);
+        jm.historyManager.enable();
+
+        const first = new JmMind({ name: 'First' }, { rootNodeId: 'hist_first_root' });
+        first.addNode(JmNodeContent.createText('A'), { parentId: 'hist_first_root' }, { nodeId: 'hist_first_a' });
+        await jm.open(first);
+        const firstNode = first.findNodeById('hist_first_a');
+        assert.ok(firstNode);
+        firstNode.content = JmNodeContent.createText('A edited');
+        assert.strictEqual(jm.historyManager.canUndo(), true);
+
+        const second = new JmMind({ name: 'Second' }, { rootNodeId: 'hist_second_root' });
+        second.addNode(JmNodeContent.createText('B'), { parentId: 'hist_second_root' }, { nodeId: 'hist_second_b' });
+        await jm.open(second);
+        assert.strictEqual(jm.historyManager.canUndo(), false, 'opening another map must clear the history');
+        assert.strictEqual(jm.historyManager.canRedo(), false);
+        assert.strictEqual(jm.historyManager.isEnabled(), true, 'opening another map must keep the toggle');
+
+        const secondNode = second.findNodeById('hist_second_b');
+        assert.ok(secondNode);
+        secondNode.content = JmNodeContent.createText('B edited');
+        assert.strictEqual(jm.historyManager.canUndo(), true);
+
+        jm.close();
+        assert.strictEqual(jm.historyManager.canUndo(), false, 'closing the map must clear the history');
+        assert.strictEqual(jm.historyManager.canRedo(), false);
+        assert.strictEqual(jm.historyManager.isEnabled(), true, 'closing the map must keep the toggle');
+    });
+
     it('batch fold leaves viewport and selection unchanged', async () => {
         const jm = await JsMind.create(JSMIND_CONTAINER_ID);
         const mind = new JmMind({ name: 'BatchFoldView' }, { rootNodeId: 'bv_root' });

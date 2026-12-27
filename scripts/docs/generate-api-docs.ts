@@ -68,6 +68,8 @@ const INCLUDE = new Set([
     'JmObserverManager',
     // The display face: the commands reachable as `jm.commander`.
     'JmCommander',
+    // The document face: the undo/redo manager reachable as `jm.historyManager`.
+    'JmHistoryManager',
     'JmViewport',
     'JmViewportMode',
     'JmViewportAnchor',
@@ -77,7 +79,7 @@ const INCLUDE = new Set([
 ]);
 
 const PAGE_SYMBOLS: Record<string, string[]> = {
-    'jsmind': ['JsMind', 'JmMindSerializerFactory', 'JmMindSerializer'],
+    'jsmind': ['JsMind', 'JmHistoryManager', 'JmMindSerializerFactory', 'JmMindSerializer'],
     'mind': ['JmMind', 'MindMetadata', 'MindOptions', 'JmObserver', 'JmObserverManager'],
     'node': [
         'JmNode', 'JmNodeContent', 'JmNodeContentType', 'JmNodeSide',

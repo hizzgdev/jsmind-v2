@@ -185,8 +185,23 @@ export class JmView implements JmViewHandle {
     }
 
     async measureNodeSizes(mind: JmMind): Promise<void> {
+        await this.measureNodeSizesOf(Object.values(mind._nodes));
+    }
+
+    /**
+     * Measures a list of nodes in one unscaled pass.
+     *
+     * @remarks
+     * Additions can carry a whole restored subtree in one public call, so the
+     * coordinator measures that subtree together: settling after only the
+     * event's own node would reach every other restored node before it has an
+     * element to place.
+     *
+     * @param nodes - The nodes to measure.
+     */
+    async measureNodeSizesOf(nodes: JmNode[]): Promise<void> {
         await this._whileUnscaled(() =>
-            Promise.all(Object.values(mind._nodes).map((node: JmNode)=>this._measureNode(node)))
+            Promise.all(nodes.map((node: JmNode)=>this._measureNode(node)))
         );
     }
 

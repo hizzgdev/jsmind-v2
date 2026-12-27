@@ -252,7 +252,13 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         if (this.activeMind !== mind) {
             return;
         }
-        await this._queueMeasurement(()=>this.view.measureNodeSize(event.node));
+        const added: JmNode[] = [];
+        const collect = (node: JmNode): void => {
+            added.push(node);
+            node.children.forEach(collect);
+        };
+        collect(event.node);
+        await this._queueMeasurement(()=>this.view.measureNodeSizesOf(added));
         // Measuring waited a frame, and a frame is long enough for the map to be
         // closed or replaced. The measurement has by now created this node's
         // element after the close emptied the nodes layer, so the element is

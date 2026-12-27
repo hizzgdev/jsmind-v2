@@ -334,7 +334,7 @@ function selectFromHit(context: InteractContext): void {
  * Binds listeners for the resolved bindings and returns a list of removers.
  *
  * @param sessionRef - The session being installed.
- * @returns Functions that each undo one listener.
+ * @returns Functions that each remove one listener.
  */
 function installListeners(sessionRef: Session): Array<() => void> {
     const { jm, container, bindings } = sessionRef;

@@ -14,6 +14,13 @@ export class JmObserverManager<T> {
     _observers: JmObserver<T>[];
 
     /**
+     * Observers notified synchronously, before the asynchronous observers.
+     *
+     * @internal
+     */
+    _synchronousObservers: JmObserver<T>[];
+
+    /**
      * Creates an observer manager for an observed object.
      *
      * @param observedObject - The object to observe.
@@ -21,6 +28,7 @@ export class JmObserverManager<T> {
     constructor(observedObject: T) {
         this.observedObject = observedObject;
         this._observers = [];
+        this._synchronousObservers = [];
     }
 
     /**
@@ -46,10 +54,36 @@ export class JmObserverManager<T> {
     }
 
     /**
+     * Adds an observer that receives each event before it is scheduled for the
+     * asynchronous observers.
+     *
+     * @internal
+     * @param observer - The observer to add.
+     * @throws {@link JsMindError} If the observer is not a valid JmObserver instance.
+     */
+    _addSynchronousObserver(observer: JmObserver<T>): void {
+        if(!observer || !('update' in observer) || typeof observer.update !== 'function') {
+            throw new JsMindError('observer is not a valid JmObserver instance');
+        }
+        this._synchronousObservers.push(observer);
+    }
+
+    /**
+     * Removes an observer added with `_addSynchronousObserver`.
+     *
+     * @internal
+     * @param observer - The observer to remove.
+     */
+    _removeSynchronousObserver(observer: JmObserver<T>): void {
+        this._synchronousObservers = this._synchronousObservers.filter(o => o !== observer);
+    }
+
+    /**
      * Removes all observers from the object.
      */
     clearObservers(): void {
         this._observers = [];
+        this._synchronousObservers = [];
     }
 
     /**
@@ -63,6 +97,9 @@ export class JmObserverManager<T> {
      * represent specific information about the changes.
      */
     async notifyObservers(event: unknown): Promise<void> {
+        for (const observer of this._synchronousObservers) {
+            observer.update(this.observedObject, event);
+        }
         this._observers.forEach(async (observer: JmObserver<T>) => {
             await new Promise<void>((resolve) => {
                 setTimeout(() => {

@@ -38,6 +38,24 @@ Held on to from outside: a shell, a toolbar button or a keyboard shortcut
 keeps this reference and calls it, instead of going through the instance
 every time.
 
+### historyManager {#JsMind.historyManager}
+
+```ts
+readonly historyManager: JmHistoryManager
+```
+
+Records document changes of the open map and undoes or redoes them.
+
+`Since: 2.5.0`
+
+**Remarks**
+
+Sits alongside [JsMind.commander](/en/reference/api/jsmind#JsMind.commander): the commander changes what is
+displayed, this changes what is stored. Recording is off by default;
+call [JmHistoryManager.enable](/en/reference/api/jsmind#JmHistoryManager.enable) to start recording, and the host
+provides any keyboard shortcuts or buttons by calling
+[JmHistoryManager.undo](/en/reference/api/jsmind#JmHistoryManager.undo) and [JmHistoryManager.redo](/en/reference/api/jsmind#JmHistoryManager.redo).
+
 ### mind {#JsMind.mind}
 
 ```ts
@@ -176,6 +194,158 @@ call [JsMind.open](/en/reference/api/jsmind#JsMind.open) with a [JmMind](/en/ref
 | --- | --- | --- |
 | `container` | string \| `HTMLElement` | The container element, or the id of an element in the document. |
 | `options` (optional) | [JsMindOptionsInput](/en/reference/api/options#JsMindOptionsInput) | Configuration for the instance. Every group and every field in it may be omitted, and omitted ones use the library defaults - which include taking the container's box over with the transform viewport. `{ view: { viewportMode: 'native' } }` keeps native scrolling instead, and is what a host without its own gestures wants for a map larger than its box. |
+
+## JmHistoryManager {#JmHistoryManager}
+
+*Class*
+
+Records document changes of the open mind map so they can be undone and
+redone.
+
+`Since: 2.5.0`
+
+**Remarks**
+
+Reach it as `jm.historyManager`, alongside `jm.commander`. It observes the
+open map's model events and applies undo and redo through `jm.mind`, never
+through the commander. Undo and redo changes are not recorded as new steps;
+a new document change after an undo clears the redo entries.
+
+Recording is off by default: call [JmHistoryManager.enable](/en/reference/api/jsmind#JmHistoryManager.enable) first.
+`disable()` stops recording and clears the history; `clear()` clears it
+without changing the recording toggle. Neither changes the map.
+
+One public model call is one step. A batch fold (`expandAll`,
+`collapseAll`, `expandToDepth`, `expandToNode`) is one step across every
+node it changed, and a call that changes nothing creates no step. Other
+events from one call are grouped into one step as well. An undo or redo call
+made right after a model call returns applies that change immediately,
+without waiting for the asynchronous observer notifications.
+
+Opening another map, reopening the same map or closing the current map
+clears the history and keeps the recording toggle. Restored nodes are not
+selected; selection, panning, zooming and export are not part of history.
+Keyboard shortcuts and toolbar buttons belong to the host: they call
+[JmHistoryManager.undo](/en/reference/api/jsmind#JmHistoryManager.undo) and [JmHistoryManager.redo](/en/reference/api/jsmind#JmHistoryManager.redo).
+
+Recorded document changes are adding and removing nodes (including a removed
+subtree and the edges removed with it), moving nodes, changing a node's
+content, `folded`, `side` or style, adding or removing edges, and changing
+the map's own style declaration.
+
+### canRedo {#JmHistoryManager.canRedo}
+
+```ts
+canRedo(): boolean
+```
+
+Whether there is a step that can be redone.
+
+`Since: 2.5.0`
+
+**Returns:** `false` after a new document change, `open`, `close`, `disable()` or `clear()`.
+
+### canUndo {#JmHistoryManager.canUndo}
+
+```ts
+canUndo(): boolean
+```
+
+Whether there is a step that can be undone.
+
+`Since: 2.5.0`
+
+**Returns:** `false` after `open`, `close`, `disable()` or `clear()`.
+
+### clear {#JmHistoryManager.clear}
+
+```ts
+clear(): void
+```
+
+Clears the undo and redo history without changing the toggle or the map.
+
+`Since: 2.5.0`
+
+### disable {#JmHistoryManager.disable}
+
+```ts
+disable(): void
+```
+
+Stops recording and clears the history.
+
+`Since: 2.5.0`
+
+**Remarks**
+
+Calling `enable()` afterwards starts again from an empty history.
+
+### enable {#JmHistoryManager.enable}
+
+```ts
+enable(): void
+```
+
+Starts recording document changes.
+
+`Since: 2.5.0`
+
+**Remarks**
+
+Calling it while already recording does nothing and keeps the history
+that is already there. Recording starts off, so a host that wants undo
+calls this once; opening or closing a map keeps the toggle as it is.
+
+### isEnabled {#JmHistoryManager.isEnabled}
+
+```ts
+isEnabled(): boolean
+```
+
+Whether recording is currently on.
+
+`Since: 2.5.0`
+
+**Returns:** `false` until `enable()` is called.
+
+### redo {#JmHistoryManager.redo}
+
+```ts
+redo(): boolean
+```
+
+Redoes the most recently undone step.
+
+`Since: 2.5.0`
+
+**Remarks**
+
+It can be called right after `undo()`. Redo changes are not recorded as
+new steps. Redoing does not change the selected set, viewport or zoom.
+
+**Returns:** `true` if a step was redone; `false` when no map is open or
+there is nothing to redo, leaving the map unchanged.
+
+### undo {#JmHistoryManager.undo}
+
+```ts
+undo(): boolean
+```
+
+Undoes the most recent step.
+
+`Since: 2.5.0`
+
+**Remarks**
+
+It can be called right after a model call returns, without waiting for
+the asynchronous events. Undo and redo changes are not recorded as new
+steps. Undoing does not change the selected set, viewport or zoom, and a
+restored node is not selected automatically.
+
+**Returns:** `true` if a step was undone; `false` when no map is open or
+there is nothing to undo, leaving the map unchanged.
 
 ## JmMindSerializerFactory {#JmMindSerializerFactory}
 
