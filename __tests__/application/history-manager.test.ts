@@ -798,4 +798,76 @@ describe('JmHistoryManager', () => {
         assert.strictEqual(mind.findNodeById('side_restore_a')!.side, sideBefore);
         jm.close();
     });
+
+    it('leaves no ghost node when a style change lands after its node was removed and undone', async () => {
+        const originalMeasureElement = DomUtility.measureElement;
+        DomUtility.measureElement = async (): Promise<DOMRect> => stubRect(60, 20);
+        try {
+            const jm = await JsMind.create(JSMIND_CONTAINER_ID);
+            const mind = createMind('Style then remove');
+            mind.addNode(JmNodeContent.createText('A'), { parentId: 'history_root' }, { nodeId: 'style_ghost_a' });
+            mind.addNode(JmNodeContent.createText('B'), { parentId: 'history_root' }, { nodeId: 'style_ghost_b' });
+            await jm.open(mind);
+            jm.historyManager.enable();
+            assert.strictEqual(paintedNodeCount(), 3);
+
+            const node = mind.findNodeById('style_ghost_a');
+            assert.ok(node);
+            node.style = { tone: JmTone.Danger, incoming: {} };
+            mind.removeNode('style_ghost_a');
+            assert.strictEqual(jm.historyManager.undo(), true, 'undo must apply before the queued events land');
+
+            // Let the queued style, removal and restoration events and their repaints run.
+            await new Promise((resolve) => setTimeout(resolve, 400));
+            assert.strictEqual(
+                viewRoot().querySelectorAll('.jsmind-node[data-jm-node-id="style_ghost_a"]').length,
+                1,
+                'a stale style repaint must not paint a second element for the id'
+            );
+            assert.strictEqual(paintedNodeCount(), 3, 'the canvas must match the model');
+            jm.close();
+        } finally {
+            DomUtility.measureElement = originalMeasureElement;
+        }
+    });
+
+    it('does not settle a content change onto a node restored by immediate undo', async () => {
+        const originalMeasureElement = DomUtility.measureElement;
+        DomUtility.measureElement = async (): Promise<DOMRect> => stubRect(60, 20);
+        const rejections = trackUnhandledRejections();
+        try {
+            const jm = await JsMind.create(JSMIND_CONTAINER_ID);
+            const mind = createMind('Content then remove');
+            mind.addNode(JmNodeContent.createText('A'), { parentId: 'history_root' }, { nodeId: 'content_ghost_a' });
+            mind.addNode(JmNodeContent.createText('B'), { parentId: 'history_root' }, { nodeId: 'content_ghost_b' });
+            await jm.open(mind);
+            jm.historyManager.enable();
+
+            const node = mind.findNodeById('content_ghost_a');
+            assert.ok(node);
+            node.content = JmNodeContent.createText('Changed');
+            mind.removeNode('content_ghost_a');
+            assert.strictEqual(jm.historyManager.undo(), true, 'undo must apply before the queued events land');
+
+            // Let the queued content, removal and restoration events and their
+            // relayouts run.
+            await waitFor(
+                () => paintedNodeCount() === 3
+                    && viewRoot().querySelectorAll('.jsmind-node[data-jm-node-id="content_ghost_a"]').length === 1,
+                'the restored node to be painted while the content update is in flight'
+            );
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            assert.strictEqual(paintedNodeCount(), 3, 'the canvas must match the model');
+            assert.strictEqual(
+                viewRoot().querySelector('.jsmind-node[data-jm-node-id="content_ghost_a"]')!.textContent,
+                'Changed',
+                'the restored node keeps the content the map has'
+            );
+            assert.deepStrictEqual(rejections.reasons, [], 'a stale content update must not raise unhandled rejections');
+            jm.close();
+        } finally {
+            DomUtility.measureElement = originalMeasureElement;
+            rejections.restore();
+        }
+    });
 });

@@ -347,6 +347,15 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         if (this.activeMind !== mind) {
             return;
         }
+        // The node was replaced or removed before this event was delivered: an
+        // undo that restored it put a new object under the same id, and the
+        // event still names the old one. Painting that stale object would
+        // either append a second element for the id (style) or settle onto the
+        // restored node before it has been measured (content). Compare objects,
+        // not ids, as `onNodeAdded` does.
+        if (mind._nodes[event.node.id] !== event.node) {
+            return;
+        }
         if (event.property === 'style') {
             let pending = this.pendingStyleNodes.get(mind);
             if (!pending) {
