@@ -619,6 +619,21 @@ class Github:
 # ---- reconcile -------------------------------------------------------------
 
 
+def direct_ref(card: dict) -> Ref | None:
+    """The object a card names in its first body line, without asking GitHub.
+
+    Same shape `refs_for` accepts: a keyed card title plus a body URL. Used to
+    find companions on the same object without a `gh pr list` per issue card.
+    """
+    body = (card.get("body") or "").lstrip()
+    first = body.splitlines()[0].strip() if body else ""
+    match = OBJECT_URL_RE.match(first)
+    if not match or not CARD_TITLE_RE.match(card.get("title") or ""):
+        return None
+    owner, repo, kind, number = match.groups()
+    return Ref("pr" if kind == "pull" else "issue", f"{owner}/{repo}", int(number))
+
+
 class Reconciler:
     """One board read, one label read per object, writes only where they differ."""
 
@@ -630,8 +645,15 @@ class Reconciler:
         self.cards = cards          # injected by the tests; None reads the board
         self.board = board or Board(config)
         self.dry_run = dry_run
+        self._refs_cache: dict[str, list[Ref]] = {}
 
     def refs_for(self, card: dict) -> list[Ref]:
+        key = str(card.get("id") or id(card))
+        if key not in self._refs_cache:
+            self._refs_cache[key] = self._refs_for(card)
+        return self._refs_cache[key]
+
+    def _refs_for(self, card: dict) -> list[Ref]:
         """The objects a card is keyed to, read off the card itself.
 
         A rework card (`#86: Rework — …`) is keyed to that PR. An issue card
@@ -832,12 +854,24 @@ def _events_once(config: dict, named: str | None, fallback: bool, dry_run: bool)
 
     if fallback:
         extra = fallback_cards(cards, board.recent_event_task_ids())
-        say(f"fallback sweep: {len(extra)} card(s) (running cards are never re-read)")
-        swept = reconciler.reconcile(extra)
+        # The subset alone can strip a label a newer live card on the same
+        # object still owns — that card is often `running`, so it is not in the
+        # subset. Pull same-object peers into the one reconcile and let
+        # `created_at` decide, as the full sweep does.
+        targets = {ref for card in extra for ref in reconciler.refs_for(card)}
+        picked_ids = {str(card.get("id") or "") for card in extra}
+        expanded = list(extra) + [
+            card for card in cards
+            if str(card.get("id") or "") not in picked_ids
+            and direct_ref(card) in targets
+        ]
+        say(f"fallback sweep: {len(extra)} card(s) + "
+            f"{len(expanded) - len(extra)} same-object companion(s)")
+        swept = reconciler.reconcile(expanded)
         say(swept.line())
         if not dry_run:
             write_pending(config, note_failures(read_pending(config), swept,
-                                                {str(card.get("id")) for card in extra}))
+                                                {str(card.get("id")) for card in expanded}))
     return 0
 
 

@@ -754,6 +754,38 @@ class EventCursorTests(unittest.TestCase):
                          "a running card is never re-read by the fallback")
         self.assertEqual(board.labels_of(264), ["weka", "weka-reviewing"])
 
+    def test_the_fallback_sweep_keeps_a_live_card_on_a_done_cards_pr(self):
+        # The #640 shape: the previous round's `done` card is an issue card and
+        # reaches its PR through `branch_name`, while the rework card (`running`,
+        # reed) names that PR directly. Both are inside the fallback event
+        # window, so the done card is swept; it must not strip the live card's
+        # `weka-reviewing`.
+        branch = "jsmind-v2/t_3d5625ed-631-fix-the-label-sweep"
+        old = {**card(631, "done", assignee="reed", branch=branch,
+                      created_at=1798376897, completed_at=1798390000), "id": "t_old"}
+        new = {**card(640, "running", assignee="reed", kind="pr",
+                      created_at=1798399613), "id": "t_new"}
+        board = self.make(
+            [old, new],
+            {
+                "631": {"state": "open", "labels": ["weka"]},
+                "640": {"state": "open", "labels": ["weka", "weka-reviewing"]},
+            },
+            prs={branch: 640},
+            events=[(1, "t_old", "completed"), (2, "t_new", "claimed")],
+        )
+        board.set_cursor(2)
+
+        result = board.run("--reconcile", "--once", "--events", "--fallback")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("fallback sweep: 1 card(s)", result.stdout)
+        self.assertEqual(board.labels_of(640), ["weka", "weka-reviewing"])
+        self.assertFalse(
+            any("DELETE" in call and "weka-reviewing" in call for call in board.writes()),
+            f"the done card stripped the live card's label: {board.writes()}",
+        )
+
     def test_a_batch_larger_than_the_limit_continues_on_the_next_wake(self):
         events = [(n, "t_301", "commented") for n in range(1, 6)]
         events.append((6, "t_301", "review_requested"))
