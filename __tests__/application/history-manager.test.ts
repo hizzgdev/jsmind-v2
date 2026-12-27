@@ -164,6 +164,7 @@ describe('JmHistoryManager', () => {
         assert.ok(node);
         node.content = JmNodeContent.createText('After');
         assert.strictEqual(jm.historyManager.canUndo(), true);
+        await waitFor(() => nodeText('content_node') === 'After', 'the changed content to reach the canvas');
         assert.strictEqual(jm.historyManager.undo(), true);
         assert.strictEqual(mind.findNodeById('content_node')!.content.value, 'Before');
         assert.strictEqual(jm.historyManager.canUndo(), false);
@@ -480,6 +481,7 @@ describe('JmHistoryManager', () => {
         await waitFor(() => nodeFill('style_node') === DEFAULT_FILL, 'the undone map style to restore the default fill');
 
         mind.style.defaultTone = JmTone.Danger;
+        await waitFor(() => nodeFill('style_node') === DANGER_FILL, 'the danger map tone to reach the node element');
         assert.strictEqual(jm.historyManager.undo(), true);
         assert.deepStrictEqual(copyPlain(mind.style), { theme: 'default' });
         await waitFor(() => nodeFill('style_node') === DEFAULT_FILL, 'the undone map tone to restore the default fill');
