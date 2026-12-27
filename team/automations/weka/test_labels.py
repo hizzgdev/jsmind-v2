@@ -755,16 +755,23 @@ class EventCursorTests(unittest.TestCase):
         self.assertEqual(board.labels_of(264), ["weka", "weka-reviewing"])
 
     def test_the_fallback_sweep_keeps_a_live_card_on_a_done_cards_pr(self):
-        # A rework card (`running`, reed) shares its PR with the previous
-        # round's `done` card. Both are inside the fallback event window, so the
-        # done card is swept; it must not strip the live card's `weka-reviewing`.
-        old = {**card(640, "done", assignee="reed", kind="pr",
+        # The #640 shape: the previous round's `done` card is an issue card and
+        # reaches its PR through `branch_name`, while the rework card (`running`,
+        # reed) names that PR directly. Both are inside the fallback event
+        # window, so the done card is swept; it must not strip the live card's
+        # `weka-reviewing`.
+        branch = "jsmind-v2/t_3d5625ed-631-fix-the-label-sweep"
+        old = {**card(631, "done", assignee="reed", branch=branch,
                       created_at=1798376897, completed_at=1798390000), "id": "t_old"}
         new = {**card(640, "running", assignee="reed", kind="pr",
                       created_at=1798399613), "id": "t_new"}
         board = self.make(
             [old, new],
-            {"640": {"state": "open", "labels": ["weka", "weka-reviewing"]}},
+            {
+                "631": {"state": "open", "labels": ["weka"]},
+                "640": {"state": "open", "labels": ["weka", "weka-reviewing"]},
+            },
+            prs={branch: 640},
             events=[(1, "t_old", "completed"), (2, "t_new", "claimed")],
         )
         board.set_cursor(2)

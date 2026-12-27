@@ -854,7 +854,6 @@ def _events_once(config: dict, named: str | None, fallback: bool, dry_run: bool)
 
     if fallback:
         extra = fallback_cards(cards, board.recent_event_task_ids())
-        say(f"fallback sweep: {len(extra)} card(s) (running cards are never re-read)")
         # The subset alone can strip a label a newer live card on the same
         # object still owns — that card is often `running`, so it is not in the
         # subset. Pull same-object peers into the one reconcile and let
@@ -866,6 +865,8 @@ def _events_once(config: dict, named: str | None, fallback: bool, dry_run: bool)
             if str(card.get("id") or "") not in picked_ids
             and direct_ref(card) in targets
         ]
+        say(f"fallback sweep: {len(extra)} card(s) + "
+            f"{len(expanded) - len(extra)} same-object companion(s)")
         swept = reconciler.reconcile(expanded)
         say(swept.line())
         if not dry_run:
