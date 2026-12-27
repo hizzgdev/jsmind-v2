@@ -252,7 +252,20 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         if (this.activeMind !== mind) {
             return;
         }
-        await this._queueMeasurement(()=>this.view.measureNodeSize(event.node));
+        // The addition was undone before this event was delivered: the node is
+        // no longer in the map, so painting it would leave an element on the
+        // canvas that no later event removes. Compare objects, not ids: undoing
+        // and redoing in the same turn puts a new node under the same id.
+        if (mind._nodes[event.node.id] !== event.node) {
+            return;
+        }
+        const added: JmNode[] = [];
+        const collect = (node: JmNode): void => {
+            added.push(node);
+            node.children.forEach(collect);
+        };
+        collect(event.node);
+        await this._queueMeasurement(()=>this.view.measureNodeSizesOf(added));
         // Measuring waited a frame, and a frame is long enough for the map to be
         // closed or replaced. The measurement has by now created this node's
         // element after the close emptied the nodes layer, so the element is
@@ -260,6 +273,12 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         // where the event still names the node: settling instead would place it,
         // or throw in `placeNode` on the elements `clear` already released.
         if (this.activeMind !== mind) {
+            this.view.releaseNode(event.node);
+            return;
+        }
+        // The node was undone while the measurement was in flight: its element
+        // exists now, so it has to go the same way a close sends it.
+        if (mind._nodes[event.node.id] !== event.node) {
             this.view.releaseNode(event.node);
             return;
         }
@@ -275,6 +294,15 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         // A map that is closed or replaced has already had its layers emptied,
         // so there is nothing left to release, and nothing to lay out.
         if (this.activeMind !== mind) {
+            return;
+        }
+        // The removal was undone before this event was delivered: the map has a
+        // node with this id again, and that node has not been measured yet.
+        // Release the old node's element, which is still on the canvas, and stop
+        // here - settling would reach the restored nodes before they have
+        // elements to place and throw in `placeNode`.
+        if (Object.prototype.hasOwnProperty.call(mind._nodes, event.node.id)) {
+            this.view.releaseNode(event.node);
             return;
         }
         // The model has already dropped the node and its subtree, so what was
@@ -317,6 +345,15 @@ export class JmMindChangeCoordinator extends JmMindObserver {
         // after its map was closed or replaced must not be remembered as a
         // pending repaint.
         if (this.activeMind !== mind) {
+            return;
+        }
+        // The node was replaced or removed before this event was delivered: an
+        // undo that restored it put a new object under the same id, and the
+        // event still names the old one. Painting that stale object would
+        // either append a second element for the id (style) or settle onto the
+        // restored node before it has been measured (content). Compare objects,
+        // not ids, as `onNodeAdded` does.
+        if (mind._nodes[event.node.id] !== event.node) {
             return;
         }
         if (event.property === 'style') {

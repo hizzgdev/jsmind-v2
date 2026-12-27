@@ -32,6 +32,18 @@ readonly commander: JmCommander
 
 对外暴露，让调用方可以把引用存下来：外壳、工具栏按钮或键盘快捷键保存这个引用并直接调用，而不必每次都经过实例。
 
+### historyManager {#JsMind.historyManager}
+
+```ts
+readonly historyManager: JmHistoryManager
+```
+
+记录当前打开导图的文档变更，并撤销或重做这些变更。`Since: 2.5.0`
+
+**说明**
+
+与 [JsMind.commander](/zh/reference/api/jsmind#JsMind.commander) 并列：commander 改变显示的内容，它改变存储的内容。默认不记录；调用 [JmHistoryManager.enable](/zh/reference/api/jsmind#JmHistoryManager.enable) 才开始记录。快捷键和按钮由宿主通过调用 [JmHistoryManager.undo](/zh/reference/api/jsmind#JmHistoryManager.undo) 和 [JmHistoryManager.redo](/zh/reference/api/jsmind#JmHistoryManager.redo) 提供。
+
 ### mind {#JsMind.mind}
 
 ```ts
@@ -150,6 +162,114 @@ static create(container: string | HTMLElement, options?: JsMindOptionsInput): Pr
 | --- | --- | --- |
 | `container` | string \| `HTMLElement` | 容器元素，或文档中某个元素的 id。 |
 | `options` (可选) | [JsMindOptionsInput](/zh/reference/api/options#JsMindOptionsInput) | 该实例的配置。每个分组、分组里的每个字段都可以省略，省略的使用库的默认值——默认包含用 transform 视口接管容器的内部盒子。没有自己手势、又可能遇到大图的宿主，改传 `{ view: { viewportMode: 'native' } }` 保留原生滚动。 |
+
+## JmHistoryManager {#JmHistoryManager}
+
+*类*
+
+记录当前打开导图的文档变更，以便撤销和重做。`Since: 2.5.0`
+
+**说明**
+
+通过 `jm.historyManager` 访问，与 `jm.commander` 并列。它像 coordinator 一样监听当前打开导图的模型事件，并通过 `jm.mind` 执行撤销和重做，不经过 commander。撤销和重做自己造成的变更不再记成新的步骤；撤销之后发生新的文档变更会清空可重做的记录。
+
+记录默认关闭：先调用 [JmHistoryManager.enable](/zh/reference/api/jsmind#JmHistoryManager.enable)。`disable()` 停止记录并清空历史；`clear()` 只清空历史，不改变记录开关。两者都不改变导图。
+
+一次公开的模型调用算一步。批量折叠（`expandAll`、`collapseAll`、`expandToDepth`、`expandToNode`）对每个改变的节点一起算一步，没有改变任何节点的调用不产生一步。其他一次调用发出的多条事件同样合成一步。模型调用返回后立刻调用撤销或重做，也能立即应用那次变更，不必等待异步的观察者通知。
+
+打开另一张图、重新打开当前这张图或关闭当前图都会清空历史并保持记录开关。被恢复的节点不会自动选中；选中、平移、缩放和导出都不进历史。快捷键和工具栏按钮由宿主负责：由宿主调用 [JmHistoryManager.undo](/zh/reference/api/jsmind#JmHistoryManager.undo) 和 [JmHistoryManager.redo](/zh/reference/api/jsmind#JmHistoryManager.redo)。
+
+记录的文档变更包括：增删节点（删除节点时连同整棵子树和随之删掉的附加连线）、移动节点、修改节点的 content、`folded`、`side` 或样式、增删附加连线，以及修改导图自身的样式声明。
+
+### canRedo {#JmHistoryManager.canRedo}
+
+```ts
+canRedo(): boolean
+```
+
+是否有可以重做的一步。`Since: 2.5.0`
+
+**返回值:** 在新的文档变更、`open`、`close`、`disable()` 或 `clear()` 之后为 `false`。
+
+### canUndo {#JmHistoryManager.canUndo}
+
+```ts
+canUndo(): boolean
+```
+
+是否有可以撤销的一步。`Since: 2.5.0`
+
+**返回值:** 在 `open`、`close`、`disable()` 或 `clear()` 之后为 `false`。
+
+### clear {#JmHistoryManager.clear}
+
+```ts
+clear(): void
+```
+
+清空撤销和重做历史，不改变记录开关，也不改变导图。`Since: 2.5.0`
+
+### disable {#JmHistoryManager.disable}
+
+```ts
+disable(): void
+```
+
+停止记录并清空历史。`Since: 2.5.0`
+
+**说明**
+
+之后再调用 `enable()`，历史从空开始。
+
+### enable {#JmHistoryManager.enable}
+
+```ts
+enable(): void
+```
+
+开始记录文档变更。`Since: 2.5.0`
+
+**说明**
+
+已经在记录时调用它不做任何事，并保留已有历史。记录一开始是关闭的，需要撤销的宿主只需调用一次；打开或关闭导图会保持记录开关的原样。
+
+### isEnabled {#JmHistoryManager.isEnabled}
+
+```ts
+isEnabled(): boolean
+```
+
+当前是否正在记录。`Since: 2.5.0`
+
+**返回值:** 在调用 `enable()` 之前是 `false`。
+
+### redo {#JmHistoryManager.redo}
+
+```ts
+redo(): boolean
+```
+
+重做最近撤销的一步。`Since: 2.5.0`
+
+**说明**
+
+在 `undo()` 之后立刻就能调用。重做造成的变更不会记成新的步骤。重做不改变选中集合、视口位置和缩放。
+
+**返回值:** 如果有一步被重做则返回 `true`；没有打开导图或没有可重做的步骤时返回 `false`，导图保持不变。
+
+### undo {#JmHistoryManager.undo}
+
+```ts
+undo(): boolean
+```
+
+撤销最近一步。`Since: 2.5.0`
+
+**说明**
+
+模型调用返回后立刻就能调用，不必等待异步事件。撤销和重做自己造成的变更不会记成新的步骤。撤销不改变选中集合、视口位置和缩放，被恢复的节点也不会自动选中。
+
+**返回值:** 如果有一步被撤销则返回 `true`；没有打开导图或没有可撤销的步骤时返回 `false`，导图保持不变。
 
 ## JmMindSerializerFactory {#JmMindSerializerFactory}
 

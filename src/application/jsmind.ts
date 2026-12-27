@@ -8,6 +8,7 @@ import { JmNodeSide } from '../model/data/node.ts';
 import { JmNodeContent } from '../model/data/node-content.ts';
 
 import { JmCommander } from './commander.ts';
+import { JmHistoryManager } from './history-manager.ts';
 import { JmMindSerializerFactory } from '../serialization/serializer-factory.ts';
 
 /**
@@ -98,6 +99,20 @@ class JsMind {
     readonly commander: JmCommander;
 
     /**
+     * Records document changes of the open map and undoes or redoes them.
+     *
+     * `Since: 2.5.0`
+     *
+     * @remarks
+     * Sits alongside {@link JsMind.commander}: the commander changes what is
+     * displayed, this changes what is stored. Recording is off by default;
+     * call {@link JmHistoryManager.enable} to start recording, and the host
+     * provides any keyboard shortcuts or buttons by calling
+     * {@link JmHistoryManager.undo} and {@link JmHistoryManager.redo}.
+     */
+    readonly historyManager: JmHistoryManager;
+
+    /**
      * Creates a new jsMind instance.
      *
      * @param options - Configuration options for the jsMind instance.
@@ -106,12 +121,14 @@ class JsMind {
         options: JsMindOptions,
         view: JmView,
         mindChangeCoordinator: JmMindChangeCoordinator,
-        commander: JmCommander
+        commander: JmCommander,
+        historyManager: JmHistoryManager
     ) {
         this.options = options;
         this.view = view;
         this.coordinator = mindChangeCoordinator;
         this.commander = commander;
+        this.historyManager = historyManager;
     }
 
     /**
@@ -133,7 +150,8 @@ class JsMind {
         const view = await JmView.create(container, arranger, mergedOptions.view);
         const mindChangeCoordinator = new JmMindChangeCoordinator(arranger, view);
         const commander = new JmCommander(view);
-        return new JsMind(mergedOptions, view, mindChangeCoordinator, commander);
+        const historyManager = new JmHistoryManager();
+        return new JsMind(mergedOptions, view, mindChangeCoordinator, commander, historyManager);
     }
 
     /**
@@ -159,6 +177,7 @@ class JsMind {
     async open(mind: JmMind): Promise<void> {
         this.close();
         this.mind = mind;
+        this.historyManager.onMindMapOpened(mind);
         await this.coordinator.onMindMapOpened(mind);
         this.view.takeOverViewport();
         mind.observerManager.addObserver(this.coordinator);
@@ -173,6 +192,7 @@ class JsMind {
     close(): void {
         if(this.mind) {
             this.coordinator.onMindMapClosed(this.mind!);
+            this.historyManager.onMindMapClosed(this.mind);
             this.mind = null;
         }
     }

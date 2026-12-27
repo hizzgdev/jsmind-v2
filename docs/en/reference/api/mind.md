@@ -468,7 +468,8 @@ Notifies the event to all observers.
 **Remarks**
 
 This is an asynchronous method. Each observer is notified in a separate
-asynchronous operation.
+asynchronous operation, after the synchronous observers the manager holds
+internally have received the event.
 
 **Parameters**
 

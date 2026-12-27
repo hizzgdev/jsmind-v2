@@ -113,6 +113,43 @@
     "summary": "读取当前选中的是哪些节点。",
     "returns": "选中节点 ID 的副本，顺序与传入时一致；没有选中时为空数组。"
   },
+  "JmHistoryManager": {
+    "summary": "记录当前打开导图的文档变更，以便撤销和重做。`Since: 2.5.0`",
+    "remarks": "通过 `jm.historyManager` 访问，与 `jm.commander` 并列。它像 coordinator 一样监听当前打开导图的模型事件，并通过 `jm.mind` 执行撤销和重做，不经过 commander。撤销和重做自己造成的变更不再记成新的步骤；撤销之后发生新的文档变更会清空可重做的记录。\n\n记录默认关闭：先调用 {@link JmHistoryManager.enable}。`disable()` 停止记录并清空历史；`clear()` 只清空历史，不改变记录开关。两者都不改变导图。\n\n一次公开的模型调用算一步。批量折叠（`expandAll`、`collapseAll`、`expandToDepth`、`expandToNode`）对每个改变的节点一起算一步，没有改变任何节点的调用不产生一步。其他一次调用发出的多条事件同样合成一步。模型调用返回后立刻调用撤销或重做，也能立即应用那次变更，不必等待异步的观察者通知。\n\n打开另一张图、重新打开当前这张图或关闭当前图都会清空历史并保持记录开关。被恢复的节点不会自动选中；选中、平移、缩放和导出都不进历史。快捷键和工具栏按钮由宿主负责：由宿主调用 {@link JmHistoryManager.undo} 和 {@link JmHistoryManager.redo}。\n\n记录的文档变更包括：增删节点（删除节点时连同整棵子树和随之删掉的附加连线）、移动节点、修改节点的 content、`folded`、`side` 或样式、增删附加连线，以及修改导图自身的样式声明。"
+  },
+  "JmHistoryManager.enable": {
+    "summary": "开始记录文档变更。`Since: 2.5.0`",
+    "remarks": "已经在记录时调用它不做任何事，并保留已有历史。记录一开始是关闭的，需要撤销的宿主只需调用一次；打开或关闭导图会保持记录开关的原样。"
+  },
+  "JmHistoryManager.disable": {
+    "summary": "停止记录并清空历史。`Since: 2.5.0`",
+    "remarks": "之后再调用 `enable()`，历史从空开始。"
+  },
+  "JmHistoryManager.isEnabled": {
+    "summary": "当前是否正在记录。`Since: 2.5.0`",
+    "returns": "在调用 `enable()` 之前是 `false`。"
+  },
+  "JmHistoryManager.undo": {
+    "summary": "撤销最近一步。`Since: 2.5.0`",
+    "remarks": "模型调用返回后立刻就能调用，不必等待异步事件。撤销和重做自己造成的变更不会记成新的步骤。撤销不改变选中集合、视口位置和缩放，被恢复的节点也不会自动选中。",
+    "returns": "如果有一步被撤销则返回 `true`；没有打开导图或没有可撤销的步骤时返回 `false`，导图保持不变。"
+  },
+  "JmHistoryManager.redo": {
+    "summary": "重做最近撤销的一步。`Since: 2.5.0`",
+    "remarks": "在 `undo()` 之后立刻就能调用。重做造成的变更不会记成新的步骤。重做不改变选中集合、视口位置和缩放。",
+    "returns": "如果有一步被重做则返回 `true`；没有打开导图或没有可重做的步骤时返回 `false`，导图保持不变。"
+  },
+  "JmHistoryManager.canUndo": {
+    "summary": "是否有可以撤销的一步。`Since: 2.5.0`",
+    "returns": "在 `open`、`close`、`disable()` 或 `clear()` 之后为 `false`。"
+  },
+  "JmHistoryManager.canRedo": {
+    "summary": "是否有可以重做的一步。`Since: 2.5.0`",
+    "returns": "在新的文档变更、`open`、`close`、`disable()` 或 `clear()` 之后为 `false`。"
+  },
+  "JmHistoryManager.clear": {
+    "summary": "清空撤销和重做历史，不改变记录开关，也不改变导图。`Since: 2.5.0`"
+  },
   "JmEdge": {
     "summary": "思维导图中的边。",
     "remarks": "边表示节点之间的额外关系（不是父子关系）。"
@@ -591,7 +628,7 @@
   },
   "JmObserverManager.notifyObservers": {
     "summary": "将事件通知给所有观察者。",
-    "remarks": "这是一个异步方法。每个观察者在各自的异步操作中收到通知。",
+    "remarks": "这是一个异步方法。每个观察者在各自的异步操作中收到通知，晚于管理器内部持有的同步观察者收到事件。",
     "params": {
       "event": "事件由不同的被观察对象定义，表示变更的具体信息。"
     }
@@ -894,6 +931,10 @@
   "JsMind.commander": {
     "summary": "改变显示（如导出、缩放）但不改变导图的命令。",
     "remarks": "对外暴露，让调用方可以把引用存下来：外壳、工具栏按钮或键盘快捷键保存这个引用并直接调用，而不必每次都经过实例。"
+  },
+  "JsMind.historyManager": {
+    "summary": "记录当前打开导图的文档变更，并撤销或重做这些变更。`Since: 2.5.0`",
+    "remarks": "与 {@link JsMind.commander} 并列：commander 改变显示的内容，它改变存储的内容。默认不记录；调用 {@link JmHistoryManager.enable} 才开始记录。快捷键和按钮由宿主通过调用 {@link JmHistoryManager.undo} 和 {@link JmHistoryManager.redo} 提供。"
   },
   "JsMind.create": {
     "summary": "创建 jsMind 实例，并将其视图附加到容器上。",

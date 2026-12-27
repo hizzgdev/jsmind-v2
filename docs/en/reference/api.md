@@ -85,9 +85,9 @@ When you are finished with a view, call `jm.close()`.
 
 The following pages list the classes, interfaces, and methods from the published typings. Identifiers are in English; each typings comment is included in English here and in Chinese on the Chinese pages.
 
-The pages are grouped by object: each page centers on the object a caller actually holds — the `jsMind` object, `jm.commander`, the map model, nodes, edges — and lists that object together with the types its methods use.
+The pages are grouped by object: each page centers on the object a caller actually holds — the `jsMind` object, `jm.commander`, `jm.historyManager`, the map model, nodes, edges — and lists that object together with the types its methods use.
 
-- [JsMind](./api/jsmind) — the default export: `create`, `open`, `close`, `mind`, `commander`, plus `jsMind.Serializer` and the other static helpers and serialization types
+- [JsMind](./api/jsmind) — the default export: `create`, `open`, `close`, `mind`, `commander`, `historyManager`, plus `jsMind.Serializer` and the other static helpers and serialization types
 - [JmMind](./api/mind) — the mind map model
 - [Nodes](./api/node) — nodes, content, and sides
 - [Edges](./api/edge) — additional relationships between nodes
