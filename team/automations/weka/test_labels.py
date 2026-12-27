@@ -754,6 +754,31 @@ class EventCursorTests(unittest.TestCase):
                          "a running card is never re-read by the fallback")
         self.assertEqual(board.labels_of(264), ["weka", "weka-reviewing"])
 
+    def test_the_fallback_sweep_keeps_a_live_card_on_a_done_cards_pr(self):
+        # A rework card (`running`, reed) shares its PR with the previous
+        # round's `done` card. Both are inside the fallback event window, so the
+        # done card is swept; it must not strip the live card's `weka-reviewing`.
+        old = {**card(640, "done", assignee="reed", kind="pr",
+                      created_at=1798376897, completed_at=1798390000), "id": "t_old"}
+        new = {**card(640, "running", assignee="reed", kind="pr",
+                      created_at=1798399613), "id": "t_new"}
+        board = self.make(
+            [old, new],
+            {"640": {"state": "open", "labels": ["weka", "weka-reviewing"]}},
+            events=[(1, "t_old", "completed"), (2, "t_new", "claimed")],
+        )
+        board.set_cursor(2)
+
+        result = board.run("--reconcile", "--once", "--events", "--fallback")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("fallback sweep: 1 card(s)", result.stdout)
+        self.assertEqual(board.labels_of(640), ["weka", "weka-reviewing"])
+        self.assertFalse(
+            any("DELETE" in call and "weka-reviewing" in call for call in board.writes()),
+            f"the done card stripped the live card's label: {board.writes()}",
+        )
+
     def test_a_batch_larger_than_the_limit_continues_on_the_next_wake(self):
         events = [(n, "t_301", "commented") for n in range(1, 6)]
         events.append((6, "t_301", "review_requested"))
