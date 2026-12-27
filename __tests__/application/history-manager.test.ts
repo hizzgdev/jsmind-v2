@@ -5,7 +5,7 @@ import { JmMind } from '../../src/model/mind.ts';
 import { JmNodeContent } from '../../src/model/data/node-content.ts';
 import { JmNodeSide } from '../../src/model/data/node.ts';
 import { JmEdgeType } from '../../src/model/data/edge.ts';
-import { JmLinePattern, JmTone } from '../../src/model/data/style.ts';
+import { JmLinePattern, JmTone, JSMIND_THEME_DEFAULT } from '../../src/model/data/style.ts';
 import { copyPlain } from '../../src/common/object.ts';
 import { DomUtility } from '../../src/common/dom.ts';
 import { initDom, JSMIND_CONTAINER_ID } from '../setup/jsdom.ts';
@@ -35,14 +35,49 @@ function paintedNodeCount(): number {
     return viewRoot().querySelectorAll('.jsmind-node').length;
 }
 
+function nodeElement(nodeId: string): HTMLElement | null {
+    return viewRoot().querySelector(`.jsmind-node[data-jm-node-id="${nodeId}"]`) as HTMLElement | null;
+}
+
 function nodePosition(nodeId: string): { left: number; top: number } {
-    const element = viewRoot().querySelector(`.jsmind-node[data-jm-node-id="${nodeId}"]`) as HTMLElement | null;
+    const element = nodeElement(nodeId);
     assert.ok(element, `node ${nodeId} should be rendered`);
     return {
         left: parseFloat(element.style.left),
         top: parseFloat(element.style.top),
     };
 }
+
+function nodeCount(nodeId: string): number {
+    return viewRoot().querySelectorAll(`.jsmind-node[data-jm-node-id="${nodeId}"]`).length;
+}
+
+function nodeText(nodeId: string): string | null {
+    return nodeElement(nodeId)?.textContent ?? null;
+}
+
+function nodeVisibility(nodeId: string): string | null {
+    return nodeElement(nodeId)?.style.visibility ?? null;
+}
+
+function nodeFill(nodeId: string): string {
+    const element = nodeElement(nodeId);
+    assert.ok(element, `node ${nodeId} should be rendered`);
+    return element.style.getPropertyValue('--jm-node-fill');
+}
+
+function isAtPosition(nodeId: string, expected: { left: number; top: number }): boolean {
+    const element = nodeElement(nodeId);
+    if (!element) {
+        return false;
+    }
+    return parseFloat(element.style.left) === expected.left && parseFloat(element.style.top) === expected.top;
+}
+
+const DEFAULT_FILL = JSMIND_THEME_DEFAULT.tones?.default?.fillColor ?? '';
+const PRIMARY_FILL = JSMIND_THEME_DEFAULT.tones?.primary?.fillColor ?? '';
+const WARNING_FILL = JSMIND_THEME_DEFAULT.tones?.warning?.fillColor ?? '';
+const DANGER_FILL = JSMIND_THEME_DEFAULT.tones?.danger?.fillColor ?? '';
 
 function stubRect(width: number, height: number): DOMRect {
     return {
@@ -56,6 +91,22 @@ function stubRect(width: number, height: number): DOMRect {
         right: width,
         toJSON: () => ({}),
     } as DOMRect;
+}
+
+/**
+ * Runs a case with node measurement stubbed to one fixed box, so painted
+ * positions compare exactly instead of depending on jsdom's zero-sized rects.
+ *
+ * @param body - The case body.
+ */
+async function withStubbedRects(body: () => Promise<void>): Promise<void> {
+    const original = DomUtility.measureElement;
+    DomUtility.measureElement = async (): Promise<DOMRect> => stubRect(60, 20);
+    try {
+        await body();
+    } finally {
+        DomUtility.measureElement = original;
+    }
 }
 
 /**
@@ -117,11 +168,13 @@ describe('JmHistoryManager', () => {
         assert.strictEqual(mind.findNodeById('content_node')!.content.value, 'Before');
         assert.strictEqual(jm.historyManager.canUndo(), false);
         assert.strictEqual(jm.historyManager.canRedo(), true);
+        await waitFor(() => nodeText('content_node') === 'Before', 'the undone content to reach the canvas');
 
         assert.strictEqual(jm.historyManager.redo(), true);
         assert.strictEqual(mind.findNodeById('content_node')!.content.value, 'After');
         assert.strictEqual(jm.historyManager.canUndo(), true);
         assert.strictEqual(jm.historyManager.canRedo(), false);
+        await waitFor(() => nodeText('content_node') === 'After', 'the redone content to reach the canvas');
         jm.close();
     });
 
@@ -148,45 +201,71 @@ describe('JmHistoryManager', () => {
     });
 
     it('undoes and redoes a node addition with its options and sibling position', async () => {
-        const jm = await JsMind.create(JSMIND_CONTAINER_ID);
-        const mind = createMind('Add node');
-        mind.addNode(JmNodeContent.createText('A'), { parentId: 'history_root' }, { nodeId: 'add_a' });
-        mind.addNode(JmNodeContent.createText('C'), { parentId: 'history_root' }, { nodeId: 'add_c' });
-        await jm.open(mind);
-        jm.historyManager.enable();
+        const originalMeasureElement = DomUtility.measureElement;
+        DomUtility.measureElement = async (): Promise<DOMRect> => stubRect(60, 20);
+        try {
+            const jm = await JsMind.create(JSMIND_CONTAINER_ID);
+            const mind = createMind('Add node');
+            mind.addNode(JmNodeContent.createText('A'), { parentId: 'history_root' }, { nodeId: 'add_a' });
+            mind.addNode(JmNodeContent.createText('C'), { parentId: 'history_root' }, { nodeId: 'add_c' });
+            await jm.open(mind);
+            jm.historyManager.enable();
 
-        mind.addNode(
-            JmNodeContent.createText('B'),
-            { parentId: 'history_root', position: 1 },
-            {
-                nodeId: 'add_b',
-                folded: true,
-                side: JmNodeSide.SideB,
-                data: { key: 'value' },
-                style: { tone: JmTone.Danger, incoming: {} },
-            }
-        );
-        assert.deepStrictEqual(mind.root.children.map((child) => child.id), ['add_a', 'add_b', 'add_c']);
+            mind.addNode(
+                JmNodeContent.createText('B'),
+                { parentId: 'history_root', position: 1 },
+                {
+                    nodeId: 'add_b',
+                    folded: true,
+                    side: JmNodeSide.SideB,
+                    data: { key: 'value' },
+                    style: { tone: JmTone.Danger, incoming: {} },
+                }
+            );
+            assert.deepStrictEqual(mind.root.children.map((child) => child.id), ['add_a', 'add_b', 'add_c']);
+            await waitFor(
+                () => nodeCount('add_b') === 1 && paintedNodeCount() === 4,
+                'the added node to be painted'
+            );
+            const addedPosition = nodePosition('add_b');
+            assert.strictEqual(nodeText('add_b'), 'B');
 
-        assert.strictEqual(jm.historyManager.undo(), true);
-        assert.strictEqual(mind.findNodeById('add_b'), null);
-        assert.deepStrictEqual(mind.root.children.map((child) => child.id), ['add_a', 'add_c']);
+            assert.strictEqual(jm.historyManager.undo(), true);
+            assert.strictEqual(mind.findNodeById('add_b'), null);
+            assert.deepStrictEqual(mind.root.children.map((child) => child.id), ['add_a', 'add_c']);
+            await waitFor(
+                () => nodeCount('add_b') === 0 && paintedNodeCount() === 3,
+                'the undone addition to leave the canvas'
+            );
 
-        assert.strictEqual(jm.historyManager.redo(), true);
-        const restored = mind.findNodeById('add_b');
-        assert.ok(restored);
-        assert.strictEqual(restored.id, 'add_b');
-        assert.strictEqual(restored.parent!.id, 'history_root');
-        assert.deepStrictEqual(mind.root.children.map((child) => child.id), ['add_a', 'add_b', 'add_c']);
-        assert.strictEqual(restored.content.value, 'B');
-        assert.strictEqual(restored.folded, true);
-        assert.strictEqual(restored.side, JmNodeSide.SideB);
-        assert.deepStrictEqual(restored.data, { key: 'value' });
-        assert.deepStrictEqual(copyPlain(restored.style), { tone: JmTone.Danger, incoming: {} });
-        jm.close();
+            assert.strictEqual(jm.historyManager.redo(), true);
+            const restored = mind.findNodeById('add_b');
+            assert.ok(restored);
+            assert.strictEqual(restored.id, 'add_b');
+            assert.strictEqual(restored.parent!.id, 'history_root');
+            assert.deepStrictEqual(mind.root.children.map((child) => child.id), ['add_a', 'add_b', 'add_c']);
+            assert.strictEqual(restored.content.value, 'B');
+            assert.strictEqual(restored.folded, true);
+            assert.strictEqual(restored.side, JmNodeSide.SideB);
+            assert.deepStrictEqual(restored.data, { key: 'value' });
+            assert.deepStrictEqual(copyPlain(restored.style), { tone: JmTone.Danger, incoming: {} });
+            await waitFor(
+                () => nodeCount('add_b') === 1 && paintedNodeCount() === 4,
+                'the redone addition to be painted'
+            );
+            assert.strictEqual(nodeText('add_b'), 'B');
+            assert.deepStrictEqual(
+                nodePosition('add_b'),
+                addedPosition,
+                'the redone node should be painted at its old place'
+            );
+            jm.close();
+        } finally {
+            DomUtility.measureElement = originalMeasureElement;
+        }
     });
 
-    it('restores a removed subtree, its sibling position and its attached edges on undo', async () => {
+    it('restores a removed subtree, its sibling position and its attached edges on undo', async () => withStubbedRects(async () => {
         const jm = await JsMind.create(JSMIND_CONTAINER_ID);
         const mind = createMind('Remove subtree');
         mind.addNode(JmNodeContent.createText('A'), { parentId: 'history_root' }, { nodeId: 'rm_a' });
@@ -228,11 +307,19 @@ describe('JmHistoryManager', () => {
         mind.addEdge('rm_a', 'rm_c', JmEdgeType.Link, { edgeId: 'keep_edge', label: 'unrelated' });
         await jm.open(mind);
         jm.historyManager.enable();
+        const beforeB = nodePosition('rm_b');
+        const beforeB3 = nodePosition('rm_b3');
+        assert.strictEqual(paintedNodeCount(), 7);
 
         mind.removeNode('rm_b');
         assert.strictEqual(mind.findNodeById('rm_b'), null);
         assert.deepStrictEqual(mind.root.children.map((child) => child.id), ['rm_a', 'rm_c']);
         assert.strictEqual(Object.keys(mind._edges).length, 1);
+        await waitFor(
+            () => ['rm_b', 'rm_b1', 'rm_b2', 'rm_b3'].every((id) => nodeCount(id) === 0),
+            'the removed subtree to leave the canvas'
+        );
+        assert.strictEqual(paintedNodeCount(), 3);
 
         assert.strictEqual(jm.historyManager.undo(), true);
         assert.deepStrictEqual(mind.root.children.map((child) => child.id), ['rm_a', 'rm_b', 'rm_c']);
@@ -283,21 +370,41 @@ describe('JmHistoryManager', () => {
         assert.strictEqual(edge2.label, 'deep');
         assert.deepStrictEqual(edge2.style, { pattern: JmLinePattern.Dashed });
         assert.ok(mind._edges['keep_edge']);
+        await waitFor(
+            () => ['rm_b', 'rm_b1', 'rm_b2', 'rm_b3'].every((id) => nodeCount(id) === 1)
+                && paintedNodeCount() === 7,
+            'the restored subtree to be painted'
+        );
+        assert.strictEqual(nodeText('rm_b'), 'B');
+        assert.strictEqual(nodeText('rm_b3'), 'B3');
+        assert.deepStrictEqual(nodePosition('rm_b'), beforeB, 'the restored node should return to its old place');
+        assert.deepStrictEqual(nodePosition('rm_b3'), beforeB3, 'the restored child should return to its old place');
 
         assert.strictEqual(jm.historyManager.redo(), true);
         assert.strictEqual(mind.findNodeById('rm_b'), null);
         assert.strictEqual(mind.findNodeById('rm_b1'), null);
         assert.deepStrictEqual(mind.root.children.map((child) => child.id), ['rm_a', 'rm_c']);
         assert.strictEqual(Object.keys(mind._edges).length, 1);
+        await waitFor(
+            () => ['rm_b', 'rm_b1', 'rm_b2', 'rm_b3'].every((id) => nodeCount(id) === 0)
+                && paintedNodeCount() === 3,
+            'the redone removal to take the subtree off the canvas'
+        );
 
         assert.strictEqual(jm.historyManager.undo(), true);
         assert.ok(mind.findNodeById('rm_b'));
         assert.ok(mind._edges['rm_edge_1']);
         assert.ok(mind._edges['rm_edge_2']);
+        await waitFor(
+            () => ['rm_b', 'rm_b1', 'rm_b2', 'rm_b3'].every((id) => nodeCount(id) === 1)
+                && paintedNodeCount() === 7,
+            'the subtree to be painted again after the second undo'
+        );
+        assert.deepStrictEqual(nodePosition('rm_b'), beforeB, 'the node should return to its old place again');
         jm.close();
-    });
+    }));
 
-    it('restores parent, sibling position and side after moving a node', async () => {
+    it('restores parent, sibling position and side after moving a node', async () => withStubbedRects(async () => {
         const jm = await JsMind.create(JSMIND_CONTAINER_ID);
         const mind = createMind('Move node');
         mind.addNode(JmNodeContent.createText('P1'), { parentId: 'history_root' }, { nodeId: 'mv_p1' });
@@ -308,9 +415,13 @@ describe('JmHistoryManager', () => {
         await jm.open(mind);
         jm.historyManager.enable();
 
+        const beforeC = nodePosition('mv_c');
         mind.moveNode('mv_c', { parentId: 'mv_p2', position: 0, side: JmNodeSide.SideB });
         assert.strictEqual(mind.findNodeById('mv_c')!.parent!.id, 'mv_p2');
         assert.strictEqual(mind.findNodeById('mv_c')!.side, JmNodeSide.SideB);
+        await waitFor(() => !isAtPosition('mv_c', beforeC), 'the moved node to be placed at its new position');
+        const movedC = nodePosition('mv_c');
+        assert.ok(!isAtPosition('mv_c', beforeC), 'the moved node should leave its old place');
 
         assert.strictEqual(jm.historyManager.undo(), true);
         const moved = mind.findNodeById('mv_c');
@@ -319,19 +430,24 @@ describe('JmHistoryManager', () => {
         assert.strictEqual(moved.side, JmNodeSide.SideA);
         assert.deepStrictEqual(mind.findNodeById('mv_p1')!.children.map((child) => child.id), ['mv_a', 'mv_b', 'mv_c']);
         assert.deepStrictEqual(mind.findNodeById('mv_p2')!.children.map((child) => child.id), []);
+        await waitFor(() => isAtPosition('mv_c', beforeC), 'the undone move to return the node to its old place');
 
         assert.strictEqual(jm.historyManager.redo(), true);
         assert.strictEqual(mind.findNodeById('mv_c')!.parent!.id, 'mv_p2');
         assert.strictEqual(mind.findNodeById('mv_c')!.side, JmNodeSide.SideB);
         assert.deepStrictEqual(mind.findNodeById('mv_p2')!.children.map((child) => child.id), ['mv_c']);
         assert.deepStrictEqual(mind.findNodeById('mv_p1')!.children.map((child) => child.id), ['mv_a', 'mv_b']);
+        await waitFor(() => isAtPosition('mv_c', movedC), 'the redone move to place the node at its new position');
 
+        const beforeA = nodePosition('mv_a');
         mind.moveNode('mv_a', { parentId: 'mv_p1', position: 1 });
         assert.deepStrictEqual(mind.findNodeById('mv_p1')!.children.map((child) => child.id), ['mv_b', 'mv_a']);
+        await waitFor(() => !isAtPosition('mv_a', beforeA), 'the reordered sibling to be laid out again');
         assert.strictEqual(jm.historyManager.undo(), true);
         assert.deepStrictEqual(mind.findNodeById('mv_p1')!.children.map((child) => child.id), ['mv_a', 'mv_b']);
+        await waitFor(() => isAtPosition('mv_a', beforeA), 'the undone reorder to restore the sibling position');
         jm.close();
-    });
+    }));
 
     it('restores node style and map style to their whole previous declarations', async () => {
         const jm = await JsMind.create(JSMIND_CONTAINER_ID);
@@ -343,22 +459,33 @@ describe('JmHistoryManager', () => {
         const node = mind.findNodeById('style_node');
         assert.ok(node);
         node.style = { tone: JmTone.Danger, incoming: { color: '#112233' } };
+        await waitFor(() => nodeFill('style_node') === DANGER_FILL, 'the styled node to take the danger fill');
         assert.strictEqual(jm.historyManager.undo(), true);
         assert.deepStrictEqual(copyPlain(node.style), { incoming: {} });
+        await waitFor(() => nodeFill('style_node') === DEFAULT_FILL, 'the undone style to restore the default fill');
+        assert.strictEqual(jm.historyManager.redo(), true);
+        await waitFor(() => nodeFill('style_node') === DANGER_FILL, 'the redone style to restore the danger fill');
+        assert.strictEqual(jm.historyManager.undo(), true);
 
         node.style.tone = JmTone.Warning;
+        await waitFor(() => nodeFill('style_node') === WARNING_FILL, 'the warning tone to reach the node element');
         assert.strictEqual(jm.historyManager.undo(), true);
         assert.strictEqual(node.style.tone, undefined);
+        await waitFor(() => nodeFill('style_node') === DEFAULT_FILL, 'the undone tone to restore the default fill');
 
         mind.style = { defaultTone: JmTone.Primary };
+        await waitFor(() => nodeFill('style_node') === PRIMARY_FILL, 'the map tone to reach the node element');
         assert.strictEqual(jm.historyManager.undo(), true);
         assert.deepStrictEqual(copyPlain(mind.style), { theme: 'default' });
+        await waitFor(() => nodeFill('style_node') === DEFAULT_FILL, 'the undone map style to restore the default fill');
 
         mind.style.defaultTone = JmTone.Danger;
         assert.strictEqual(jm.historyManager.undo(), true);
         assert.deepStrictEqual(copyPlain(mind.style), { theme: 'default' });
+        await waitFor(() => nodeFill('style_node') === DEFAULT_FILL, 'the undone map tone to restore the default fill');
         assert.strictEqual(jm.historyManager.redo(), true);
         assert.deepStrictEqual(copyPlain(mind.style), { theme: 'default', defaultTone: JmTone.Danger });
+        await waitFor(() => nodeFill('style_node') === DANGER_FILL, 'the redone map tone to reach the node element');
         jm.close();
     });
 
@@ -376,23 +503,45 @@ describe('JmHistoryManager', () => {
         assert.strictEqual(mind.findNodeById('fold_b')!.folded, true);
         assert.strictEqual(mind.findNodeById('fold_c')!.folded, true);
         assert.strictEqual(mind.findNodeById('fold_d')!.folded, true);
+        await waitFor(
+            () => nodeVisibility('fold_b') === 'hidden' && nodeVisibility('fold_c') === 'hidden',
+            'the collapsed subtree to be hidden'
+        );
+        assert.strictEqual(nodeVisibility('fold_a'), 'visible', 'the folded node itself stays on screen');
+        assert.strictEqual(nodeVisibility('fold_d'), 'visible', 'a folded leaf stays on screen');
 
         assert.strictEqual(jm.historyManager.undo(), true);
         for (const id of ['fold_a', 'fold_b', 'fold_c', 'fold_d']) {
             assert.strictEqual(mind.findNodeById(id)!.folded, false, `${id} should be back to unfolded`);
         }
         assert.strictEqual(jm.historyManager.canUndo(), false, 'one batch call must be one step');
+        await waitFor(
+            () => nodeVisibility('fold_b') === 'visible' && nodeVisibility('fold_c') === 'visible',
+            'the undone collapse to show the subtree again'
+        );
 
         assert.strictEqual(jm.historyManager.redo(), true);
+        await waitFor(
+            () => nodeVisibility('fold_b') === 'hidden' && nodeVisibility('fold_c') === 'hidden',
+            'the redone collapse to hide the subtree again'
+        );
         mind.collapseAll();
         mind.expandAll();
         assert.strictEqual(mind.findNodeById('fold_b')!.folded, false);
         assert.strictEqual(mind.findNodeById('fold_c')!.folded, false);
+        await waitFor(
+            () => nodeVisibility('fold_b') === 'visible' && nodeVisibility('fold_c') === 'visible',
+            'the expanded subtree to be shown'
+        );
 
         assert.strictEqual(jm.historyManager.undo(), true);
         assert.strictEqual(mind.findNodeById('fold_b')!.folded, true, 'undo eliminates the whole expandAll batch');
         assert.strictEqual(mind.findNodeById('fold_c')!.folded, true);
         assert.strictEqual(mind.findNodeById('fold_d')!.folded, true);
+        await waitFor(
+            () => nodeVisibility('fold_b') === 'hidden' && nodeVisibility('fold_c') === 'hidden',
+            'the undone expandAll to hide the subtree again'
+        );
         jm.close();
     });
 
@@ -410,9 +559,22 @@ describe('JmHistoryManager', () => {
 
         depthMind.expandToDepth(1);
         assert.strictEqual(depthMind.findNodeById('depth_a')!.folded, true);
+        await waitFor(
+            () => nodeVisibility('depth_b') === 'hidden' && nodeVisibility('depth_c') === 'hidden',
+            'the nodes below the depth to be hidden'
+        );
         assert.strictEqual(jm.historyManager.undo(), true);
         assert.strictEqual(depthMind.findNodeById('depth_a')!.folded, false);
         assert.strictEqual(jm.historyManager.canUndo(), false);
+        await waitFor(
+            () => nodeVisibility('depth_b') === 'visible' && nodeVisibility('depth_c') === 'visible',
+            'the undone depth fold to show the nodes again'
+        );
+        assert.strictEqual(jm.historyManager.redo(), true);
+        await waitFor(
+            () => nodeVisibility('depth_b') === 'hidden' && nodeVisibility('depth_c') === 'hidden',
+            'the redone depth fold to hide the nodes again'
+        );
 
         const nodeMind = createMind('Node');
         nodeMind.addNode(
@@ -437,12 +599,31 @@ describe('JmHistoryManager', () => {
         assert.strictEqual(nodeMind.findNodeById('node_a')!.folded, false);
         assert.strictEqual(nodeMind.findNodeById('node_b')!.folded, false);
         assert.strictEqual(nodeMind.findNodeById('node_c')!.folded, false);
+        await waitFor(
+            () => nodeVisibility('node_a') === 'visible'
+                && nodeVisibility('node_b') === 'visible'
+                && nodeVisibility('node_c') === 'visible',
+            'the expanded path to be shown'
+        );
 
         assert.strictEqual(jm.historyManager.undo(), true);
         assert.strictEqual(nodeMind.findNodeById('node_a')!.folded, true);
         assert.strictEqual(nodeMind.findNodeById('node_b')!.folded, true);
         assert.strictEqual(nodeMind.findNodeById('node_c')!.folded, true);
         assert.strictEqual(jm.historyManager.canUndo(), false);
+        await waitFor(
+            () => nodeVisibility('node_a') === 'visible'
+                && nodeVisibility('node_b') === 'hidden'
+                && nodeVisibility('node_c') === 'hidden',
+            'the undone expansion to fold the path again'
+        );
+        assert.strictEqual(jm.historyManager.redo(), true);
+        await waitFor(
+            () => nodeVisibility('node_a') === 'visible'
+                && nodeVisibility('node_b') === 'visible'
+                && nodeVisibility('node_c') === 'visible',
+            'the redone expansion to show the path again'
+        );
         jm.close();
     });
 
