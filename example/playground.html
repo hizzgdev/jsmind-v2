@@ -1098,6 +1098,37 @@ if (jm) {
 if (jm && mind) {
     jm.commander.centerOn(mind.root.id);
 }`
+                },
+                {
+                    id: 'enableHistory',
+                    label: 'Enable History',
+                    category: 'History',
+                    code: `// Start recording document changes for undo and redo
+// Recording is off until this runs. Reset Mind Map creates a new instance, so run this again after a reset.
+if (jm && jm.historyManager) {
+    jm.historyManager.enable();
+    console.log('History recording:', jm.historyManager.isEnabled());
+}`
+                },
+                {
+                    id: 'undo',
+                    label: 'Undo',
+                    category: 'History',
+                    code: `// Undo the last recorded change
+if (jm && jm.historyManager) {
+    const undone = jm.historyManager.undo();
+    console.log('Undo:', undone, 'canUndo:', jm.historyManager.canUndo(), 'canRedo:', jm.historyManager.canRedo());
+}`
+                },
+                {
+                    id: 'redo',
+                    label: 'Redo',
+                    category: 'History',
+                    code: `// Redo the last undone change
+if (jm && jm.historyManager) {
+    const redone = jm.historyManager.redo();
+    console.log('Redo:', redone, 'canUndo:', jm.historyManager.canUndo(), 'canRedo:', jm.historyManager.canRedo());
+}`
                 }
             ];
 
