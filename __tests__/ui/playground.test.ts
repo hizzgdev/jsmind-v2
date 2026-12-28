@@ -170,6 +170,8 @@ interface TemplatePicker {
         scrollHeight: number;
         scrollTop: number;
         groups: (string | null)[];
+        /** Whether each History row is in the menu. */
+        historyRows: boolean[];
         reachableTop: boolean;
         reachableBottom: boolean;
     };
@@ -959,6 +961,9 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
                 scrollHeight,
                 scrollTop,
                 groups: [...menu.querySelectorAll('.code-templates-group')].map(el => el.textContent),
+                historyRows: ['enableHistory', 'undo', 'redo'].map(id =>
+                    Boolean(menu.querySelector('[data-template="' + id + '"]'))
+                ),
                 reachableTop: reachesMenu(box.top + 8),
                 reachableBottom: reachesMenu(box.bottom - 4),
             };
@@ -1072,7 +1077,16 @@ testWithShot('ui - the template picker stays narrow when closed and scrolls a ca
         `the list should overflow its box, got ${picker.open.scrollHeight} of ${picker.open.clientHeight}`
     );
     assert.ok(picker.open.scrollTop > 0, 'the list should scroll inside the menu, not move the page');
-    assert.deepStrictEqual(picker.open.groups, ['Node', 'Style', 'View'], 'the three template groups are still there');
+    assert.deepStrictEqual(
+        picker.open.groups,
+        ['Node', 'Style', 'View', 'History'],
+        'the template groups are Node, Style, View and History, in that order'
+    );
+    assert.deepStrictEqual(
+        picker.open.historyRows,
+        [true, true, true],
+        'the menu should offer Enable History, Undo and Redo'
+    );
     assert.ok(
         picker.open.reachableTop && picker.open.reachableBottom,
         'the menu must paint over the panels that hide overflow, down to its bottom edge'
@@ -1196,6 +1210,202 @@ testWithShot('ui - each View template demonstrates only its own viewport command
     );
 
     assert.strictEqual(view.buttonText, 'Center', 'the closed control names the last template that was loaded');
+});
+
+/** The code each History template puts in the editor after it is picked. */
+interface HistoryTemplates {
+    enableHistory: string;
+    undo: string;
+    redo: string;
+    consoleAfterPicks: string[];
+    nodesBefore: number;
+    nodesAfter: number;
+}
+
+testWithShot('ui - each History template fills the editor with only its own historyManager call', async () => {
+    await browser.navigate(`${server.origin}/example/playground.html`);
+    await waitForPlayground();
+
+    const history = await browser.evaluate<HistoryTemplates>(
+        `(async () => {
+            const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+            const button = document.querySelector('#code-templates-button');
+            const menu = document.querySelector('#code-templates-menu');
+            const textarea = document.querySelector('#code-editor textarea');
+            const original = textarea.value;
+            const nodesBefore = mind.root.children.length;
+
+            const load = async id => {
+                button.click();
+                await sleep(50);
+                menu.querySelector('[data-template="' + id + '"]').click();
+                await sleep(100);
+                return textarea.value;
+            };
+
+            const enableHistory = await load('enableHistory');
+            const undo = await load('undo');
+            const redo = await load('redo');
+            const consoleAfterPicks = [...document.querySelectorAll('#console-output .console-line')]
+                .map(line => line.textContent);
+            const nodesAfter = mind.root.children.length;
+
+            textarea.value = original;
+            textarea.dispatchEvent(new Event('input', { bubbles: true }));
+            await sleep(50);
+
+            return { enableHistory, undo, redo, consoleAfterPicks, nodesBefore, nodesAfter };
+        })()`,
+        true
+    );
+
+    const calls = ['jm.historyManager.enable()', 'jm.historyManager.undo()', 'jm.historyManager.redo()'];
+    const picked: [string, string, number][] = [
+        ['Enable History', history.enableHistory, 0],
+        ['Undo', history.undo, 1],
+        ['Redo', history.redo, 2],
+    ];
+    for (const [label, code, own] of picked) {
+        assert.ok(
+            code.includes(calls[own]),
+            `the ${label} template should call ${calls[own]}, got ${JSON.stringify(code)}`
+        );
+        calls.forEach((call, index) => {
+            if (index !== own) {
+                assert.ok(!code.includes(call), `the ${label} template must not also call ${call}`);
+            }
+        });
+        const method = ['enable', 'undo', 'redo'][own];
+        assert.strictEqual(
+            code.split('jm.historyManager.' + method + '(').length - 1,
+            1,
+            `the ${label} template should make its own call exactly once`
+        );
+    }
+
+    // Picking a template only fills the editor: nothing runs and the map is untouched.
+    assert.ok(
+        !history.consoleAfterPicks.some(line => /History recording:|Undo:|Redo:/.test(line)),
+        'picking a History template must not execute it'
+    );
+    assert.strictEqual(history.nodesAfter, history.nodesBefore, 'picking a History template must not change the map');
+});
+
+/** Runs one template the way a person does: pick it in the menu, then click Execute Code. */
+async function runTemplate(id: string): Promise<void> {
+    await browser.evaluate(
+        `(async () => {
+            const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+            const button = document.querySelector('#code-templates-button');
+            const menu = document.querySelector('#code-templates-menu');
+            button.click();
+            await sleep(50);
+            menu.querySelector('[data-template="${id}"]').click();
+            await sleep(100);
+            document.querySelector('[data-action="execute-code"]').click();
+            await sleep(600);
+        })()`,
+        true
+    );
+}
+
+/** Ids of the root's children, in order, from the model. */
+async function rootChildIds(): Promise<string[]> {
+    return browser.evaluate<string[]>('mind.root.children.map(child => child.id)');
+}
+
+/** Ids of the nodes the shadow root currently draws. */
+async function drawnNodeIds(): Promise<string[]> {
+    return browser.evaluate<string[]>(
+        '[...document.getElementById(\'jsmind_container\').shadowRoot.querySelectorAll(\'.jsmind-node\')].map(el => el.getAttribute(\'data-jm-node-id\'))'
+    );
+}
+
+async function consoleTexts(): Promise<string[]> {
+    return (await consoleLines()).map(line => line.text);
+}
+
+testWithShot('ui - Enable History, Add Node, Undo and Redo add, remove and restore a root child', async () => {
+    await browser.navigate(`${server.origin}/example/playground.html`);
+    await waitForPlayground(3);
+
+    await runTemplate('enableHistory');
+    assert.ok(
+        (await consoleTexts()).some(line => line.includes('History recording: true')),
+        'Enable History should report that recording is on'
+    );
+
+    const before = await rootChildIds();
+    await runTemplate('addNode');
+    const added = await rootChildIds();
+    assert.strictEqual(added.length, before.length + 1, 'Add Node should add one child under the root');
+    const newId = added.find(id => !before.includes(id));
+    assert.ok(newId, 'the new child should have an id that was not there before');
+    const newIndex = added.indexOf(newId);
+    assert.ok((await drawnNodeIds()).includes(newId), 'the new child should be drawn on the map');
+
+    await runTemplate('undo');
+    assert.deepStrictEqual(await rootChildIds(), before, 'Undo should remove the child that Add Node added');
+    assert.ok(!(await drawnNodeIds()).includes(newId), 'Undo should take the new child off the map');
+    assert.ok((await consoleTexts()).some(line => line.includes('Undo: true')), 'Undo should report true');
+
+    await runTemplate('redo');
+    const redone = await rootChildIds();
+    assert.deepStrictEqual(redone, added, 'Redo should put the root children back as they were after Add Node');
+    assert.strictEqual(redone.indexOf(newId), newIndex, 'Redo should put the child back at its original position');
+    assert.ok((await drawnNodeIds()).includes(newId), 'Redo should draw the child again');
+    assert.ok((await consoleTexts()).some(line => line.includes('Redo: true')), 'Redo should report true');
+
+    // Reset Mind Map creates a new instance, whose recording starts off again.
+    await browser.evaluate(
+        '(async () => { document.querySelector(\'[data-action="reset-mindmap"]\').click(); await new Promise(resolve => setTimeout(resolve, 300)); })()',
+        true
+    );
+    await waitForPlayground(3);
+    const beforeResetAdd = await rootChildIds();
+    await runTemplate('addNode');
+    const afterResetAdd = await rootChildIds();
+    assert.strictEqual(afterResetAdd.length, beforeResetAdd.length + 1, 'Add Node should add a child after the reset');
+    const resetNewId = afterResetAdd.find(id => !beforeResetAdd.includes(id));
+    assert.ok(resetNewId, 'the child added after the reset should be identifiable');
+
+    const consoleBeforeResetUndo = (await consoleTexts()).length;
+    await runTemplate('undo');
+    const resetUndoLines = (await consoleTexts()).slice(consoleBeforeResetUndo);
+    assert.ok(
+        resetUndoLines.some(line => line.includes('Undo: false')),
+        `after Reset Mind Map, Undo should report false, got ${JSON.stringify(resetUndoLines)}`
+    );
+    assert.ok(
+        !resetUndoLines.some(line => line.includes('Undo: true')),
+        'after Reset Mind Map, Undo must not report true'
+    );
+    assert.deepStrictEqual(await rootChildIds(), afterResetAdd, 'after Reset Mind Map, Undo should leave the new child');
+    assert.ok((await drawnNodeIds()).includes(resetNewId), 'after Reset Mind Map, the new child should stay drawn');
+});
+
+testWithShot('ui - without Enable History, Undo reports false and keeps the added child', async () => {
+    await browser.navigate(`${server.origin}/example/playground.html`);
+    await waitForPlayground(3);
+
+    const before = await rootChildIds();
+    await runTemplate('addNode');
+    const added = await rootChildIds();
+    assert.strictEqual(added.length, before.length + 1, 'Add Node should add one child under the root');
+    const newId = added.find(id => !before.includes(id));
+    assert.ok(newId, 'the new child should have an id that was not there before');
+
+    await runTemplate('undo');
+    assert.ok(
+        (await consoleTexts()).some(line => line.includes('Undo: false')),
+        'Undo should report false while recording is off'
+    );
+    assert.deepStrictEqual(await rootChildIds(), added, 'Undo should leave the added child while recording is off');
+    assert.ok((await drawnNodeIds()).includes(newId), 'the added child should stay drawn while recording is off');
+
+    // Leave a fresh page for the tests that follow.
+    await browser.navigate(`${server.origin}/example/playground.html`);
+    await waitForPlayground(3);
 });
 
 testWithShot('ui - playground node clicks update the info bar under a shadow root, and a blank click clears it', async () => {
