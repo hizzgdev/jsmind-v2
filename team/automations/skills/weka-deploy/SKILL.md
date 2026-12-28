@@ -431,7 +431,7 @@ Diff lines are not the only output. Skip and progress lines print too, and they 
 | `retry list: N card(s) whose label write failed on an earlier wake` | the per-board retry list named cards a `gh` write refused last time; they are reconciled even if no new event arrived |
 | `cursor held at <id>: N card(s) still owe a label write` | at least one card in this batch was refused, so the batch is not consumed work — it is re-read next wake |
 | `[WARN] <id>: 3 label write(s) failed in a row; no longer retried (its labels may stay stale)` | the retry cap (`PENDING_RETRY_LIMIT`) was reached: the card is dropped so one unreachable object cannot stall the cursor forever |
-| `fallback sweep: N card(s) (running cards are never re-read)` | every tenth wake re-reads the non-running cards — the second net behind the retry list |
+| `fallback sweep: N card(s) + M same-object companion(s)` | every tenth wake re-reads the N non-running cards it picked plus M same-object companions (`running` ones included) in one reconcile — the second net behind the retry list |
 
 One of those skip lines deserves its own reading. `phase()` recognizes the reviewer as `config.get("reviewer")`,
 and nothing validates the key — `load_config()` only checks that the file exists, so a missing key degrades
