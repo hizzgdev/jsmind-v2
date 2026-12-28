@@ -186,11 +186,14 @@ not expressible in current Hermes. That needs a Hermes worktree-root config
   turn, so it healed by accident), never advancing lets one unreachable object stall every later event.
   A cold cursor is initialised at `max(id)`, never 0: this board has thousands of
   historical events and replaying them is a rate-limit incident, not a repair. Every tenth wake also
-  runs a fallback sweep — every non-running live card plus the ten cards with the newest status events —
-  the second net behind the retry list. Running cards are deliberately excluded: their
-  labels are written when `claimed` fires, and re-reading a running reed card is what wrote
-  `weka-reviewing` back onto an already-approved PR. `--full` is the manual check: every unfinished card
-  plus the ten most recently finished ones (`FULL_SWEEP_DONE_LIMIT`), ordered by `created_at`. The SOULs
+  runs a fallback sweep — the pick is still every non-running live card plus the ten cards with the
+  newest status events — the second net behind the retry list. The pick excludes running cards, but the
+  sweep then pulls every other card on the same GitHub object (running ones included) in as a
+  same-object companion and reconciles them together, ordered by `created_at` with the newest card
+  winning. That companion pass is what keeps a live card's label: reconciling the previous round's
+  `done` card alone is what stripped `weka-reviewing` off an already-approved PR. `--full` is the manual
+  check: every unfinished card plus the ten most recently finished ones (`FULL_SWEEP_DONE_LIMIT`),
+  ordered by `created_at`. The SOULs
   no longer contain a single labelling command, so "the model forgot" cannot become a wrong label on
   GitHub any more — and neither can `scripts/weka/pass-review.sh`, which now does exactly one thing:
   `gh pr ready`, after a read-only gate (PR is a draft and carries `weka-reviewing`). It touches no

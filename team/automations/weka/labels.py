@@ -28,9 +28,12 @@ from a profile:
 
 Every tenth wake additionally runs a fallback sweep — all non-running live cards
 plus the ten cards with the most recent status events — which is what repairs a
-batch whose labels were never written. Running cards are deliberately left out:
-their labels were written when `claimed` fired, and re-reading a running card is
-how a review that has already passed gets `weka-reviewing` written back onto it.
+batch whose labels were never written. The pick still excludes running cards, but
+the sweep then pulls every other card on the same GitHub object (running ones
+included) in as a same-object companion and reconciles them together, ordered by
+`created_at` so the newest card wins. The companion pass is what keeps a live
+card's label: reconciling the previous round's `done` card alone is how
+`weka-reviewing` gets stripped off an approved PR.
 
 A hook that is slow is a hook that gets killed: `agent/shell_hooks.py` drains
 stdout/stderr to EOF for up to the hook's own `timeout` (`hooks.<event>[].timeout`,
@@ -255,15 +258,18 @@ def sweep_window(cards: list[dict], limit: int = FULL_SWEEP_DONE_LIMIT) -> list[
 
 def fallback_cards(cards: list[dict], recent_ids: list[str],
                    limit: int = FALLBACK_EVENT_WINDOW) -> list[dict]:
-    """The cards the every-tenth-wake repair pass reconciles.
+    """The cards the every-tenth-wake repair pass picks.
 
     Two halves, both excluding `running`: every live (not done/archived) card
     that is not running, plus the `limit` cards whose status events are newest.
 
-    A running card is skipped on purpose. Its label was written when `claimed`
-    fired, so re-reading it buys nothing — and it costs something: a reviewer's
-    card is still `running` after `pass-review.sh` has flipped the PR, and any
-    pass that reads it there writes `weka-reviewing` back onto an approved PR.
+    The pick excludes `running`, but the sweep does not: the caller pulls every
+    other card on the same GitHub object — running ones included — in as a
+    same-object companion and reconciles them all together, ordered by
+    `created_at` with the newest card winning. A running card's label was written
+    when `claimed` fired, and the companion pass is what keeps it there:
+    reconciling the previous round's `done` card alone is how `weka-reviewing`
+    gets stripped off an approved PR.
     """
     by_id = {card.get("id"): card for card in cards}
     picked: dict[str, dict] = {}
