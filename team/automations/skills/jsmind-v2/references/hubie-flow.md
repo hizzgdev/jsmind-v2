@@ -4,7 +4,7 @@ Depth for the `hubie` half of this repo. The always-on rules stay in SKILL.md; t
 the entry paths and the vocabulary, needed only when touching that process or reviewing its docs.
 
 Hubie runs on the **grokbot** platform (the owner's external Grokbot setup), NOT on Hermes, and it is
-documented in `team/automations/hubie/agent-team-collaboration.md` — read that before touching the
+documented in `team/automations/hubie/README.md` — read that before touching the
 process; do not write a second copy of the conventions.
 
 It is a separate flow from the Hermes weka one, not its successor: two flows on two platforms, so keep

@@ -55,7 +55,7 @@
 ## 其它目录
 
 - `automations/weka/` — weka 开发流程（webhook + kanban），当前主流程。入口是 [automations/weka/README.md](automations/weka/README.md)。
-- `automations/hubie/` — hubie 协作流程（grokbot 侧），仍可 work。入口是 [automations/hubie/agent-team-collaboration.md](automations/hubie/agent-team-collaboration.md)。
+- `automations/hubie/` — hubie 协作流程（grokbot 侧），仍可 work。入口是 [automations/hubie/README.md](automations/hubie/README.md)。
 - `archive/` — 不再维护但仍有参考价值的材料，包括已退役的 bots 流程。入口是 [archive/README.md](archive/README.md)。
 - `marketing/` — 营销草稿的约定位置（可能尚未创建）。
 

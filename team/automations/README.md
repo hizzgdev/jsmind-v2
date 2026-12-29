@@ -6,7 +6,7 @@
 
 | 目录 | 定位 |
 | --- | --- |
-| `hubie/` | grokbot 侧的协作流程（Holt / Mira / Cody / Reed / Moka + GitHub Action 事件转发）。仍能 work，但不是当前主流程；入口是 `hubie/agent-team-collaboration.md`。 |
+| `hubie/` | grokbot 侧的协作流程（Holt / Mira / Cody / Reed / Moka + GitHub Action 事件转发）。仍能 work，但不是当前主流程；入口是 `hubie/README.md`。 |
 | `weka/` | 现役开发流程（GitHub webhook + Kanban）。webhook 脚本、SOUL、部署步骤、重建清单都在里面，入口是 `weka/README.md`。 |
 | `skills/` | 各 agent 的工作手册（skill）。谁读、装到哪个 profile、怎么部署，见 `skills/README.md`。 |
 

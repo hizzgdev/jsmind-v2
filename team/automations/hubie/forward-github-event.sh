@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Filter GitHub events for the Hubie flow, then forward matches to the
-# Coordinator routine webhook. See agent-team-collaboration.md section 6.
+# Coordinator routine webhook.
 #
 # Required environment:
 #   GITHUB_EVENT_NAME   GitHub event name (issues, pull_request, ...)
@@ -123,11 +123,11 @@ esac
 has_hubie "$labels_json" || skip "no hubie label"
 
 if [[ "$kind" == "issue-assigned" ]]; then
-  login_eq "$assignee" "zzgbot" || skip "assignee is ${assignee:-empty}, not zzgbot"
+  login_eq "$assignee" "zekabo" || skip "assignee is ${assignee:-empty}, not zekabo"
 fi
 
 if [[ "$kind" == "pr-comment" || "$kind" == "inline-review-comment" ]]; then
-  login_eq "$author" "zzgbot" || skip "PR author is ${author}, not zzgbot"
+  login_eq "$author" "zekabo" || skip "PR author is ${author}, not zekabo"
   login_eq "$comment_author" "hizzgdev" || skip "comment author is ${comment_author}, not hizzgdev"
 fi
 

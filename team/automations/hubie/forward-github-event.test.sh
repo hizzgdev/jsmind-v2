@@ -55,7 +55,7 @@ run_case issue-assigned-hubie issues forward
 run_case issue-assigned-case-insensitive issues forward
 run_case issue-assigned-no-hubie issues skip "no hubie label"
 run_case issue-assigned-stage-label-only issues skip "no hubie label"
-run_case issue-assigned-other-assignee issues skip "not zzgbot"
+run_case issue-assigned-other-assignee issues skip "not zekabo"
 run_case issue-assigned-on-pr issues skip "on a pull request"
 run_case pr-merged-hubie pull_request forward
 run_case pr-merged-no-hubie pull_request skip "no hubie label"
@@ -64,15 +64,15 @@ run_case pr-closed-no-hubie pull_request skip "no hubie label"
 run_case pull-request-opened pull_request skip "not closed"
 run_case pr-comment-hizzgdev-hubie issue_comment forward
 run_case pr-comment-case-insensitive issue_comment forward
-run_case pr-comment-zzgbot issue_comment skip "not hizzgdev"
+run_case pr-comment-zekabo issue_comment skip "not hizzgdev"
 run_case pr-comment-other-author issue_comment skip "not hizzgdev"
 run_case pr-comment-no-hubie issue_comment skip "no hubie label"
-run_case pr-comment-not-zzgbot-pr issue_comment skip "not zzgbot"
+run_case pr-comment-not-zekabo-pr issue_comment skip "not zekabo"
 run_case issue-comment-not-on-pr issue_comment skip "not on a pull request"
 run_case inline-review-comment-pass pull_request_review_comment forward
 run_case inline-review-comment-no-hubie pull_request_review_comment skip "no hubie label"
-run_case inline-review-comment-zzgbot pull_request_review_comment skip "not hizzgdev"
-run_case inline-review-comment-not-zzgbot-pr pull_request_review_comment skip "not zzgbot"
+run_case inline-review-comment-zekabo pull_request_review_comment skip "not hizzgdev"
+run_case inline-review-comment-not-zekabo-pr pull_request_review_comment skip "not zekabo"
 
 # Payload shape for issue-assigned, a merged PR, and an inline comment.
 payload="$(mktemp)"
@@ -89,8 +89,8 @@ jq -e '
   .event == "issue-assigned" and
   .repo == "hizzgdev/jsmind-v2" and
   .number == 130 and
-  .author == "zzgbot" and
-  .assignee == "zzgbot" and
+  .author == "zekabo" and
+  .assignee == "zekabo" and
   (.labels | index("hubie") != null) and
   (.comment | not) and
   (.merged | not)
@@ -113,7 +113,7 @@ jq -e '
   .number == 132 and
   .merged == true and
   .merge_commit_sha == "4f2e259a706860e8f02bb5517f55659df5c8109f" and
-  .author == "zzgbot" and
+  .author == "zekabo" and
   (.labels | index("hubie") != null) and
   (.comment | not)
 ' "$payload" >/dev/null || {
