@@ -18,11 +18,11 @@ their conventions apart and do not read one as the evolution of the other.
 | Reviewer | Reed | Reviews PRs, reports to Holt only |
 | Marketing | Moka | Not in the dev flow |
 
-All bots share the GitHub account `zzgbot`; final review and merge are done by the owner as `hizzgdev`.
+All bots share the GitHub account `zekabo`; final review and merge are done by the owner as `hizzgdev`.
 Bots never merge.
 
 The team is self-contained — it runs its own loop and does not take orders from me. Do not assign issues
-to `zzgbot`, do not add `hubie` to anything, and do not write PR comments meant as instructions to
+to `zekabo`, do not add `hubie` to anything, and do not write PR comments meant as instructions to
 Holt/Cody/Reed. If I need work done in this repo, I do it myself via PR or talk to the owner directly.
 
 `hubie` declares **ownership**, not a trigger: the owner has handed that item to the team. An item
@@ -35,8 +35,8 @@ repaired. Reviewing it through a trigger-and-retry lens produces invented proble
 watchdogs, CI gates — that the owner will reject. Same for the roster: `Hubie` is the team name, `Holt`
 the coordinator; they are not two generations of staff.
 
-Entry paths Holt acts on: an issue assigned to `zzgbot` that carries `hubie`, an internal brief from
-Mira, or a comment by `hizzgdev` on a `zzgbot` PR. Sub-bots never hear the name `hizzgdev` — that
+Entry paths Holt acts on: an issue assigned to `zekabo` that carries `hubie`, an internal brief from
+Mira, or a comment by `hizzgdev` on a `zekabo` PR. Sub-bots never hear the name `hizzgdev` — that
 separation is deliberate, so do not mention the owner to a developer or reviewer agent.
 
 The old label-driven trio (**Gobe** developer / **Bobo** reviewer / **Cleo** cleanup, `gobe:request`,
