@@ -1,12 +1,12 @@
 # team/automations/
 
-这个目录放自动化流程与各 agent 的工作手册（skill）。两条流程并存：**weka**（主流程，webhook + kanban）和 **hubie**（grokbot 侧，仍可 work）。更早的 bots（label 驱动流程）已经移到 [`../archive/`](../archive/)，只作历史参考。
+这个目录放自动化流程与各 agent 的工作手册（skill）。两条流程并存：**weka**（主流程，webhook + kanban）和 **hubie**（开发流程在 ethos 中定义）。更早的 bots（label 驱动流程）已经移到 [`../archive/`](../archive/)，只作历史参考。
 
 ## 子目录
 
 | 目录 | 定位 |
 | --- | --- |
-| `hubie/` | grokbot 侧的协作流程（Holt / Mira / Cody / Reed / Moka + GitHub Action 事件转发）。仍能 work，但不是当前主流程；入口是 `hubie/agent-team-collaboration.md`。 |
+| `hubie/` | 本项目由 ethos 里的 Hubie 团队负责开发，开发流程在 ethos 中定义。入口是 `hubie/README.md`。 |
 | `weka/` | 现役开发流程（GitHub webhook + Kanban）。webhook 脚本、SOUL、部署步骤、重建清单都在里面，入口是 `weka/README.md`。 |
 | `skills/` | 各 agent 的工作手册（skill）。谁读、装到哪个 profile、怎么部署，见 `skills/README.md`。 |
 

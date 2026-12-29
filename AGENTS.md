@@ -17,7 +17,7 @@
 - 要配环境、跑构建/测试、找文件放在哪 → 读 [`team/development/dev-environment.md`](team/development/dev-environment.md)
 - 要看 v2 做什么、按什么顺序做 → 读 [`team/development/milestones.md`](team/development/milestones.md) 和 [`roadmap.md`](team/development/roadmap.md)
 - 要走 weka 流程（当前主流程）→ 读 [`team/automations/weka/README.md`](team/automations/weka/README.md)
-- 要走 hubie 流程（grokbot 侧）→ 读 [`team/automations/hubie/README.md`](team/automations/hubie/README.md)
+- 要走 hubie 流程 → 读 [`team/automations/hubie/README.md`](team/automations/hubie/README.md)
 - 要装、改、部署 agent skill → 读 [`team/automations/skills/README.md`](team/automations/skills/README.md)
 - 要找某份对内材料在哪 → 读 [`team/README.md`](team/README.md)
 - 要找产品文档或教程 → 读 [`docs/README.md`](docs/README.md)

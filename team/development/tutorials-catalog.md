@@ -499,7 +499,7 @@ tutorials/
 ### 6.7 日常工作流
 
 1. Mira 选定题目（须在本目录内，或先更新本目录），确认它只用到已发布的 2.x 能力，并按本目录分配编号。
-2. Mira 撰写正文、配图和示例；Cody 按纯文档变更开 PR，标签 `documentation` 和 `hubie`，不必为每一篇文章单独开 Issue。
+2. Mira 撰写正文、配图和示例；Cody 按纯文档变更开 PR，标签 `documentation` 和 `hubie`。改动要有 Issue。
 3. 走现有团队审查，由用户终审后合并。
 4. 站点发布后，Mira 把正式链接交给 Moka，由 Moka 向站外分发。
 5. PR 上不要 @mention。
