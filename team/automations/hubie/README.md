@@ -6,4 +6,4 @@ hubie 是 jsMind-V2 在 grokbot 平台上的一套团队协作流程：Holt（�
 
 - 分工、开工路径、典型流程、沟通约定与重建清单：`agent-team-collaboration.md`
 - 运行时判据与排障顺序：`operating-notes.md`
-- 事件过滤脚本：`forward-github-event.sh`（由 GitHub Action `.github/workflows/hubie-event-filter.yml` 调用，测试在 `forward-github-event.test.sh`）
+- 事件过滤脚本：`forward-github-event.sh`（由 GitHub Action `.github/workflows/hubie-event-filter.yml` 调用）
