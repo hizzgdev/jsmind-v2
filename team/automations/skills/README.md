@@ -15,7 +15,7 @@
 
 1. **default profile 和 weka 的边界在「谁读它」上切得干干净净。** `jsmind-v2`、`weka-deploy` 是给我（交互 agent）的；`jsmind-review` 是给 weka 的 reed 的。会写代码 review 的只有 reed，会跑部署的只有我，互不重叠。
 2. **SOUL 管「我是谁、我该怎么做」，skill 管「某件具体事的方法」。** cody/reed/scout 的 SOUL（在 `../weka/SOUL.*.md`）定义角色与边界；需要一套可复用的方法时（比如 review），才抽成 skill。所以不是每个 profile 都要配好几个 skill——只有跨场景、可复用的方法才值得抽。
-3. **cross-cutting 的「方法」放共享文档，不放 skill。** 例如「怎么写一个可核对的 issue」是 default（我）、scout、cody 都可能要做的，它的真源是 `team/operations/writing-issues.md` 的「正文格式规则」一节，谁写 issue 就引用它，而不是再造一个 `issue-writing` skill。
+3. **cross-cutting 的「方法」放共享文档，不放 skill。** 例如「怎么写一个可核对的 issue」是 default（我）、scout、cody 都可能要做的，它的真源是 ethos 的 `teams/issue-writing.md`（jsmind-v2 的项目补充与反例在 `team/operations/writing-issues.md`），谁写 issue 就引用它，而不是再造一个 `issue-writing` skill。
 
 ## 部署
 

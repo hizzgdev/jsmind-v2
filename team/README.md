@@ -42,7 +42,7 @@
 
 ### 操作手册 — operations/
 
-- [writing-issues.md](operations/writing-issues.md) — 为项目创建可执行 issue 的完整流程（8 步 + 7 块格式 + 反例）
+- [writing-issues.md](operations/writing-issues.md) — jsmind-v2 的 issue 写作补充：提交类型、创建方式、版本判断规则、反例出处（共享规范在 ethos 的 `teams/issue-writing.md`）
 - [npm-release.md](operations/npm-release.md) — 怎么发到 npm、为什么这样发
 - [site-release.md](operations/site-release.md) — 站点怎么发：生产钉 release tag，预览跟 master（surge）
 - [skill-local-verification.md](operations/skill-local-verification.md) — 推送前本地跑什么、钩子怎么缓存、哪些失败是假象
