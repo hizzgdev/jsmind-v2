@@ -228,6 +228,8 @@ export class JmCommander {
     /**
      * Selects a set of nodes, replacing the current selection, or clears it.
      *
+     * `Since: 2.5.0`
+     *
      * @remarks
      * Selection changes what is displayed and nothing that is stored. Each
      * selected node wears a highlighted style; `serialize()` output is
@@ -261,6 +263,8 @@ export class JmCommander {
 
     /**
      * Reads which nodes are selected.
+     *
+     * `Since: 2.5.0`
      *
      * @returns A copy of the selected node ids, in the order they were given.
      * Empty when nothing is selected.

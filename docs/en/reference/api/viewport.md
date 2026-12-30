@@ -117,6 +117,8 @@ getSelectedNodeIds(): string[]
 
 Reads which nodes are selected.
 
+`Since: 2.5.0`
+
 **Returns:** A copy of the selected node ids, in the order they were given.
 Empty when nothing is selected.
 
@@ -248,6 +250,8 @@ selectNodes(nodeIds: readonly string[] | null): void
 ```
 
 Selects a set of nodes, replacing the current selection, or clears it.
+
+`Since: 2.5.0`
 
 **Remarks**
 

@@ -97,7 +97,7 @@ getContainer(): HTMLElement
 getSelectedNodeIds(): string[]
 ```
 
-读取当前选中的是哪些节点。
+读取当前选中的是哪些节点。`Since: 2.5.0`
 
 **返回值:** 选中节点 ID 的副本，顺序与传入时一致；没有选中时为空数组。
 
@@ -206,7 +206,7 @@ panTo(x: number, y: number): void
 selectNodes(nodeIds: readonly string[] | null): void
 ```
 
-选中一组节点，替换当前选中，或清除选中。
+选中一组节点，替换当前选中，或清除选中。`Since: 2.5.0`
 
 **说明**
 
