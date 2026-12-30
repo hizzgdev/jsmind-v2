@@ -4,5 +4,3 @@
 
 - 流程说明：见 [ethos: teams/weka/workflow.md](https://github.com/hizzgdev/ethos/blob/main/teams/weka/workflow.md)
 - 带 `weka` 标签的 Issue / PR 由 Weka 团队处理（Cody 开发，Reed 审查）
-
-hubie 流程（grokbot 侧）仍在 `../hubie/`。

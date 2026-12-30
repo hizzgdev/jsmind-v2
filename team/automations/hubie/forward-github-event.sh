@@ -126,22 +126,6 @@ case "$EVENT_NAME" in
     comment_author="$(jq -r '.review.user.login // empty' "$EVENT_PATH")"
     comment_json="$(jq -c '.review | {id, author: .user.login, body, html_url, state}' "$EVENT_PATH")"
     ;;
-  pull_request_review_thread)
-    if [[ "$action" == "resolved" ]]; then
-      kind="review-thread-resolved"
-    elif [[ "$action" == "unresolved" ]]; then
-      kind="review-thread-unresolved"
-    else
-      skip "pull_request_review_thread action is ${action:-empty}, not resolved or unresolved"
-    fi
-    labels_json="$(jq -c '.pull_request.labels // []' "$EVENT_PATH")"
-    number="$(jq -r '.pull_request.number' "$EVENT_PATH")"
-    title="$(jq -r '.pull_request.title // empty' "$EVENT_PATH")"
-    html_url="$(jq -r '.pull_request.html_url // empty' "$EVENT_PATH")"
-    author="$(jq -r '.pull_request.user.login // empty' "$EVENT_PATH")"
-    comment_author="$(jq -r '.sender.login // empty' "$EVENT_PATH")"
-    comment_json="$(jq -c '{author: .sender.login, body: .action, html_url: (.thread.comments[0].html_url // .pull_request.html_url)}' "$EVENT_PATH")"
-    ;;
   *)
     skip "unsupported event ${EVENT_NAME}"
     ;;
@@ -153,7 +137,7 @@ if [[ "$kind" == "issue-assigned" ]]; then
   login_eq "$assignee" "zekabo" || skip "assignee is ${assignee:-empty}, not zekabo"
 fi
 
-if [[ "$kind" == "pr-comment" || "$kind" == "inline-review-comment" || "$kind" == "pr-review" || "$kind" == "review-thread-resolved" || "$kind" == "review-thread-unresolved" ]]; then
+if [[ "$kind" == "pr-comment" || "$kind" == "inline-review-comment" || "$kind" == "pr-review" ]]; then
   login_eq "$author" "zekabo" || skip "PR author is ${author}, not zekabo"
   login_eq "$comment_author" "hizzgdev" || skip "comment author is ${comment_author}, not hizzgdev"
 fi
