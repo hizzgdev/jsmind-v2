@@ -18,4 +18,4 @@
 
 ## 部署
 
-全部走 ethos 的 `teams/weka/skills/weka-deploy/SKILL.md`。desired-state 表在那份 SKILL.md 里：本仓库的两条 skill（jsmind-v2、jsmind-review）是**覆盖拷贝 + 校验 hash**，与 SOUL 的部署方式一致。仓库是唯一真源，live 副本可丢弃；curator 对 live 副本的就地 patch 是草稿，不会在下次 deploy 后存活——想改 skill 就改这里、走 PR、再 deploy。
+全部走 ethos 的 `teams/weka/skills/weka-deploy/SKILL.md`。desired-state 表在那份 SKILL.md 里：`weka-deploy` 管的两条 skill（jsmind-v2、jsmind-review）是**覆盖拷贝 + 校验 hash**，与 SOUL 的部署方式一致。仓库是唯一真源，live 副本可丢弃；curator 对 live 副本的就地 patch 是草稿，不会在下次 deploy 后存活——想改 skill 就改这里、走 PR、再 deploy。

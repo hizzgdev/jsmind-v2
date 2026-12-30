@@ -403,8 +403,9 @@ addition, so a body that counts it as new is off by one against its own parenthe
 
 - **A deploy doc's read-only command nobody ran.**
   `~/.hermes/venvs/weka/bin/python teams/weka/scripts/labels.py --dry-run --full` from the ethos clone
-  (the jsmind-v2 worktree has no `config.json`) is safe and read-only; run it rather than trusting the
-  prose. It prints skip/progress lines (`… is not in the phase table; skipping`,
+  (`labels.py` exists only in ethos; its `config.json` is a host-local untracked file that no clean
+  clone carries) is safe and read-only; run it rather than trusting the prose. It prints skip/progress
+  lines (`… is not in the phase table; skipping`,
   ``title does not start with `#<number>:`; skipping``,
   `profile <p>: N running cards; falling back to a full sweep`) alongside `-old +new`, so
   "anything else is a diff line" is wrong. It also exposes config drift prose cannot: the host's
