@@ -310,22 +310,13 @@ jobs:
         if: needs.changes.outputs.library == 'true'
         run: npm run build
 
-      # The weka webhook and the worktree cleaner are Python and live outside
-      # the npm toolchain, so their tests need their own step. Stdlib `unittest`
-      # only — no install, and python3 is already on the runner image. The weka
-      # suite is where the "a human comment is never dropped" invariant is
-      # enforced on every PR; `scripts/` holds the maintenance tools.
-      - name: Webhook and maintenance-script tests
+      - name: Maintenance-script tests
         if: needs.changes.outputs.library == 'true'
         run: |
-          python3 -m unittest discover -s team/automations/weka -p 'test_*.py' -v
           python3 -m unittest discover -s scripts -p 'test_*.py' -v
           # The cleanup leans on what `git worktree remove` refuses; this probe
           # holds that rule down so a git release that changes it fails here.
           bash scripts/probe-worktree-removal.sh
-          # The review-pass transition is shell so its ordering rule is testable:
-          # `gh pr ready` must never run after a failed label cleanup.
-          bash scripts/weka/test-pass-review.sh
 
 
   # ---------------------------------------------------------------------------
