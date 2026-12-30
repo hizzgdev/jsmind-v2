@@ -396,7 +396,7 @@ addition, so a body that counts it as new is off by one against its own parenthe
 - **A label-owner table whose "where" column was written for the manual era.** When a doc PR moves the
   writer of flow labels from the bots to a reconciler, the "where it lands" cells usually stay as they were
   and go false: `labels.py`'s `refs_for(include_pr=label is not None)` puts an issue card's phase on the
-  issue *and* the PR its `branch_name` opened, so `weka-reviewing` is no longer "always a PR" (reed's run is
+  issue *and* the PR its `branch_name` opened, so `reviewing` is no longer "always a PR" (reed's run is
   on the issue card). Do not argue from the table: import `labels.py` in a probe, feed it the real card
   shape (title `#<n>: …`, body starting with the issue URL, `branch_name` set) and print
   `Reconciler.run("full")` per (status, assignee) - the reported target list is the answer.
@@ -409,7 +409,7 @@ addition, so a body that counts it as new is off by one against its own parenthe
   `profile <p>: N running cards; falling back to a full sweep`) alongside `-old +new`, so
   "anything else is a diff line" is wrong. It also exposes config drift prose cannot: the host's
   `config.json` has no `reviewer` key (while `config.example.json` does), so every `running` + reed card is
-  skipped and `weka-reviewing` is never written - and `hooks doctor` stays green through it. In a worker
+  skipped and `reviewing` is never written - and `hooks doctor` stays green through it. In a worker
   shell the same command only prints the delegate-fence error; drop
   `HERMES_DELEGATED_CHILD_CONTEXT`/`HERMES_KANBAN_TASK`/`HERMES_KANBAN_RUN_ID`/`HERMES_KANBAN_CLAIM_LOCK` for
   the real read. Hook timeouts are `hooks.<event>[].timeout`, default 60 s (`agent/shell_hooks.py:37`), not

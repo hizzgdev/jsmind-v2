@@ -77,12 +77,12 @@ worker 一侧的规则（写进 SOUL 才算数）：**结论取决于 owner 的�
 
 ## 过程标签：labels.py 推导，不要手打
 
-`weka-queue` / `weka-working` / `weka-reviewing` / `weka-blocked` 由 `team/automations/weka/labels.py` 从看板
-推导；只有 `weka-reviewed` 是 webhook 的（审查通过那一刻加的流控标签，对账不增不删）。所以：
+`queue` / `working` / `reviewing` / `blocked` 由 ethos 的 `teams/weka/scripts/labels.py` 从看板推导（和其它
+流程共用的名字，不带团队前缀）；没有第五个过程标签，审查完成是卡片状态，不是标签。所以：
 
 - **任何过程标签都不要手工 `gh api … /labels` 加。** 它活到下一次对账就被擦掉；两次对账之间，手打的和脚本
   算的会同时存在——一个 PR 同时挂 `queue` + `working` + `reviewing` 就是这么来的，不是 bug。
-- `weka-queue` = 「没有人在做它」，既覆盖 `ready`（等实现者领取）也覆盖 `review`（等审查者领取）。
+- `queue` = 「没有人在做它」，既覆盖 `ready`（等实现者领取）也覆盖 `review`（等审查者领取）。
 - 阶段由 `(status, assignee)` 决定：`running` + cody = working，`running` + reed = reviewing，其它 assignee
   跳过（不猜成 reed）。`done` / `archived` 只擦不加；已 closed 的对象不碰。
 - 合并 ≠ 生效：`labels.py` 要在三个 profile 的 `config.yaml` 里注册 `post_tool_call` 钩子并进 allowlist 才会
