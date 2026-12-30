@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Stage 1 of the release flow: `npm run release:prepare -- <patch|minor> [--dry-run]`
+ * Stage 1 of the release flow: `npm run release:prepare -- <patch|minor> [--issue <number>] [--dry-run]`
  *
  * Bumps the version on a branch, writes the draft release notes to
  * `releases/<version>.md`, opens the pull request and stops. The notes travel in
@@ -39,7 +39,7 @@ import {
 import { capture, fail, git, note, readPackage, repoRoot, run, step, undoBumpHint } from './lib.mjs';
 import { artifactEntries, parseLog, renderNotes } from './notes.mjs';
 
-const USAGE = 'usage: npm run release:prepare -- <patch|minor> [--dry-run]';
+const USAGE = 'usage: npm run release:prepare -- <patch|minor> [--issue <number>] [--dry-run]';
 const KINDS = new Set(['patch', 'minor']);
 
 function latestTag() {
@@ -80,16 +80,40 @@ function repositoryUrl() {
     }
 }
 
-function main(argv) {
-    const dryRun = argv.includes('--dry-run');
-    const positional = argv.filter(arg => !arg.startsWith('-'));
-    const unknown = argv.filter(arg => arg.startsWith('-') && arg !== '--dry-run');
+function parseArgs(argv) {
+    const args = { kind: '', dryRun: false, issue: null };
+    for (let index = 0; index < argv.length; index += 1) {
+        const arg = argv[index];
+        if (arg === '--dry-run') {
+            args.dryRun = true;
+        } else if (arg === '--issue') {
+            const value = argv[index + 1] ?? '';
+            if (args.issue !== null || !/^[1-9]\d*$/.test(value)) {
+                return null;
+            }
+            args.issue = Number(value);
+            index += 1;
+        } else if (arg.startsWith('-')) {
+            return null;
+        } else if (args.kind === '') {
+            args.kind = arg;
+        } else {
+            return null;
+        }
+    }
+    if (!KINDS.has(args.kind)) {
+        return null;
+    }
+    return args;
+}
 
-    if (unknown.length > 0 || positional.length !== 1 || !KINDS.has(positional[0])) {
+function main(argv) {
+    const parsed = parseArgs(argv);
+    if (parsed === null) {
         console.error(USAGE);
         return 2;
     }
-    const kind = positional[0];
+    const { kind, dryRun, issue } = parsed;
 
     const root = repoRoot();
     const pkg = readPackage(root);
@@ -201,6 +225,7 @@ function main(argv) {
         'belongs in the file — this description is not read back.',
         '',
         checklist,
+        ...(issue === null ? [] : ['', `Closes #${issue}`]),
     ].join('\n');
 
     step('Draft release notes');
@@ -209,6 +234,9 @@ function main(argv) {
     step('Release plan');
     note(`version:  ${version} -> ${target} (${kind})`);
     note(`branch:   ${releaseBranch}`);
+    if (issue !== null) {
+        note(`closes:   #${issue}`);
+    }
     note(`tag:      ${tag} (cut later, on merged master, by release:publish)`);
     note(`notes:    ${notesPath} (draft from ${previousTag ? `${previousTag}..HEAD` : 'the entire history'}, ${listed} of ${entries.length} commit(s) reach the artifact)`);
     console.log('');

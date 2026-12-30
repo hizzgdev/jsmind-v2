@@ -535,3 +535,56 @@ describe('a dry run over a window with a non-production fix', () => {
         }
     });
 });
+
+describe('linking a release pull request to an issue', () => {
+    const dryRun = (args: string[]) => {
+        const sandbox = sandboxRepository(PASSING_CHECKS);
+        const result = spawnSync(
+            process.execPath,
+            [join(ROOT, 'scripts/release/prepare.mjs'), ...args],
+            {
+                cwd: sandbox.work,
+                encoding: 'utf8',
+                env: { ...sandbox.env, PATH: `${sandbox.bin}:${process.env.PATH ?? ''}` },
+            },
+        );
+        return { sandbox, result };
+    };
+
+    it('writes Closes #<issue> into the pull request body when --issue is given', () => {
+        const { sandbox, result } = dryRun(['patch', '--issue', '42', '--dry-run']);
+        try {
+            const output = `${result.stdout}\n${result.stderr}`;
+            assert.equal(result.status, 0, output);
+            assert.match(result.stdout, /closes:   #42/);
+            assert.match(result.stdout, /^Closes #42$/m);
+            assert.equal(sandbox.git('status', '--porcelain', '--untracked-files=all'), '');
+        }
+        finally {
+            rmSync(sandbox.root, { recursive: true, force: true });
+        }
+    });
+
+    it('leaves the body without a Closes line when --issue is omitted', () => {
+        const { sandbox, result } = dryRun(['patch', '--dry-run']);
+        try {
+            const output = `${result.stdout}\n${result.stderr}`;
+            assert.equal(result.status, 0, output);
+            assert.doesNotMatch(result.stdout, /^Closes #/m);
+        }
+        finally {
+            rmSync(sandbox.root, { recursive: true, force: true });
+        }
+    });
+
+    it('rejects an invalid --issue before touching the repository', () => {
+        const result = spawnSync(
+            process.execPath,
+            [join(ROOT, 'scripts/release/prepare.mjs'), 'patch', '--issue', 'abc', '--dry-run'],
+            { cwd: ROOT, encoding: 'utf8', env: cleanEnvironment() },
+        );
+
+        assert.equal(result.status, 2);
+        assert.match(result.stderr, /--issue <number>/);
+    });
+});
