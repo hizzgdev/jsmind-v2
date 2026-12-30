@@ -99,7 +99,16 @@ attaching files requires write access to the repository
 
 代价是一个额外的 secret。它只在 fork 之外存在——fork PR 拿不到 secret，所以缺 token 时打一行 `::warning::` 然后 `exit 0`。
 
-### 2.4 渲染侧的两个决定
+### 2.4 一次性配置
+
+打开仓库的 Settings → Secrets and variables → Actions → New repository secret：
+
+- 名字填 `PR_PREVIEW_TOKEN`。
+- 值用一个对该仓库有写权限的 token。如果用 fine-grained token，建议只勾 `Contents: write` 和 `Pull requests: write`。
+
+以上配置方法来自 [PR #21](https://github.com/hizzgdev/jsmind-v2/pull/21)。
+
+### 2.5 渲染侧的两个决定
 
 - **透明背景**（`transparent: true`；PNG / WebP 才有意义，JPEG 没有 alpha）。贴进 comment 后透明区显示读者自己的主题底色，浅色深色都能看。**不要为了"好看"填一块棋格或背景色**——那会掩盖导出到底是不是透明的，把预览从证据变成装饰。
 - **只对"浏览器启动失败"重试一次**。同一个镜像上，Chrome 启动耗时在连续两次运行里可以是 3 秒也可以是 10 秒，这是 runner 的问题不是代码的问题；其它失败一律只跑一次，该红就红。
