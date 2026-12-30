@@ -121,9 +121,10 @@ the project's own docs:
 
 - **The deliverable in this repo is an issue, not a diff.** Non-trivial change here means: work out
   what has to change, why, and what done looks like — then file it and stop. Before filing, follow
-  the process in `team/operations/writing-issues.md` (eight steps + seven-block format rules
-  + self-check) and create: `gh issue create --title "..." --body-file /tmp/issue-body.md
-  --assignee hizzgdev` — no `--label`. Do not edit files directly when the deliverable is an issue.
+  the process in ethos's `teams/issue-writing.md` (eight steps + seven-block format rules + self-check)
+  and the jsmind-v2 supplement in `team/operations/writing-issues.md`, then create:
+  `gh issue create --title "..." --body-file /tmp/issue-body.md --assignee hizzgdev` — no `--label`.
+  Do not edit files directly when the deliverable is an issue.
   The one exception is the owner saying "你来弄" about that specific work.
 
 - **Never transcribe a fact that lives in the tree — point at it.** Which steps the pre-push hook runs,
@@ -209,7 +210,8 @@ a Chinese one read as a lapse rather than a choice. The language of the body nev
 language, and a term under discussion belongs in the body: the title says in English what the disagreement
 is. Fixed with `gh issue edit <n> --title "…"` in the same turn it is noticed; retitling is free, so
 there is no reason to leave one behind while the body is still being written. The full rule and its
-self-check live in `team/operations/writing-issues.md`「标题语言」.
+self-check live in ethos's `teams/issue-writing.md`「标题语言」, with the jsmind-v2 title notes in
+`team/operations/writing-issues.md`.
 
 **A body reference outlives the branch.** Squash-merge folds each commit's body into master, so a
 `Refs #<n>` typed while thinking about a different task stays in the permanent record and cross-links two

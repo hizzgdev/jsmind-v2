@@ -9,7 +9,7 @@
 - 要写 `Since:` 版本标注 → 读 [`team/conventions/versioning-conventions.md`](team/conventions/versioning-conventions.md)
 - 要判断哪些 CI 检查拦合并 → 读 [`team/conventions/ci-classification.md`](team/conventions/ci-classification.md)
 - 要审阅或重写一组文档、判断哪篇「看起来不一样」 → 读 [`team/conventions/doc-review.md`](team/conventions/doc-review.md)
-- 要写 issue → 读 [`team/operations/writing-issues.md`](team/operations/writing-issues.md)
+- 要写 issue → 读 ethos 的 [`teams/issue-writing.md`](https://github.com/hizzgdev/ethos/blob/main/teams/issue-writing.md) 和 [`team/operations/writing-issues.md`](team/operations/writing-issues.md)
 - 要发 npm 版 → 读 [`team/operations/npm-release.md`](team/operations/npm-release.md)
 - 要发站点 → 读 [`team/operations/site-release.md`](team/operations/site-release.md)
 - 要做 PR 预览 → 读 [`team/operations/preview-setup.md`](team/operations/preview-setup.md)
