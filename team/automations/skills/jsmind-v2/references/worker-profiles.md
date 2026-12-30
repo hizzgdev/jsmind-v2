@@ -6,14 +6,14 @@ there are two, each with its own complete `config.yaml` under `~/.hermes/profile
 
 | profile | role | SOUL |
 |---|---|---|
-| `cody` | developer | `team/automations/weka/SOUL.cody.md` |
-| `reed` | reviewer | `team/automations/weka/SOUL.reed.md` |
+| `cody` | developer | ethos's `teams/weka/SOUL/SOUL.cody.md` |
+| `reed` | reviewer | ethos's `teams/weka/SOUL/SOUL.reed.md` |
 
 Both currently run `deepseek-v4.1-flash` on provider `alibaba`, with the same
 base URL and auxiliary model (`qwen3.8-flash`) as the `default` profile.
 
 Measured `hermes kanban --board jsmind-v2 assignees`: `reed` done=44, `cody` done=1, while
-`team/automations/weka/config.json` has `"assignee": "cody"`. So dev cards get reassigned in
+ethos's `teams/weka/configs/config.json` has `"assignee": "cody"`. So dev cards get reassigned in
 practice, and `reed` is the profile whose model matters most.
 
 ## Changing the model
@@ -117,19 +117,19 @@ owner 要求「创建个 issue 让 cody 来做」时，不是把口头需求转�
    一个已经瘦过的 profile 克隆。`--clone-from cody` 得到的形状与 cody 一致（同样的 `.env` 字节数、同样的
    skills 集合），而 `--clone` 会把 default 的消息通道段一并带过去。
 2. `hermes -p <name> config set model.default <model>`。新 profile 不继承 default。
-3. `cp team/automations/weka/SOUL.<role>.md ~/.hermes/profiles/<name>/SOUL.md`，再 `md5sum` 两边相等才算落地。
+3. 在 ethos 仓库里 `cp teams/weka/SOUL/SOUL.<role>.md ~/.hermes/profiles/<name>/SOUL.md`，再 `md5sum` 两边相等才算落地。
 4. 需要独立看板时 `hermes kanban boards create <board> --name "<显示名>"`；`--name` 不写就只有 slug 的 Title Case。
 5. 新 profile / 新板**不需要重启 gateway**：profile 在 spawn 时解析、dispatcher 每个 tick 枚举板子，建卡后
    一个 tick 内就被领取。别为了「让它发现新板」重启 gateway —— 那会掐死正在跑的 worker。
 
-**deploy 不负责开 profile。** `weka-deploy` 的 desired-state 表列了 SOUL 的拷贝目标，但主机上没有那个 profile
+**deploy 不负责开 profile。** ethos 的 `teams/weka/skills/weka-deploy/SKILL.md` 的 desired-state 表列了 SOUL 的拷贝目标，但主机上没有那个 profile
 时不拷贝、不创建、只在报告里说明：开 profile 是「这个流程要做什么」的决定，不是「把 master 搬过来」。同理
 `github-webhook.py` 读的 `config.json`（`groom_board` / `groom_assignee` 这类分支开关）不在仓库里，加键是手工
 改文件 + `systemctl --user restart github-webhook`，`secret` 字段原样保留（改前先备份，只核键名不打印值）。
 
 ## Label `weka` alone starts nothing
 
-`team/automations/weka/github-webhook.py` gates card creation on the assignee: with the label
+ethos's `teams/weka/scripts/github-webhook.py` gates card creation on the assignee: with the label
 present but the issue unassigned it prints `[GATE] Issue #N not assigned to <login>` and returns.
 That is a deliberate budget guard (anyone can label a public issue). So "file it with `weka`,
 do not assign yet" is a genuine hold, and `gh issue edit --add-assignee zzgbot` is the switch

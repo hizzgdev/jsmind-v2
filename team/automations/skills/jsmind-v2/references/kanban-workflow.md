@@ -2,7 +2,7 @@
 
 ## 开工信号
 
-- issue 打 `weka` label **且** assign 给 `zzgbot` → webhook 建卡（`team/automations/weka/github-webhook.py` 的 `handle_issue`：label 只是第一道门，`assignees` 含 `gate_login` 才建卡）。
+- issue 打 `weka` label **且** assign 给 `zzgbot` → webhook 建卡（ethos 的 `teams/weka/scripts/github-webhook.py` 的 `handle_issue`：label 只是第一道门，`assignees` 含 `gate_login` 才建卡）。
 - 只打 label 不 assign → 不建卡，只往 stderr 打一行 `[GATE] ... skipping`。规划 / 跟踪型 issue 一律只打 label。
 - PR closed（merged 或 not）→ `handle_pr` 关卡、清分支、剥 label。
 - 评论进卡后能不能到人，取决于卡的状态，不是取决于你写没写（`hermes kanban comment` 不检查状态）：

@@ -31,7 +31,7 @@ than to recall, and a stale recall answers confidently and wrongly.
 - **Facts age out — check them, don't quote them.** Which subcommands and flags exist
   (`jsmind --help`), what each subcommand accepts (`src/cli/options.ts`), what is in
   `skills/jsmind/` and `skills/jsmind/tests/`, whether a fixture run is wired
-  (`grep -n tester team/automations/weka/github-webhook.py`).
+  (`grep -n tester teams/weka/scripts/github-webhook.py` in ethos).
 - **An inherited enumeration is a claim, not a list.** When reusing or cleaning a doc's conventions —
   commit scopes, which file a PR has to update, section numbers — verify each item against the repo
   before keeping it: `git log -200 --format='%s' | grep -oE '^[a-z]+\([^)]+\)'`, and
@@ -64,9 +64,9 @@ than to recall, and a stale recall answers confidently and wrongly.
   what changed. Asking whether to update my own instructions is a round trip that buys nothing — the
   answer is always yes, and a stale line here is what makes the next session confident and wrong. The
   repo file (`team/automations/skills/jsmind-v2/`) is the source of truth; the installed copy under
-  `~/.hermes/skills/software-development/jsmind-v2/` is a deploy artifact that `weka-deploy` overwrites
-  from master. Edit the repo file and commit, then deploy — a patch to the installed copy is a draft that
-  does not survive the next deploy.
+  `~/.hermes/skills/software-development/jsmind-v2/` is a deploy artifact that the `weka-deploy` skill in
+  ethos (`teams/weka/skills/weka-deploy/SKILL.md`) overwrites from master. Edit the repo file and commit, then
+  deploy — a patch to the installed copy is a draft that does not survive the next deploy.
 
 ## Standing rules for a request in this repo
 
@@ -184,12 +184,12 @@ Pre-push hooks and CI gates: see `references/push-and-ci.md`.
 
 ## weka flow
 
-The flow's mechanism, runtime semantics and diagnostics live in the repo, not here:
-`team/automations/weka/README.md` (how to build/rebuild it) and `team/automations/weka/operating-notes.md`
-(how to judge its current state, plus the pitfalls that cost a session). The weka/kanban files under
-`references/` predate that consolidation and are being folded into those two, so read them as last-resort
-coordinates, not as the current state — `weka-flow.md` was already deleted as a stale duplicate (it described
-the retired `weka-reviewed` label).
+The flow's mechanism, runtime semantics and diagnostics live in ethos, not here:
+`teams/weka/workflow.md` (the flow itself) and `teams/weka/skills/weka-deploy/SKILL.md`
+(how to build/rebuild and deploy it). The weka/kanban files under `references/` predate that
+consolidation and are being folded into those, so read them as last-resort coordinates, not as the
+current state — `weka-flow.md` was already deleted as a stale duplicate (it described the retired
+`weka-reviewed` label).
 
 ## npm release
 

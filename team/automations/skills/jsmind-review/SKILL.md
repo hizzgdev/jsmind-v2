@@ -80,7 +80,7 @@ below it is mechanical, and each rule exists because its absence was measured on
 - The PR body is the public record even when it never reaches git history. A body that still describes a
   deleted flag, script or test is a must-fix; a body-only rework is legitimate and should say "no file
   changes this round". A *count* that drifted because a later rework round added a test is a note, not a
-  rework round: `team/automations/weka/SOUL.cody.md` tells cody not to edit the title or body on a rework
+  rework round: ethos's `teams/weka/SOUL/SOUL.cody.md` tells cody not to edit the title or body on a rework
   card, so a request to fix it cannot be acted on. Put the real number and what it should read in the
   review comment for the owner, and say why it is not blocking.
 - A `Closes #N` body closes the issue on merge. Count the issue's deliverables item by item instead of
@@ -90,7 +90,7 @@ below it is mechanical, and each rule exists because its absence was measured on
   not a defect: the merge is GitHub's squash and merge, so the branch's shape never reaches `master`.
   A "squash these N commits" request sends the implementer into a force push this flow has no permission
   for, and the card dies there — the ban and its reason are in
-  `team/automations/weka/SOUL.reed.md` under 不要要求重写分支历史. What is reviewable is the diff; only
+  ethos's `teams/weka/SOUL/SOUL.reed.md` under 不要要求重写分支历史. What is reviewable is the diff; only
   the PR title survives into the merge subject, which is why the title is reviewed against the diff.
 - **A conclusion that hinges on an owner decision is not a verdict.** Post the PR comment first — fixed
   first line `## 需要 owner 决定：<one sentence>`, the options with their consequences, `@hizzgdev`, last
@@ -206,7 +206,7 @@ addition, so a body that counts it as new is off by one against its own parenthe
   against the file's mtime, and compare profile copies by hash, read against where that comparison sits:
   once an earlier step has rewritten them it is an identity (below, *a hash check a preceding step made
   tautological*). The procedure is
-  `team/automations/skills/weka-deploy/SKILL.md`. The same gap hides behind a config *read*:
+  ethos's `teams/weka/skills/weka-deploy/SKILL.md`. The same gap hides behind a config *read*:
   `hermes config get <key>` prints the value from the config file — it never asks the running process, and
   it resolves the caller's profile home (`HERMES_HOME=~/.hermes/profiles/<p>` prints `null` for keys that
   only the default config carries). A key the gateway reads once at boot can therefore be "3" in the file
@@ -268,7 +268,7 @@ addition, so a body that counts it as new is off by one against its own parenthe
   (`agent/shell_hooks.py:100` → a doctor run really reconciles), and a hand-written allowlist entry approves
   the pair but records no mtime, so doctor can never report drift on it. Check the **interpreter** the block
   names, not only the script: a bare `python3` on this host is `/usr/bin/python3` 3.6.8 (`~/.local/bin` holds
-  only `python3.10`/`python3.11`, `.bashrc` adds none), so `python3 team/automations/weka/labels.py` dies with
+  only `python3.10`/`python3.11`, `.bashrc` adds none), so `python3` on ethos's `teams/weka/scripts/labels.py` dies with
   `SyntaxError: future feature annotations is not defined`, while the section's unittest line correctly uses
   `~/.hermes/venvs/weka/bin/python` (3.11.13). A worker shell hides this: its `python3` is Hermes's own 3.14
   venv, which is why such a block reads fine to whoever ran it there. The same trap hides behind
@@ -402,9 +402,10 @@ addition, so a body that counts it as new is off by one against its own parenthe
   `Reconciler.run("full")` per (status, assignee) - the reported target list is the answer.
 
 - **A deploy doc's read-only command nobody ran.**
-  `~/.hermes/venvs/weka/bin/python team/automations/weka/labels.py --dry-run --full` from the clone
-  (the worktree has no `config.json`) is safe and read-only; run it rather than trusting the
-  prose. It prints skip/progress lines (`… is not in the phase table; skipping`,
+  `~/.hermes/venvs/weka/bin/python teams/weka/scripts/labels.py --dry-run --full` from the ethos clone
+  (`labels.py` exists only in ethos; its `config.json` is a host-local untracked file that no clean
+  clone carries) is safe and read-only; run it rather than trusting the prose. It prints skip/progress
+  lines (`… is not in the phase table; skipping`,
   ``title does not start with `#<number>:`; skipping``,
   `profile <p>: N running cards; falling back to a full sweep`) alongside `-old +new`, so
   "anything else is a diff line" is wrong. It also exposes config drift prose cannot: the host's

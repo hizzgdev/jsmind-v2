@@ -1,7 +1,7 @@
 # weka cards, comments and deploy
 
 The mechanics behind the issue→card→PR loop for this repo. Read this before proposing a change to
-`team/automations/weka/` or explaining why a card did or did not move.
+ethos's `teams/weka/` or explaining why a card did or did not move.
 
 ## The gate: what actually creates a card
 
@@ -87,7 +87,7 @@ worker 一侧的规则（写进 SOUL 才算数）：**结论取决于 owner 的�
   跳过（不猜成 reed）。`done` / `archived` 只擦不加；已 closed 的对象不碰。
 - 合并 ≠ 生效：`labels.py` 要在三个 profile 的 `config.yaml` 里注册 `post_tool_call` 钩子并进 allowlist 才会
   跑。缺这一步，标签仍然只由人（和 SOUL 里的步骤）手写，对账代码在 master 上也等于没有。
-- 钩子是主机侧配置，仓库里没有副本：`weka-deploy` 的 desired state 表目前只有 SOUL / profile 技能 /
+- 钩子是主机侧配置，仓库里没有副本：ethos 的 `teams/weka/skills/weka-deploy/SKILL.md` 的 desired state 表目前只有 SOUL / profile 技能 /
   webhook 三行，**不含 `hooks:` 块**。部署后逐个 profile 验：`hermes -p <p> hooks doctor` 全绿才算装上。
   命令字符串要与 `~/.hermes/shell-hooks-allowlist.json` 逐字相同（allowlist 的 key 是 `(event, command)` 对）。
 
@@ -116,15 +116,16 @@ master 天天在动，分支落后两个提交就可能和刚合并的 PR 撞同
 
 ## SOULs: source of truth vs live copy
 
-- Source of truth is in the repo: `team/automations/weka/SOUL.<profile>.md`. A new profile means a new file
-  here, so its rules are reviewable like code.
+- Source of truth is in ethos: `teams/weka/SOUL/SOUL.<profile>.md`. A new profile means a new file
+  there, so its rules are reviewable like code.
 - The live file (`~/.hermes/profiles/<p>/SOUL.md`) is a **copy**; it does not follow the repo. The webhook is
   a running systemd user unit; a merge does not restart it.
-- After merging anything under `team/automations/weka/`: run the `weka-deploy` skill (overwrites the copies,
+- After merging anything under ethos's `teams/weka/`: run the `weka-deploy` skill in ethos
+  (`teams/weka/skills/weka-deploy/SKILL.md`; overwrites the copies,
   hash-compares, restarts the unit), **then exercise the change once** — create one card by hand and watch it
   dispatch. Without the rehearsal, "profile not registered" / "board dispatcher never started" surfaces only
   on the next real event, as "I merged it and nothing happened".
-- `weka-deploy` explicitly does not manage `~/.hermes/config.yaml`; a new board's dispatcher and the gateway
+- The `weka-deploy` skill in ethos explicitly does not manage `~/.hermes/config.yaml`; a new board's dispatcher and the gateway
   restart are human steps outside any PR.
 
 ## Bridge entry points worth knowing before proposing a fix

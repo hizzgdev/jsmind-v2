@@ -4,7 +4,7 @@
 
 ## 开工信号是 label + assign，单有 label 不建卡
 
-`team/automations/weka/github-webhook.py` 的 `handle_issue()` 只在三个条件同时成立时建卡：`action ∈ {opened, labeled, assigned}`、label 命中 `weka`、**assignee 列表里含 `gate_login`（zzgbot）**。否则往 stderr 打一行 `[GATE]` 然后返回。
+ethos 的 `teams/weka/scripts/github-webhook.py` 的 `handle_issue()` 只在三个条件同时成立时建卡：`action ∈ {opened, labeled, assigned}`、label 命中 `weka`、**assignee 列表里含 `gate_login`（zzgbot）**。否则往 stderr 打一行 `[GATE]` 然后返回。
 
 推论，三条都要记住：
 

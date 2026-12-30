@@ -109,7 +109,7 @@
 
 - **Knowledge about the flow lives in the repo, in three layers — this file is the third.** The owner
   asked for it outright: a lesson that only exists in a personal skill is filed where nobody maintaining
-  the repo will find it. So split it by consumer — the *mechanism* goes into `team/automations/weka/README.md`
+  the repo will find it. So split it by consumer — the *mechanism* goes into ethos's `teams/weka/workflow.md`
   (a human reads it), the *rule as an executable check* goes into `scripts/` and into CI (the pipeline does
   not read prose), and only the coordinates and the why-that-cost-a-session stay here. A probe that asserts
   outcomes (`scripts/probe-worktree-removal.sh`, which prints `ok`/`MISMATCH` and exits non-zero) is worth
