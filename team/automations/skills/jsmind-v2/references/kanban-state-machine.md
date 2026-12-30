@@ -51,14 +51,13 @@ and "`review` has two meanings") before the table was queried.
 
 ## Reconcile rules
 
-- Exactly one process label per object (`weka-queue` / `weka-working` / `weka-reviewing` /
-  `weka-blocked`). Reconcile the whole set each pass, not per transition: idempotent, and an
+- Exactly one process label per object (`queue` / `working` / `reviewing` / `blocked`, shared
+  names without a team prefix). Reconcile the whole set each pass, not per transition: idempotent, and an
   unchanged card costs zero writes. `review → running` is the free case — phase stays `reviewing`.
 - Never write to a closed issue or PR. Close-time cleanup belongs to the webhook; re-adding would
-  undo it. That split makes the webhook the only remover for closed objects, so its strip matches the
-  flow's prefix (`weka-…`) rather than enumerating labels: an enumeration strands whatever was added after
-  it was written, and nothing else will ever touch that object. The bare flow label (`weka`) stays — it is
-  the entry gate the object needs if it is reopened.
+  undo it. That split makes the webhook the only remover for closed objects: it strips the four process
+  labels imported from `labels.py` by exact name, and leaves the team label (`weka`), which is the entry
+  gate the object needs if it is reopened.
 - There is no result label any more. An approval marker that an event produces but no state recomputes was
   a second source of truth with a window where it and the process label were both true; it was retired, and
   "is this approved?" is answered by the board — the newest card keyed to that PR being `done`.
