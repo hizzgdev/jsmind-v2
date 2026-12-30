@@ -20,7 +20,7 @@ gh issue create \
   --assignee hizzgdev
 ```
 
-- **不传 `--label`（特指 `weka`）**：`weka` 是开工触发键，不传它，issue 就静默等 owner 审阅；owner 决定开工时自己加 `weka` + 改 assignee。这条只约束 `weka`——别的用途的标签不在此列。例如对账流程用 `grooming` 做队列抓手（`gh issue list --label grooming` 取出待处理队列）：它不建实现卡，但会 arm settle 的防抖——贴标签把触发时刻往后推 `settle_window_seconds`（缺省 600 秒），队列安静满这么久之后 settle 统一收尾，照打不误。
+- **不传 `--label`（特指 `weka`）**：`weka` 是开工触发键，不传它，issue 就静默等 owner 审阅；owner 决定开工时自己加 `weka` + 改 assignee。这条只约束 `weka`——别的用途的标签不在此列。
 - 其余创建规则（`--body-file`、标题英文、七块标题固定英文）见共享规范。
 
 ## 规则 6：版本判断按「是否发布过」，不按「是不是 breaking」

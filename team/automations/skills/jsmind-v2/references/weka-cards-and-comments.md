@@ -11,7 +11,7 @@ The mechanics behind the issue→card→PR loop for this repo. Read this before 
   the owner) precisely so it cannot spawn a worker. "Draft an issue for review" = assign the owner;
   "start" = reassign to `zzgbot`. Assignee is the state machine; the label is only the marker.
 - If the issue is already with the implementer, a comment from the owner routes to that worker's card; if it
-  is still an owner-side grooming thread, the comment should route to the grooming worker instead. Decide
+  is still an owner-side thread, the comment should route to the worker attached to it instead. Decide
   the routing by assignee before adding any per-status logic.
 
 ## Where a GitHub comment actually lands
