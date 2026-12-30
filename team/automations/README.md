@@ -7,7 +7,7 @@
 | 目录 | 定位 |
 | --- | --- |
 | `hubie/` | 本项目由 ethos 里的 Hubie 团队负责开发，开发流程在 ethos 中定义。入口是 `hubie/README.md`。 |
-| `weka/` | 现役开发流程（GitHub webhook + Kanban）。webhook 脚本、SOUL、部署步骤、重建清单都在里面，入口是 `weka/README.md`。 |
+| `weka/` | 本项目由 ethos 里的 Weka 团队负责开发，开发流程在 ethos 中定义。入口是 `weka/README.md`。 |
 | `skills/` | 各 agent 的工作手册（skill）。谁读、装到哪个 profile、怎么部署，见 `skills/README.md`。 |
 
 ## 目录自包含
