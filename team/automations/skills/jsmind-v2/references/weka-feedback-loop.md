@@ -43,4 +43,4 @@ cody 每轮开工按 `SOUL.cody.md` 第 5 步拉 GitHub 全量历史：`pulls/<n
 ## 工具事实
 
 - `hermes kanban context <id>` 只输出标题 / assignee / status / workspace / body，**不含 comments**；评论要 `hermes kanban show <id>` 才看得到。
-- 本机 bridge 绑 `127.0.0.1`，前面是 nginx（`team/automations/weka/nginx.conf`），没有隧道进程。
+- 本机 bridge 绑 `127.0.0.1`，前面是 nginx（ethos 的 `teams/weka/configs/nginx.conf`），没有隧道进程。

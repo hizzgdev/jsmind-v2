@@ -37,9 +37,6 @@ docs/.vitepress/dist/
 tutorials/.vitepress/cache/
 tutorials/.vitepress/dist/
 
-# weka webhook live config (contains a secret); only config.example.json is tracked
-/team/automations/weka/config.json
-
 # weka automation worktree workspaces (Cody/Reed's isolated dirs with their own .git) — never commit
 /.worktrees/
 
