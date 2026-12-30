@@ -9,14 +9,13 @@
 | required | CI | `checks` | `Format, types, tests, build` | 格式、版本引用、类型、单测、构建；刻意不含浏览器 |
 | required | CI | `docs-site` | `Docs site` | `docs/` 或 `skills/` 变了才跑，否则 skipped |
 | required | CI | `ui` | `UI tests` | 真实浏览器加载 `dist/` 跑断言 |
-| required | CI | `changes` | `Change detection` | 分类器，只决定别的 job 跑不跑，见 3.3 |
-| optional | CI | `optional-tests` | `Optional tests` | 失败是信息不是门，见 3.2 |
+| required | CI | `changes` | `Change detection` | 分类器，只决定别的 job 跑不跑，见 3.2 |
 | optional | CI | `preview` | `Render preview` | 出图、发 live preview 并贴评论，仅 PR |
 | production | Forward Hubie events | `forward` | `Custom webhook` | 事件转发，不是检查 |
 | — | Publish npm package | `publish-npm` | `Stage v2-preview` | 发版，不是检查 |
 | — | Deploy static content to Pages | `build` / `deploy` | — | 站点发布，不是检查 |
 
-`required` 四行是规则集里唯一的名单；`optional` 两行允许红，`production` 与 `—` 三行不参与合并门。两个 job 改过名：`What changed` → `Change detection`（CI）、`Filter and forward` → `Custom webhook`（Forward Hubie events）。原本 `Forward Hubie events` 里的 `Filter tests` job 已删除，它的测试成为 `Optional tests` 的第一步。
+`required` 四行是规则集里唯一的名单；`optional` 一行允许红，`production` 与 `—` 三行不参与合并门。两个 job 改过名：`What changed` → `Change detection`（CI）、`Filter and forward` → `Custom webhook`（Forward Hubie events）。原本 `Forward Hubie events` 里的 `Filter tests` job 已删除，它的测试随 Hubie 过滤脚本迁到 ethos，只在 ethos 运行。
 
 ## 2. skip 在 required check 里不等于没运行
 
@@ -28,7 +27,7 @@ GitHub 对 required check 的判定：
 | job 被 `if:` 条件跳过 | 报 **Success** |
 | job 因为依赖的 job 失败而被跳过 | **可能不拦合并** |
 
-第二行是 conditional 能在 `ci.yml` 里用的原因，第一行是工作流级 `paths:` 不能用的原因，第三行是 3.3 那个洞的来源。
+第二行是 conditional 能在 `ci.yml` 里用的原因，第一行是工作流级 `paths:` 不能用的原因，第三行是 3.2 那个洞的来源。
 
 ## 3. 规则
 
@@ -36,12 +35,7 @@ GitHub 对 required check 的判定：
 
 见 2 第一行。工作流整个被过滤掉时，它一个检查也不上报，而 required 名单里那四个名字还在等报告 —— 于是每个没匹配上 `paths:` 的 PR 都不可合并。条件写在 job 上（`if:`），那里跳过算成功。
 
-### 3.2 `Optional tests` 保持 optional，且不加 `continue-on-error`
-
-- 一个 job 只能整体 required 或整体 optional。以后要把桶里某个测试提成 required，先把它拆成单独的 job；直接把桶标 required 会把同桶里后来加进来的测试一起拖进合并门。
-- `continue-on-error: true` 会把 job 的结论写成 success，检查永远绿，真需要它拦的时候没有东西可拦。它和 3.3 那个洞不是一回事：不需要别的 job 配合，`continue-on-error` 自己就能让一个 required 检查永远绿。
-
-### 3.3 `Change detection` 必须是 required
+### 3.2 `Change detection` 必须是 required
 
 `checks`、`docs-site`、`ui` 都 `needs: changes`。`changes` 失败时这三个被跳过、报 Success（见 2 第三行），于是三个 required 检查在什么都没跑的情况下全绿。把 `Change detection` 自己也设成 required，它红了就拦 —— 这个洞才关上。
 
@@ -78,6 +72,6 @@ for id in $(gh api repos/hizzgdev/jsmind-v2/rulesets --jq '.[].id'); do
 done
 ```
 
-只改 `docs/` 的 PR 上，`UI tests`、`Optional tests` 是 skipped，`Docs site` **会跑**：分类器对 `docs/` 下任何文件都置 `docs=true`，剩下的交给这个 job 自己判断这批文件动不动发布出来的站点 —— 不影响时（只动了 `docs/architecture/`、`docs/images/` 之类）它内部的步骤跳过，结论仍是 success，不是 skipped。只改 `docs/`、`skills/` 之外的 `*.md`（根目录 `README.md`、`team/` 下的文档、`scripts/README.md` 之类）的 PR 上，三个 job 全是 skipped。两种都可合并。
+只改 `docs/` 的 PR 上，`UI tests` 是 skipped，`Docs site` **会跑**：分类器对 `docs/` 下任何文件都置 `docs=true`，剩下的交给这个 job 自己判断这批文件动不动发布出来的站点 —— 不影响时（只动了 `docs/architecture/`、`docs/images/` 之类）它内部的步骤跳过，结论仍是 success，不是 skipped。只改 `docs/`、`skills/` 之外的 `*.md`（根目录 `README.md`、`team/` 下的文档、`scripts/README.md` 之类）的 PR 上，三个 job 全是 skipped。两种都可合并。
 
-合并门的验证只能由管理员做：让一个 required 检查红，确认拦合并；让 `Optional tests` 红，确认不拦。
+合并门的验证只能由管理员做：让一个 required 检查红，确认拦合并；让 `Render preview` 红，确认不拦。
