@@ -34,7 +34,7 @@ With no options, `attach(jm)` enables the `viewport` and `browse` groups:
 - Click a node → select just that node; click the background → clear the selection
 - Click an expander → fold or unfold that node
 
-A click selects one node, and there is no built-in multi-select combination. A host that needs one adds its own binding with `modifiers` and calls `jm.commander.selectNodes` from `run`.
+A click selects one node, and there is no built-in multi-select combination. A host that needs one adds its own binding with `modifiers` and calls `jm.commander.selectNodes` from `run` (`Since: 2.5.0`).
 
 ## 3. Dragging to change the tree
 

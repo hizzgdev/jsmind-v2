@@ -138,6 +138,8 @@ export interface InteractCommands {
      * Selects a set of nodes, replacing the current selection, or clears it
      * with `[]` or `null`.
      *
+     * `Since: 2.5.0`
+     *
      * @remarks
      * Same call `jm.commander.selectNodes` publishes. Declared here so the
      * module's `select` command has one method to reach for in both
@@ -147,6 +149,8 @@ export interface InteractCommands {
     selectNodes(nodeIds: readonly string[] | null): void;
     /**
      * Reads which nodes are selected.
+     *
+     * `Since: 2.5.0`
      *
      * @remarks
      * Same call `jm.commander.getSelectedNodeIds` publishes. A host's own
@@ -178,6 +182,8 @@ export interface InteractViewport {
 /**
  * A modifier key a binding can require.
  *
+ * `Since: 2.5.0`
+ *
  * `ctrl` is the Control key and `meta` is the Command key (Meta).
  *
  * @public
@@ -204,6 +210,11 @@ export type InteractModifier = 'ctrl' | 'meta' | 'shift' | 'alt';
 export interface InteractBinding {
     action: InteractAction;
     target?: InteractTarget;
+    /**
+     * Modifier keys that must be held, and held alone, for the binding to run.
+     *
+     * `Since: 2.5.0`
+     */
     modifiers?: readonly InteractModifier[];
     command?: InteractCommand;
     run?: (context: InteractContext) => void;

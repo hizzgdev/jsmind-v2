@@ -120,10 +120,10 @@ this.readonlyFields = new Set(['id', 'parent', 'children', 'data']);
 | `addEdge(source, target, type, options?)` | `jsmind mind add-edge <file> --source-id <id> --target-id <id> [--type <t>] [--label <text>]` |
 | `removeEdge(edgeId)` | `jsmind mind remove-edge <file> --edge-id <id>` |
 | `getEdges(nodeId, type?)` | `jsmind mind list-edges <file> --node-id <id> [--type <t>]` |
-| `expandAll()` | `jsmind mind expand-all <file>` |
-| `collapseAll()` | `jsmind mind collapse-all <file>` |
-| `expandToDepth(depth)` | `jsmind mind expand-to-depth <file> --depth <n>` |
-| `expandToNode(nodeId)` | `jsmind mind expand-to-node <file> --node-id <id>` |
+| `expandAll()` | `jsmind mind expand-all <file>`（`Since: 2.5.0`） |
+| `collapseAll()` | `jsmind mind collapse-all <file>`（`Since: 2.5.0`） |
+| `expandToDepth(depth)` | `jsmind mind expand-to-depth <file> --depth <n>`（`Since: 2.5.0`） |
+| `expandToNode(nodeId)` | `jsmind mind expand-to-node <file> --node-id <id>`（`Since: 2.5.0`） |
 
 ### 3.2 `jsmind node *` —— 对应 `JmNode` 的可写字段
 
